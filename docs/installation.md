@@ -1,32 +1,44 @@
 # Installation
 
-> **Important** : tant que les comptes ne sont pas disponibles, ne pas ouvrir le serveur sur Internet. Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
+> **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et déclarez votre reverse proxy (`STEMMA_TRUST_PROXY`). Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
 
-> Le projet est en construction : ces instructions décrivent l'installation du squelette actuel.
+Stemma84 n'est pas encore publié sous forme d'image toute prête : Docker la construit à partir du code, au premier lancement. Comptez 5 à 15 minutes selon la machine ; la construction télécharge aussi les fichiers publics de l'Insee et de La Poste pour les catalogues (communes, prénoms…), il faut donc un accès à Internet.
 
-## Avec Docker (Synology, Proxmox, serveur loué)
+## Synology (Container Manager)
 
-1. Récupérez le dépôt sur la machine (ou copiez-le sur le NAS).
-2. Dans le dossier du dépôt :
+1. **Récupérer le code** : sur la page GitHub du projet, bouton **Code** → **Download ZIP**. Décompressez-le.
+2. **Le copier sur le NAS** : avec File Station, créez par exemple `docker/stemma84` et envoyez-y le contenu décompressé (le fichier `docker-compose.yml` doit se trouver directement dans `docker/stemma84`).
+3. **Régler le port si besoin** : si le port 8484 est déjà pris sur le NAS, ouvrez `docker-compose.yml` et changez seulement le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
+4. **Créer le projet** : Container Manager → **Projet** → **Créer**.
+   - Nom du projet : `stemma84` ;
+   - Chemin : le dossier `docker/stemma84` ;
+   - Source : **Utiliser le fichier docker-compose.yml existant** ;
+   - Suivant, puis **Terminé**. La construction démarre ; suivez-la dans le journal du projet.
+5. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
 
-   ```
-   docker compose up -d --build
-   ```
+Les données arrivent dans `docker/stemma84/data` (base et médias) et les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre disque ou volume, remplacez `./sauvegardes` dans `docker-compose.yml` par le chemin complet, par exemple `/volume2/sauvegardes/stemma84`.
 
-3. L'application répond sur le port **8484** de la machine : `http://<adresse-de-la-machine>:8484`.
-4. Les données (base et médias) sont dans le dossier `data/` à côté de `docker-compose.yml`. **Sauvegardez ce dossier.**
+**Mettre à jour** : remplacez les fichiers du dossier par ceux de la nouvelle version (sans toucher à `data` ni à `sauvegardes`), puis dans le projet : **Action** → **Construire**. Faites d'abord une sauvegarde depuis Réglages → Sauvegardes.
 
-### Synology
+## Autre machine avec Docker (Proxmox, serveur loué, PC)
 
-Dans **Container Manager** → **Projet** → **Créer**, choisissez le dossier du dépôt et le fichier `docker-compose.yml`, puis lancez le projet.
+```
+git clone https://github.com/brice30/stemma84.git
+cd stemma84
+docker compose up -d --build
+```
 
-### Proxmox
+L'application répond sur `http://<adresse-de-la-machine>:8484`. Mise à jour : `git pull` puis `docker compose up -d --build`.
 
-Dans une VM ou un conteneur LXC où Docker est installé, suivez les étapes générales ci-dessus.
+## Accès depuis l'extérieur
 
-### Accès depuis l'extérieur
+1. Configurez votre reverse proxy (celui de DSM : Panneau de configuration → Portail de connexion → Avancé → Proxy inversé ; ou Nginx Proxy Manager, Caddy, Traefik…) pour envoyer votre nom de domaine en **HTTPS** vers le port 8484 de la machine. N'ouvrez jamais le port 8484 directement sur Internet.
+2. Dans `docker-compose.yml`, enlevez le `#` devant `STEMMA_TRUST_PROXY` et mettez l'adresse du proxy vue du conteneur. Avec le proxy de DSM, c'est en général la passerelle du réseau Docker du projet ; on la lit dans Container Manager → **Réseau** (colonne passerelle, par exemple `172.18.0.1`). Reconstruisez ou redémarrez le projet.
+3. La double authentification devient alors obligatoire pour le compte propriétaire : préparez l'application d'authentification de votre téléphone.
 
-Configurez votre reverse proxy (celui de DSM, Nginx Proxy Manager, Caddy, Traefik…) pour envoyer votre nom de domaine en HTTPS vers le port 8484 de la machine. N'exposez jamais le port 8484 directement sur internet sans HTTPS.
+## Droits des dossiers
+
+Le serveur tourne dans le conteneur avec un utilisateur sans privilèges (`node`, numéro 1000). Au démarrage, le conteneur donne automatiquement à cet utilisateur les dossiers de données et de sauvegardes, même créés par Docker ou par DSM.
 
 ## Réglages
 

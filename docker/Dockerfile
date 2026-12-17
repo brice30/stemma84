@@ -18,6 +18,8 @@ RUN npm prune --omit=dev
 
 # --- Stage 2: what actually runs --------------------------------------------
 FROM node:24-alpine
+# su-exec: lets the entrypoint drop root privileges (see docker/entrypoint.sh).
+RUN apk add --no-cache su-exec
 WORKDIR /app
 ENV NODE_ENV=production \
     STEMMA_HOST=0.0.0.0 \
@@ -30,11 +32,13 @@ COPY --from=build /app/packages/core ./packages/core
 COPY --from=build /app/apps/server ./apps/server
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 
-# The database and the media files live in /data: mount a volume there.
-RUN mkdir -p /data && chown node:node /data
+# The database and the media files live in /data, backups in /backups
+# (when STEMMA_BACKUP_DIR points there): mount volumes on them.
+RUN mkdir -p /data /backups && chown node:node /data /backups
 VOLUME /data
-USER node
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/stemma84-entrypoint
 EXPOSE 8484
 HEALTHCHECK --interval=30s --timeout=5s \
   CMD wget -qO- "http://127.0.0.1:${STEMMA_PORT}/api/health" || exit 1
+ENTRYPOINT ["stemma84-entrypoint"]
 CMD ["node", "apps/server/src/index.ts"]

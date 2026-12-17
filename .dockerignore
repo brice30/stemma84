@@ -9,3 +9,5 @@ medias
 *.ged
 !tests/fixtures/*.ged
 **/catalogues/.cache
+sauvegardes
+backups
