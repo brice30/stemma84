@@ -6,7 +6,7 @@
 services:
   stemma84:
     # Image built and published by GitHub at each new version.
-    # "always": every (re)build of the project downloads the latest one.
+    # "always": every (re)creation of the project downloads the latest one.
     # To build from the code instead, replace these two lines with:
     #   build:
     #     context: .

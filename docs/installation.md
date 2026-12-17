@@ -18,11 +18,11 @@ Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par 
 
 Les données arrivent dans `docker/stemma84/data` (base et médias) et les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre disque ou volume, remplacez `./sauvegardes` dans `docker-compose.yml` par le chemin complet, par exemple `/volume2/sauvegardes/stemma84`.
 
-**Mettre à jour** : faites d'abord une sauvegarde depuis Réglages → Sauvegardes. Puis dans Container Manager → **Projet** → `stemma84` → **Action** → **Construire** : la dernière image est téléchargée et le serveur redémarre. Les dossiers `data` et `sauvegardes` ne sont pas touchés.
+**Mettre à jour** : faites d'abord une sauvegarde depuis Réglages → Sauvegardes. Puis dans Container Manager → **Projet** → `stemma84` → **Action** → **Arrêt**, puis **Action** → **Créer** : la dernière image est téléchargée et le serveur redémarre. Les dossiers `data` et `sauvegardes` ne sont pas touchés.
 
 **Quand une nouvelle version est-elle prête ?** Après chaque envoi sur GitHub, l'onglet **Actions** du dépôt montre la vérification en cours ; l'image est publiée quand tout est vert (comptez 15 à 30 minutes).
 
-**Ancienne installation** (construite à partir du code copié sur le NAS) : remplacez simplement `docker-compose.yml` par le nouveau, puis **Action** → **Construire**. Les autres fichiers du code peuvent être supprimés, sauf `data` et `sauvegardes`.
+**Ancienne installation** (construite à partir du code copié sur le NAS) : remplacez simplement `docker-compose.yml` par le nouveau, puis **Action** → **Arrêt**, puis **Action** → **Créer**. Les autres fichiers du code peuvent être supprimés, sauf `data` et `sauvegardes`.
 
 ## Autre machine avec Docker (Proxmox, serveur loué, PC)
 
