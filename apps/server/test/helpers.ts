@@ -33,7 +33,7 @@ export function browser(app: Awaited<ReturnType<typeof testServer>>["app"]) {
   let cookie = "";
   let csrf = "";
   return {
-    async request(method: "GET" | "POST" | "PUT" | "DELETE", url: string, body?: unknown) {
+    async request(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) {
       const headers: Record<string, string> = {};
       if (cookie) headers.cookie = cookie;
       if (csrf && method !== "GET") headers["x-csrf-token"] = csrf;

@@ -64,6 +64,6 @@ Copyright (C) 2026 les contributeurs de Stemma84. SPDX-License-Identifier: `AGPL
 
 ## English summary
 
-Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application: GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Code and comments are in English; user documentation is in French for now.
+Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application: GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Identifiers are in English, code comments and user documentation in French.
 
 Stemma84 is a hobby project, built with the help of Claude (Anthropic's AI assistant). Bug reports, feature requests and improvement ideas are welcome as GitHub issues (please use made-up examples, never real personal data). Donations are welcome too: they pay for the Claude subscription that keeps the project moving.

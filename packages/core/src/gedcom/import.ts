@@ -54,7 +54,7 @@ export const IMPORT_TABLES = [
 ] as const;
 export type TableName = (typeof IMPORT_TABLES)[number];
 
-/** Person events: GEDCOM tag -> kept as event. OCCU is also stored on the person. */
+/** Événements de personne : balise GEDCOM -> gardée comme événement. Chaque OCCU (profession) en est un, daté ou non. */
 const PERSON_EVENTS = new Set([
   "BIRT", "CHR", "BAPM", "DEAT", "BURI", "CREM", "ADOP", "BARM", "BASM", "BLES", "CHRA", "CONF", "FCOM",
   "ORDN", "NATU", "EMIG", "IMMI", "CENS", "PROB", "WILL", "GRAD", "RETI", "EVEN", "FACT", "RESI", "EDUC",
@@ -289,7 +289,7 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   }
   const plac = place(ctx, child(node, "PLAC"));
   const details = [
-    node.value && node.value !== "Y" && node.tag !== "EVEN" && node.tag !== "FACT" ? node.value : null,
+    node.value && node.value !== "Y" && node.tag !== "EVEN" && node.tag !== "FACT" && node.tag !== "OCCU" ? node.value : null,
     childValue(node, "CAUS") ? `Cause : ${childValue(node, "CAUS")}` : null,
     childValue(node, "AGE") ? `Âge : ${childValue(node, "AGE")}` : null,
     childValue(child(node, "HUSB"), "AGE") ? `Âge de l'époux : ${childValue(child(node, "HUSB"), "AGE")}` : null,
@@ -301,7 +301,8 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   ctx.rows.events.push({
     id,
     type: node.tag,
-    label: type ?? (node.tag === "EVEN" || node.tag === "FACT" ? node.value || null : null),
+    // Pour une profession, le libellé est le métier lui-même (« Laboureur »).
+    label: node.tag === "OCCU" ? node.value.trim() || type || null : (type ?? (node.tag === "EVEN" || node.tag === "FACT" ? node.value || null : null)),
     person_id: owner.person_id ?? null,
     family_id: owner.family_id ?? null,
     date_gedcom: date?.value || null,
@@ -349,12 +350,11 @@ const PERSON_TAGS = new Set(["NAME", "SEX", "FAMS", "FAMC", "NOTE", "SOUR", "RES
 function person(ctx: Context, node: GedcomNode): void {
   const id = ctx.personIds.get(node.xref!)!;
   const names = node.children.filter((c) => c.tag === "NAME");
-  const occupations = node.children.filter((c) => c.tag === "OCCU" && c.value.trim() !== "");
   const sex = childValue(node, "SEX")?.toUpperCase();
   ctx.rows.persons.push({
     id,
     sex: sex === "M" || sex === "F" ? sex : "U",
-    occupation: occupations.map((o) => o.value.trim()).join(", ") || null,
+    occupation: null,
     title: names.map((n) => childValue(n, "NPFX")).find(Boolean) ?? null,
     signature: "unknown",
     suffix: names.map((n) => childValue(n, "NSFX")).find(Boolean) ?? null,
@@ -374,8 +374,6 @@ function person(ctx: Context, node: GedcomNode): void {
   if (names.length === 0) ctx.report.warnings.push(`Ligne ${node.line} : personne sans nom.`);
 
   for (const c of node.children) {
-    // An occupation alone is a field of the person; with a date, a place or a note it is also an event.
-    if (c.tag === "OCCU" && c.children.length === 0) continue;
     if (PERSON_EVENTS.has(c.tag)) event(ctx, c, { person_id: id }, "INDI");
   }
   for (const sour of node.children.filter((c) => c.tag === "SOUR")) citation(ctx, sour, { person_id: id });

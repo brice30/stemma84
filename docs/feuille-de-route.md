@@ -24,7 +24,13 @@ Puis :
 - [x] **Import GEDCOM** : lecture 5.5.1 et des balises Heredis (état des recherches, preuve directe ou indirecte, recherches à faire, statut d'union), dates républicaines converties, lieux regroupés, rapport avant import, sauvegarde juste avant, balises inconnues conservées pour l'export.
 - **Export GEDCOM**, détection des doublons.
 - [x] **Liste des individus** avec recherche et jauge ; interface « clair et moderne ».
-- **Fiche individu** complète (événements, sources, notes, famille) et saisie.
+- [x] **Fiche individu** en lecture : identité, étiquettes, événements en frise avec lieux et sources, parents, frères et sœurs, unions et enfants (cliquables), notes, recherches à faire.
+- [x] **Calendrier républicain** : dates affichées dans les deux calendriers pendant la période (1792-1805), convertisseur dans Outils, lecture des dates écrites en toutes lettres (« 13 frimaire an II »).
+- [x] **Saisie** : nouvelle personne, identité et étiquettes, événements (personne et couple), notes, suppression d'une fiche. Dates tapées en français ou en républicain, lieux choisis dans l'arbre ou créés, majuscules automatiques. Chaque modification est versionnée et inscrite au journal de synchronisation. Voir [saisie.md](saisie.md).
+- [x] **Liens familiaux** : ajouter un père, une mère, un frère ou une sœur, un conjoint, un enfant (nouvelle fiche ou personne de l'arbre), type d'union, filiation, retrait d'un lien. Refus des boucles (personne ne devient son propre ancêtre) et des doublons.
+- [x] **Sources** : citer une source (nouvelle ou déjà dans l'arbre) sur un événement, une personne ou un couple, avec type de preuve, fiabilité et ce que dit la source ; titre proposé (« Acte de naissance - DUPONT Jean ») ; dépôts d'archives ; écran **Sources** avec recherche, fiche de la source, modification, suppression et liste de ce qui la cite.
+- [x] **Fiche plus lisible** : lecture sur deux colonnes, mode Modifier, événements dépliables ; **pastille** des recherches et corrections en attente ; **index A à Z** dans la liste ; **photo** de chaque personne.
+- **Médias** : rattacher les images des actes aux sources (nommage automatique, voir [nommage-des-medias.md](nommage-des-medias.md)).
 - **Médias** : ajout de fichiers, renommage, empreinte, rattachement automatique d'un dossier existant à partir des noms de fichiers.
 - **Individus et arbre** : fiche, bandeau d'état (saisi / sourcé) mis à jour en direct, arbre navigable (clic : centrer, double-clic : ouvrir).
 - **Sources et transcriptions** : saisie, visionneuse d'image à côté du texte.

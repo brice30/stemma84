@@ -14,6 +14,7 @@ import {
   IconPhoto,
   IconSettings,
   IconSitemap,
+  IconTool,
   IconUserCircle,
   IconUsers,
   IconZoomQuestion,
@@ -25,6 +26,8 @@ import { BackupAlert } from "./settings/BackupSettings.tsx";
 import { SettingsScreen, type SettingsTab } from "./settings/SettingsScreen.tsx";
 import { PeopleScreen } from "./people/PeopleScreen.tsx";
 import { GedcomScreen } from "./gedcom/GedcomScreen.tsx";
+import { CalendarTool } from "./tools/CalendarTool.tsx";
+import { SourcesScreen } from "./sources/SourcesScreen.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -37,6 +40,7 @@ const NAV: [TextKey, IconType][] = [
   ["nav.research", IconZoomQuestion],
   ["nav.corrections", IconChecklist],
   ["nav.gedcom", IconFileImport],
+  ["nav.tools", IconTool],
 ];
 
 type ServerState = "checking" | "online" | "offline";
@@ -51,6 +55,18 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const [server, setServer] = useState<ServerState>("checking");
   // Changes after an import, so that the individuals list is read again.
   const [treeVersion, setTreeVersion] = useState(0);
+  // A person or a source opened from another screen.
+  const [openPersonId, setOpenPersonId] = useState<string | undefined>();
+  const [openSourceId, setOpenSourceId] = useState<string | undefined>();
+  const canEdit = user.role !== "reader";
+  const openPerson = (id: string) => {
+    setOpenPersonId(id);
+    setCurrent("nav.people");
+  };
+  const openSource = (id: string) => {
+    setOpenSourceId(id);
+    setCurrent("nav.sources");
+  };
 
   useEffect(() => {
     fetch("/api/health")
@@ -68,7 +84,15 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.settings":
         return <SettingsScreen key={settingsTab ?? "default"} user={user} initialTab={settingsTab} onUserChanged={() => location.reload()} />;
       case "nav.people":
-        return <PeopleScreen key={treeVersion} onImport={() => setCurrent("nav.gedcom")} />;
+        return (
+          <PeopleScreen
+            key={`${treeVersion}-${openPersonId ?? ""}`}
+            onImport={() => setCurrent("nav.gedcom")}
+            canEdit={canEdit}
+            initialId={openPersonId}
+            onOpenSource={openSource}
+          />
+        );
       case "nav.gedcom":
         return (
           <GedcomScreen
@@ -78,6 +102,10 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             }}
           />
         );
+      case "nav.sources":
+        return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.tools":
+        return <CalendarTool />;
       default:
         return (
           <div className="card empty">

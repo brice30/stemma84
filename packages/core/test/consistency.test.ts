@@ -1,7 +1,7 @@
 // Made-up people and dates only.
 import { describe, expect, it } from "vitest";
 import { checkFamily, checkPerson, eventState, type CheckedPerson } from "../src/consistency.ts";
-import { dateSortKey, isExactDate, parseGedcomDate, shortYear } from "../src/dates.ts";
+import { dateForInput, dateSortKey, dayNumber, fromRepublican, isExactDate, longDate, parseDateInput, parseGedcomDate, parseRepublicanText, REPUBLICAN_FIRST_DAY, REPUBLICAN_LAST_DAY, shortYear, toRepublican } from "../src/dates.ts";
 import { DEFAULT_PREFERENCES, withDefaults } from "../src/preferences.ts";
 
 const T = DEFAULT_PREFERENCES.consistency;
@@ -118,5 +118,88 @@ describe("preferences", () => {
     expect(p.general.autoComplete).toBe(true);
     expect(p.consistency.maxSpouseAgeGap).toBe(30);
     expect("unknown" in p).toBe(false);
+  });
+});
+
+describe("republican calendar", () => {
+  it("converts both ways over the years it was used", () => {
+    expect(toRepublican(dayNumber(1792, 9, 22))).toEqual({ year: 1, month: 1, day: 1 });
+    expect(toRepublican(dayNumber(1793, 12, 3))).toEqual({ year: 2, month: 3, day: 13 });
+    expect(toRepublican(dayNumber(1795, 9, 22))).toEqual({ year: 3, month: 13, day: 6 }); // sextile year III
+    expect(toRepublican(dayNumber(1805, 12, 31))).toEqual({ year: 14, month: 4, day: 10 });
+    expect(toRepublican(dayNumber(1806, 1, 1))).toBeNull();
+    expect(toRepublican(dayNumber(1792, 9, 21))).toBeNull();
+    for (let n = REPUBLICAN_FIRST_DAY; n <= REPUBLICAN_LAST_DAY; n += 7) expect(fromRepublican(toRepublican(n)!)).toBe(n);
+    expect(fromRepublican({ year: 2, month: 13, day: 6 })).toBeNull(); // year II had 5 complementary days
+  });
+
+  it("writes dates in full, with the other calendar in the period", () => {
+    expect(shortYear("ABT @#DFRENCH R@ 13 FRIM 2")).toBe("v. 1793");
+    expect(shortYear("BEF @#DFRENCH R@ 2")).toBe("av. 1793");
+    expect(shortYear("BET @#DFRENCH R@ 2 AND @#DFRENCH R@ 4")).toBe("1793-1796");
+    expect(shortYear("@#DFRENCH R@ 13 FRIM 2")).toBe("1793");
+    expect(longDate("12 MAR 1825")).toBe("12 mars 1825");
+    expect(longDate("ABT 1890")).toBe("vers 1890");
+    expect(longDate("BET 1790 AND 1795")).toBe("entre 1790 et 1795");
+    expect(longDate("@#DFRENCH R@ 13 FRIM 2")).toBe("13 frimaire an II (3 décembre 1793)");
+    expect(longDate("@#DFRENCH R@ GERM 11")).toBe("germinal an XI");
+    expect(longDate("3 DEC 1793")).toBe("3 décembre 1793 (13 frimaire an II)");
+    expect(longDate("1 JAN 1806")).toBe("1er janvier 1806");
+    expect(longDate("illisible")).toBe("illisible");
+  });
+
+  it("reads republican dates typed in words", () => {
+    expect(parseRepublicanText("13 frimaire an II")).toBe("@#DFRENCH R@ 13 FRIM 2");
+    expect(parseRepublicanText("13 Frimaire an 2")).toBe("@#DFRENCH R@ 13 FRIM 2");
+    expect(parseRepublicanText("1er vendemiaire an III")).toBe("@#DFRENCH R@ 1 VEND 3");
+    expect(parseRepublicanText("germinal an XI")).toBe("@#DFRENCH R@ GERM 11");
+    expect(parseRepublicanText("an IV")).toBe("@#DFRENCH R@ 4");
+    expect(parseRepublicanText("6e jour complémentaire an III")).toBe("@#DFRENCH R@ 6 COMP 3");
+    expect(parseRepublicanText("6e jour complémentaire an II")).toBeNull();
+    expect(parseRepublicanText("13 brumaire 1793")).toBeNull();
+    expect(parseRepublicanText("31 frimaire an II")).toBeNull();
+  });
+});
+
+describe("dates typed in French", () => {
+  it("turns what is typed into GEDCOM", () => {
+    const cases: [string, string | null][] = [
+      ["12 mars 1825", "12 MAR 1825"],
+      ["1er Janvier 1800", "1 JAN 1800"],
+      ["mars 1825", "MAR 1825"],
+      ["1825", "1825"],
+      ["12/03/1825", "12 MAR 1825"],
+      ["03/1825", "MAR 1825"],
+      ["1825-03-12", "12 MAR 1825"],
+      ["vers 1890", "ABT 1890"],
+      ["v. 1890", "ABT 1890"],
+      ["avant 1802", "BEF 1802"],
+      ["ap. 12 août 1802", "AFT 12 AUG 1802"],
+      ["entre 1790 et 1795", "BET 1790 AND 1795"],
+      ["de mars 1820 à 1830", "FROM MAR 1820 TO 1830"],
+      ["13 frimaire an II", "@#DFRENCH R@ 13 FRIM 2"],
+      ["vers an III", "ABT @#DFRENCH R@ 3"],
+      ["entre an II et an IV", "BET @#DFRENCH R@ 2 AND @#DFRENCH R@ 4"],
+      ["ABT 1890", "ABT 1890"],
+      ["avril 1825", "APR 1825"],
+      ["vendémiaire an II", "@#DFRENCH R@ VEND 2"],
+      ["v 1890", "ABT 1890"],
+      ["~1890", "ABT 1890"],
+      ["av.1802", "BEF 1802"],
+      ["", ""],
+      ["31 février 1825", null],
+      ["demain", null],
+    ];
+    for (const [typed, gedcom] of cases) expect(parseDateInput(typed), typed).toBe(gedcom);
+    expect(parseDateInput("03/12/1825", "month_day_year")).toBe("12 MAR 1825");
+    // A stored date shown in a field reads back the same.
+    for (const gedcom of ["12 MAR 1825", "1 JAN 1800", "ABT 1890", "EST 1790", "CAL 1790", "BEF 1802", "AFT 12 AUG 1802", "BET 1790 AND 1795", "FROM MAR 1820 TO 1830", "FROM 1820", "TO 1830", "@#DFRENCH R@ 13 FRIM 2", "@#DFRENCH R@ 6 COMP 3", "BET @#DFRENCH R@ 2 AND @#DFRENCH R@ 4", "3 DEC 1793", "@#DJULIAN@ 3 FEB 1580"]) {
+      expect(parseDateInput(dateForInput(gedcom)), gedcom).toBe(gedcom);
+    }
+    expect(dateForInput("@#DFRENCH R@ 13 FRIM 2")).toBe("13 frimaire an II");
+    expect(dateForInput("3 DEC 1793")).toBe("3 décembre 1793");
+    // What is stored can be read back.
+    expect(longDate(parseDateInput("entre an II et an IV"))).toBe("entre an II et an IV");
+    expect(parseGedcomDate("BET @#DFRENCH R@ 2 AND @#DFRENCH R@ 4")?.calendar).toBe("french");
   });
 });

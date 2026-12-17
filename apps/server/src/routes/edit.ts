@@ -1,0 +1,300 @@
+/**
+ * Editing the tree (owner and editors). Every change goes through
+ * ../tree/write.ts, so that it is versioned and journaled.
+ *
+ *   POST   /api/persons             new person {given, surname, sex} -> {id}
+ *   PATCH  /api/persons/:id         identity: names, sex, occupation, labels...
+ *   DELETE /api/persons/:id         deletes the person, their events and notes,
+ *                                   and their links to families
+ *   POST   /api/events              new event of a person or a couple -> {id}
+ *   PATCH  /api/events/:id          changes an event
+ *   DELETE /api/events/:id
+ *   POST   /api/notes               new note of a person or a couple -> {id}
+ *   PATCH  /api/notes/:id
+ *   DELETE /api/notes/:id
+ *   GET    /api/places              places of the tree, for the place field
+ *
+ * Dates are sent as typed ("vers 1890", "13 frimaire an II") and stored in
+ * GEDCOM (see parseDateInput in packages/core/src/dates.ts). Names and places
+ * are capitalised as the preferences say (entry-format.ts).
+ */
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
+import {
+  dateSortKey,
+  formatGivenNames,
+  formatPlaceName,
+  formatSurname,
+  parseDateInput,
+  placeFullLabel,
+  placeShortLabel,
+  RESEARCH_STATES,
+  type Preferences,
+} from "@stemma84/core";
+import type { Store } from "../db/store.ts";
+import { requireRole } from "../auth/guard.ts";
+import { readPreferences } from "./preferences.ts";
+import { deleteRow, exists, insertRow, transaction, updateRow, type Values } from "../tree/write.ts";
+
+export type Body = Record<string, unknown>;
+
+export class Invalid extends Error {
+  readonly code: string;
+  constructor(code = "invalid") {
+    super(code);
+    this.code = code;
+  }
+}
+
+export const text = (v: unknown, max = 2000): string | null => {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string") throw new Invalid();
+  const s = v.trim();
+  if (s.length > max) throw new Invalid();
+  return s === "" ? null : s;
+};
+const flag = (v: unknown): number => {
+  if (typeof v !== "boolean") throw new Invalid();
+  return v ? 1 : 0;
+};
+export const has = (body: Body, key: string) => Object.prototype.hasOwnProperty.call(body, key);
+
+const LABELS: Record<string, string> = {
+  fatherUnfindable: "father_unfindable",
+  motherUnfindable: "mother_unfindable",
+  noDescendants: "no_descendants",
+  noUnion: "no_union",
+  isSecondary: "is_secondary",
+  isMarked: "is_marked",
+};
+
+export function names(prefs: Preferences) {
+  const ex = prefs.exceptions;
+  return {
+    surname: (s: string) => formatSurname(s, false, ex.surnames.enabled ? ex.surnames.words : []),
+    given: (s: string) => formatGivenNames(s, ex.givenNames.enabled ? ex.givenNames.words : []),
+    place: (s: string) => formatPlaceName(s, false, ex.places.enabled ? ex.places.words : []),
+  };
+}
+
+/** Columns of an event from the request; only the fields sent are changed. */
+function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
+  const v: Values = {};
+  if (has(body, "type")) {
+    if (typeof body.type !== "string" || !/^(_?[A-Z]{3,5})$/.test(body.type)) throw new Invalid();
+    v.type = body.type;
+  }
+  if (has(body, "label")) v.label = text(body.label, 200);
+  if (has(body, "date")) {
+    const typed = text(body.date, 100) ?? "";
+    const gedcom = parseDateInput(typed, prefs.entry.dateOrder);
+    if (gedcom === null) throw new Invalid("date_unreadable");
+    v.date_gedcom = gedcom || null;
+    v.date_sort = gedcom ? dateSortKey(gedcom) : null;
+  }
+  if (has(body, "time")) v.time = text(body.time, 20);
+  if (has(body, "placeId") || has(body, "placeName")) v.place_id = placeFor(db, body, prefs);
+  if (has(body, "placeDetail")) v.place_detail = text(body.placeDetail, 200);
+  if (has(body, "details")) v.details = text(body.details, 4000);
+  if (has(body, "notes")) v.notes = text(body.notes, 20000);
+  if (has(body, "researchState")) {
+    if (!RESEARCH_STATES.includes(body.researchState as never)) throw new Invalid();
+    v.research_state = body.researchState as string;
+  }
+  if (has(body, "isPrivate")) v.is_private = flag(body.isPrivate);
+  return v;
+}
+
+/** The place chosen in the list, or a place typed by hand (found by name, or created). */
+function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | null {
+  const id = text(body.placeId, 100);
+  if (id) {
+    if (!exists(db, "places", id)) throw new Invalid();
+    return id;
+  }
+  const typed = text(body.placeName, 200);
+  if (!typed) return null;
+  const name = names(prefs).place(typed);
+  const found = db.prepare("SELECT id FROM places WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL ORDER BY created_at LIMIT 1").get(name);
+  if (found) return String(found.id);
+  return insertRow(db, "places", { name, country: "France", keep_case: 0 });
+}
+
+/** Person or couple the new event or note belongs to. */
+function owner(db: DatabaseSync, body: Body): Values {
+  const personId = text(body.personId, 100);
+  const familyId = text(body.familyId, 100);
+  if ((personId === null) === (familyId === null)) throw new Invalid();
+  if (personId && !exists(db, "persons", personId)) throw new Invalid("not_found");
+  if (familyId && !exists(db, "families", familyId)) throw new Invalid("not_found");
+  return { person_id: personId, family_id: familyId };
+}
+
+function deletePerson(db: DatabaseSync, id: string): boolean {
+  if (!exists(db, "persons", id)) return false;
+  const ids = (sql: string, ...params: string[]) => (db.prepare(sql).all(...params) as { id: string }[]).map((r) => r.id);
+  for (const e of ids("SELECT id FROM events WHERE person_id = ? AND deleted_at IS NULL", id)) deleteEvent(db, e);
+  for (const table of ["person_names", "notes", "research_tasks", "citations", "media_links", "event_participants"]) {
+    for (const row of ids(`SELECT id FROM ${table} WHERE person_id = ? AND deleted_at IS NULL`, id)) deleteRow(db, table, row);
+  }
+  for (const link of ids("SELECT id FROM family_children WHERE child_id = ? AND deleted_at IS NULL", id)) deleteRow(db, "family_children", link);
+  // The person leaves their couples; a couple left with nobody is deleted too.
+  for (const f of db.prepare("SELECT id, partner1_id, partner2_id FROM families WHERE (partner1_id = ? OR partner2_id = ?) AND deleted_at IS NULL").all(id, id)) {
+    const familyId = String(f.id);
+    const other = f.partner1_id === id ? f.partner2_id : f.partner1_id;
+    const children = db.prepare("SELECT COUNT(*) AS n FROM family_children WHERE family_id = ? AND deleted_at IS NULL").get(familyId);
+    if (!other && Number(children?.n ?? 0) === 0) {
+      for (const e of ids("SELECT id FROM events WHERE family_id = ? AND deleted_at IS NULL", familyId)) deleteEvent(db, e);
+      for (const n of ids("SELECT id FROM notes WHERE family_id = ? AND deleted_at IS NULL", familyId)) deleteRow(db, "notes", n);
+      deleteRow(db, "families", familyId);
+    } else {
+      updateRow(db, "families", familyId, f.partner1_id === id ? { partner1_id: null } : { partner2_id: null });
+    }
+  }
+  return deleteRow(db, "persons", id);
+}
+
+export function deleteEvent(db: DatabaseSync, id: string): boolean {
+  for (const table of ["citations", "event_participants", "media_links"]) {
+    for (const row of db.prepare(`SELECT id FROM ${table} WHERE event_id = ? AND deleted_at IS NULL`).all(id)) deleteRow(db, table, String(row.id));
+  }
+  return deleteRow(db, "events", id);
+}
+
+/** Runs a change for an editor; turns Invalid into 400 / 404 / 422 answers. */
+export function edit(store: Store, request: FastifyRequest, reply: FastifyReply, work: (db: DatabaseSync, body: Body, prefs: Preferences) => unknown) {
+  if (!requireRole(request, reply, "owner", "editor")) return;
+  const body = (request.body ?? {}) as Body;
+  if (typeof body !== "object" || Array.isArray(body)) return reply.code(400).send({ error: "invalid" });
+  try {
+    const result = transaction(store.db, () => work(store.db, body, readPreferences(store)));
+    if (result === false) return reply.code(404).send({ error: "not_found" });
+    return result ?? { ok: true };
+  } catch (error) {
+    if (error instanceof Invalid) {
+      const status = error.code === "not_found" ? 404 : error.code === "invalid" ? 400 : 422;
+      return reply.code(status).send({ error: error.code });
+    }
+    throw error;
+  }
+}
+
+type WithId = { Params: { id: string } };
+
+export const personEditRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    app.post("/", async (request, reply) =>
+      edit(store, request, reply, (db, body, prefs) => {
+        const format = names(prefs);
+        const sex = body.sex ?? "U";
+        if (!["M", "F", "U"].includes(sex as string)) throw new Invalid();
+        const given = text(body.given, 200);
+        const surname = text(body.surname, 200);
+        if (!given && !surname) throw new Invalid("name_required");
+        const id = insertRow(db, "persons", { sex: sex as string, signature: prefs.entry.defaultSignature });
+        insertRow(db, "person_names", { person_id: id, position: 0, given: given ? format.given(given) : "", surname: surname ? format.surname(surname) : "", kind: "birth" });
+        return { id };
+      }),
+    );
+
+    app.patch<WithId>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db, body, prefs) => {
+        const id = request.params.id;
+        if (!exists(db, "persons", id)) return false;
+        const format = names(prefs);
+        const person: Values = {};
+        if (has(body, "sex")) {
+          if (!["M", "F", "U"].includes(body.sex as string)) throw new Invalid();
+          person.sex = body.sex as string;
+        }
+        if (has(body, "occupation")) person.occupation = text(body.occupation, 200);
+        if (has(body, "title")) person.title = text(body.title, 200);
+        if (has(body, "isPrivate")) person.is_private = flag(body.isPrivate);
+        if (has(body, "isComplete")) person.is_complete = flag(body.isComplete);
+        if (has(body, "labels")) {
+          const labels = body.labels as Body;
+          if (typeof labels !== "object" || labels === null) throw new Invalid();
+          for (const [key, column] of Object.entries(LABELS)) if (has(labels, key)) person[column] = flag(labels[key]);
+        }
+        updateRow(db, "persons", id, person);
+
+        const name: Values = {};
+        if (has(body, "given")) name.given = format.given(text(body.given, 200) ?? "");
+        if (has(body, "surname")) name.surname = format.surname(text(body.surname, 200) ?? "");
+        if (has(body, "nickname")) name.nickname = text(body.nickname, 200);
+        if (Object.keys(name).length > 0) {
+          const main = db.prepare("SELECT id, given, surname FROM person_names WHERE person_id = ? AND position = 0 AND deleted_at IS NULL").get(id);
+          const given = (name.given ?? main?.given ?? "") as string;
+          const surname = (name.surname ?? main?.surname ?? "") as string;
+          if (!given && !surname) throw new Invalid("name_required");
+          if (main) updateRow(db, "person_names", String(main.id), name);
+          else insertRow(db, "person_names", { person_id: id, position: 0, kind: "birth", given, surname, nickname: (name.nickname ?? null) as string | null });
+        }
+        return { ok: true };
+      }),
+    );
+
+    app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deletePerson(db, request.params.id) && { ok: true }));
+  };
+
+export const eventRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    app.post("/", async (request, reply) =>
+      edit(store, request, reply, (db, body, prefs) => {
+        const values = eventValues(db, body, prefs);
+        if (!values.type) throw new Invalid();
+        // Une profession n'est pas une recherche : par défaut, aucun état de recherche.
+        if (!has(body, "researchState")) values.research_state = values.type === "OCCU" ? "none" : prefs.entry.defaultResearchState;
+        return { id: insertRow(db, "events", { ...owner(db, body), ...values }) };
+      }),
+    );
+    app.patch<WithId>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db, body, prefs) => updateRow(db, "events", request.params.id, eventValues(db, body, prefs)) && { ok: true }),
+    );
+    app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteEvent(db, request.params.id) && { ok: true }));
+  };
+
+export const noteRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    const values = (body: Body): Values => {
+      const v: Values = {};
+      if (has(body, "title")) v.title = text(body.title, 200);
+      if (has(body, "text")) v.text = text(body.text, 100000) ?? "";
+      if (has(body, "isPrivate")) v.is_private = flag(body.isPrivate);
+      return v;
+    };
+    app.post("/", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const v = values(body);
+        if (!v.text) throw new Invalid();
+        return { id: insertRow(db, "notes", { kind: "general", ...owner(db, body), ...v }) };
+      }),
+    );
+    app.patch<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db, body) => updateRow(db, "notes", request.params.id, values(body)) && { ok: true }));
+    app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "notes", request.params.id) && { ok: true }));
+  };
+
+export const placeRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    app.get("/", async () =>
+      (
+        store.db
+          .prepare("SELECT id, name, postal_code, department_code, department_name, region_name, country FROM places WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE")
+          .all() as Record<string, string | null>[]
+      ).map((p) => {
+        const parts = {
+          name: p.name!,
+          postalCode: p.postal_code ?? undefined,
+          departmentCode: p.department_code ?? undefined,
+          departmentName: p.department_name ?? undefined,
+          regionName: p.region_name ?? undefined,
+          country: p.country ?? undefined,
+        };
+        return { id: p.id!, short: placeShortLabel(parts), full: placeFullLabel(parts) };
+      }),
+    );
+  };

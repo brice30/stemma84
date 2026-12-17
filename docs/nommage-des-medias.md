@@ -2,7 +2,7 @@
 
 Quand on ajoute un fichier (image d'acte, PDF, article de presse), Stemma84 le **copie** dans son dossier de médias et le **renomme** d'après ce qu'il montre. Le dossier reste ainsi lisible sans l'application. Le fichier d'origine n'est pas modifié, et son ancien nom est conservé dans la base.
 
-La règle est codée dans `packages/core/src/media-naming.ts` ; les deux doivent rester d'accord.
+La règle est codée dans `packages/core/src/media-naming.ts` (et, pour les photos des personnes, dans `apps/server/src/routes/media.ts`) ; le code et cette page doivent rester d'accord.
 
 ## Format
 
@@ -32,6 +32,7 @@ La commune n'apparaît pas : le département suffit à retrouver le fonds, la co
 | `recensements/` | recensements |
 | `notaires/` | actes notariés |
 | `presse/` | articles de presse (sans sous-dossier de dépôt) |
+| `portraits/` | photos des personnes, nommées `NOM_Prénoms` (sans sous-dossier de dépôt) |
 | `autres/` | tout le reste |
 
 Sous chaque dossier, un sous-dossier par dépôt (`AD30/`, `AD39/`…).
@@ -44,6 +45,7 @@ mariages/AD39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg
 deces/AD05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg
 militaire/AD13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
 presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
+portraits/DUPONT_Jean-Pierre.jpg
 ```
 
 ## Choix

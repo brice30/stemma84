@@ -18,7 +18,7 @@ Date : 2026-12-17. Statut : adopté.
 5. **React + Vite** pour l'interface : l'écosystème le plus courant, utilisable dans le navigateur, sur iPad et dans Electron.
 6. **Docker** comme mode d'installation principal : il fonctionne sur Synology (Container Manager), Proxmox (VM ou conteneur LXC avec Docker) et tout serveur Linux. Un hébergement web mutualisé qui ne fait que du PHP ne convient pas.
 7. **Electron** pour l'application Windows (phase 3), plutôt que Tauri : Electron embarque Node.js, donc le même serveur peut tourner en local sans être réécrit. Le prix est une application plus lourde (environ 100 Mo), acceptable ici.
-8. **Code et commentaires en anglais**, documentation utilisateur en français, interface traduisible dès le départ.
+8. **Noms dans le code en anglais, commentaires en français** (révisé le 17/12/2026 pour que le propriétaire du projet puisse lire les explications), documentation utilisateur en français, interface traduisible dès le départ. Les commentaires anciens encore en anglais sont traduits au fil des modifications.
 
 ## Conséquences
 

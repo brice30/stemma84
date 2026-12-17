@@ -1,8 +1,9 @@
 /**
  * Persons of the tree, under /api/persons (every signed-in user).
  *
- *   GET /   list for the left panel: main name, years, and the state of
- *           birth, marriage and death for the gauge.
+ *   GET /      list for the left panel: main name, years, and the state of
+ *              birth, marriage and death for the gauge.
+ *   GET /:id   full record of one person (see ../persons/record.ts).
  *
  * The gauge follows the "complete event" criteria of the preferences (see
  * packages/core/src/consistency.ts, eventState).
@@ -11,6 +12,8 @@ import type { FastifyPluginAsync } from "fastify";
 import { eventState, shortYear, type EvidenceKind, type ResearchState } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { readPreferences } from "./preferences.ts";
+import { personRecord, type PersonRecord } from "../persons/record.ts";
+import { pendingByPerson } from "../persons/pending.ts";
 
 export interface PersonListItem {
   id: string;
@@ -23,6 +26,10 @@ export interface PersonListItem {
   /** birth, union, death: "missing" | "entered" | "complete". */
   gauge: [string, string, string];
   isPrivate: boolean;
+  /** Research to do and corrections not settled, for the badge ("pastille"). */
+  pending: { research: number; corrections: number };
+  /** Média de la photo de la personne, ou null. */
+  portraitId: string | null;
 }
 
 interface EventRow {
@@ -47,12 +54,12 @@ export const personRoutes =
       const criteria = readPreferences(store).completeness;
       const persons = db
         .prepare(
-          `SELECT p.id, p.sex, p.is_private, n.surname, n.given
+          `SELECT p.id, p.sex, p.is_private, p.portrait_media_id, n.surname, n.given
            FROM persons p LEFT JOIN person_names n ON n.person_id = p.id AND n.position = 0 AND n.deleted_at IS NULL
            WHERE p.deleted_at IS NULL
            ORDER BY n.surname COLLATE NOCASE, n.given COLLATE NOCASE`,
         )
-        .all() as unknown as { id: string; sex: string; is_private: number; surname: string | null; given: string | null }[];
+        .all() as unknown as { id: string; sex: string; is_private: number; portrait_media_id: string | null; surname: string | null; given: string | null }[];
 
       const citations = new Map<string, EvidenceKind[]>();
       for (const c of db.prepare("SELECT event_id, evidence FROM citations WHERE event_id IS NOT NULL AND deleted_at IS NULL").all()) {
@@ -101,6 +108,7 @@ export const personRoutes =
         return null;
       };
 
+      const pending = pendingByPerson(db);
       return persons.map((p) => {
         const events = byPerson.get(p.id) ?? [];
         return {
@@ -112,7 +120,15 @@ export const personRoutes =
           deathYear: yearOf(events, DEATH),
           gauge: [stateOf(events, BIRTH), stateOf(events, UNION), stateOf(events, DEATH)],
           isPrivate: p.is_private === 1,
+          pending: pending.get(p.id) ?? { research: 0, corrections: 0 },
+          portraitId: p.portrait_media_id ? String(p.portrait_media_id) : null,
         };
       });
+    });
+
+    app.get<{ Params: { id: string } }>("/:id", async (request, reply): Promise<PersonRecord | void> => {
+      const record = personRecord(store.db, request.params.id, readPreferences(store).completeness);
+      if (!record) return reply.code(404).send({ error: "not_found" });
+      return record;
     });
   };

@@ -9,6 +9,7 @@ import type { ServerConfig } from "./config.ts";
 import type { Store } from "./db/store.ts";
 import type { BackupService } from "./backup/service.ts";
 import { registerGuard } from "./auth/guard.ts";
+import { mediaRoutes, portraitRoutes } from "./routes/media.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -16,6 +17,9 @@ import { backupRoutes } from "./routes/backups.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
 import { personRoutes } from "./routes/persons.ts";
+import { eventRoutes, noteRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
+import { familyRoutes, relativeRoutes } from "./routes/family.ts";
+import { citationRoutes, repositoryRoutes, sourceRoutes } from "./routes/sources.ts";
 
 export interface AppDependencies {
   config: ServerConfig;
@@ -41,6 +45,17 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
   await app.register(gedcomRoutes(store, backups), { prefix: "/api/gedcom" });
   await app.register(personRoutes(store), { prefix: "/api/persons" });
+  await app.register(personEditRoutes(store), { prefix: "/api/persons" });
+  await app.register(relativeRoutes(store), { prefix: "/api/persons" });
+  await app.register(familyRoutes(store), { prefix: "/api/families" });
+  await app.register(eventRoutes(store), { prefix: "/api/events" });
+  await app.register(sourceRoutes(store), { prefix: "/api/sources" });
+  await app.register(repositoryRoutes(store), { prefix: "/api/repositories" });
+  await app.register(citationRoutes(store), { prefix: "/api/citations" });
+  await app.register(noteRoutes(store), { prefix: "/api/notes" });
+  await app.register(placeRoutes(store), { prefix: "/api/places" });
+  await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
+  await app.register(mediaRoutes(store, config.mediaDir), { prefix: "/api/media" });
 
   if (config.webDir) {
     // Production: the same server delivers the web app, so only one port is

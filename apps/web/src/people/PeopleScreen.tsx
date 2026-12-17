@@ -1,12 +1,19 @@
 /**
- * Individuals screen: the list on the left (search, gauge), the selected
- * person on the right. The full record (events, sources, family) comes next.
+ * Individuals screen: the list on the left (search, gauge), the record of the
+ * selected person on the right (PersonRecord.tsx).
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconSearch, IconUsers, IconUpload, IconLock } from "@tabler/icons-react";
+import { IconPlus, IconSearch, IconUsers, IconUpload } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
+import { PersonRecord } from "./PersonRecord.tsx";
+import { NewPersonForm } from "./editing.tsx";
+import { PendingBadge, type Pending } from "./PendingBadge.tsx";
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+/** Letter a person is filed under: first letter of the surname, without accent ("É" goes with "E"). */
+const letterOf = (p: { surname: string; given: string }) => fold(p.surname || p.given).charAt(0).toUpperCase();
 
 export interface PersonListItem {
   id: string;
@@ -17,6 +24,7 @@ export interface PersonListItem {
   deathYear: string | null;
   gauge: GaugeState[];
   isPrivate: boolean;
+  pending: Pending;
 }
 
 /** Lowercase without accents, to search "lefevre" and find "LEFÈVRE". */
@@ -27,17 +35,32 @@ function years(p: PersonListItem): string {
   return p.deathYear ? `${p.birthYear ?? "?"} – ${p.deathYear}` : `${p.birthYear} –`;
 }
 
-export function PeopleScreen({ onImport }: { onImport: () => void }) {
+interface Props {
+  onImport: () => void;
+  canEdit: boolean;
+  /** Person to open first (coming from another screen). */
+  initialId?: string;
+  onOpenSource?: (id: string) => void;
+}
+
+export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource }: Props) {
   const [people, setPeople] = useState<PersonListItem[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
+  const [creating, setCreating] = useState(false);
+  // Changes after an edit, so that names, years and gauges are read again.
+  const [listVersion, setListVersion] = useState(0);
+  const refresh = () => setListVersion((v) => v + 1);
 
   useEffect(() => {
     api<PersonListItem[]>("GET", "/api/persons")
       .then(setPeople)
       .catch((e) => setError(errorText(e)));
-  }, []);
+  }, [listVersion]);
+  useEffect(() => {
+    if (initialId && people) requestAnimationFrame(() => document.getElementById(`person-${initialId}`)?.scrollIntoView({ block: "nearest" }));
+  }, [initialId, people !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = useMemo(() => {
     if (!people) return [];
@@ -49,20 +72,42 @@ export function PeopleScreen({ onImport }: { onImport: () => void }) {
   if (error) return <p className="error">{error}</p>;
   if (!people) return <p className="hint">{t("common.loading")}</p>;
 
+  const created = (id: string) => {
+    setCreating(false);
+    setQuery("");
+    refresh();
+    setSelectedId(id);
+    requestAnimationFrame(() => document.getElementById(`person-${id}`)?.scrollIntoView({ block: "nearest" }));
+  };
+  const newPerson = creating && <div className="card"><NewPersonForm onCreated={created} onCancel={() => setCreating(false)} /></div>;
+
   if (people.length === 0) {
+    if (newPerson) return newPerson;
     return (
       <div className="card empty">
         <IconUsers className="icon" size={40} stroke={1.5} />
         <h2>{t("people.empty.title")}</h2>
         <p>{t("people.empty.text")}</p>
-        <button className="primary" onClick={onImport}>
-          <IconUpload size={18} /> {t("people.empty.action")}
-        </button>
+        <div className="form-buttons centered-buttons">
+          <button className="primary" onClick={onImport}>
+            <IconUpload size={18} /> {t("people.empty.action")}
+          </button>
+          {canEdit && (
+            <button className="secondary" onClick={() => setCreating(true)}>
+              <IconPlus size={18} /> {t("edit.newPerson")}
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
-  const selected = people.find((p) => p.id === selectedId) ?? null;
+  // Opening a relative from the record: select them and bring their row into view.
+  const open = (id: string) => {
+    setSelectedId(id);
+    requestAnimationFrame(() => document.getElementById(`person-${id}`)?.scrollIntoView({ block: "nearest" }));
+  };
+
   return (
     <div className="people">
       <div className="card people-list">
@@ -70,46 +115,66 @@ export function PeopleScreen({ onImport }: { onImport: () => void }) {
           <IconSearch size={18} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("people.search")} aria-label={t("people.search")} />
         </label>
-        <div className="people-count">{t("people.count", { shown: shown.length, total: people.length })}</div>
+        <nav className="alphabet" aria-label={t("people.alphabet")}>
+          {LETTERS.map((letter) => {
+            const first = shown.find((p) => letterOf(p) === letter);
+            return (
+              <button
+                key={letter}
+                disabled={!first}
+                title={t(first ? "people.letter" : "people.noLetter", { letter })}
+                onClick={() => first && document.getElementById(`person-${first.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}
+              >
+                {letter}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="people-count">
+          {t("people.count", { shown: shown.length, total: people.length })}
+          {canEdit && (
+            <button className="link" onClick={() => setCreating(true)}>
+              <IconPlus size={14} /> {t("edit.newPerson")}
+            </button>
+          )}
+        </div>
         <div className="people-rows">
           {shown.map((p) => (
-            <button key={p.id} className={`person-row ${p.id === selectedId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
+            <button key={p.id} id={`person-${p.id}`} className={`person-row ${p.id === selectedId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
               <span>
                 <span className="surname">{p.surname || t("people.unknownName")}</span> {p.given}
                 <span className="years">{years(p)}</span>
               </span>
-              <Gauge states={p.gauge} />
+              <span className="row-end">
+                <PendingBadge pending={p.pending} />
+                <Gauge states={p.gauge} />
+              </span>
             </button>
           ))}
         </div>
-      </div>
-      <div className="card">
-        {selected ? <PersonSummary person={selected} /> : <p className="hint">{t("people.choose")}</p>}
-        <div style={{ marginTop: 18 }}>
+        <div className="people-legend">
           <GaugeLegend />
         </div>
       </div>
-    </div>
-  );
-}
-
-function PersonSummary({ person }: { person: PersonListItem }) {
-  const initials = `${person.given.charAt(0)}${person.surname.charAt(0)}`.toUpperCase() || "?";
-  return (
-    <div className="stack">
-      <div className="person-card-head">
-        <span className="avatar">{initials}</span>
-        <div>
-          <h1>
-            {person.given} {person.surname}
-          </h1>
-          <span className="hint">
-            {years(person)} {person.isPrivate && <><IconLock size={14} /> {t("people.private")}</>}
-          </span>
+      {newPerson || (
+        <div className="card">
+          {selectedId ? (
+            <PersonRecord
+              id={selectedId}
+              onOpen={open}
+              onOpenSource={onOpenSource}
+              canEdit={canEdit}
+              onChanged={refresh}
+              onDeleted={() => {
+                setSelectedId(null);
+                refresh();
+              }}
+            />
+          ) : (
+            <p className="hint">{t("people.choose")}</p>
+          )}
         </div>
-      </div>
-      <Gauge states={person.gauge} />
-      <p className="notice">{t("people.record.soon")}</p>
+      )}
     </div>
   );
 }

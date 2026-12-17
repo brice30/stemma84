@@ -32,7 +32,9 @@ describe("GEDCOM import", () => {
   it("reads names, sex, occupation and privacy", () => {
     const jean = rows.person_names.find((n) => n.given === "Jean Pierre")!;
     const person = rows.persons.find((p) => p.id === jean.person_id)!;
-    expect(person).toMatchObject({ sex: "M", occupation: "Laboureur", created_at: "2026-01-03T18:42:00.000Z" });
+    expect(person).toMatchObject({ sex: "M", created_at: "2026-01-03T18:42:00.000Z" });
+    // La profession est un événement, même sans date.
+    expect(rows.events.filter((e) => e.person_id === person.id && e.type === "OCCU").map((e) => e.label)).toEqual(["Laboureur"]);
     const claire = rows.person_names.find((n) => n.given === "Claire")!;
     expect(rows.persons.find((p) => p.id === claire.person_id)!.is_private).toBe(1);
   });

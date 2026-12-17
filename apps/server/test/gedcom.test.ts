@@ -44,4 +44,39 @@ describe("GEDCOM import", () => {
     expect((await b.request("GET", "/api/persons")).json).toHaveLength(6);
     expect((await b.request("POST", "/api/gedcom/analyse", { content: "Bonjour" })).json).toEqual({ error: "not_gedcom" });
   });
+
+  it("gives the full record of a person", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    await b.request("POST", "/api/gedcom/import", { content });
+    const persons = (await b.request("GET", "/api/persons")).json as { id: string; given: string }[];
+    const jean = persons.find((p) => p.given === "Jean Pierre")!;
+
+    const record = (await b.request("GET", `/api/persons/${jean.id}`)).json;
+    expect(record).toMatchObject({ sex: "M", occupations: ["Laboureur"], years: "1825 – v. 1890", gauge: ["complete", "complete", "entered"] });
+    // La profession sans date est un événement à part, rangé sans date.
+    expect(record.events.filter((e: { type: string }) => e.type === "OCCU").map((e: { label: string }) => e.label)).toEqual(["Laboureur"]);
+    expect(record.events.filter((e: { type: string }) => e.type !== "OCCU").map((e: { type: string; dateText: string }) => [e.type, e.dateText])).toEqual([
+      ["BIRT", "12 mars 1825"],
+      ["DEAT", "vers 1890"],
+    ]);
+    const birth = record.events.find((e: { type: string }) => e.type === "BIRT");
+    expect(birth.place.short).toContain("Villeneuve-Exemple");
+    expect(birth.citations[0]).toMatchObject({ title: "Acte de naissance - DUPONT Jean Pierre", callNumber: "5 E 1234", evidence: "unknown" });
+    expect(record.parents[0]).toMatchObject({ father: { given: "Pierre", years: "1793 – 1861" }, mother: { given: "Anne" }, siblings: [] });
+    expect(record.unions[0].partner).toMatchObject({ given: "Marie Rose" });
+    expect(record.unions[0].events[0]).toMatchObject({ type: "MARR", dateText: "4 février 1851" });
+    expect(record.unions[0].children.map((c: { given: string }) => c.given)).toEqual(["Louis", "Claire"]);
+    expect(record.research).toHaveLength(1);
+    // The research to do shows as a badge, on the record and in the list.
+    expect(record.pending).toEqual({ research: 1, corrections: 0 });
+    expect((persons as unknown as { given: string; pending: unknown }[]).find((p) => p.given === "Jean Pierre")!.pending).toEqual({ research: 1, corrections: 0 });
+    expect((persons as unknown as { given: string; pending: unknown }[]).find((p) => p.given === "Louis")!.pending).toEqual({ research: 0, corrections: 0 });
+
+    const pierre = persons.find((p) => p.given === "Pierre")!;
+    const pierreRecord = (await b.request("GET", `/api/persons/${pierre.id}`)).json;
+    expect(pierreRecord.events[0].dateText).toBe("13 frimaire an II (3 décembre 1793)");
+
+    expect((await b.request("GET", "/api/persons/inconnu")).status).toBe(404);
+  });
 });

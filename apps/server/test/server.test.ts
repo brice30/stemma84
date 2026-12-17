@@ -18,7 +18,7 @@ describe("server", () => {
     const t = await testServer();
     const response = await t.app.inject({ method: "GET", url: "/api/health" });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok", schemaMigrations: 3 });
+    expect(response.json()).toEqual({ status: "ok", schemaMigrations: 5 });
     expect(response.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(response.headers["cache-control"]).toBe("no-store");
     await t.close();
