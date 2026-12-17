@@ -1,11 +1,14 @@
 # Automatic checks run by GitHub on every push and pull request.
 # Results: "Actions" tab of the repository, and a green tick or red cross
 # next to each commit.
+# When every check passes on main, the Docker image is published to the
+# GitHub registry (ghcr.io), ready to be pulled by the NAS.
 name: Vérification
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -50,3 +53,47 @@ jobs:
       - name: Journal du conteneur
         if: always()
         run: docker logs stemma84 || true
+
+  publish:
+    name: Publication de l'image
+    needs: [tests, docker]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: version
+        run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Image name in lower case, as the registry requires.
+      - name: Nom de l'image
+        id: name
+        run: echo "value=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.name.outputs.value }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ steps.version.outputs.value }},enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+      # Both processor families: Intel/AMD NAS and ARM NAS.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

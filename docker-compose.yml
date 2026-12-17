@@ -5,10 +5,14 @@
 # Details: docs/installation.md
 services:
   stemma84:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    image: stemma84:latest
+    # Image built and published by GitHub at each new version.
+    # "always": every (re)build of the project downloads the latest one.
+    # To build from the code instead, replace these two lines with:
+    #   build:
+    #     context: .
+    #     dockerfile: docker/Dockerfile
+    image: ghcr.io/brice30/stemma84:latest
+    pull_policy: always
     container_name: stemma84
     restart: unless-stopped
     ports:

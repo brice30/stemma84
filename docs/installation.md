@@ -2,34 +2,39 @@
 
 > **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et déclarez votre reverse proxy (`STEMMA_TRUST_PROXY`). Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
 
-Stemma84 n'est pas encore publié sous forme d'image toute prête : Docker la construit à partir du code, au premier lancement. Comptez 5 à 15 minutes selon la machine ; la construction télécharge aussi les fichiers publics de l'Insee et de La Poste pour les catalogues (communes, prénoms…), il faut donc un accès à Internet.
+Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par GitHub à chaque nouvelle version : `ghcr.io/brice30/stemma84`, pour les processeurs Intel/AMD et ARM. Il suffit du fichier `docker-compose.yml` ; le code n'a pas besoin d'être copié.
 
 ## Synology (Container Manager)
 
-1. **Récupérer le code** : sur la page GitHub du projet, bouton **Code** → **Download ZIP**. Décompressez-le.
-2. **Le copier sur le NAS** : avec File Station, créez par exemple `docker/stemma84` et envoyez-y le contenu décompressé (le fichier `docker-compose.yml` doit se trouver directement dans `docker/stemma84`).
-3. **Créer les dossiers de données** : dans `docker/stemma84`, créez deux dossiers vides, `data` et `sauvegardes`. Sur Synology, Docker ne les crée pas tout seul (erreur « Bind mount failed: … does not exist »).
-4. **Régler le port si besoin** : si le port 8484 est déjà pris sur le NAS, ouvrez `docker-compose.yml` et changez seulement le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
-5. **Créer le projet** : Container Manager → **Projet** → **Créer**.
+1. **Préparer le dossier** : avec File Station, créez par exemple `docker/stemma84`, et dedans deux dossiers vides, `data` et `sauvegardes`. Sur Synology, Docker ne les crée pas tout seul (erreur « Bind mount failed: … does not exist »).
+2. **Y mettre `docker-compose.yml`** : téléchargez-le depuis la page GitHub du projet (ouvrez le fichier, puis bouton **Download raw file**) et envoyez-le dans `docker/stemma84`.
+3. **Régler le port si besoin** : si le port 8484 est déjà pris sur le NAS, ouvrez `docker-compose.yml` et changez seulement le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
+4. **Créer le projet** : Container Manager → **Projet** → **Créer**.
    - Nom du projet : `stemma84` ;
    - Chemin : le dossier `docker/stemma84` ;
    - Source : **Utiliser le fichier docker-compose.yml existant** ;
-   - Suivant, puis **Terminé**. La construction démarre ; suivez-la dans le journal du projet.
-6. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
+   - Suivant, puis **Terminé**. L'image se télécharge, puis le serveur démarre.
+5. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
 
 Les données arrivent dans `docker/stemma84/data` (base et médias) et les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre disque ou volume, remplacez `./sauvegardes` dans `docker-compose.yml` par le chemin complet, par exemple `/volume2/sauvegardes/stemma84`.
 
-**Mettre à jour** : remplacez les fichiers du dossier par ceux de la nouvelle version (sans toucher à `data` ni à `sauvegardes`), puis dans le projet : **Action** → **Construire**. Faites d'abord une sauvegarde depuis Réglages → Sauvegardes.
+**Mettre à jour** : faites d'abord une sauvegarde depuis Réglages → Sauvegardes. Puis dans Container Manager → **Projet** → `stemma84` → **Action** → **Construire** : la dernière image est téléchargée et le serveur redémarre. Les dossiers `data` et `sauvegardes` ne sont pas touchés.
+
+**Quand une nouvelle version est-elle prête ?** Après chaque envoi sur GitHub, l'onglet **Actions** du dépôt montre la vérification en cours ; l'image est publiée quand tout est vert (comptez 15 à 30 minutes).
+
+**Ancienne installation** (construite à partir du code copié sur le NAS) : remplacez simplement `docker-compose.yml` par le nouveau, puis **Action** → **Construire**. Les autres fichiers du code peuvent être supprimés, sauf `data` et `sauvegardes`.
 
 ## Autre machine avec Docker (Proxmox, serveur loué, PC)
 
+Dans un dossier contenant `docker-compose.yml` et deux dossiers `data` et `sauvegardes` :
+
 ```
-git clone https://github.com/brice30/stemma84.git
-cd stemma84
-docker compose up -d --build
+docker compose up -d
 ```
 
-L'application répond sur `http://<adresse-de-la-machine>:8484`. Mise à jour : `git pull` puis `docker compose up -d --build`.
+L'application répond sur `http://<adresse-de-la-machine>:8484`. Mise à jour : `docker compose up -d` (l'image la plus récente est téléchargée à chaque fois).
+
+**Construire soi-même à partir du code** : clonez le dépôt et, dans `docker-compose.yml`, remplacez les lignes `image` et `pull_policy` par la section `build` indiquée en commentaire, puis `docker compose up -d --build`. La construction prend 5 à 15 minutes et télécharge les fichiers publics de l'Insee et de La Poste pour les catalogues.
 
 ## Accès depuis l'extérieur
 
