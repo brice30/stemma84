@@ -1,0 +1,94 @@
+/* Base layout. Colours follow the system light/dark preference. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --border: color-mix(in srgb, currentColor 15%, transparent);
+  --active: color-mix(in srgb, currentColor 10%, transparent);
+}
+body { margin: 0; }
+.layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+}
+.sidebar button {
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sidebar button.active { background: var(--active); }
+.content { padding: 16px 24px; }
+.server-online { color: green; }
+.server-offline { color: crimson; }
+
+/* --- Sign-in and settings ------------------------------------------------ */
+:root {
+  --accent: #2f6fb3;
+  --danger: #c0392b;
+  --ok: #2e7d32;
+}
+button { font: inherit; }
+input { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: inherit; }
+button.primary { padding: 8px 16px; border: 0; border-radius: 6px; background: var(--accent); color: white; cursor: pointer; }
+button.primary:disabled { opacity: 0.6; cursor: default; }
+button.link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; text-decoration: underline; }
+.centered { text-align: center; margin-top: 20vh; }
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+.auth-card, .form { display: flex; flex-direction: column; gap: 12px; max-width: 420px; width: 100%; }
+.auth-card { padding: 24px; border: 1px solid var(--border); border-radius: 12px; }
+.auth-card h1 { margin: 0; }
+label { display: flex; flex-direction: column; gap: 4px; }
+label.checkbox { flex-direction: row; align-items: center; gap: 8px; }
+.hint { font-size: 0.9em; opacity: 0.75; margin: 0; }
+.error { color: var(--danger); margin: 0; }
+.success { color: var(--ok); margin: 0; }
+.warning { color: #b26a00; }
+.notice { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); margin: 0; }
+.alert { grid-column: 1 / -1; padding: 10px 16px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: inherit; border-bottom: 1px solid var(--danger); margin: 0; }
+.topbar-right { display: flex; gap: 16px; align-items: center; }
+.layout { grid-template-rows: auto auto 1fr; }
+.sidebar { grid-row: 3; }
+.content { grid-row: 3; }
+.sidebar-bottom { margin-top: auto; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.tabs button { border: 0; background: none; color: inherit; padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; }
+.tabs button.active { border-bottom-color: var(--accent); }
+.settings-section { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; max-width: 900px; }
+.list { list-style: none; padding: 0; margin: 0; width: 100%; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.list .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.list button { padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.row-warning { color: var(--danger); }
+.qr { background: white; border-radius: 8px; align-self: flex-start; }
+.secret { font-size: 1.1em; letter-spacing: 0.05em; }
+.recovery-codes { columns: 2; font-family: ui-monospace, monospace; font-size: 1.1em; }
+
+/* iPad and narrow screens: the navigation goes above the content. */
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { grid-row: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .content { grid-row: auto; }
+  .list li { flex-direction: column; align-items: flex-start; }
+}

@@ -1,0 +1,67 @@
+# Stemma84
+
+> *stemma* : en latin, l'arbre généalogique.
+
+Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les sources : chaque acte est sourcé, transcrit, rattaché à ses images, et les recherches restant à faire sont suivies comme dans un tableur.
+
+*English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. The interface is in French for now; an English translation is planned. See [English summary](#english-summary).*
+
+> **État du projet : en construction.** Les fondations, les sauvegardes et la connexion sécurisée sont en place ; les écrans de généalogie arrivent. Rien n'est encore utilisable au quotidien.
+
+## Ce que fera Stemma84
+
+- **Import et export GEDCOM** (5.5.1, puis 7.0), en conservant les balises propres à Heredis et aux autres logiciels.
+- **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
+- **Arbre navigable** : un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche.
+- **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription.
+- **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)).
+- **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
+- **Tableau des recherches à faire** et **liste des corrections**, triables et filtrables comme un tableur.
+- **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche. Toute modification proposée est validée par l'utilisateur.
+- **Partage en lecture seule** avec la famille, personnes vivantes masquées.
+- **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
+- **Accès sécurisé** : comptes, double authentification, partage révocable.
+- **Travail hors ligne** sur PC (application Windows), synchronisé ensuite avec le serveur.
+
+## Installation
+
+Voir [docs/installation.md](docs/installation.md) : Docker (Synology, Proxmox, serveur loué), ou en local pour le développement.
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Les composants et comment ils communiquent, la synchronisation hors ligne |
+| [docs/modele-de-donnees.md](docs/modele-de-donnees.md) | Les données manipulées et pourquoi elles sont organisées ainsi |
+| [docs/catalogues.md](docs/catalogues.md) | Règles de saisie, dictionnaires, catalogues livrés à l'installation |
+| [docs/interface.md](docs/interface.md) | Organisation des écrans, liste des individus, vue arbre |
+| [docs/nommage-des-medias.md](docs/nommage-des-medias.md) | Règles de renommage et de classement des fichiers |
+| [docs/preferences.md](docs/preferences.md) | Préférences de l'arbre, contrôles de cohérence, événement complet |
+| [docs/sauvegarde-et-securite.md](docs/sauvegarde-et-securite.md) | Sauvegardes automatiques et à la demande, comptes, partage, protection du serveur |
+| [docs/installation.md](docs/installation.md) | Installer et configurer le serveur |
+| [docs/feuille-de-route.md](docs/feuille-de-route.md) | Ce qui est fait, ce qui vient ensuite |
+| [docs/decisions/](docs/decisions/) | Les choix techniques importants et leurs raisons |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Règles pour contribuer, données personnelles comprises |
+
+## Un projet de passionné
+
+Stemma84 est développé par un généalogiste amateur, **par passion**, sur son temps libre, avec l'aide de **Claude**, l'assistant d'IA d'Anthropic. L'auteur n'est pas développeur de métier : il définit le logiciel, en vérifie chaque écran et chaque règle, et Claude écrit le code. C'est pour cette raison que le code est très commenté et la documentation détaillée, afin que n'importe quel développeur puisse le reprendre.
+
+**Vos retours sont les bienvenus** : signalements de bug, idées d'amélioration, demandes de fonctionnalités. Ouvrez une *issue* sur le dépôt, en décrivant ce que vous attendiez et ce qui s'est passé. Merci de ne joindre **aucune donnée personnelle réelle** (noms, actes, GEDCOM de votre arbre) : un exemple inventé suffit.
+
+**Soutenir le projet** : Stemma84 est gratuit et le restera. Si vous voulez aider, les dons servent à payer l'abonnement à Claude qui permet de le faire avancer.
+<!-- TODO avant publication : ajouter le lien de don (GitHub Sponsors, Liberapay, Ko-fi...). -->
+
+## Données de référence
+
+Les catalogues de communes, pays et prénoms proviennent de l'Insee et de La Poste (Licence Ouverte 2.0) : voir [docs/catalogues.md](docs/catalogues.md).
+
+## Licence
+
+[GNU AGPL v3 ou ultérieure](LICENSE). Vous pouvez utiliser, modifier et redistribuer Stemma84 ; si vous mettez une version modifiée à disposition d'autres personnes, y compris par un serveur web, vous devez publier vos modifications sous la même licence.
+
+## English summary
+
+Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application: GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Code and comments are in English; user documentation is in French for now.
+
+Stemma84 is a hobby project, built with the help of Claude (Anthropic's AI assistant). Bug reports, feature requests and improvement ideas are welcome as GitHub issues (please use made-up examples, never real personal data). Donations are welcome too: they pay for the Claude subscription that keeps the project moving.

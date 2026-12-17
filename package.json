@@ -1,0 +1,28 @@
+{
+  "name": "stemma84",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Genealogy software: sources, transcriptions, media and research tracking, self-hosted with offline work.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:server": "npm run dev --workspace @stemma84/server",
+    "dev:web": "npm run dev --workspace @stemma84/web"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

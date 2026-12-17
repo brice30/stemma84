@@ -1,0 +1,71 @@
+# Architecture
+
+## Vue d'ensemble
+
+```
+            ┌───────────────────────── Serveur (Docker sur NAS, Proxmox ou VPS) ─┐
+ Navigateur │  ┌────────────┐   ┌──────────────┐   ┌────────────────────────┐   │
+ iPad  ─────┼─▶│ interface  │──▶│  API HTTP    │──▶│ SQLite + dossier médias│   │
+ famille    │  │ web (React)│   │  (Fastify)   │   │      (volume /data)    │   │
+            │  └────────────┘   └──────┬───────┘   └────────────────────────┘   │
+            └──────────────────────────┼───────────────────────────────────────┘
+                                       │ synchronisation
+            ┌──────────────────────────┼─────────── Application Windows ────────┐
+            │  interface web ──▶ même serveur, en local ──▶ copie SQLite+médias│
+            └──────────────────────────────────────────────────────────────────┘
+ Claude ──▶ serveur MCP ──▶ API HTTP
+```
+
+- **Un seul code serveur.** Il tourne dans Docker sur le serveur, et le même code tourne à l'intérieur de l'application Windows, sur une copie locale des données. C'est ce qui rend le travail hors ligne possible sans écrire deux applications.
+- **Un seul port.** En production, le serveur délivre aussi l'interface web : le reverse proxy n'a qu'une adresse à servir (port 8484 par défaut, réglable).
+- **L'interface web** est la même partout : navigateur, iPad (installable comme une application), application Windows.
+- **Le serveur MCP** est un petit programme qui traduit les demandes de l'IA en appels à l'API HTTP. Il n'accède jamais directement à la base.
+
+## Composants
+
+| Dossier | Rôle | Technologies |
+|---|---|---|
+| `packages/core` | Modèle de données, règles métier pures (nommage des médias, lecture et écriture GEDCOM, calculs Sosa, contrôles de cohérence). Aucun accès disque ni réseau, donc facile à tester. | TypeScript |
+| `apps/server` | API HTTP, base de données, stockage des médias, comptes et droits, synchronisation. | Node.js 24, Fastify, SQLite intégré à Node (`node:sqlite`) |
+| `apps/web` | Interface utilisateur. | React, Vite |
+| `apps/desktop` *(phase 3)* | Application Windows : embarque le serveur et l'interface, fonctionne hors ligne. | Electron |
+| `apps/mcp` *(phase 3)* | Serveur MCP pour l'IA. | SDK MCP officiel |
+
+Les raisons de ces choix sont dans [decisions/0001-choix-techniques.md](decisions/0001-choix-techniques.md).
+
+## Données sur disque
+
+Tout ce qui appartient à l'utilisateur est dans **un seul dossier** (`/data` dans Docker) :
+
+```
+data/
+  stemma84.db        base SQLite
+  medias/            fichiers, classés par type puis par dépôt (voir nommage-des-medias.md)
+```
+
+Sauvegarder ce dossier suffit à tout sauvegarder.
+
+## Droits d'accès
+
+- **Propriétaire** : tout.
+- **Éditeur** : modifie l'arbre, ne gère pas les comptes.
+- **Lecteur** (famille) : consulte uniquement. Les personnes vivantes et celles marquées « privées » sont masquées. Est considérée comme vivante une personne sans décès connu née il y a moins de 100 ans.
+
+## Synchronisation (travail hors ligne)
+
+Le but : travailler sur le portable sans connexion, en salle d'archives, puis retrouver ses modifications sur le serveur, et inversement.
+
+1. **Identifiants universels.** Chaque enregistrement reçoit un identifiant unique (UUID) créé par l'appareil qui le crée. Deux appareils hors ligne ne peuvent donc pas créer deux fiches avec le même numéro.
+2. **Journal des modifications.** Chaque modification est inscrite dans la table `change_log` avec une horloge logique hybride (une date précise complétée d'un compteur, qui reste cohérente même si l'horloge d'un appareil est un peu fausse).
+3. **Échange.** À la reconnexion, l'application envoie ses modifications depuis la dernière synchronisation et reçoit celles du serveur.
+4. **Conflits.** Si le même champ a été modifié des deux côtés, la modification la plus récente l'emporte, **et l'autre est conservée dans une liste de conflits** que l'utilisateur peut consulter et rétablir. Rien n'est perdu silencieusement.
+5. **Suppressions.** Une suppression est un marquage (`deleted_at`), pour pouvoir être transmise aux autres appareils.
+6. **Médias.** Les fichiers sont transférés séparément, identifiés par leur empreinte SHA-256 : un fichier déjà présent n'est jamais renvoyé.
+
+L'iPad travaille connecté au serveur dans un premier temps.
+
+## Import GEDCOM
+
+- Les balises comprises sont converties dans le modèle.
+- Les balises non comprises (propres à Heredis : `_FNA`, `_RECH`, `_CREA`…) sont conservées telles quelles dans la table `gedcom_extras` et réécrites à l'export.
+- Le GEDCOM de Heredis ne contient pas les liens vers les médias : l'import proposera de rattacher les fichiers d'un dossier en lisant leurs noms (dépôt, cote, vue, type d'acte, nom), puis l'utilisateur valide.

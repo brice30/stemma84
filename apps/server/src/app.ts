@@ -1,0 +1,55 @@
+/**
+ * Builds the HTTP application. Kept separate from index.ts (which only starts
+ * listening) so that tests can create an app on a temporary database.
+ */
+import path from "node:path";
+import Fastify, { type FastifyInstance } from "fastify";
+import fastifyStatic from "@fastify/static";
+import type { ServerConfig } from "./config.ts";
+import type { Store } from "./db/store.ts";
+import type { BackupService } from "./backup/service.ts";
+import { registerGuard } from "./auth/guard.ts";
+import { registerSecurityHeaders } from "./security/headers.ts";
+import { healthRoutes } from "./routes/health.ts";
+import { authRoutes } from "./routes/auth.ts";
+import { backupRoutes } from "./routes/backups.ts";
+import { preferencesRoutes } from "./routes/preferences.ts";
+
+export interface AppDependencies {
+  config: ServerConfig;
+  store: Store;
+  backups: BackupService;
+}
+
+export async function buildApp({ config, store, backups }: AppDependencies): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== "test",
+    // Behind a reverse proxy, the visitor's address and the protocol (https)
+    // come from X-Forwarded-* headers, trusted only from the declared proxy.
+    trustProxy: config.trustProxy ?? false,
+  });
+
+  registerSecurityHeaders(app);
+  registerGuard(app, store, config);
+
+  // Every API route lives under /api, so that the web app can use all other paths.
+  await app.register(healthRoutes(store), { prefix: "/api" });
+  await app.register(authRoutes(store, config), { prefix: "/api/auth" });
+  await app.register(backupRoutes(backups), { prefix: "/api/backups" });
+  await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
+
+  if (config.webDir) {
+    // Production: the same server delivers the web app, so only one port is
+    // needed behind the reverse proxy.
+    await app.register(fastifyStatic, { root: config.webDir });
+    // Unknown non-API paths go to the web app (client-side routing).
+    app.setNotFoundHandler((request, reply) => {
+      if (request.url.startsWith("/api/")) {
+        return reply.code(404).send({ error: "not_found" });
+      }
+      return reply.sendFile("index.html", path.resolve(config.webDir!));
+    });
+  }
+
+  return app;
+}

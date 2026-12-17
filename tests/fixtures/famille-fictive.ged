@@ -1,0 +1,120 @@
+0 HEAD
+1 SOUR Heredis PC2026
+2 VERS 2026
+2 NAME Heredis PC
+1 DATE 1 JAN 2026
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 PLAC
+2 FORM Town, Area code, County, Region, Country, Subdivision
+1 NOTE Fichier de test entièrement fictif. Toute ressemblance avec des personnes réelles serait fortuite.
+2 CONT Il imite la structure d'un export Heredis (balises propriétaires comprises).
+0 @I1@ INDI
+1 NAME Jean Pierre/DUPONT/
+2 GIVN Jean Pierre
+2 SURN DUPONT
+1 SEX M
+1 OCCU Laboureur
+1 _FIL LEGITIMATE_CHILD
+1 _CREA
+2 DATE 3 JAN 2026
+3 TIME 18:42:00
+1 BIRT
+2 DATE 12 MAR 1825
+2 PLAC Villeneuve-Exemple, 30999, Gard, Occitanie, France,
+3 MAP
+4 LATI N43.9000
+4 LONG E4.3000
+2 SOUR @S1@
+3 QUAY 3
+3 PAGE Vue 71, acte n° 18
+1 DEAT
+2 DATE ABT 1890
+2 _FNA YES
+1 FAMS @F2@
+1 FAMC @F1@
+1 _RECH
+2 NOTE Décès à chercher dans les tables décennales 1883-1892.
+0 @I2@ INDI
+1 NAME Marie Rose/MARTIN/
+2 GIVN Marie Rose
+2 SURN MARTIN
+1 SEX F
+1 BIRT
+2 DATE BET 1826 AND 1828
+2 PLAC Saint-Fictif, 30998, Gard, Occitanie, France,
+1 FAMS @F2@
+0 @I3@ INDI
+1 NAME Louis/DUPONT/
+2 GIVN Louis
+2 SURN DUPONT
+1 SEX M
+1 BIRT
+2 DATE 2 FEB 1852
+2 PLAC Villeneuve-Exemple, 30999, Gard, Occitanie, France,
+1 FAMC @F2@
+0 @I4@ INDI
+1 NAME Pierre/DUPONT/
+2 GIVN Pierre
+2 SURN DUPONT
+1 SEX M
+1 BIRT
+2 DATE @#DFRENCH R@ 13 FRIM 2
+2 PLAC Villeneuve-Exemple, 30999, Gard, Occitanie, France,
+1 DEAT
+2 DATE 4 MAY 1861
+2 CAUS Fièvre
+1 FAMS @F1@
+0 @I5@ INDI
+1 NAME Anne/LEFÈVRE/
+2 GIVN Anne
+2 SURN LEFÈVRE
+1 SEX F
+1 FAMS @F1@
+0 @I6@ INDI
+1 NAME Claire/DUPONT/
+2 GIVN Claire
+2 SURN DUPONT
+1 SEX F
+1 BIRT
+2 DATE 5 JUN 1990
+1 RESN privacy
+1 FAMC @F2@
+0 @F1@ FAM
+1 HUSB @I4@
+1 WIFE @I5@
+1 CHIL @I1@
+1 MARR
+2 DATE 7 FEB 1820
+2 PLAC Villeneuve-Exemple, 30999, Gard, Occitanie, France,
+0 @F2@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 CHIL @I6@
+1 MARR
+2 DATE 4 FEB 1851
+2 PLAC Saint-Fictif, 30998, Gard, Occitanie, France,
+2 SOUR @S2@
+3 QUAY 3
+0 @S1@ SOUR
+1 QUAY 3
+1 ABBR Acte de naissance - DUPONT Jean Pierre
+1 TYPE Deed
+1 REPO @R1@
+2 CALN 5 E 1234
+3 MEDI Other
+1 WWW https://archives.example.org/registre/5E1234/vue/71
+0 @S2@ SOUR
+1 ABBR Acte de mariage - DUPONT MARTIN
+1 TYPE Deed
+1 REPO @R1@
+2 CALN 5 E 1235
+3 MEDI Other
+0 @R1@ REPO
+1 NAME Archives départementales (fictives) du Gard
+1 ADDR
+2 CITY Nîmes
+0 TRLR

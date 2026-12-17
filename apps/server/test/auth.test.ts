@@ -1,0 +1,140 @@
+// End-to-end tests of signing in, through HTTP requests on a temporary server.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { browser, testServer } from "./helpers.ts";
+import { totpCode } from "../src/security/totp.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+
+let t: Awaited<ReturnType<typeof testServer>>;
+beforeEach(async () => {
+  t = await testServer();
+});
+afterEach(async () => {
+  await t.close();
+});
+
+describe("first start", () => {
+  it("asks for the owner account, then refuses a second setup", async () => {
+    const b = browser(t.app);
+    expect((await b.request("GET", "/api/auth/status")).json).toMatchObject({ setupRequired: true, user: null });
+    expect((await b.request("POST", "/api/auth/setup", { ...OWNER, password: "court" })).json).toEqual({
+      error: "password_too_short",
+    });
+    const setup = await b.request("POST", "/api/auth/setup", OWNER);
+    expect(setup.status).toBe(200);
+    expect(setup.json).toMatchObject({ user: { username: "proprietaire", role: "owner" } });
+    expect((await browser(t.app).request("POST", "/api/auth/setup", OWNER)).status).toBe(409);
+  });
+
+  it("never stores the password", async () => {
+    await browser(t.app).request("POST", "/api/auth/setup", OWNER);
+    const row = t.store.db.prepare("SELECT password_hash FROM users").get();
+    expect(String(row?.password_hash)).toMatch(/^scrypt\$/);
+    expect(String(row?.password_hash)).not.toContain("cheval");
+  });
+});
+
+describe("sign-in", () => {
+  beforeEach(async () => {
+    await browser(t.app).request("POST", "/api/auth/setup", OWNER);
+  });
+
+  it("protects the API until signed in", async () => {
+    const b = browser(t.app);
+    expect((await b.request("GET", "/api/backups")).status).toBe(401);
+    const login = await b.request("POST", "/api/auth/login", { username: "PROPRIETAIRE", password: OWNER.password });
+    expect(login.status).toBe(200);
+    expect(login.response.headers["set-cookie"]).toMatch(/HttpOnly; SameSite=Strict/);
+    expect((await b.request("GET", "/api/backups")).status).toBe(200);
+    await b.request("POST", "/api/auth/logout", {});
+    expect((await b.request("GET", "/api/backups")).status).toBe(401);
+  });
+
+  it("gives the same answer for a wrong password and an unknown name", async () => {
+    const b = browser(t.app);
+    const wrong = await b.request("POST", "/api/auth/login", { username: "proprietaire", password: "mauvais mot de passe" });
+    const unknown = await b.request("POST", "/api/auth/login", { username: "personne", password: "mauvais mot de passe" });
+    expect(wrong.json).toEqual({ error: "invalid_credentials" });
+    expect(unknown.json).toEqual(wrong.json);
+  });
+
+  it("slows down password guessing", async () => {
+    const b = browser(t.app);
+    for (let i = 0; i < 5; i++) await b.request("POST", "/api/auth/login", { username: "proprietaire", password: `essai numero ${i}` });
+    const locked = await b.request("POST", "/api/auth/login", OWNER);
+    expect(locked.status).toBe(429);
+    expect(locked.json).toMatchObject({ error: "too_many_attempts" });
+  });
+
+  it("refuses a change without the CSRF token, and non-JSON requests", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/login", OWNER);
+    b.forgetCsrf();
+    expect((await b.request("POST", "/api/backups", {})).status).toBe(403);
+    const form = await t.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      payload: "username=proprietaire",
+    });
+    expect(form.statusCode).toBe(415);
+  });
+
+  it("signs out the other devices when the password changes", async () => {
+    const pc = browser(t.app);
+    const ipad = browser(t.app);
+    await pc.request("POST", "/api/auth/login", OWNER);
+    await ipad.request("POST", "/api/auth/login", OWNER);
+    const change = await pc.request("POST", "/api/auth/password", { currentPassword: OWNER.password, newPassword: "un tout nouveau secret" });
+    expect(change.status).toBe(200);
+    expect((await pc.request("GET", "/api/backups")).status).toBe(200);
+    expect((await ipad.request("GET", "/api/backups")).status).toBe(401);
+  });
+});
+
+describe("preferences", () => {
+  it("are read by any signed-in user and changed by the owner only", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const read = await b.request("GET", "/api/preferences");
+    expect(read.json).toMatchObject({ consistency: { maxSpouseAgeGap: 30 } });
+    const saved = await b.request("PUT", "/api/preferences", { general: { nameSearch: "contains" }, consistency: { maxSpouseAgeGap: "x" } });
+    expect(saved.json).toMatchObject({ general: { nameSearch: "contains" }, consistency: { maxSpouseAgeGap: 30 } });
+    expect((await b.request("GET", "/api/preferences")).json).toMatchObject({ general: { nameSearch: "contains" } });
+    expect((await browser(t.app).request("GET", "/api/preferences")).status).toBe(401);
+  });
+});
+
+describe("two-factor authentication", () => {
+  it("is enabled with a code, then required at sign-in; recovery codes work once", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const start = await b.request("POST", "/api/auth/two-factor/start", {});
+    const secret = (start.json as { secret: string }).secret;
+    expect((start.json as { otpauthUrl: string }).otpauthUrl).toContain("otpauth://totp/Stemma84");
+    expect((await b.request("POST", "/api/auth/two-factor/enable", { code: "000000" })).status).toBe(400);
+    const now = Math.floor(Date.now() / 30000);
+    const enable = await b.request("POST", "/api/auth/two-factor/enable", { code: totpCode(secret, now) });
+    const recovery = (enable.json as { recoveryCodes: string[] }).recoveryCodes;
+    expect(recovery).toHaveLength(10);
+
+    const other = browser(t.app);
+    expect((await other.request("POST", "/api/auth/login", OWNER)).json).toEqual({ error: "code_required" });
+    expect((await other.request("POST", "/api/auth/login", { ...OWNER, code: "123456" })).json).toEqual({ error: "invalid_code" });
+    expect((await other.request("POST", "/api/auth/login", { ...OWNER, code: totpCode(secret, now + 1) })).status).toBe(200);
+
+    const third = browser(t.app);
+    expect((await third.request("POST", "/api/auth/login", { ...OWNER, code: recovery[0] })).status).toBe(200);
+    const fourth = browser(t.app);
+    expect((await fourth.request("POST", "/api/auth/login", { ...OWNER, code: recovery[0] })).json).toEqual({ error: "invalid_code" });
+  });
+
+  it("blocks the owner until 2FA is on when the server is behind a proxy", async () => {
+    const proxied = await testServer({ STEMMA_TRUST_PROXY: "127.0.0.1" });
+    const b = browser(proxied.app);
+    const setup = await b.request("POST", "/api/auth/setup", OWNER);
+    expect(setup.json).toMatchObject({ obligation: "enable_two_factor" });
+    expect((await b.request("GET", "/api/backups")).json).toEqual({ error: "enable_two_factor" });
+    await proxied.close();
+  });
+});

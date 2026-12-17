@@ -1,0 +1,192 @@
+// Backups on a temporary server: made-up people and media only.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pipeline } from "node:stream/promises";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { browser, testServer } from "./helpers.ts";
+import { decryptFile, encryptStream, entryHeaders, tarStream } from "../src/backup/archive.ts";
+import { nextDailyRun, selectToKeep } from "../src/backup/service.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+
+let t: Awaited<ReturnType<typeof testServer>>;
+beforeEach(async () => {
+  t = await testServer();
+});
+afterEach(async () => {
+  await t.close();
+});
+
+const now = () => new Date().toISOString();
+
+function addPerson(id: string) {
+  t.store.db
+    .prepare("INSERT INTO persons (id, sex, created_at, updated_at, version) VALUES (?, 'U', ?, ?, '1')")
+    .run(id, now(), now());
+}
+
+function addMedia(relative: string, content: string) {
+  const file = path.join(t.config.mediaDir, relative);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, content);
+  const sha = createHash("sha256").update(content).digest("hex");
+  t.store.db
+    .prepare(
+      `INSERT INTO media (id, path, original_name, mime_type, sha256, size_bytes, created_at, updated_at, version)
+       VALUES (?, ?, ?, 'image/jpeg', ?, ?, ?, ?, '1')`,
+    )
+    .run(relative, relative, relative, sha, content.length, now(), now());
+}
+
+const countPersons = () => Number(t.store.db.prepare("SELECT COUNT(*) AS n FROM persons").get()?.n);
+
+describe("backups", () => {
+  it("copies the database and the media, verifies, and stores each media file once", async () => {
+    addPerson("p1");
+    addMedia("naissances/AD30/acte-1.jpg", "image fictive 1");
+    addMedia("deces/AD30/acte-2.jpg", "image fictive 2");
+    const first = await t.backups.backup("manual", "test");
+    expect(first.counts.persons).toBe(1);
+    expect(first.media).toHaveLength(2);
+    expect(first.warnings).toEqual([]);
+    expect(await t.backups.verify(first.id)).toEqual({ ok: true, problems: [] });
+
+    await t.backups.backup("manual", "test 2");
+    const blobs = readdirSync(path.join(t.config.backupDir, "media"), { recursive: true }).filter((f) => String(f).length > 10);
+    expect(blobs).toHaveLength(2); // not duplicated by the second backup
+  });
+
+  it("notices a damaged backup", async () => {
+    addMedia("autres/photo.jpg", "image fictive");
+    const b = await t.backups.backup("manual", "test");
+    writeFileSync(t.backups.blobPath(b.media[0]!.sha256), "abîmé");
+    const report = await t.backups.verify(b.id);
+    expect(report.ok).toBe(false);
+    expect(report.problems[0]).toContain("autres/photo.jpg");
+  });
+
+  it("restores, after backing up the current state, without deleting extra media", async () => {
+    addPerson("p1");
+    addMedia("naissances/AD30/acte-1.jpg", "version d'origine");
+    const saved = await t.backups.backup("manual", "avant les erreurs");
+
+    addPerson("p2");
+    writeFileSync(path.join(t.config.mediaDir, "naissances/AD30/acte-1.jpg"), "écrasé par erreur");
+    writeFileSync(path.join(t.config.mediaDir, "ajout-recent.jpg"), "ajouté après");
+    expect(countPersons()).toBe(2);
+
+    const result = await t.backups.restore(saved.id);
+    expect(countPersons()).toBe(1);
+    expect(readFileSync(path.join(t.config.mediaDir, "naissances/AD30/acte-1.jpg"), "utf8")).toBe("version d'origine");
+    expect(existsSync(path.join(t.config.mediaDir, "ajout-recent.jpg"))).toBe(false);
+    const retired = readdirSync(t.dir).find((name) => name.startsWith("media-retires-"));
+    expect(retired && existsSync(path.join(t.dir, retired, "ajout-recent.jpg"))).toBe(true);
+
+    // The restore can itself be undone.
+    expect(result.safetyBackup.counts.persons).toBe(2);
+    await t.backups.restore(result.safetyBackup.id);
+    expect(countPersons()).toBe(2);
+  });
+
+  it("records failures for the alert banner", async () => {
+    expect(t.backups.status().alert).toBeNull();
+    t.store.db.exec("DROP TABLE media"); // makes the backup fail
+    await expect(t.backups.backup("manual", "test")).rejects.toThrow();
+    expect(t.backups.status().alert).toBe("failed");
+  });
+
+  it("warns when no backup succeeded for 48 hours", () => {
+    const later = new Date(Date.now() + 49 * 3600_000);
+    expect(t.backups.status(later).alert).toBe("stale");
+  });
+});
+
+describe("retention", () => {
+  it("keeps the newest backup of each day, week and month", () => {
+    const items = Array.from({ length: 120 }, (_, i) => {
+      const d = new Date(Date.UTC(2026, 11, 17, 3) - i * 86400000);
+      return { id: `b${i}`, createdAt: d.toISOString() };
+    });
+    const keep = selectToKeep(items, { daily: 7, weekly: 4, monthly: 12 });
+    // 7 days, plus older weekly ones, plus older monthly ones (Sept, Aug).
+    expect(keep.has("b0")).toBe(true);
+    expect(keep.has("b6")).toBe(true);
+    expect(keep.size).toBeGreaterThanOrEqual(7 + 1);
+    expect(keep.size).toBeLessThanOrEqual(7 + 4 + 12);
+    expect(keep.has("b119")).toBe(false);
+  });
+
+  it("plans the next daily backup", () => {
+    const at = new Date(2026, 11, 17, 2, 0);
+    expect(nextDailyRun(at, "03:00").getHours()).toBe(3);
+    expect(nextDailyRun(new Date(2026, 11, 17, 4, 0), "03:00").getDate()).toBe(18);
+  });
+});
+
+describe("archive", () => {
+  it("writes a TAR that standard tools can read, long accented names included", async () => {
+    const longName = `naissances/AD30/${"AD30_5E1234_0071_naissance_LEFÈVRE_Jean-Pierre_".repeat(3)}.jpg`;
+    addMedia(longName, "image fictive");
+    const manifest = await t.backups.backup("manual", "test");
+    const out = mkdtempSync(path.join(tmpdir(), "stemma84-tar-"));
+    const tar = path.join(out, "archive.tar");
+    await pipeline(
+      tarStream({
+        manifest,
+        databaseFile: path.join(t.backups.snapshotDir(manifest.id), "stemma84.db"),
+        blobPath: (sha) => t.backups.blobPath(sha),
+      }),
+      createWriteStream(tar),
+    );
+    // Windows: the system bsdtar (Git's GNU tar would read "C:" as a remote host).
+    const tarTool = process.platform === "win32" ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+    execFileSync(tarTool, ["-xf", tar, "-C", out]);
+    expect(readFileSync(path.join(out, "stemma84-sauvegarde", "media", longName), "utf8")).toBe("image fictive");
+    expect(existsSync(path.join(out, "stemma84-sauvegarde", "stemma84.db"))).toBe(true);
+    rmSync(out, { recursive: true, force: true });
+  });
+
+  it("uses a PAX header only when needed", () => {
+    expect(entryHeaders("court.txt", 10)).toHaveLength(1);
+    expect(entryHeaders("é.txt", 10)).toHaveLength(4);
+  });
+
+  it("encrypts with a password and refuses a wrong one", async () => {
+    const out = mkdtempSync(path.join(tmpdir(), "stemma84-enc-"));
+    const encrypted = path.join(out, "a.tar.chiffre");
+    const { Readable } = await import("node:stream");
+    await pipeline(Readable.from([Buffer.from("contenu secret ".repeat(1000))]), await encryptStream("un mot de passe long"), createWriteStream(encrypted));
+    expect(readFileSync(encrypted).includes(Buffer.from("contenu secret"))).toBe(false);
+    await expect(decryptFile(encrypted, path.join(out, "x.tar"), "mauvais mot de passe")).rejects.toThrow(/incorrect/);
+    expect(existsSync(path.join(out, "x.tar"))).toBe(false);
+    await decryptFile(encrypted, path.join(out, "ok.tar"), "un mot de passe long");
+    expect(readFileSync(path.join(out, "ok.tar"), "utf8")).toBe("contenu secret ".repeat(1000));
+    rmSync(out, { recursive: true, force: true });
+  });
+});
+
+describe("backup routes", () => {
+  it("are for the owner, and the download link works once", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    addMedia("autres/photo.jpg", "image fictive");
+    const made = await b.request("POST", "/api/backups", { reason: "essai" });
+    expect(made.json).toMatchObject({ kind: "manual", reason: "essai" });
+    expect((await b.request("POST", "/api/backups", {})).json).toMatchObject({ reason: "" });
+    const list = await b.request("GET", "/api/backups");
+    expect((list.json as { backups: unknown[] }).backups).toHaveLength(2);
+
+    const prepared = await b.request("POST", "/api/backups/archive", { password: "" });
+    const { downloadUrl, fileName } = prepared.json as { downloadUrl: string; fileName: string };
+    expect(fileName).toMatch(/^stemma84-sauvegarde-\d{4}-\d{2}-\d{2}\.tar$/);
+    const download = await b.request("GET", downloadUrl);
+    expect(download.status).toBe(200);
+    expect(download.response.headers["content-disposition"]).toContain(fileName);
+    expect(download.response.rawPayload.length % 512).toBe(0);
+    expect((await b.request("GET", downloadUrl)).status).toBe(404);
+    expect((await browser(t.app).request("GET", "/api/backups")).status).toBe(401);
+  });
+});

@@ -1,0 +1,122 @@
+# Interface
+
+Décisions sur l'interface, validées sur maquettes. Ce document sert de référence pour coder les écrans.
+
+## Écran principal (option A, inspirée de Heredis)
+
+- **À gauche : la liste des individus**, avec une recherche qui filtre au fil de la frappe. Chaque ligne porte :
+  - un repère de sexe ;
+  - le nom, les prénoms et les années ;
+  - une **jauge de trois barres** : naissance ou baptême (violet), mariage (jaune), décès (gris foncé). La **hauteur** de chaque barre donne l'état : quasi nulle si rien n'est saisi, à mi-hauteur si l'événement est saisi, pleine s'il est saisi et sourcé ;
+  - une **coche** à la place de la jauge quand l'utilisateur a marqué la fiche comme complète (uniquement à la main, jamais automatiquement).
+  - La liste se met à jour **immédiatement** quand une fiche change (défaut de Heredis à ne pas reproduire).
+- **Au centre : la fiche** de la personne sélectionnée (voir ci-dessous).
+- **À droite : la palette de navigation** (voir ci-dessous).
+- **Passage à l'arbre** en un clic (bouton « Arbre ») ou une touche (A).
+- **En bas : une barre d'état** avec les totaux (individus, unions, lieux, sources, dépôts, médias) et la personne de référence.
+
+La liste de gauche a des onglets : Individus, Lieux, Sources, Dépôts, Médias, Recherches.
+
+## La fiche (inspirée de la saisie Heredis)
+
+De haut en bas :
+
+1. **Identité** : photo, NOM, prénoms, sexe, surnom (« dit… »), profession, titre ou qualité, signature (sait signer : oui, non, inconnu), case « fiche complète ».
+2. **Onglets de la personne** : Parents (avec la filiation : naturelle, adoptée, légitimée…), Unions, Autres noms, Notes, Sources individuelles, Personnes liées.
+3. **Événements**, en deux volets côte à côte :
+   - à gauche, la **liste des événements** (type, date, âge à cette date) ;
+   - à droite, le **détail de l'événement choisi**, en onglets :
+     - **Détails** : date (avec le jour de la semaine), heure, lieu, précision du lieu (hameau, rue), description ou cause, événement privé, notes ;
+     - **Sources** : les actes qui le prouvent, avec cote, vue et permalien ;
+     - **Médias** : les images de l'acte ;
+     - **Transcription** : l'image et le texte côte à côte ;
+     - **Témoins** : témoins, parrain, marraine, déclarant, officiant, avec leur signature ;
+     - **Recherches** : les recherches à faire liées à cet événement ;
+     - **Carte**.
+
+Ce qu'on améliore par rapport à Heredis : une police plus lisible, moins de cases vides affichées, et la fiche qui reste utilisable sur iPad (les deux volets d'événements passent l'un sous l'autre sur un écran étroit).
+
+## La palette de navigation (à droite)
+
+- **Boutons de déplacement** : père, mère, conjoint, enfant, et remonter ou descendre la lignée Sosa.
+- **Onglets** : Favoris, Historique (personnes consultées récemment), Relations (grands-parents, parents, beaux-parents, conjoints, oncles et tantes, frères et sœurs, neveux et nièces, cousins, petits-enfants, autres liens), Dates.
+- **Résumé** de la personne : numéro Sosa et génération, profession, naissance et décès.
+- **Mini-arbre** : parents avec la date de leur mariage, la personne, ses conjoints et ses enfants. Un clic sur une case y va.
+
+## Ajouts depuis la fiche et depuis l'arbre
+
+Sur la personne affichée : ajouter un **père**, une **mère**, un **conjoint**, un **enfant**, un **frère ou une sœur**.
+
+Un frère ou une sœur est rattaché aux mêmes parents que la personne, **même si ces parents ne sont pas encore connus** : une famille aux parents inconnus est créée, et les parents trouvés plus tard s'appliquent à toute la fratrie. (Heredis oblige à remonter au parent.)
+
+## Saisie : règles et dictionnaires
+
+Les noms, prénoms, professions et lieux sont mis en forme automatiquement et proposés pendant la frappe, à partir des dictionnaires de l'arbre et des catalogues livrés à l'installation. Détail dans [catalogues.md](catalogues.md).
+
+## Étiquettes de la personne (comme Heredis)
+
+À côté de la case « fiche complète », des étiquettes à cocher : **père introuvable**, **mère introuvable**, **sans descendance**, **sans union**, **individu secondaire** (peut être exclu des impressions et des exports), **marqué** (sélection temporaire). « Sans union » indique aussi à la jauge qu'aucun mariage n'est attendu. La fiche a aussi un **suffixe** (Senior, Junior) et un **numéro personnel**.
+
+## Notes
+
+Une personne peut avoir **plusieurs notes**, listées à gauche de l'onglet Notes, le texte de la note choisie à droite :
+
+- la **note individuelle** ;
+- des **notes de recherche** (pistes, liens vers Gallica, arbres en ligne…) ;
+- les **notes du couple**, une par union (« Note avec MARTIN Marie ») : la même note apparaît sur la fiche des deux conjoints.
+
+Les liens dans les notes sont cliquables. Une note peut être privée.
+
+## Fiche d'une source (inspirée de Heredis)
+
+- Le **titre de la fenêtre** se compose tout seul : « Acte de décès - DUPONT Jean - AD30, 5 E 1234 ».
+- **Champs** : type de source (état civil, paroissial, militaire, notarial, recensement, presse, autre), titre (prérempli « Acte de décès - NOM Prénom » d'après l'événement et la personne, modifiable), dépôt, cote, vue, numéro d'acte, document, date, nature (original, copie, relevé, transcription), auteur, lien permanent (avec un bouton pour l'ouvrir), classement personnel, **certitude** de 0 à 3, source privée.
+- **Onglets** :
+  - **Médias** : la visionneuse d'images (zoom, plusieurs pages « 1/3 », image privée) ;
+  - **Transcription** : l'image et le texte côte à côte, l'image restant zoomable pendant la frappe ;
+  - **Note** ;
+  - **Utilisations** : ce que la source prouve (voir ci-dessous).
+- **Aide au déchiffrage** : à faire avec l'IA par le MCP (proposition de lecture que l'utilisateur corrige).
+
+## Catalogue des sources (inspiré du dictionnaire des sources de Heredis)
+
+- Une **recherche** qui filtre au fil de la frappe, et des filtres : sources non utilisées, sources privées, par dépôt, par type, **sans cote**, **sans média**, **sans transcription**.
+- Un **tableau triable** : titre, type, dépôt, cote, vue, nature, et des petites colonnes-indicateurs : note (N), transcription (T), média (M), privée (P).
+- À droite, l'**aperçu** de la source choisie : ses champs et la miniature de son image.
+- En bas, ses **utilisations** : « Utilisée 2 fois », avec pour chacune le type (événement, personne, union), le propriétaire, la date, le lieu, le commentaire et la **preuve** (directe : l'acte dit le fait ; indirecte : le fait est déduit, comme une naissance tirée d'un âge au décès).
+- Actions : créer, modifier, dupliquer (pratique pour plusieurs actes du même registre), fusionner deux sources en double, supprimer (seulement si elle n'est plus utilisée, ou après confirmation).
+
+## Tableau de bord et statistiques (inspiré de Heredis)
+
+Un écran d'accueil fait de **tuiles** que l'on ajoute, retire et range à son goût (bouton « + »), chacune avec un bouton « Détail » qui ouvre la liste correspondante. Une période (« entre 1601 et 2026 ») filtre l'ensemble.
+
+**Tuiles de synthèse** : progression (commencé il y a…, dernière modification, nombre d'ancêtres il y a un mois et aujourd'hui) ; individus (total, ajoutés récemment, répartition par sexe) ; événements (naissances, baptêmes, décès, inhumations, unions) ; lieux (total, nuage des communes les plus citées, part des lieux placés sur la carte) ; sources (total, ajoutées récemment, sources sans média ni note) ; noms, prénoms, professions (total et nuage de mots, avec accès au dictionnaire) ; médias (utilisés et non utilisés) ; anniversaires à venir des personnes vivantes ; éphéméride.
+
+**Graphiques** : naissances et décès par période ; origine des ancêtres par région ; âge moyen à la première union, hommes et femmes, par période ; **dénombrement des ascendants** par génération (trouvés et distincts, ce qui montre les implexes) ; noms les plus courants ; différence d'âge entre conjoints par période.
+
+**Tuiles propres à Stemma84**, tirées du suivi des recherches : recherches à faire par département et par dépôt, événements non sourcés par génération, corrections en attente, état de la dernière sauvegarde.
+
+Les anniversaires et toute tuile qui touche aux personnes vivantes ne sont montrés qu'au propriétaire et aux éditeurs.
+
+## Vue arbre
+
+Navigation : **un clic centre** l'arbre sur la personne, **un double-clic ouvre** sa fiche. Zoom et déplacement libres, à la souris comme au doigt (iPad).
+
+Deux affichages, au choix :
+
+### Cartes (inspiré de Heredis)
+
+- Une carte par personne : photo, ou silhouette selon le sexe ; NOM puis prénoms ; dates de naissance (N) et de décès (D).
+- La **date du mariage** dans un bandeau sous le couple.
+- Les parents inconnus apparaissent en **cases en pointillés « + »** : un clic pour les créer.
+- La personne centrale est agrandie ; son conjoint est à côté d'elle, ses frères et sœurs sur la même ligne, ses enfants en dessous.
+- Sous la personne centrale : le nombre de conjoints (passer de l'un à l'autre) et un bouton pour ajouter un enfant.
+
+### Compact (inspiré de MyFamilyTree)
+
+- Tout l'arbre visible d'un coup : une petite icône par personne, colorée selon le sexe.
+- Sous le nom : naissance et décès avec **l'âge au décès**, et le lieu abrégé (« Commune (30) » plutôt que la chaîne complète du GEDCOM).
+- Le **lien de parenté avec la personne de référence** (« 4 × arrière-grand-père », « oncle », « épouse du père ») ; la personne de référence est marquée d'une étoile.
+- La date et le lieu du mariage sur le trait qui relie le couple.
+
+Les deux affichages suivent le thème clair ou sombre du système.

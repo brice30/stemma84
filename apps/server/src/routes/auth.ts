@@ -1,0 +1,225 @@
+/**
+ * Sign-in routes, under /api/auth.
+ *
+ *   GET  /status           who is signed in, and whether the first account must be created
+ *   POST /setup            creates the owner account (only while there is no account)
+ *   POST /login            signs in (password, then the 6-digit code if 2FA is on)
+ *   POST /logout
+ *   POST /password         changes one's password (signs out the other devices)
+ *   GET  /sessions         devices signed in to one's account
+ *   DELETE /sessions/:id   signs one of them out
+ *   POST /two-factor/start    creates a secret to type or scan in the authenticator app
+ *   POST /two-factor/enable   confirms with a code, returns the recovery codes
+ *   POST /two-factor/disable  needs the password and a code
+ *   GET  /activity         activity log (owner)
+ *
+ * Error answers carry a stable code ("invalid_credentials"...) that the web
+ * app translates; they never say whether a sign-in name exists.
+ */
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
+import type { ServerConfig } from "../config.ts";
+import type { Store } from "../db/store.ts";
+import { audit } from "../auth/audit.ts";
+import {
+  clearFailures,
+  countUsers,
+  createSession,
+  createUser,
+  deleteAllSessions,
+  deleteSession,
+  disableTotp,
+  enableTotp,
+  findUserById,
+  findUserByName,
+  listSessions,
+  lockedFor,
+  publicUser,
+  recordFailure,
+  recordTotpStep,
+  setPassword,
+  setPendingTotpSecret,
+  useRecoveryCode,
+  usernameProblem,
+  type Session,
+  type UserRow,
+} from "../auth/accounts.ts";
+import { pendingObligation, requireRole, SESSION_COOKIE } from "../auth/guard.ts";
+import { passwordProblem, spendPasswordTime, verifyPassword } from "../security/crypto.ts";
+import { checkTotp, newTotpSecret, otpauthUrl } from "../security/totp.ts";
+
+/** Reads a string field of the JSON body, or "" when missing. */
+function field(request: FastifyRequest, name: string): string {
+  const body = request.body as Record<string, unknown> | undefined;
+  const value = body?.[name];
+  return typeof value === "string" ? value : "";
+}
+
+function setSessionCookie(request: FastifyRequest, reply: FastifyReply, token: string, maxAgeSeconds: number | null) {
+  const parts = [`${SESSION_COOKIE}=${token}`, "Path=/", "HttpOnly", "SameSite=Strict"];
+  // Secure cookies are only sent over HTTPS; on a plain-HTTP local network
+  // the browser would drop them, so the flag follows the actual protocol.
+  if (request.protocol === "https") parts.push("Secure");
+  if (maxAgeSeconds !== null) parts.push(`Max-Age=${maxAgeSeconds}`);
+  void reply.header("Set-Cookie", parts.join("; "));
+}
+
+function clearSessionCookie(reply: FastifyReply) {
+  void reply.header("Set-Cookie", `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+}
+
+function describeSession(s: Session, current?: Session) {
+  return {
+    id: s.id,
+    createdAt: s.createdAt,
+    lastSeenAt: s.lastSeenAt,
+    expiresAt: s.expiresAt,
+    userAgent: s.userAgent,
+    ip: s.ip,
+    current: s.id === current?.id,
+  };
+}
+
+export const authRoutes =
+  (store: Store, config: ServerConfig): FastifyPluginAsync =>
+  async (app) => {
+    /** Opens a session for a user who has proven who they are. */
+    const signIn = (request: FastifyRequest, reply: FastifyReply, user: UserRow, remember: boolean) => {
+      const { token, session } = createSession(store.db, user.id, {
+        remember,
+        sessionDays: config.sessionDays,
+        userAgent: request.headers["user-agent"],
+        ip: request.ip,
+      });
+      setSessionCookie(request, reply, token, remember ? config.sessionDays * 24 * 3600 : null);
+      audit(store.db, { action: "login", userId: user.id, username: user.username, ip: request.ip, detail: { remember } });
+      const u = publicUser(user);
+      return { user: u, csrfToken: session.csrfToken, obligation: pendingObligation(u, config) };
+    };
+
+    app.get("/status", async (request) => {
+      const user = request.user ?? null;
+      return {
+        setupRequired: countUsers(store.db) === 0,
+        user,
+        csrfToken: request.session?.csrfToken ?? null,
+        obligation: user ? pendingObligation(user, config) : null,
+      };
+    });
+
+    app.post("/setup", async (request, reply) => {
+      if (countUsers(store.db) > 0) return reply.code(409).send({ error: "already_set_up" });
+      const username = field(request, "username").trim();
+      const password = field(request, "password");
+      const displayName = field(request, "displayName").trim() || username;
+      const problem = usernameProblem(username) ?? passwordProblem(password, username);
+      if (problem) return reply.code(400).send({ error: problem });
+      const user = await createUser(store.db, { username, displayName, password, role: "owner" });
+      audit(store.db, { action: "account_created", userId: user.id, username, ip: request.ip, detail: { role: "owner" } });
+      return signIn(request, reply, user, false);
+    });
+
+    app.post("/login", async (request, reply) => {
+      const username = field(request, "username").trim();
+      const password = field(request, "password");
+      const code = field(request, "code").trim();
+      const remember = (request.body as { remember?: unknown } | undefined)?.remember === true;
+      const keys = [`user:${username.toLowerCase()}`, `ip:${request.ip}`];
+
+      const wait = lockedFor(store.db, keys);
+      if (wait > 0) {
+        return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
+      }
+      const fail = (error: string) => {
+        recordFailure(store.db, keys);
+        audit(store.db, { action: "login_failed", username, ip: request.ip, detail: { reason: error } });
+        return reply.code(401).send({ error });
+      };
+
+      const user = findUserByName(store.db, username);
+      if (!user) {
+        await spendPasswordTime(password);
+        return fail("invalid_credentials");
+      }
+      if (!(await verifyPassword(password, user.passwordHash))) return fail("invalid_credentials");
+
+      if (user.totpEnabled && user.totpSecret) {
+        if (!code) return reply.code(401).send({ error: "code_required" });
+        const step = checkTotp(user.totpSecret, code, Date.now(), user.totpLastStep ?? undefined);
+        if (step !== null) recordTotpStep(store.db, user.id, step);
+        else if (useRecoveryCode(store.db, user, code)) {
+          audit(store.db, { action: "recovery_code_used", userId: user.id, username: user.username, ip: request.ip });
+        } else return fail("invalid_code");
+      }
+      clearFailures(store.db, keys);
+      return signIn(request, reply, user, remember);
+    });
+
+    app.post("/logout", async (request, reply) => {
+      if (request.session) deleteSession(store.db, request.session.id, request.session.userId);
+      if (request.user) audit(store.db, { action: "logout", userId: request.user.id, username: request.user.username, ip: request.ip });
+      clearSessionCookie(reply);
+      return { ok: true };
+    });
+
+    app.post("/password", async (request, reply) => {
+      const user = findUserById(store.db, request.user!.id)!;
+      const current = field(request, "currentPassword");
+      const next = field(request, "newPassword");
+      if (!(await verifyPassword(current, user.passwordHash))) return reply.code(400).send({ error: "invalid_credentials" });
+      const problem = passwordProblem(next, user.username);
+      if (problem) return reply.code(400).send({ error: problem });
+      await setPassword(store.db, user.id, next);
+      deleteAllSessions(store.db, user.id, request.session?.id);
+      audit(store.db, { action: "password_changed", userId: user.id, username: user.username, ip: request.ip });
+      return { ok: true };
+    });
+
+    app.get("/sessions", async (request) =>
+      listSessions(store.db, request.user!.id).map((s) => describeSession(s, request.session)),
+    );
+
+    app.delete<{ Params: { id: string } }>("/sessions/:id", async (request, reply) => {
+      if (!deleteSession(store.db, request.params.id, request.user!.id)) return reply.code(404).send({ error: "not_found" });
+      audit(store.db, { action: "session_closed", userId: request.user!.id, username: request.user!.username, ip: request.ip });
+      return { ok: true };
+    });
+
+    app.post("/two-factor/start", async (request, reply) => {
+      const user = findUserById(store.db, request.user!.id)!;
+      if (user.totpEnabled) return reply.code(409).send({ error: "already_enabled" });
+      const secret = newTotpSecret();
+      setPendingTotpSecret(store.db, user.id, secret);
+      return { secret, otpauthUrl: otpauthUrl(secret, user.username) };
+    });
+
+    app.post("/two-factor/enable", async (request, reply) => {
+      const user = findUserById(store.db, request.user!.id)!;
+      if (user.totpEnabled || !user.totpSecret) return reply.code(409).send({ error: "not_started" });
+      const step = checkTotp(user.totpSecret, field(request, "code"));
+      if (step === null) return reply.code(400).send({ error: "invalid_code" });
+      const recoveryCodes = enableTotp(store.db, user.id, step);
+      audit(store.db, { action: "two_factor_enabled", userId: user.id, username: user.username, ip: request.ip });
+      return { recoveryCodes };
+    });
+
+    app.post("/two-factor/disable", async (request, reply) => {
+      const user = findUserById(store.db, request.user!.id)!;
+      if (!user.totpEnabled || !user.totpSecret) return reply.code(409).send({ error: "not_enabled" });
+      if (config.requireOwner2fa && user.role === "owner") return reply.code(403).send({ error: "two_factor_required" });
+      const passwordOk = await verifyPassword(field(request, "password"), user.passwordHash);
+      const codeOk = checkTotp(user.totpSecret, field(request, "code"), Date.now(), user.totpLastStep ?? undefined) !== null;
+      if (!passwordOk || !codeOk) return reply.code(400).send({ error: "invalid_credentials" });
+      disableTotp(store.db, user.id);
+      audit(store.db, { action: "two_factor_disabled", userId: user.id, username: user.username, ip: request.ip });
+      return { ok: true };
+    });
+
+    app.get("/activity", async (request, reply) => {
+      if (!requireRole(request, reply, "owner")) return;
+      return store.db
+        .prepare("SELECT at, username, action, detail, ip FROM audit_log ORDER BY id DESC LIMIT 300")
+        .all()
+        .map((row) => ({ ...row, detail: row.detail ? JSON.parse(String(row.detail)) : null }));
+    });
+
+  };

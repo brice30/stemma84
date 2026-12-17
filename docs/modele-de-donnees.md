@@ -1,0 +1,61 @@
+# Modèle de données
+
+Les types sont définis dans `packages/core/src/model.ts` et les tables dans `apps/server/src/db/migrations/`. Ce document explique l'organisation et ses raisons.
+
+## Principe : tout part des sources
+
+Un fait (une naissance, un mariage) n'est solide que s'il est prouvé. Le modèle sépare donc :
+
+- **l'événement** : ce qu'on affirme (« Jean DUPONT est né le 12 mars 1825 à Villeneuve-Exemple ») ;
+- **la source** : le document (l'acte n° 18 du registre 5 E 1234, vue 71) ;
+- **la citation** : le lien entre les deux, avec son degré de fiabilité.
+
+Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et les noms de leurs parents.
+
+## Les tables
+
+| Table | Contenu |
+|---|---|
+| `persons`, `person_names` | les individus et leurs noms (naissance, usage, surnom « dit ») |
+| `dictionary_entries` | dictionnaires de l'arbre : noms, prénoms (avec sexe par défaut), professions, titres ; variantes rattachées à une forme principale |
+| `notes` | les notes d'une personne ou d'un couple, plusieurs par fiche : générale ou de recherche |
+| `families`, `family_children` | les couples et leurs enfants, avec la nature du lien (naturel, adopté, légitimé…) |
+| `events` | naissances, baptêmes, mariages, décès, recensements, service militaire… rattachés à une personne ou à un couple |
+| `event_participants` | témoins, parrain, marraine, déclarant, officiant d'un événement, avec leur signature (balise GEDCOM ASSO) |
+| `places` | communes et paroisses : code postal, département, région, code INSEE, coordonnées, commune actuelle pour une commune disparue |
+| `repositories` | dépôts : archives départementales, municipales, nationales, SHD, presse… |
+| `sources` | les documents : type, dépôt, cote, vue, numéro d'acte, permalien, transcription, certitude de 0 à 3, nature (original, copie, relevé…), auteur, classement, privée |
+| `citations` | ce que chaque source prouve, avec une fiabilité de 0 à 3 (comme la balise GEDCOM QUAY) et le type de preuve (directe ou indirecte) |
+| `media`, `media_links` | les fichiers, leur empreinte, et les personnes ou événements qu'ils montrent |
+| `research_tasks` | les recherches à faire |
+| `corrections` | les anomalies et erreurs à corriger |
+| `change_log` | le journal des modifications, pour la synchronisation |
+| `gedcom_extras` | les balises GEDCOM d'autres logiciels, conservées pour l'export |
+
+## Fiche complète
+
+Dans la liste des individus, une jauge de trois barres (naissance ou baptême, mariage, décès) montre l'avancement de chaque fiche : barre quasi nulle si rien n'est saisi, à mi-hauteur si l'événement est saisi, pleine s'il est saisi et sourcé.
+
+Certaines fiches sont terminées sans que les trois barres soient pleines : un enfant mort quelques jours après sa naissance n'a pas de mariage à chercher. L'utilisateur peut alors marquer la fiche comme **complète** (`persons.is_complete`) ; la jauge est remplacée par une coche.
+
+## Dates
+
+Une date de généalogie n'est pas une date informatique : elle peut être approximative (« vers 1790 »), encadrée (« entre 1802 et 1805 ») ou républicaine (« 13 frimaire an II »). Chaque date est stockée **telle qu'écrite** (format GEDCOM) et accompagnée d'une **clé de tri** approximative (`1790-00-00`) qui ne sert qu'à trier et à repérer les incohérences.
+
+## Recherches à faire
+
+Les colonnes reprennent celles du tableur de suivi utilisé avant Stemma84 :
+
+priorité, personne, événement, date attendue, commune, département, où chercher, registre, vue estimée, fiabilité du registre, repère, lien, éléments à comparer sur l'acte, origine de l'information, statut (à faire, en cours, trouvé, introuvable), cote trouvée, notes.
+
+Génération et numéro Sosa ne sont pas stockés : ils sont calculés à partir de la personne.
+
+Quand une recherche aboutit, la source créée y est rattachée (`result_source_id`).
+
+## Corrections
+
+Une correction décrit un problème (« date de décès différente entre deux actes »), la correction proposée, la référence qui l'appuie, la façon dont elle a été vérifiée (sur l'acte, dans le GEDCOM, dans la presse) et son état.
+
+## Colonnes communes à toutes les tables
+
+`id` (UUID), `created_at`, `updated_at`, `version` (horloge logique) et `deleted_at` (suppression par marquage). Voir [architecture.md](architecture.md), « Synchronisation ».

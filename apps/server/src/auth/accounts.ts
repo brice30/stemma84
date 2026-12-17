@@ -1,0 +1,305 @@
+/**
+ * Accounts and sessions, on top of the tables of migration 002.
+ * The HTTP side (cookies, routes) is in routes/auth.ts and auth/guard.ts.
+ */
+import { randomInt, randomUUID } from "node:crypto";
+import type { DatabaseSync } from "node:sqlite";
+import { hashPassword, randomToken, sha256 } from "../security/crypto.ts";
+
+export type Role = "owner" | "editor" | "reader";
+
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  totpEnabled: boolean;
+  mustChangePassword: boolean;
+}
+
+/** Full row, with the secrets, for the sign-in code only. */
+export interface UserRow extends User {
+  passwordHash: string;
+  totpSecret: string | null;
+  totpLastStep: number | null;
+  recoveryCodes: string[];
+}
+
+function toUserRow(row: Record<string, unknown>): UserRow {
+  return {
+    id: String(row.id),
+    username: String(row.username),
+    displayName: String(row.display_name),
+    role: row.role as Role,
+    totpEnabled: row.totp_enabled === 1,
+    mustChangePassword: row.must_change_password === 1,
+    passwordHash: String(row.password_hash),
+    totpSecret: (row.totp_secret as string | null) ?? null,
+    totpLastStep: (row.totp_last_step as number | null) ?? null,
+    recoveryCodes: row.recovery_codes ? (JSON.parse(String(row.recovery_codes)) as string[]) : [],
+  };
+}
+
+/** Public view of a user (no secrets). */
+export function publicUser(u: UserRow): User {
+  return {
+    id: u.id,
+    username: u.username,
+    displayName: u.displayName,
+    role: u.role,
+    totpEnabled: u.totpEnabled,
+    mustChangePassword: u.mustChangePassword,
+  };
+}
+
+export function countUsers(db: DatabaseSync): number {
+  return Number(db.prepare("SELECT COUNT(*) AS n FROM users").get()?.n ?? 0);
+}
+
+export function findUserByName(db: DatabaseSync, username: string): UserRow | null {
+  const row = db
+    .prepare("SELECT * FROM users WHERE lower(username) = lower(?) AND disabled_at IS NULL")
+    .get(username.trim());
+  return row ? toUserRow(row) : null;
+}
+
+export function findUserById(db: DatabaseSync, id: string): UserRow | null {
+  const row = db.prepare("SELECT * FROM users WHERE id = ? AND disabled_at IS NULL").get(id);
+  return row ? toUserRow(row) : null;
+}
+
+/** Sign-in names: letters, digits, dot, dash, underscore; 3 to 40 characters. */
+export function usernameProblem(username: string): string | null {
+  return /^[\p{L}\p{N}._-]{3,40}$/u.test(username.trim()) ? null : "invalid_username";
+}
+
+export async function createUser(
+  db: DatabaseSync,
+  input: { username: string; displayName: string; password: string; role: Role },
+): Promise<UserRow> {
+  const now = new Date().toISOString();
+  const id = randomUUID();
+  db.prepare(
+    `INSERT INTO users (id, username, display_name, password_hash, role, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, input.username.trim(), input.displayName.trim(), await hashPassword(input.password), input.role, now, now);
+  return findUserById(db, id)!;
+}
+
+export async function setPassword(db: DatabaseSync, userId: string, password: string, mustChange = false): Promise<void> {
+  db.prepare("UPDATE users SET password_hash = ?, must_change_password = ?, updated_at = ? WHERE id = ?").run(
+    await hashPassword(password),
+    mustChange ? 1 : 0,
+    new Date().toISOString(),
+    userId,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Two-factor authentication
+// ---------------------------------------------------------------------------
+
+export function setPendingTotpSecret(db: DatabaseSync, userId: string, secret: string): void {
+  db.prepare("UPDATE users SET totp_secret = ?, totp_enabled = 0, updated_at = ? WHERE id = ?").run(
+    secret,
+    new Date().toISOString(),
+    userId,
+  );
+}
+
+/** Turns 2FA on and returns ten single-use recovery codes, shown once. */
+export function enableTotp(db: DatabaseSync, userId: string, step: number): string[] {
+  // Letters and digits that cannot be confused when read on paper (no 0/o, 1/l/i).
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  const codes = Array.from({ length: 10 }, () => {
+    const raw = Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]).join("");
+    return `${raw.slice(0, 5)}-${raw.slice(5)}`;
+  });
+  db.prepare(
+    "UPDATE users SET totp_enabled = 1, totp_last_step = ?, recovery_codes = ?, updated_at = ? WHERE id = ?",
+  ).run(step, JSON.stringify(codes.map((c) => sha256(c))), new Date().toISOString(), userId);
+  return codes;
+}
+
+export function disableTotp(db: DatabaseSync, userId: string): void {
+  db.prepare(
+    "UPDATE users SET totp_enabled = 0, totp_secret = NULL, totp_last_step = NULL, recovery_codes = NULL, updated_at = ? WHERE id = ?",
+  ).run(new Date().toISOString(), userId);
+}
+
+export function recordTotpStep(db: DatabaseSync, userId: string, step: number): void {
+  db.prepare("UPDATE users SET totp_last_step = ? WHERE id = ?").run(step, userId);
+}
+
+/** Uses a recovery code if it is valid; each code works once. */
+export function useRecoveryCode(db: DatabaseSync, user: UserRow, code: string): boolean {
+  const hash = sha256(code.trim().toLowerCase());
+  if (!user.recoveryCodes.includes(hash)) return false;
+  const left = user.recoveryCodes.filter((c) => c !== hash);
+  db.prepare("UPDATE users SET recovery_codes = ? WHERE id = ?").run(JSON.stringify(left), user.id);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Sessions
+// ---------------------------------------------------------------------------
+
+export interface Session {
+  id: string;
+  userId: string;
+  csrfToken: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  remember: boolean;
+  userAgent: string | null;
+  ip: string | null;
+}
+
+function toSession(row: Record<string, unknown>): Session {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    csrfToken: String(row.csrf_token),
+    createdAt: String(row.created_at),
+    lastSeenAt: String(row.last_seen_at),
+    expiresAt: String(row.expires_at),
+    remember: row.remember === 1,
+    userAgent: (row.user_agent as string | null) ?? null,
+    ip: (row.ip as string | null) ?? null,
+  };
+}
+
+/** A session that is not "remembered" lasts at most this long. */
+export const SHORT_SESSION_HOURS = 12;
+
+/** Creates a session and returns the token to put in the cookie (never stored). */
+export function createSession(
+  db: DatabaseSync,
+  userId: string,
+  options: { remember: boolean; sessionDays: number; userAgent?: string; ip?: string },
+): { token: string; session: Session } {
+  const token = randomToken();
+  const now = new Date();
+  const expires = new Date(
+    now.getTime() + (options.remember ? options.sessionDays * 24 : SHORT_SESSION_HOURS) * 3600_000,
+  );
+  db.prepare(
+    `INSERT INTO sessions (id, user_id, csrf_token, created_at, last_seen_at, expires_at, remember, user_agent, ip)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    sha256(token),
+    userId,
+    randomToken(),
+    now.toISOString(),
+    now.toISOString(),
+    expires.toISOString(),
+    options.remember ? 1 : 0,
+    options.userAgent?.slice(0, 300) ?? null,
+    options.ip ?? null,
+  );
+  return { token, session: findSession(db, token)! };
+}
+
+/** Session for a cookie token, or null when unknown or expired (expired ones are deleted). */
+export function findSession(db: DatabaseSync, token: string): Session | null {
+  const row = db.prepare("SELECT * FROM sessions WHERE id = ?").get(sha256(token));
+  if (!row) return null;
+  const session = toSession(row);
+  if (session.expiresAt <= new Date().toISOString()) {
+    db.prepare("DELETE FROM sessions WHERE id = ?").run(session.id);
+    return null;
+  }
+  return session;
+}
+
+/**
+ * Notes that the session is in use. A remembered session is extended (it ends
+ * after sessionDays without any visit). Written at most once a minute.
+ */
+export function touchSession(db: DatabaseSync, session: Session, sessionDays: number): void {
+  const now = Date.now();
+  if (now - Date.parse(session.lastSeenAt) < 60_000) return;
+  const expires = session.remember ? new Date(now + sessionDays * 24 * 3600_000).toISOString() : session.expiresAt;
+  db.prepare("UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?").run(
+    new Date(now).toISOString(),
+    expires,
+    session.id,
+  );
+}
+
+export function listSessions(db: DatabaseSync, userId: string): Session[] {
+  return db
+    .prepare("SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY last_seen_at DESC")
+    .all(userId, new Date().toISOString())
+    .map(toSession);
+}
+
+export function deleteSession(db: DatabaseSync, sessionId: string, userId: string): boolean {
+  return Number(db.prepare("DELETE FROM sessions WHERE id = ? AND user_id = ?").run(sessionId, userId).changes) > 0;
+}
+
+/** Signs a user out everywhere (after a password change or a reset), except one session if given. */
+export function deleteAllSessions(db: DatabaseSync, userId: string, except?: string): void {
+  db.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").run(userId, except ?? "");
+}
+
+// ---------------------------------------------------------------------------
+// Slowing down password guessing
+// ---------------------------------------------------------------------------
+
+/** Failures allowed before waiting. */
+export const FREE_ATTEMPTS = 5;
+
+/** Seconds to wait before the next attempt is allowed for any of the keys, or 0. */
+export function lockedFor(db: DatabaseSync, keys: string[]): number {
+  const now = Date.now();
+  let wait = 0;
+  for (const key of keys) {
+    const row = db.prepare("SELECT locked_until FROM login_failures WHERE key = ?").get(key);
+    const until = row?.locked_until ? Date.parse(String(row.locked_until)) : 0;
+    if (until > now) wait = Math.max(wait, Math.ceil((until - now) / 1000));
+  }
+  return wait;
+}
+
+/**
+ * Records a failure. After FREE_ATTEMPTS failures, each new one locks the key
+ * for 1, 2, 4, 8... minutes, at most one hour. Counts restart after a day
+ * without failure.
+ */
+export function recordFailure(db: DatabaseSync, keys: string[]): void {
+  const now = new Date();
+  for (const key of keys) {
+    const row = db.prepare("SELECT failures, last_failure_at FROM login_failures WHERE key = ?").get(key);
+    const stale = row && now.getTime() - Date.parse(String(row.last_failure_at)) > 24 * 3600_000;
+    const failures = row && !stale ? Number(row.failures) + 1 : 1;
+    const minutes = failures >= FREE_ATTEMPTS ? Math.min(2 ** (failures - FREE_ATTEMPTS), 60) : 0;
+    const lockedUntil = minutes ? new Date(now.getTime() + minutes * 60_000).toISOString() : null;
+    db.prepare(
+      `INSERT INTO login_failures (key, failures, last_failure_at, locked_until) VALUES (?, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET failures = excluded.failures,
+         last_failure_at = excluded.last_failure_at, locked_until = excluded.locked_until`,
+    ).run(key, failures, now.toISOString(), lockedUntil);
+  }
+}
+
+export function clearFailures(db: DatabaseSync, keys: string[]): void {
+  for (const key of keys) db.prepare("DELETE FROM login_failures WHERE key = ?").run(key);
+}
+
+// ---------------------------------------------------------------------------
+// Personal access tokens (MCP)
+// ---------------------------------------------------------------------------
+
+export function findApiToken(
+  db: DatabaseSync,
+  token: string,
+): { id: string; userId: string; scope: "read" | "propose" } | null {
+  const row = db
+    .prepare("SELECT id, user_id, scope FROM api_tokens WHERE token_hash = ? AND revoked_at IS NULL")
+    .get(sha256(token));
+  if (!row) return null;
+  db.prepare("UPDATE api_tokens SET last_used_at = ? WHERE id = ?").run(new Date().toISOString(), String(row.id));
+  return { id: String(row.id), userId: String(row.user_id), scope: row.scope as "read" | "propose" };
+}

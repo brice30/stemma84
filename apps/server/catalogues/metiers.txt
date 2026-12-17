@@ -1,0 +1,205 @@
+# Occupations offered while typing, written for the Stemma84 project
+# (AGPL-3.0-or-later, like the rest of the code).
+# Format: one occupation per line, "Name | short definition" (the definition is
+# optional and shown as a hint). Lines starting with # are comments.
+# Old trades found in parish and civil records come with a definition.
+
+# --- Agriculture
+Agriculteur
+Cultivateur | personne qui cultive la terre, souvent propriétaire de petites parcelles
+Cultivatrice
+Laboureur | paysan qui possède un attelage et une charrue, plus aisé que le brassier
+Laboureur à bras | paysan sans attelage, qui travaille la terre à la main
+Brassier | journalier agricole qui ne possède guère que ses bras
+Ménager | dans le Midi, paysan propriétaire exploitant de ses terres, assez aisé
+Ménagère
+Travailleur | dans le Midi, ouvrier agricole, journalier
+Travailleur de terre | dans le Midi, ouvrier agricole, journalier
+Journalier | ouvrier payé à la journée, souvent agricole
+Journalière
+Fermier | exploite les terres d'un propriétaire contre un loyer fixe
+Fermière
+Métayer | exploite les terres d'un propriétaire en partageant les récoltes
+Métayère
+Grangier | dans le Sud-Est, métayer qui tient une grange (domaine) d'un propriétaire
+Bordier | dans l'Ouest et le Centre, exploitant d'une petite ferme (borderie)
+Propriétaire
+Propriétaire cultivateur
+Rentier | vit de ses revenus (rentes, loyers) sans exercer de métier
+Rentière
+Vigneron | cultive la vigne
+Vigneronne
+Jardinier
+Maraîcher | cultive des légumes pour la vente
+Berger
+Bergère
+Pâtre | gardien de troupeaux
+Bouvier | conduit et soigne les bœufs
+Vacher
+Porcher
+Muletier | conduit des mulets de bât
+Magnanier | éleveur de vers à soie
+Magnanière
+Valet de ferme
+Servante de ferme
+Domestique agricole
+
+# --- Textile, habillement
+Tisserand | tisse les étoffes sur un métier
+Tisserande
+Tisseur
+Tisseuse
+Fileuse | file la laine, le chanvre ou le lin
+Fileuse de soie | tire le fil des cocons dans une filature
+Moulinier | tord et apprête le fil de soie (moulinage)
+Moulinière
+Cardeur | peigne la laine avant le filage
+Peigneur de chanvre
+Cordier | fabrique des cordes
+Drapier | fabrique ou vend du drap
+Chapelier
+Tailleur | confectionne les vêtements d'homme
+Tailleuse
+Couturière
+Lingère
+Ravaudeuse | raccommode le linge et les bas
+Blanchisseuse
+Repasseuse
+Modiste | confectionne des chapeaux de femme
+
+# --- Cuir
+Cordonnier | fabrique et répare les chaussures
+Savetier | répare les vieilles chaussures
+Sabotier | fabrique des sabots
+Bourrelier | fabrique les harnais des chevaux
+Sellier
+Bastier | fabrique des bâts pour les bêtes de somme
+Tanneur | transforme les peaux en cuir
+Corroyeur | apprête et assouplit le cuir après le tannage
+Mégissier | prépare les peaux fines (chevreau, mouton)
+
+# --- Métal
+Forgeron
+Maréchal-ferrant | ferre les chevaux
+Maréchal | maréchal-ferrant
+Taillandier | fabrique des outils tranchants (faux, haches, serpes)
+Serrurier
+Chaudronnier
+Ferblantier
+Étameur | recouvre d'étain les ustensiles de cuisine
+Coutelier
+Rémouleur | aiguise les couteaux et les outils
+
+# --- Bois, bâtiment
+Charron | fabrique et répare les roues et les voitures
+Menuisier
+Charpentier
+Ébéniste
+Tonnelier | fabrique les tonneaux
+Scieur de long | scie les troncs en planches, à la main
+Bûcheron
+Charbonnier | fabrique le charbon de bois
+Vannier | tresse des paniers
+Maçon
+Tailleur de pierre
+Plâtrier
+Tuilier | fabrique des tuiles
+Briquetier
+Couvreur
+Peintre
+Vitrier
+Potier
+Verrier
+Carrier | extrait la pierre des carrières
+Mineur
+Ardoisier
+
+# --- Alimentation, commerce
+Meunier
+Meunière
+Boulanger
+Boulangère
+Fournier | tient le four (souvent le four banal) où l'on cuit le pain
+Huilier | fabrique l'huile (moulin à huile)
+Boucher
+Charcutier
+Épicier
+Épicière
+Aubergiste
+Cabaretier | tient un cabaret (débit de boissons)
+Cafetier
+Hôtelier
+Marchand
+Marchande
+Négociant | commerçant en gros
+Colporteur | marchand ambulant
+Mercier | vend du fil, des rubans, des petits articles de couture
+Chiffonnier
+Commis
+Employé
+Employée
+
+# --- Transport
+Voiturier | transporte des marchandises ou des personnes en voiture à cheval
+Roulier | transporte des marchandises par charrette sur les routes
+Charretier
+Cocher
+Batelier
+Marinier | conduit les bateaux sur les rivières et canaux
+Pêcheur
+Marin
+Matelot
+Cheminot
+Employé des chemins de fer
+Garde-barrière
+
+# --- Service, domesticité
+Domestique
+Servante
+Valet
+Cuisinière
+Nourrice
+Sage-femme
+Sans profession
+
+# --- Industrie
+Ouvrier
+Ouvrière
+Manœuvre
+Mécanicien
+Ouvrier d'usine
+
+# --- Administration, justice, ordre
+Maire
+Consul | sous l'Ancien Régime, dans le Midi, magistrat élu de la communauté
+Syndic
+Garde champêtre
+Garde forestier
+Cantonnier
+Facteur
+Douanier
+Gendarme
+Soldat
+Militaire
+Fonctionnaire
+Notaire
+Huissier
+Greffier
+Avocat
+Procureur
+Juge
+
+# --- Santé, enseignement, religion
+Médecin
+Chirurgien
+Officier de santé | praticien autorisé à soigner sans être docteur en médecine (1803-1892)
+Apothicaire | ancien nom du pharmacien
+Pharmacien
+Instituteur
+Institutrice
+Régent | maître d'école sous l'Ancien Régime
+Maître d'école
+Curé
+Prêtre
+Vicaire
+Religieuse

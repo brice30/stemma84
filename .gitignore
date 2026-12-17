@@ -1,0 +1,40 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# ---------------------------------------------------------------------------
+# PERSONAL DATA MUST NEVER BE COMMITTED.
+# The repository is public. Real family trees, media and databases stay on the
+# user's machine or server. Only the fictitious fixtures in tests/fixtures/ are
+# allowed.
+# ---------------------------------------------------------------------------
+data/
+media/
+medias/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.ged
+!tests/fixtures/*.ged
+*.familyx
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Reference catalogues: downloaded public files (rebuilt by a script)
+apps/server/catalogues/.cache/
+
+# Local tooling
+.claude/

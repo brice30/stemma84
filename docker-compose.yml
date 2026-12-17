@@ -1,0 +1,25 @@
+# Example deployment. Copy this file next to your data folder and adjust:
+#  - the left-hand port (8484) if it is already used on your machine;
+#  - the left-hand path of the volume, where the database and media will live.
+# Put your reverse proxy (HTTPS, domain name) in front of this port.
+# Details: docs/installation.md
+services:
+  stemma84:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: stemma84:latest
+    container_name: stemma84
+    restart: unless-stopped
+    ports:
+      - "8484:8484"
+    volumes:
+      - ./data:/data
+      # Backups: preferably on another disk than the data.
+      - ./sauvegardes:/backups
+    environment:
+      - TZ=Europe/Paris
+      - STEMMA_BACKUP_DIR=/backups
+      # Address of your reverse proxy, once the server is reachable from the
+      # Internet (two-factor authentication then becomes mandatory for the owner).
+      # - STEMMA_TRUST_PROXY=172.17.0.1

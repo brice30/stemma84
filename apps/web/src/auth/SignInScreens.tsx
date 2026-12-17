@@ -1,0 +1,112 @@
+/** First-start and sign-in forms. */
+import { useState, type FormEvent } from "react";
+import { api, ApiError, type SignedIn } from "../api.ts";
+import { errorText, t } from "../i18n.ts";
+
+export function SetupScreen({ onDone }: { onDone: (result: SignedIn) => void }) {
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (password !== confirm) return setError(t("auth.passwordMismatch"));
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await api<SignedIn>("POST", "/api/auth/setup", { username, displayName, password }));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={submit}>
+        <h1>{t("auth.setup.title")}</h1>
+        <p>{t("auth.setup.intro")}</p>
+        <label>
+          {t("auth.username")}
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
+        </label>
+        <label>
+          {t("auth.displayName")}
+          <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" />
+        </label>
+        <label>
+          {t("auth.password")}
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={12} />
+        </label>
+        <label>
+          {t("auth.passwordConfirm")}
+          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+        </label>
+        <p className="hint">{t("auth.passwordHint")}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>
+          {t("auth.setup.submit")}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export function LoginScreen({ onDone }: { onDone: (result: SignedIn) => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await api<SignedIn>("POST", "/api/auth/login", { username, password, code, remember }));
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "code_required") setNeedsCode(true);
+      else setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={submit}>
+        <h1>{t("app.title")}</h1>
+        <h2>{t("auth.login.title")}</h2>
+        <label>
+          {t("auth.username")}
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
+        </label>
+        <label>
+          {t("auth.password")}
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </label>
+        {needsCode && (
+          <label>
+            {t("auth.code")}
+            <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" inputMode="text" required autoFocus />
+          </label>
+        )}
+        <label className="checkbox">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          {t("auth.remember")}
+        </label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>
+          {t("auth.login.submit")}
+        </button>
+      </form>
+    </div>
+  );
+}

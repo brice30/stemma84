@@ -1,0 +1,20 @@
+{
+  "name": "@stemma84/server",
+  "version": "0.1.0",
+  "description": "HTTP API, database and media storage of Stemma84. Also serves the web app.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "catalogues": "node scripts/build-catalogues.ts",
+    "reset-password": "node scripts/reset-password.ts",
+    "decrypt-backup": "node scripts/decrypt-backup.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@stemma84/core": "*",
+    "fastify": "^5.12.0"
+  }
+}

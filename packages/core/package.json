@@ -1,0 +1,14 @@
+{
+  "name": "@stemma84/core",
+  "version": "0.1.0",
+  "description": "Domain model and pure logic shared by the server, the web app and the desktop app.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

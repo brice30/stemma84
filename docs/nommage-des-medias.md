@@ -1,0 +1,54 @@
+# Nommage et classement des médias
+
+Quand on ajoute un fichier (image d'acte, PDF, article de presse), Stemma84 le **copie** dans son dossier de médias et le **renomme** d'après ce qu'il montre. Le dossier reste ainsi lisible sans l'application. Le fichier d'origine n'est pas modifié, et son ancien nom est conservé dans la base.
+
+La règle est codée dans `packages/core/src/media-naming.ts` ; les deux doivent rester d'accord.
+
+## Format
+
+```
+<dossier>/<dépôt>/<dépôt>_<cote>_<vue>_<type d'acte>_<NOM>_<Prénoms>.<extension>
+```
+
+| Élément | Règle | Exemple |
+|---|---|---|
+| Dépôt | `AD` + département sur 2 caractères, `AM` + département, `AN`, `SHD` | `AD30`, `AD05`, `AD2A` |
+| Cote | espaces supprimés, `/` remplacé par `-` | `5 E 1234` → `5E1234` |
+| Vue | sur 4 chiffres ; une plage garde ses deux bornes | `71` → `0071`, `13-18` → `0013-0018` |
+| Type d'acte | `naissance`, `bapteme`, `mariage`, `deces`, `inhumation`, `matricule`, `recensement`… | |
+| Personne | NOM en majuscules puis prénoms reliés par des tirets | `DUPONT_Jean-Pierre` |
+| Couple | les deux noms seulement | `DUPONT_MARTIN` |
+
+La commune n'apparaît pas : le département suffit à retrouver le fonds, la cote et la vue à retrouver l'acte.
+
+## Dossiers
+
+| Dossier | Contenu |
+|---|---|
+| `naissances/` | naissances et baptêmes |
+| `mariages/` | mariages, publications, contrats de mariage, divorces |
+| `deces/` | décès et inhumations |
+| `militaire/` | registres matricules, fiches militaires |
+| `recensements/` | recensements |
+| `notaires/` | actes notariés |
+| `presse/` | articles de presse (sans sous-dossier de dépôt) |
+| `autres/` | tout le reste |
+
+Sous chaque dossier, un sous-dossier par dépôt (`AD30/`, `AD39/`…).
+
+## Exemples (fictifs)
+
+```
+naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg
+mariages/AD39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg
+deces/AD05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg
+militaire/AD13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
+presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
+```
+
+## Choix
+
+- **Pas d'accents dans les noms de fichiers.** Ils posent problème sur certains partages réseau, outils de compression et logiciels de synchronisation. L'orthographe exacte reste dans la base.
+- **Noms limités à 150 caractères**, pour rester loin de la limite de Windows.
+- **Doublons** : si le nom existe déjà (recto et verso d'une même vue, par exemple), un suffixe `_2`, `_3`… est ajouté.
+- Un fichier identique (même contenu) déjà présent n'est pas copié une seconde fois : il est reconnu par son empreinte SHA-256.

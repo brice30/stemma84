@@ -1,0 +1,40 @@
+# Image of the Stemma84 server, which also delivers the web app.
+# Build from the repository root:  docker build -f docker/Dockerfile -t stemma84 .
+
+# --- Stage 1: install everything and build the web app ----------------------
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY packages/core/package.json packages/core/
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+RUN npm ci
+COPY . .
+RUN npm run build --workspace @stemma84/web
+# Reference catalogues (communes, given names, countries, occupations), built
+# from public INSEE and La Poste files downloaded during the build.
+RUN npm run catalogues --workspace @stemma84/server
+RUN npm prune --omit=dev
+
+# --- Stage 2: what actually runs --------------------------------------------
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production \
+    STEMMA_HOST=0.0.0.0 \
+    STEMMA_PORT=8484 \
+    STEMMA_DATA_DIR=/data \
+    STEMMA_WEB_DIR=/app/apps/web/dist
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/package.json ./
+COPY --from=build /app/packages/core ./packages/core
+COPY --from=build /app/apps/server ./apps/server
+COPY --from=build /app/apps/web/dist ./apps/web/dist
+
+# The database and the media files live in /data: mount a volume there.
+RUN mkdir -p /data && chown node:node /data
+VOLUME /data
+USER node
+EXPOSE 8484
+HEALTHCHECK --interval=30s --timeout=5s \
+  CMD wget -qO- "http://127.0.0.1:${STEMMA_PORT}/api/health" || exit 1
+CMD ["node", "apps/server/src/index.ts"]
