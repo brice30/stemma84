@@ -30,6 +30,7 @@ Puis :
 - [x] **Liens familiaux** : ajouter un père, une mère, un frère ou une sœur, un conjoint, un enfant (nouvelle fiche ou personne de l'arbre), type d'union, filiation, retrait d'un lien. Refus des boucles (personne ne devient son propre ancêtre) et des doublons.
 - [x] **Sources** : citer une source (nouvelle ou déjà dans l'arbre) sur un événement, une personne ou un couple, avec type de preuve, fiabilité et ce que dit la source ; titre proposé (« Acte de naissance - DUPONT Jean ») ; dépôts d'archives ; écran **Sources** avec recherche, fiche de la source, modification, suppression et liste de ce qui la cite.
 - [x] **Fiche plus lisible** : lecture sur deux colonnes, mode Modifier, événements dépliables ; **pastille** des recherches et corrections en attente ; **index A à Z** dans la liste ; **photo** de chaque personne.
+- [x] **Mises à jour plus sûres** : copie de la base avant chaque nouvelle version, arrêt propre du conteneur, numéro de version affiché dans l'application.
 - **Médias** : rattacher les images des actes aux sources (nommage automatique, voir [nommage-des-medias.md](nommage-des-medias.md)).
 - **Médias** : ajout de fichiers, renommage, empreinte, rattachement automatique d'un dossier existant à partir des noms de fichiers.
 - **Individus et arbre** : fiche, bandeau d'état (saisi / sourcé) mis à jour en direct, arbre navigable (clic : centrer, double-clic : ouvrir).

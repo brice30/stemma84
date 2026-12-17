@@ -18,11 +18,11 @@ Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par 
 
 Les données arrivent dans `docker/stemma84/data` (base et médias) et les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre disque ou volume, remplacez `./sauvegardes` dans `docker-compose.yml` par le chemin complet, par exemple `/volume2/sauvegardes/stemma84`.
 
-**Mettre à jour** : faites d'abord une sauvegarde depuis Réglages → Sauvegardes. Puis dans Container Manager → **Projet** → `stemma84` → **Action** → **Arrêt**, puis **Action** → **Créer** : la dernière image est téléchargée et le serveur redémarre. Les dossiers `data` et `sauvegardes` ne sont pas touchés. Le numéro de la version installée s'affiche en haut à gauche, à côté du nom Stemma84 ; si la page ouverte dans le navigateur est plus ancienne que le serveur, un bouton orange propose de la recharger.
+**Mettre à jour** : voir [Mettre à jour](#mettre-à-jour) plus bas ; sur Synology, la commande se tape en SSH (**Panneau de configuration → Terminal et SNMP → Activer le service SSH**), précédée de `sudo`, dans le dossier `docker/stemma84` (`cd /volume1/docker/stemma84`).
 
 **Quand une nouvelle version est-elle prête ?** Après chaque envoi sur GitHub, l'onglet **Actions** du dépôt montre la vérification en cours ; l'image est publiée quand tout est vert (comptez 15 à 30 minutes).
 
-**Ancienne installation** (construite à partir du code copié sur le NAS) : remplacez simplement `docker-compose.yml` par le nouveau, puis **Action** → **Arrêt**, puis **Action** → **Créer**. Les autres fichiers du code peuvent être supprimés, sauf `data` et `sauvegardes`.
+**Ancienne installation** (construite à partir du code copié sur le NAS) : remplacez simplement `docker-compose.yml` par le nouveau, puis mettez à jour comme ci-dessous. Les autres fichiers du code peuvent être supprimés, sauf `data` et `sauvegardes`.
 
 ## Autre machine avec Docker (Proxmox, serveur loué, PC)
 
@@ -32,9 +32,30 @@ Dans un dossier contenant `docker-compose.yml` et deux dossiers `data` et `sauve
 docker compose up -d
 ```
 
-L'application répond sur `http://<adresse-de-la-machine>:8484`. Mise à jour : `docker compose up -d` (l'image la plus récente est téléchargée à chaque fois).
+L'application répond sur `http://<adresse-de-la-machine>:8484`.
 
 **Construire soi-même à partir du code** : clonez le dépôt et, dans `docker-compose.yml`, remplacez les lignes `image` et `pull_policy` par la section `build` indiquée en commentaire, puis `docker compose up -d --build`. La construction prend 5 à 15 minutes et télécharge les fichiers publics de l'Insee et de La Poste pour les catalogues.
+
+## Mettre à jour
+
+Docker ne met pas les conteneurs à jour tout seul : on le fait à la main, quand on le décide, avec la même commande partout (NAS, VM Proxmox, serveur, PC), dans le dossier qui contient `docker-compose.yml` :
+
+```
+docker compose pull && docker compose up -d
+```
+
+(`sudo` devant chaque `docker` si votre compte n'est pas dans le groupe docker, comme sur Synology.) La première commande télécharge la dernière image, la seconde remplace le conteneur ; les dossiers `data` et `sauvegardes` ne sont pas touchés. Ensuite :
+
+- rechargez la page de Stemma84 (un bouton orange le propose si besoin) et vérifiez le **numéro de version** affiché en haut à gauche ;
+- avant de modifier la base, la nouvelle version en fait une **copie** dans `data/avant-mise-a-jour/` (les trois dernières sont gardées). Pour revenir en arrière : `docker compose down`, remplacez `data/stemma84.db` par une de ces copies renommée `stemma84.db`, puis `docker compose up -d`.
+
+Sur Synology, on peut aussi passer par Container Manager (**Projet** → `stemma84` → **Action** → **Arrêt**, puis **Action** → **Créer**), mais la commande ci-dessus est plus fiable.
+
+**Être prévenu des nouvelles versions** : Container Manager (onglet **Image**), Portainer et la plupart des outils signalent « mise à jour disponible » pour les images de **Docker Hub**. Quand l'image y est publiée (voir ci-dessous), mettez dans `docker-compose.yml` `image: docker.io/<compte>/stemma84:latest` au lieu de l'adresse `ghcr.io` ; les deux images sont identiques.
+
+**Publier aussi sur Docker Hub** (propriétaire du dépôt, une seule fois) : créez un compte sur hub.docker.com, puis un jeton d'accès (**Account settings → Personal access tokens**, droits *Read & Write*). Dans le dépôt GitHub, **Settings → Secrets and variables → Actions → New repository secret** : `DOCKERHUB_USERNAME` (le nom du compte) et `DOCKERHUB_TOKEN` (le jeton). À la publication suivante, l'image part aussi sur Docker Hub.
+
+**Si un conteneur nommé `xxxxxxxx_stemma84` reste bloqué** (après une mise à jour interrompue) : `docker rm -f $(docker ps -aq --filter "name=stemma84")`, puis `docker compose up -d`.
 
 ## Accès depuis l'extérieur
 

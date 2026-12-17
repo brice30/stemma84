@@ -9,8 +9,15 @@ import { loadConfig } from "./config.ts";
 import { Store } from "./db/store.ts";
 import { BackupService } from "./backup/service.ts";
 import { buildApp } from "./app.ts";
+import { copyBeforeUpgrade, rememberVersion } from "./db/before-upgrade.ts";
+import { SERVER_VERSION } from "./routes/health.ts";
+import { mkdirSync } from "node:fs";
 
 const config = loadConfig();
+// Nouvelle version : copie de la base avant que les migrations ne la modifient.
+mkdirSync(config.dataDir, { recursive: true });
+const copy = copyBeforeUpgrade(config.dataDir, SERVER_VERSION);
+if (copy) console.log(`Nouvelle version ${SERVER_VERSION} : base copiée dans ${copy}`);
 const store = new Store(path.join(config.dataDir, "stemma84.db"));
 let log: (message: string) => void = console.log;
 const backups = new BackupService(store, config, (message) => log(message));
@@ -21,16 +28,39 @@ if (!config.trustProxy && config.host !== "127.0.0.1") {
   app.log.warn("STEMMA_TRUST_PROXY is not set: if the server is reached through a reverse proxy, set it to the proxy's address.");
 }
 
-// Stop cleanly when Docker or the user stops the server: let a running backup
-// finish, then close the database.
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.on(signal, async () => {
+// Arrêt propre quand Docker ou l'utilisateur arrête le serveur : on laisse finir
+// une sauvegarde en cours, puis on ferme la base. Quoi qu'il arrive (erreur,
+// connexion qui ne se ferme pas), le serveur quitte au bout de STOP_LIMIT_MS :
+// Docker attend 10 secondes avant de tuer le conteneur, on part avant.
+const STOP_LIMIT_MS = 8000;
+let stopping = false;
+async function stop(signal: string): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  app.log.info(`${signal} reçu : arrêt du serveur.`);
+  setTimeout(() => {
+    app.log.warn("Arrêt trop long : fin forcée.");
+    process.exit(1);
+  }, STOP_LIMIT_MS).unref();
+  try {
     await app.close();
+  } catch (error) {
+    app.log.error(error, "Erreur à la fermeture du serveur web.");
+  }
+  try {
     await backups.stop();
+  } catch (error) {
+    app.log.error(error, "Erreur à l'arrêt des sauvegardes.");
+  }
+  try {
     store.close();
-    process.exit(0);
-  });
+  } catch (error) {
+    app.log.error(error, "Erreur à la fermeture de la base.");
+  }
+  process.exit(0);
 }
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void stop(signal));
 
 backups.start();
 await app.listen({ port: config.port, host: config.host });
+rememberVersion(config.dataDir, SERVER_VERSION);
