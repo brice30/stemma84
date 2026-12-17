@@ -1,0 +1,118 @@
+/**
+ * Persons of the tree, under /api/persons (every signed-in user).
+ *
+ *   GET /   list for the left panel: main name, years, and the state of
+ *           birth, marriage and death for the gauge.
+ *
+ * The gauge follows the "complete event" criteria of the preferences (see
+ * packages/core/src/consistency.ts, eventState).
+ */
+import type { FastifyPluginAsync } from "fastify";
+import { eventState, shortYear, type EvidenceKind, type ResearchState } from "@stemma84/core";
+import type { Store } from "../db/store.ts";
+import { readPreferences } from "./preferences.ts";
+
+export interface PersonListItem {
+  id: string;
+  surname: string;
+  given: string;
+  sex: string;
+  /** Year as written: "1790", "v. 1790", "av. 1802"... */
+  birthYear: string | null;
+  deathYear: string | null;
+  /** birth, union, death: "missing" | "entered" | "complete". */
+  gauge: [string, string, string];
+  isPrivate: boolean;
+}
+
+interface EventRow {
+  id: string;
+  owner: string;
+  type: string;
+  date_gedcom: string | null;
+  date_sort: string | null;
+  place_id: string | null;
+  research_state: string;
+}
+
+const BIRTH = ["BIRT", "CHR", "BAPM"];
+const DEATH = ["DEAT", "BURI", "CREM"];
+const UNION = ["MARR", "MARB", "MARC", "MARL"];
+
+export const personRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    app.get("/", async (): Promise<PersonListItem[]> => {
+      const db = store.db;
+      const criteria = readPreferences(store).completeness;
+      const persons = db
+        .prepare(
+          `SELECT p.id, p.sex, p.is_private, n.surname, n.given
+           FROM persons p LEFT JOIN person_names n ON n.person_id = p.id AND n.position = 0 AND n.deleted_at IS NULL
+           WHERE p.deleted_at IS NULL
+           ORDER BY n.surname COLLATE NOCASE, n.given COLLATE NOCASE`,
+        )
+        .all() as unknown as { id: string; sex: string; is_private: number; surname: string | null; given: string | null }[];
+
+      const citations = new Map<string, EvidenceKind[]>();
+      for (const c of db.prepare("SELECT event_id, evidence FROM citations WHERE event_id IS NOT NULL AND deleted_at IS NULL").all()) {
+        const list = citations.get(String(c.event_id)) ?? [];
+        list.push(c.evidence as EvidenceKind);
+        citations.set(String(c.event_id), list);
+      }
+      const personEvents = db
+        .prepare("SELECT id, person_id AS owner, type, date_gedcom, date_sort, place_id, research_state FROM events WHERE person_id IS NOT NULL AND deleted_at IS NULL")
+        .all() as unknown as EventRow[];
+      // Union events of each person, through the families where they are a partner.
+      const unionEvents = db
+        .prepare(
+          `SELECT e.id, p.pid AS owner, e.type, e.date_gedcom, e.date_sort, e.place_id, e.research_state
+           FROM events e
+           JOIN (SELECT id, partner1_id AS pid FROM families WHERE deleted_at IS NULL
+                 UNION ALL SELECT id, partner2_id FROM families WHERE deleted_at IS NULL) p ON p.id = e.family_id
+           WHERE e.deleted_at IS NULL AND p.pid IS NOT NULL`,
+        )
+        .all() as unknown as EventRow[];
+
+      const byPerson = new Map<string, EventRow[]>();
+      for (const e of [...personEvents, ...unionEvents]) {
+        const list = byPerson.get(e.owner) ?? [];
+        list.push(e);
+        byPerson.set(e.owner, list);
+      }
+      // Best state among the events of a kind (a sourced baptism makes the birth bar full).
+      const rank = { missing: 0, entered: 1, complete: 2 } as const;
+      const stateOf = (events: EventRow[], types: string[]) =>
+        events
+          .filter((e) => types.includes(e.type))
+          .map((e) =>
+            eventState(
+              { date: e.date_gedcom, placeId: e.place_id, citations: citations.get(e.id) ?? [], researchState: e.research_state as ResearchState },
+              criteria,
+            ),
+          )
+          .reduce<"missing" | "entered" | "complete">((best, s) => (rank[s] > rank[best] ? s : best), "missing");
+      const yearOf = (events: EventRow[], types: string[]) => {
+        // The first kind listed wins: a birth date before a baptism date.
+        for (const type of types) {
+          const e = events.find((x) => x.type === type && x.date_gedcom);
+          if (e) return shortYear(e.date_gedcom);
+        }
+        return null;
+      };
+
+      return persons.map((p) => {
+        const events = byPerson.get(p.id) ?? [];
+        return {
+          id: p.id,
+          surname: p.surname ?? "",
+          given: p.given ?? "",
+          sex: p.sex,
+          birthYear: yearOf(events, BIRTH),
+          deathYear: yearOf(events, DEATH),
+          gauge: [stateOf(events, BIRTH), stateOf(events, UNION), stateOf(events, DEATH)],
+          isPrivate: p.is_private === 1,
+        };
+      });
+    });
+  };

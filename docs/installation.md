@@ -8,13 +8,14 @@ Stemma84 n'est pas encore publié sous forme d'image toute prête : Docker la co
 
 1. **Récupérer le code** : sur la page GitHub du projet, bouton **Code** → **Download ZIP**. Décompressez-le.
 2. **Le copier sur le NAS** : avec File Station, créez par exemple `docker/stemma84` et envoyez-y le contenu décompressé (le fichier `docker-compose.yml` doit se trouver directement dans `docker/stemma84`).
-3. **Régler le port si besoin** : si le port 8484 est déjà pris sur le NAS, ouvrez `docker-compose.yml` et changez seulement le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
-4. **Créer le projet** : Container Manager → **Projet** → **Créer**.
+3. **Créer les dossiers de données** : dans `docker/stemma84`, créez deux dossiers vides, `data` et `sauvegardes`. Sur Synology, Docker ne les crée pas tout seul (erreur « Bind mount failed: … does not exist »).
+4. **Régler le port si besoin** : si le port 8484 est déjà pris sur le NAS, ouvrez `docker-compose.yml` et changez seulement le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
+5. **Créer le projet** : Container Manager → **Projet** → **Créer**.
    - Nom du projet : `stemma84` ;
    - Chemin : le dossier `docker/stemma84` ;
    - Source : **Utiliser le fichier docker-compose.yml existant** ;
    - Suivant, puis **Terminé**. La construction démarre ; suivez-la dans le journal du projet.
-5. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
+6. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
 
 Les données arrivent dans `docker/stemma84/data` (base et médias) et les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre disque ou volume, remplacez `./sauvegardes` dans `docker-compose.yml` par le chemin complet, par exemple `/volume2/sauvegardes/stemma84`.
 

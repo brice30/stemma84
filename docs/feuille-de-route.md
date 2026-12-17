@@ -21,7 +21,10 @@
 
 Puis :
 
-- **GEDCOM** : lecture et écriture 5.5.1, dates (y compris républicaines), conservation des balises inconnues, rapport d'import, détection des doublons.
+- [x] **Import GEDCOM** : lecture 5.5.1 et des balises Heredis (état des recherches, preuve directe ou indirecte, recherches à faire, statut d'union), dates républicaines converties, lieux regroupés, rapport avant import, sauvegarde juste avant, balises inconnues conservées pour l'export.
+- **Export GEDCOM**, détection des doublons.
+- [x] **Liste des individus** avec recherche et jauge ; interface « clair et moderne ».
+- **Fiche individu** complète (événements, sources, notes, famille) et saisie.
 - **Médias** : ajout de fichiers, renommage, empreinte, rattachement automatique d'un dossier existant à partir des noms de fichiers.
 - **Individus et arbre** : fiche, bandeau d'état (saisi / sourcé) mis à jour en direct, arbre navigable (clic : centrer, double-clic : ouvrir).
 - **Sources et transcriptions** : saisie, visionneuse d'image à côté du texte.

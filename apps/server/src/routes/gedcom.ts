@@ -1,0 +1,69 @@
+/**
+ * GEDCOM import, under /api/gedcom (owner only).
+ *
+ *   POST /analyse   { content }                    -> what the file contains, nothing stored
+ *   POST /import    { content, fileName, replace } -> backup, then import
+ *
+ * The file is sent as text inside JSON (the API only accepts JSON bodies, see
+ * auth/guard.ts); a family tree of a few thousand people is a few megabytes.
+ * Answers: 422 not_gedcom, 409 tree_not_empty (send replace: true to replace
+ * the current tree; a backup is taken first).
+ */
+import type { FastifyPluginAsync } from "fastify";
+import { importGedcom, type ImportResult } from "@stemma84/core";
+import type { Store } from "../db/store.ts";
+import type { BackupService } from "../backup/service.ts";
+import { requireRole } from "../auth/guard.ts";
+import { audit } from "../auth/audit.ts";
+import { storeImport, treeSize } from "../gedcom/store-import.ts";
+
+/** Largest file accepted: far above any family tree, small enough to protect the server. */
+export const MAX_GEDCOM_BYTES = 50 * 1024 * 1024;
+
+interface Body {
+  content?: unknown;
+  fileName?: unknown;
+  replace?: unknown;
+}
+
+function convert(content: unknown): ImportResult | null {
+  if (typeof content !== "string" || content.length === 0) return null;
+  try {
+    return importGedcom(content);
+  } catch {
+    return null;
+  }
+}
+
+export const gedcomRoutes =
+  (store: Store, backups: BackupService): FastifyPluginAsync =>
+  async (app) => {
+    app.addHook("preHandler", async (request, reply) => {
+      if (!requireRole(request, reply, "owner")) return reply;
+    });
+
+    app.post<{ Body: Body }>("/analyse", { bodyLimit: MAX_GEDCOM_BYTES }, async (request, reply) => {
+      const result = convert(request.body?.content);
+      if (!result) return reply.code(422).send({ error: "not_gedcom" });
+      return { report: result.report, currentPersons: treeSize(store.db) };
+    });
+
+    app.post<{ Body: Body }>("/import", { bodyLimit: MAX_GEDCOM_BYTES }, async (request, reply) => {
+      const result = convert(request.body?.content);
+      if (!result) return reply.code(422).send({ error: "not_gedcom" });
+      const replace = request.body?.replace === true;
+      if (!replace && treeSize(store.db) > 0) return reply.code(409).send({ error: "tree_not_empty" });
+      const fileName = typeof request.body?.fileName === "string" ? request.body.fileName.slice(0, 200) : "";
+      const by = { userId: request.user!.id, username: request.user!.username };
+
+      const backup = await backups.beforeOperation(`Avant import GEDCOM ${fileName}`.trim(), by);
+      await backups.exclusive(() => storeImport(store.db, result, replace));
+      audit(store.db, {
+        action: "gedcom_import",
+        ...by,
+        ip: request.ip,
+        detail: { fileName, replace, persons: result.report.counts.persons, backup: backup.id },
+      });
+      return { report: result.report, backupId: backup.id };
+    });
+  };

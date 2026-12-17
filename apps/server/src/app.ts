@@ -14,6 +14,8 @@ import { healthRoutes } from "./routes/health.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { backupRoutes } from "./routes/backups.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
+import { gedcomRoutes } from "./routes/gedcom.ts";
+import { personRoutes } from "./routes/persons.ts";
 
 export interface AppDependencies {
   config: ServerConfig;
@@ -37,6 +39,8 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(authRoutes(store, config), { prefix: "/api/auth" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
+  await app.register(gedcomRoutes(store, backups), { prefix: "/api/gedcom" });
+  await app.register(personRoutes(store), { prefix: "/api/persons" });
 
   if (config.webDir) {
     // Production: the same server delivers the web app, so only one port is

@@ -1,24 +1,42 @@
 /**
- * Main window layout, inspired by Heredis: navigation on the left, the
- * current screen in the middle. Everything is behind AuthGate: nothing is
- * shown before signing in. The screens themselves come in the next steps.
+ * Main window, inspired by Heredis: navigation on the left, the current
+ * screen in the middle. Everything is behind AuthGate: nothing is shown
+ * before signing in. Style: "clair et moderne" (see styles.css).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
+import {
+  IconBinaryTree,
+  IconBooks,
+  IconChecklist,
+  IconFileImport,
+  IconLogout,
+  IconMapPin,
+  IconPhoto,
+  IconSettings,
+  IconSitemap,
+  IconUserCircle,
+  IconUsers,
+  IconZoomQuestion,
+} from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { User } from "./api.ts";
 import { AuthGate } from "./auth/AuthGate.tsx";
 import { BackupAlert } from "./settings/BackupSettings.tsx";
 import { SettingsScreen, type SettingsTab } from "./settings/SettingsScreen.tsx";
+import { PeopleScreen } from "./people/PeopleScreen.tsx";
+import { GedcomScreen } from "./gedcom/GedcomScreen.tsx";
 
-const NAV: TextKey[] = [
-  "nav.people",
-  "nav.tree",
-  "nav.sources",
-  "nav.media",
-  "nav.places",
-  "nav.research",
-  "nav.corrections",
-  "nav.gedcom",
+type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
+
+const NAV: [TextKey, IconType][] = [
+  ["nav.people", IconUsers],
+  ["nav.tree", IconSitemap],
+  ["nav.sources", IconBooks],
+  ["nav.media", IconPhoto],
+  ["nav.places", IconMapPin],
+  ["nav.research", IconZoomQuestion],
+  ["nav.corrections", IconChecklist],
+  ["nav.gedcom", IconFileImport],
 ];
 
 type ServerState = "checking" | "online" | "offline";
@@ -31,6 +49,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const [current, setCurrent] = useState<TextKey>("nav.people");
   const [settingsTab, setSettingsTab] = useState<SettingsTab | undefined>();
   const [server, setServer] = useState<ServerState>("checking");
+  // Changes after an import, so that the individuals list is read again.
+  const [treeVersion, setTreeVersion] = useState(0);
 
   useEffect(() => {
     fetch("/api/health")
@@ -43,41 +63,64 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
     setCurrent("nav.settings");
   };
 
+  function screen() {
+    switch (current) {
+      case "nav.settings":
+        return <SettingsScreen key={settingsTab ?? "default"} user={user} initialTab={settingsTab} onUserChanged={() => location.reload()} />;
+      case "nav.people":
+        return <PeopleScreen key={treeVersion} onImport={() => setCurrent("nav.gedcom")} />;
+      case "nav.gedcom":
+        return (
+          <GedcomScreen
+            onDone={() => {
+              setTreeVersion((v) => v + 1);
+              setCurrent("nav.people");
+            }}
+          />
+        );
+      default:
+        return (
+          <div className="card empty">
+            <h2>{t(current)}</h2>
+            <p>{t("home.soon")}</p>
+          </div>
+        );
+    }
+  }
+
   return (
     <div className="layout">
       <header className="topbar">
-        <strong>{t("app.title")}</strong>
+        <span className="brand">
+          <span className="brand-mark">
+            <IconBinaryTree size={18} />
+          </span>
+          {t("app.title")}
+        </span>
         <span className="topbar-right">
           <span className={`server server-${server}`}>
             {t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}
           </span>
-          <span>{user.displayName}</span>
-          <button className="link" onClick={signOut}>
-            {t("auth.logout")}
+          <span className="user-chip">
+            <IconUserCircle size={18} /> {user.displayName}
+          </span>
+          <button className="link" onClick={signOut} title={t("auth.logout")}>
+            <IconLogout size={18} style={{ verticalAlign: -4 }} /> {t("auth.logout")}
           </button>
         </span>
       </header>
       {user.role === "owner" && <BackupAlert onOpen={() => openSettings("backups")} />}
       <nav className="sidebar">
-        {NAV.map((key) => (
+        {NAV.map(([key, Icon]) => (
           <button key={key} className={key === current ? "active" : ""} onClick={() => setCurrent(key)}>
-            {t(key)}
+            <Icon size={19} stroke={1.75} className="icon" /> {t(key)}
           </button>
         ))}
         <button className={`sidebar-bottom ${current === "nav.settings" ? "active" : ""}`} onClick={() => openSettings()}>
-          {t("nav.settings")}
+          <IconSettings size={19} stroke={1.75} className="icon" /> {t("nav.settings")}
         </button>
       </nav>
-      <main className="content">
-        {current === "nav.settings" ? (
-          <SettingsScreen key={settingsTab ?? "default"} user={user} initialTab={settingsTab} onUserChanged={() => location.reload()} />
-        ) : (
-          <>
-            <h1>{t(current)}</h1>
-            <p>{t("home.empty")}</p>
-          </>
-        )}
-      </main>
+      <main className="content">{screen()}</main>
     </div>
   );
 }

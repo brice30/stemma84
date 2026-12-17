@@ -182,6 +182,14 @@ export class BackupService {
     return path.join(this.#snapshotsDir, id);
   }
 
+  /**
+   * Runs a change of the whole tree (GEDCOM import...) when no backup or
+   * restore is running, so that a backup never catches it half done.
+   */
+  exclusive<T>(operation: () => T | Promise<T>): Promise<T> {
+    return this.#enqueue(async () => operation());
+  }
+
   /** Runs an operation after the ones already queued. */
   #enqueue<T>(operation: () => Promise<T>): Promise<T> {
     const run = this.#queue.then(operation, operation);

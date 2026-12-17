@@ -1,6 +1,6 @@
 {
   "name": "@stemma84/web",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Web interface of Stemma84 (browser, iPad, and inside the desktop app).",
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@stemma84/core": "*",
+    "@tabler/icons-react": "^3.59.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

@@ -1,7 +1,7 @@
 // Made-up people and dates only.
 import { describe, expect, it } from "vitest";
 import { checkFamily, checkPerson, eventState, type CheckedPerson } from "../src/consistency.ts";
-import { isExactDate, parseGedcomDate } from "../src/dates.ts";
+import { dateSortKey, isExactDate, parseGedcomDate, shortYear } from "../src/dates.ts";
 import { DEFAULT_PREFERENCES, withDefaults } from "../src/preferences.ts";
 
 const T = DEFAULT_PREFERENCES.consistency;
@@ -15,8 +15,30 @@ describe("dates", () => {
     expect(parseGedcomDate("ABT 1790")).toMatchObject({ qualifier: "about", precision: "year" });
     expect(parseGedcomDate("BET 1790 AND 1795")).toMatchObject({ qualifier: "between" });
     expect(parseGedcomDate("BEF 1802")?.earliest).toBeNull();
-    expect(parseGedcomDate("@#DFRENCH R@ 13 FRIM 2")).toMatchObject({ calendar: "french", precision: "day", earliest: null });
+    expect(parseGedcomDate("@#DFRENCH R@ 13 FRIM 2")).toMatchObject({ calendar: "french", precision: "day" });
     expect(parseGedcomDate("n'importe quoi")).toBeNull();
+  });
+
+  it("converts republican dates and builds sort keys", () => {
+    expect(dateSortKey("@#DFRENCH R@ 13 FRIM 2")).toBe("1793-12-03");
+    expect(dateSortKey("@#DFRENCH R@ 1 VEND 1")).toBe("1792-09-22");
+    expect(dateSortKey("@#DFRENCH R@ 1 VEND 4")).toBe("1795-09-23"); // after sextile year III
+    expect(dateSortKey("@#DFRENCH R@ 6 COMP 3")).toBe("1795-09-22");
+    expect(dateSortKey("12 MAR 1790")).toBe("1790-03-12");
+    expect(dateSortKey("MAR 1790")).toBe("1790-03-00");
+    expect(dateSortKey("1790")).toBe("1790-00-00");
+    expect(dateSortKey("BEF 1802")).toBe("1801-12-31");
+    expect(dateSortKey("rien")).toBeNull();
+  });
+
+  it("writes short years for lists", () => {
+    expect(shortYear("12 MAR 1790")).toBe("1790");
+    expect(shortYear("ABT 1890")).toBe("v. 1890");
+    expect(shortYear("BEF 3 MAY 1802")).toBe("av. 1802");
+    expect(shortYear("AFT 1802")).toBe("ap. 1802");
+    expect(shortYear("BET 1826 AND 1828")).toBe("1826-1828");
+    expect(shortYear("@#DFRENCH R@ 13 FRIM 2")).toBe("1793");
+    expect(shortYear(null)).toBeNull();
   });
 
   it("tells exact dates apart", () => {
