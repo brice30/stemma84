@@ -4,6 +4,9 @@
  * Keys are grouped by screen. `{name}` placeholders are filled by t(key, values).
  */
 const fr = {
+  "app.version": "version {version}",
+  "app.versionTitle": "Stemma84, version {version} installée sur le serveur",
+  "app.reload": "Version {version} installée : cliquez pour recharger la page",
   "app.title": "Stemma84",
   "nav.people": "Individus",
   "nav.tree": "Arbre",

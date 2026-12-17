@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "../src/db/database.ts";
 import { loadConfig } from "../src/config.ts";
@@ -18,7 +19,7 @@ describe("server", () => {
     const t = await testServer();
     const response = await t.app.inject({ method: "GET", url: "/api/health" });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok", schemaMigrations: 5 });
+    expect(response.json()).toEqual({ status: "ok", version: JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version, schemaMigrations: 5 });
     expect(response.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(response.headers["cache-control"]).toBe("no-store");
     await t.close();

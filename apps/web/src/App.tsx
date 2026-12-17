@@ -68,11 +68,17 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
     setCurrent("nav.sources");
   };
 
+  // Version installée sur le serveur ; si la page en cache est plus ancienne, on propose de la recharger.
+  const [serverVersion, setServerVersion] = useState("");
   useEffect(() => {
     fetch("/api/health")
-      .then((r) => setServer(r.ok ? "online" : "offline"))
+      .then(async (r) => {
+        setServer(r.ok ? "online" : "offline");
+        if (r.ok) setServerVersion(String((await r.json()).version ?? ""));
+      })
       .catch(() => setServer("offline"));
   }, []);
+  const stalePage = serverVersion !== "" && serverVersion !== __APP_VERSION__;
 
   const openSettings = (tab?: SettingsTab) => {
     setSettingsTab(tab);
@@ -124,7 +130,15 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             <IconBinaryTree size={18} />
           </span>
           {t("app.title")}
+          <span className="app-version" title={t("app.versionTitle", { version: serverVersion || __APP_VERSION__ })}>
+            {t("app.version", { version: serverVersion || __APP_VERSION__ })}
+          </span>
         </span>
+        {stalePage && (
+          <button className="stale-page" onClick={() => location.reload()}>
+            {t("app.reload", { version: serverVersion })}
+          </button>
+        )}
         <span className="topbar-right">
           <span className={`server server-${server}`}>
             {t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}
