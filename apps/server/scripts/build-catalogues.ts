@@ -18,14 +18,29 @@ const cache = join(root, ".cache");
 const outFile = process.env.STEMMA_CATALOGUES ?? join(root, "catalogues.db");
 const refresh = process.argv.includes("--refresh");
 
+// Les sites publics (Insee, La Poste) répondent parfois lentement : on réessaie
+// plusieurs fois, en attendant de plus en plus longtemps, avant d'abandonner.
+async function fetchWithRetry(url: string, attempts = 5): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      console.log(`Téléchargement ${url} (essai ${attempt}/${attempts})`);
+      const response = await fetch(url, { signal: AbortSignal.timeout(180_000) });
+      if (!response.ok) throw new Error(`${url} : HTTP ${response.status}`);
+      return Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      const wait = attempt * 15;
+      console.log(`Échec (${(error as Error).message}), nouvel essai dans ${wait} s`);
+      await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+    }
+  }
+}
+
 async function download(key: keyof typeof SOURCES): Promise<Buffer> {
   const { url } = SOURCES[key];
   const file = join(cache, url.split("/").pop()!);
   if (refresh || !existsSync(file)) {
-    console.log(`Downloading ${url}`);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+    writeFileSync(file, await fetchWithRetry(url));
   }
   return readFileSync(file);
 }
