@@ -1,0 +1,81 @@
+// Images des actes rattachées aux sources : nommage, lecture, doublons, retrait. Données fictives.
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+// Une image PNG de 1 pixel, un JPEG minimal et un PDF minimal.
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0]).toString("base64");
+const PDF = Buffer.from("%PDF-1.4\n%fictif\n").toString("base64");
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let b: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  b = browser(t.app);
+  await b.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+async function birthSource() {
+  const repo = (await b.request("POST", "/api/repositories", { name: "Archives départementales (fictives) du Gard", kind: "AD", departmentCode: "30" })).json.id;
+  const jean = (await b.request("POST", "/api/persons", { given: "Jean Pierre", surname: "Dupont", sex: "M" })).json.id;
+  const birth = (await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "12 mars 1825" })).json.id;
+  const cited = await b.request("POST", "/api/citations", {
+    eventId: birth,
+    newSource: { title: "Acte de naissance - DUPONT Jean Pierre", kind: "civil", repositoryId: repo, callNumber: "5 E 1234", view: "71" },
+  });
+  return cited.json.sourceId as string;
+}
+
+describe("images des actes", () => {
+  it("range l'image sous un nom lisible, la sert, refuse les doublons et la retire", async () => {
+    const source = await birthSource();
+
+    expect((await b.request("POST", `/api/sources/${source}/images`, { data: Buffer.from("texte").toString("base64") })).json.error).toBe("not_document");
+
+    const sent = await b.request("POST", `/api/sources/${source}/images`, { data: `data:image/png;base64,${PNG}`, fileName: "IMG_0042.png" });
+    expect(sent.status).toBe(200);
+    expect(sent.json.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.png");
+    expect(existsSync(path.join(t.config.mediaDir, sent.json.path))).toBe(true);
+
+    // La même image une seconde fois sur la même source : refusée.
+    expect((await b.request("POST", `/api/sources/${source}/images`, { data: PNG })).json.error).toBe("already_attached");
+
+    // Une autre vue de l'acte, puis un PDF : rangés à côté, numéro de vue propre ou suffixe.
+    const verso = await b.request("POST", `/api/sources/${source}/images`, { data: JPEG, view: "72" });
+    expect(verso.json.path).toBe("naissances/AD30/AD30_5E1234_0072_naissance_DUPONT_Jean-Pierre.jpg");
+    const pdf = await b.request("POST", `/api/sources/${source}/images`, { data: PDF });
+    expect(pdf.json.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.pdf");
+
+    const detail = (await b.request("GET", `/api/sources/${source}`)).json;
+    expect(detail.images.map((i: { id: string }) => i.id)).toEqual([sent.json.mediaId, verso.json.mediaId, pdf.json.mediaId]);
+    expect(detail.images[0]).toMatchObject({ originalName: "IMG_0042.png", mimeType: "image/png", fileName: "AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.png" });
+
+    const file = await b.request("GET", `/api/media/${pdf.json.mediaId}/file`);
+    expect(file.response.headers["content-type"]).toBe("application/pdf");
+
+    // Retirer : l'image disparaît de la source, le fichier reste dans le dossier.
+    expect((await b.request("DELETE", `/api/sources/${source}/images/${sent.json.mediaId}`, {})).status).toBe(200);
+    expect((await b.request("GET", `/api/sources/${source}`)).json.images).toHaveLength(2);
+    expect(existsSync(path.join(t.config.mediaDir, sent.json.path))).toBe(true);
+    expect((await b.request("DELETE", `/api/sources/${source}/images/${sent.json.mediaId}`, {})).status).toBe(404);
+  });
+
+  it("ne copie pas deux fois un fichier identique rattaché à deux sources", async () => {
+    const first = await birthSource();
+    const other = (await b.request("POST", "/api/sources", { title: "Registre (fictif)" })).json.id;
+    const a = await b.request("POST", `/api/sources/${first}/images`, { data: PNG });
+    const c = await b.request("POST", `/api/sources/${other}/images`, { data: PNG });
+    expect(c.json.path).toBe(a.json.path);
+    expect(c.json.mediaId).not.toBe(a.json.mediaId);
+  });
+
+  it("refuse une source inconnue", async () => {
+    expect((await b.request("POST", "/api/sources/inconnue/images", { data: PNG })).status).toBe(404);
+  });
+});

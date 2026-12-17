@@ -46,6 +46,8 @@ export function useRepositories(version = 0): Repository[] {
 /** Values of the source fields, as typed. */
 export interface SourceDraft {
   title: string;
+  /** Titre recalculé automatiquement (« Acte de naissance - DUPONT Jean ») ; false s'il est forcé à la main. */
+  titleAuto: boolean;
   kind: string;
   repositoryId: string;
   callNumber: string;
@@ -67,6 +69,7 @@ export interface SourceDraft {
 
 export const emptySource = (title = "", kind = "civil"): SourceDraft => ({
   title,
+  titleAuto: true,
   kind,
   repositoryId: "",
   callNumber: "",
@@ -95,16 +98,47 @@ export async function sourceBody(d: SourceDraft): Promise<Record<string, unknown
   return { ...rest, repositoryId };
 }
 
+/** Le brouillon prêt à envoyer : en titre automatique, le titre est celui de la règle quand on le connaît. */
+export const withTitle = (d: SourceDraft, standardTitle: string | null): SourceDraft =>
+  d.titleAuto && standardTitle ? { ...d, title: standardTitle } : d;
+
 /** Fields of a source. `full` adds the less used ones (nature, author, transcription...). */
-export function SourceFields({ value, onChange, full }: { value: SourceDraft; onChange: (v: SourceDraft) => void; full?: boolean }) {
+/**
+ * Champs d'une source. `full` ajoute les moins utilisés (nature, auteur, transcription…).
+ * `standardTitle` : le titre que donne la règle, montré tant que le titre est automatique.
+ */
+export function SourceFields({
+  value,
+  onChange,
+  full,
+  standardTitle = null,
+}: {
+  value: SourceDraft;
+  onChange: (v: SourceDraft) => void;
+  full?: boolean;
+  standardTitle?: string | null;
+}) {
   const repositories = useRepositories();
   const set = (patch: Partial<SourceDraft>) => onChange({ ...value, ...patch });
   const date = parseDateInput(value.documentDate);
   return (
     <div className="form-grid">
       <Field label={t("source.title")} wide>
-        <input value={value.title} onChange={(e) => set({ title: e.target.value })} />
+        <input
+          value={value.titleAuto && standardTitle ? standardTitle : value.title}
+          readOnly={value.titleAuto && Boolean(standardTitle)}
+          onChange={(e) => set({ title: e.target.value })}
+        />
       </Field>
+      <label className="checkbox wide">
+        <input
+          type="checkbox"
+          checked={value.titleAuto}
+          onChange={(e) => set({ titleAuto: e.target.checked, title: !e.target.checked && standardTitle && value.titleAuto ? standardTitle : value.title })}
+        />
+        {t("source.titleAuto")}
+        <span className="hint"> {t(value.titleAuto && !standardTitle ? "source.titleAutoLater" : "source.titleAutoHint")}</span>
+      </label>
       <Field label={t("source.kind")}>
         <select value={value.kind} onChange={(e) => set({ kind: e.target.value })}>
           {SOURCE_KINDS.map((k) => (
@@ -221,6 +255,7 @@ export function draftOf(s: Record<string, unknown>): SourceDraft {
   const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
   return {
     ...emptySource(str(s.title), str(s.kind)),
+    titleAuto: s.titleAuto !== false,
     repositoryId: str(s.repositoryId),
     callNumber: str(s.callNumber),
     view: str(s.view),
@@ -294,7 +329,7 @@ export function CitationForm({
     const values = { evidence, quality, note };
     void run(async () => {
       if (citation) return api("PATCH", `/api/citations/${citation.id}`, values);
-      const source = mode === "existing" ? { sourceId: chosen!.id } : { newSource: await sourceBody(draft) };
+      const source = mode === "existing" ? { sourceId: chosen!.id } : { newSource: await sourceBody(withTitle(draft, suggestedTitle || null)) };
       return api("POST", "/api/citations", { ...target, ...source, ...values });
     });
   };
@@ -317,7 +352,7 @@ export function CitationForm({
             ))}
           </div>
           {mode === "new" ? (
-            <SourceFields value={draft} onChange={setDraft} />
+            <SourceFields value={draft} onChange={setDraft} standardTitle={suggestedTitle || null} />
           ) : (
             <div className="stack">
               <Field label={t("cite.search")}>

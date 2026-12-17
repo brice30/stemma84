@@ -6,6 +6,7 @@
  *   POST   /api/sources                new source -> {id}            (editors)
  *   PATCH  /api/sources/:id                                          (editors)
  *   DELETE /api/sources/:id            with its citations           (editors)
+ *   (images of a source: see routes/media.ts)
  *   GET    /api/repositories
  *   POST   /api/repositories           new repository -> {id}        (editors)
  *   POST   /api/citations              cites a source, existing {sourceId} or
@@ -20,6 +21,7 @@ import { dateSortKey, EVIDENCE_KINDS, longDate, parseDateInput, repositoryCode, 
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
+import { standardTitleOf } from "../sources/titles.ts";
 
 const NATURES = ["original", "copy", "index", "transcription", "other"];
 const REPOSITORY_KINDS = ["AD", "AM", "AN", "SHD", "press", "private", "online", "other"];
@@ -41,6 +43,11 @@ function sourceValues(db: DatabaseSync, body: Body, prefs: Preferences): Values 
     v.title = title;
   }
   if (has(body, "kind")) v.kind = oneOf(body.kind, SOURCE_KINDS);
+  // Titre automatique (recalculé, voir sources/titles.ts) ou forcé à la main.
+  if (has(body, "titleAuto")) {
+    if (typeof body.titleAuto !== "boolean") throw new Invalid();
+    v.title_auto = body.titleAuto ? 1 : 0;
+  }
   if (has(body, "repositoryId")) {
     const id = text(body.repositoryId, 100);
     if (id && !exists(db, "repositories", id)) throw new Invalid("not_found");
@@ -157,6 +164,10 @@ export const sourceRoutes =
         id: String(s.id),
         kind: String(s.kind),
         title: String(s.title),
+        titleAuto: s.title_auto === 1,
+        titleOriginal: str(s.title_original),
+        // Titre que donnerait la règle, pour l'afficher avant de revenir au titre automatique.
+        standardTitle: standardTitleOf(db, String(s.id)),
         repositoryId: str(s.repository_id),
         repository: s.repository_id ? str(db.prepare("SELECT name FROM repositories WHERE id = ?").get(String(s.repository_id))?.name) : null,
         callNumber: str(s.call_number),
@@ -174,6 +185,14 @@ export const sourceRoutes =
         isPrivate: s.is_private === 1,
         notes: str(s.notes),
         citations,
+        // Images (ou PDF) de l'acte, dans l'ordre d'ajout.
+        images: (db.prepare("SELECT id, path, original_name, mime_type, view FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at").all(request.params.id) as Record<string, string | null>[]).map((m) => ({
+          id: String(m.id),
+          fileName: String(m.path).split("/").pop()!,
+          originalName: m.original_name,
+          mimeType: String(m.mime_type),
+          view: m.view,
+        })),
       };
     });
 

@@ -1,0 +1,204 @@
+/**
+ * Écran « Corrections » : les anomalies et erreurs à corriger dans l'arbre
+ * (problème, correction proposée, référence, vérification, statut). Tri par
+ * colonne, filtre par statut, recherche dans le texte. Le propriétaire et les
+ * éditeurs ajoutent, modifient et changent le statut dans le tableau.
+ */
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { IconPencil, IconPlus, IconSearch } from "@tabler/icons-react";
+import { api } from "../api.ts";
+import { errorText, t } from "../i18n.ts";
+import { Buttons, Field, useSave } from "../people/editing.tsx";
+import type { PersonListItem } from "../people/PeopleScreen.tsx";
+import { DataTable, type Column } from "./DataTable.tsx";
+import { PersonPicker } from "./PersonPicker.tsx";
+import { eventLabel, People, STATUSES, StatusFilter } from "./ResearchScreen.tsx";
+
+interface Correction {
+  id: string;
+  people: { id: string; name: string }[];
+  sosa: number | null;
+  eventType: string | null;
+  eventDate: string | null;
+  subject: string | null;
+  problem: string;
+  proposedFix: string | null;
+  reference: string | null;
+  checkedOn: string | null;
+  status: string;
+  createdAt: string;
+}
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export function CorrectionsScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOpenPerson: (id: string) => void }) {
+  const [list, setList] = useState<Correction[] | null>(null);
+  const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
+  const [query, setQuery] = useState("");
+  const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
+  const [editing, setEditing] = useState<Correction | "new" | null>(null);
+
+  useEffect(() => {
+    api<Correction[]>("GET", "/api/corrections")
+      .then(setList)
+      .catch((e) => setError(errorText(e)));
+  }, [version]);
+  const shown = useMemo(() => {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    return (list ?? []).filter(
+      (c) => statuses.includes(c.status) && words.every((w) => fold([c.people.map((p) => p.name).join(" "), c.subject, c.problem, c.proposedFix, c.reference, c.checkedOn].join(" ")).includes(w)),
+    );
+  }, [list, query, statuses]);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!list) return <p className="hint">{t("common.loading")}</p>;
+
+  const setStatus = async (c: Correction, status: string) => {
+    try {
+      await api("PATCH", `/api/corrections/${c.id}`, { status });
+      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, status } : x)) ?? null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const columns: Column<Correction>[] = [
+    { key: "who", label: t("research.who"), sort: (c) => c.people.map((p) => p.name).join(" "), render: (c) => <People people={c.people} onOpenPerson={onOpenPerson} /> },
+    { key: "about", label: t("corrections.about"), sort: (c) => c.subject ?? eventLabel(c.eventType), render: (c) => [c.subject, c.eventType && [eventLabel(c.eventType), c.eventDate].filter(Boolean).join(" ")].filter(Boolean).join(" · ") },
+    { key: "problem", label: t("corrections.problem"), sort: (c) => c.problem, render: (c) => <span className="pre">{c.problem}</span>, className: "wide-cell" },
+    { key: "fix", label: t("corrections.proposedFix"), sort: (c) => c.proposedFix, render: (c) => <span className="pre">{c.proposedFix ?? ""}</span>, className: "wide-cell" },
+    { key: "reference", label: t("corrections.reference"), sort: (c) => c.reference, render: (c) => c.reference ?? "" },
+    { key: "checked", label: t("corrections.checkedOn"), sort: (c) => c.checkedOn, render: (c) => c.checkedOn ?? "" },
+    {
+      key: "status",
+      label: t("research.status"),
+      sort: (c) => STATUSES.indexOf(c.status as "todo"),
+      render: (c) =>
+        canEdit ? (
+          <select className={`status-select task-${c.status}`} value={c.status} onChange={(e) => void setStatus(c, e.target.value)} aria-label={t("research.status")}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`corrections.status.${s}` as "corrections.status.todo")}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className={`chip task-${c.status}`}>{t(`corrections.status.${c.status}` as "corrections.status.todo")}</span>
+        ),
+    },
+    {
+      key: "tools",
+      label: "",
+      render: (c) =>
+        canEdit ? (
+          <button type="button" className="icon-button" onClick={() => setEditing(c)} title={t("edit.edit")} aria-label={t("edit.edit")}>
+            <IconPencil size={15} />
+          </button>
+        ) : null,
+    },
+  ];
+
+  return (
+    <div className="card tracking">
+      <div className="tracking-head">
+        <h1>{t("nav.corrections")}</h1>
+        <span className="hint">{t("corrections.count", { shown: shown.length, total: list.length })}</span>
+        {canEdit && (
+          <span className="tracking-actions">
+            <button type="button" className="primary" onClick={() => setEditing("new")}>
+              <IconPlus size={16} /> {t("corrections.new")}
+            </button>
+          </span>
+        )}
+      </div>
+      {editing && (
+        <CorrectionForm
+          key={editing === "new" ? "new" : editing.id}
+          correction={editing === "new" ? null : editing}
+          onDone={() => {
+            setEditing(null);
+            setVersion((v) => v + 1);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+      <div className="filters">
+        <label className="people-search">
+          <IconSearch size={18} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("corrections.search")} aria-label={t("corrections.search")} />
+        </label>
+        <StatusFilter value={statuses} onChange={setStatuses} labels="corrections" />
+      </div>
+      <DataTable
+        rows={shown}
+        columns={columns}
+        initialSort={{ key: "status" }}
+        selectedId={editing && editing !== "new" ? editing.id : null}
+        empty={list.length === 0 ? t("corrections.empty") : t("research.noneShown")}
+      />
+    </div>
+  );
+}
+
+function CorrectionForm({ correction, onDone, onCancel }: { correction: Correction | null; onDone: () => void; onCancel: () => void }) {
+  const [person, setPerson] = useState<PersonListItem | null>(null);
+  const [d, setD] = useState({
+    subject: correction?.subject ?? "",
+    problem: correction?.problem ?? "",
+    proposedFix: correction?.proposedFix ?? "",
+    reference: correction?.reference ?? "",
+    checkedOn: correction?.checkedOn ?? "",
+    status: correction?.status ?? "todo",
+  });
+  const set = (patch: Partial<typeof d>) => setD({ ...d, ...patch });
+  const { busy, error, run } = useSave(onDone);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if ((!correction && !person) || !d.problem.trim()) return;
+    void run(async () => (correction ? api("PATCH", `/api/corrections/${correction.id}`, d) : api("POST", "/api/corrections", { ...d, personId: person!.id })));
+  };
+  const remove = correction
+    ? () => {
+        if (!confirm(t("corrections.confirmDelete"))) return;
+        void run(async () => api("DELETE", `/api/corrections/${correction.id}`));
+      }
+    : undefined;
+  return (
+    <form className="edit-form tracking-form" onSubmit={submit}>
+      <h2>{correction ? t("corrections.edit") : t("corrections.new")}</h2>
+      <div className="form-grid">
+        <Field label={t("research.who")} wide>
+          {correction ? <p className="picked">{correction.people.map((p) => p.name).join(t("common.and")) || "—"}</p> : <PersonPicker value={person} onChange={setPerson} />}
+        </Field>
+        <Field label={t("corrections.subject")} wide>
+          <input value={d.subject} onChange={(e) => set({ subject: e.target.value })} placeholder={t("corrections.subjectHint")} />
+        </Field>
+        <Field label={t("corrections.problem")} wide>
+          <textarea rows={2} value={d.problem} onChange={(e) => set({ problem: e.target.value })} required />
+        </Field>
+        <Field label={t("corrections.proposedFix")} wide>
+          <textarea rows={2} value={d.proposedFix} onChange={(e) => set({ proposedFix: e.target.value })} />
+        </Field>
+        <Field label={t("corrections.reference")}>
+          <input value={d.reference} onChange={(e) => set({ reference: e.target.value })} />
+        </Field>
+        <Field label={t("corrections.checkedOn")}>
+          <input value={d.checkedOn} onChange={(e) => set({ checkedOn: e.target.value })} placeholder={t("corrections.checkedOnHint")} />
+        </Field>
+        <Field label={t("research.status")}>
+          <select value={d.status} onChange={(e) => set({ status: e.target.value })}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`corrections.status.${s}` as "corrections.status.todo")}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      {!correction && !person && <p className="hint">{t("research.choosePerson")}</p>}
+      {error && <p className="error">{error}</p>}
+      <Buttons busy={busy} onCancel={onCancel} onDelete={remove} deleteLabel={t("corrections.delete")} />
+    </form>
+  );
+}

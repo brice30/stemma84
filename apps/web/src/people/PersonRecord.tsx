@@ -20,6 +20,7 @@ import {
   IconLock,
   IconMapPin,
   IconPencil,
+  IconSitemap,
   IconPlus,
   IconZoomQuestion,
 } from "@tabler/icons-react";
@@ -127,9 +128,11 @@ interface Props {
   onDeleted: () => void;
   /** Ouvre une source dans l'écran Sources. */
   onOpenSource?: (id: string) => void;
+  /** Ouvre l'arbre centré sur la personne (bouton « Arbre » ou touche A). */
+  onOpenTree?: (id: string) => void;
 }
 
-export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource }: Props) {
+export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource, onOpenTree }: Props) {
   const [record, setRecord] = useState<PersonRecordData | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
@@ -152,6 +155,19 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     setEditMode(false);
     setExpanded(new Set());
   }, [id]);
+
+  // Touche A : l'arbre de la personne, sauf pendant la frappe dans un champ.
+  useEffect(() => {
+    if (!onOpenTree) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "a" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      onOpenTree(id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [id, onOpenTree]);
 
   /** Commandes de saisie visibles : droit de modifier et mode « Modifier » actif. */
   const changing = canEdit && editMode;
@@ -404,6 +420,11 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
         </div>
         <div className="record-tools">
           <Gauge states={record.gauge} />
+          {onOpenTree && (
+            <button className="secondary mode-button" onClick={() => onOpenTree(record.id)} title={t("record.treeHint")} aria-keyshortcuts="A">
+              <IconSitemap size={16} /> {t("nav.tree")}
+            </button>
+          )}
           {modeButton}
         </div>
       </div>

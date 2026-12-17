@@ -68,7 +68,7 @@ Stemma84 refuse :
 
 Sous chaque événement, **+ Citer une source** ; sous les événements, **+ Citer une source pour la personne** (ce que la source dit de la personne sans être un événement : une signature, une parenté…). On choisit :
 
-- **Nouvelle source** : le titre est proposé d'après l'événement et les personnes (« Acte de naissance - DUPONT Jean », « Acte de mariage - DUPONT Jean et MARTIN Marie ») et le type de source aussi (registre paroissial pour un baptême ou une sépulture, état civil pour une naissance…). On complète le dépôt d'archives (ou **+ Nouveau dépôt…** : nom, type, département), la cote, la ou les vues, le numéro d'acte, la date du document et le lien (permalien) ;
+- **Nouvelle source** : le titre est calculé d'après l'événement et les personnes (« Acte de naissance - DUPONT Jean », « Acte de mariage - DUPONT Jean et MARTIN Marie », voir « Le titre des sources » plus bas) et le type de source aussi (registre paroissial pour un baptême ou une sépulture, état civil pour une naissance…). On complète le dépôt d'archives (ou **+ Nouveau dépôt…** : nom, type, département), la cote, la ou les vues, le numéro d'acte, la date du document et le lien (permalien) ;
 - **Source de l'arbre** : un même acte prouve souvent plusieurs choses (un acte de mariage donne aussi les parents des époux) ; on le retrouve par son titre, sa cote ou son dépôt.
 
 Pour chaque citation, on précise :
@@ -84,6 +84,61 @@ Une source citée compte pour la jauge : selon les préférences, un événement
 ### L'écran Sources
 
 Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
+
+### Le titre des sources
+
+Les titres suivent une même forme : **« Acte de naissance - DUPONT Jean Pierre »**, « Acte de mariage - DUPONT Jean et MARTIN Marie ». Ils sont calculés et tenus à jour automatiquement :
+
+- **le document** (acte de naissance, de baptême, de mariage, de décès, de sépulture, recensement, registre matricule, testament…) est lu dans le titre, en reconnaissant les façons courantes de l'écrire (« Baptême », « Acte de décés », « Enterrement ») et en les remettant au format standard. C'est le titre qui dit ce qu'est l'acte : un acte de baptême cité pour prouver une naissance reste un acte de baptême. Si le titre ne le dit pas, le document est déduit de l'événement cité ;
+- **les personnes** sont celles de l'événement qui correspond au document (le baptême pour un acte de baptême, le mariage pour un acte de mariage, les deux époux), avec leur nom tel qu'il est écrit sur leur fiche. Corriger un nom ou un prénom corrige donc les titres de ses sources.
+
+Une source dont on ne peut pas déduire le document (citée seulement sur un événement « divers » ou sur une personne) garde son titre.
+
+Au premier recalcul, l'ancien titre est gardé et affiché dans la fiche de la source, sous **Titre d'origine** : rien n'est perdu (une cote ou un numéro de page écrits dans un titre importé, par exemple). Les titres de toute la base sont mis au format standard au démarrage du serveur et après chaque import GEDCOM.
+
+Pour écrire un titre à soi, décochez **Titre automatique** dans le formulaire de la source : ce titre n'est plus jamais modifié. Recocher la case revient au titre standard.
+
+### Les images de l'acte
+
+Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de l'acte : JPEG, PNG, WebP ou PDF, 30 Mo au maximum par fichier, plusieurs à la fois si besoin (recto et verso, plusieurs vues). Chaque fichier est copié dans le dossier des médias, rangé et renommé automatiquement d'après la source : dépôt, cote, vue, type d'acte et personnes de l'événement qui correspond au titre (`naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg`, voir [nommage-des-medias.md](nommage-des-medias.md)). Il vaut donc mieux citer la source et remplir le dépôt, la cote et la vue **avant** d'ajouter l'image. Le nom d'origine du fichier est conservé dans la base. Une même image n'est pas ajoutée deux fois à une source.
+
+Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
+
+La corbeille d'une vignette retire l'image de la source ; le fichier reste dans le dossier des médias.
+
+## L'arbre
+
+L'écran **Arbre** montre une carte par personne autour de la personne centrale : ses ancêtres au-dessus (de 1 à 6 générations, au choix, et le choix est retenu), ses frères et sœurs à sa gauche, son conjoint à sa droite et leurs enfants en dessous. Chaque carte porte la photo ou les initiales, le NOM, les prénoms, la naissance (N) et le décès (D). La date et la commune du mariage figurent dans un bandeau sous chaque couple.
+
+- **Un clic** sur une carte centre l'arbre sur cette personne ; **un double-clic** ouvre sa fiche (le bouton « Ouvrir la fiche » fait de même au clavier).
+- On **déplace** l'arbre en le faisant glisser, à la souris ou au doigt, et on **zoome** à la molette, en pinçant ou avec les boutons − et + ; le troisième bouton montre tout l'arbre.
+- Une petite flèche en haut d'une carte signale que ses parents sont connus : un clic sur la carte fait monter l'arbre.
+- Pour le propriétaire et les éditeurs, les parents inconnus apparaissent en **cases « + » en pointillés** (sur deux générations) : un clic ouvre le formulaire pour créer la personne ou choisir quelqu'un de l'arbre. Les boutons « Ajouter un enfant » et « Ajouter un conjoint » sont au-dessus de l'arbre.
+- Quand la personne a eu plusieurs unions, une liste choisit celle dont on voit le conjoint et les enfants.
+- Depuis une fiche, le bouton **Arbre** ou la **touche A** ouvre l'arbre centré sur la personne. Sinon, l'arbre reprend la dernière personne centrée, ou le Sosa 1, ou la première personne de la liste.
+
+L'affichage « compact », où tout l'arbre tient d'un coup, viendra plus tard (voir [interface.md](interface.md)).
+
+## Les recherches et les corrections
+
+Deux écrans servent au suivi, comme un tableur, mais reliés à l'arbre.
+
+### Les recherches à faire
+
+L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente à 5 « un jour »), numéro Sosa, personne, acte, date attendue, commune, département, registre et vue estimée, statut. Le formulaire ajoute la fiabilité du registre, un repère, un lien vers les archives en ligne, ce qu'il faudra comparer sur l'acte, la cote trouvée et des notes.
+
+- Un **clic sur le titre d'une colonne** trie le tableau ; un second clic inverse l'ordre.
+- Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent les lignes ; par défaut, seules les recherches à faire et en cours sont montrées. Deux listes filtrent par acte et par département, et la zone de recherche cherche dans les noms, communes, registres et notes.
+- Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne pour la modifier ou la supprimer. Le nom de la personne ouvre sa fiche.
+- **Créer les recherches des actes sans source** prépare d'un coup une recherche « à faire » pour chaque acte (naissance, baptême, mariage, décès, inhumation, recensement, matricule, testament…) qui n'a **aucune source**, **aucune recherche** du même acte pour la même personne ou le même couple, et dont les recherches ne sont pas marquées **terminées**. La date, la commune et le département de l'événement sont repris. Le nombre est annoncé avant de créer ; relancer plus tard ne crée que ce qui manque.
+
+Les recherches importées d'un GEDCOM Heredis apparaissent ici avec l'origine « Import GEDCOM ».
+
+### Les corrections
+
+L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres et modification fonctionnent comme pour les recherches.
+
+Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
 
 ## Les dates
 

@@ -9,7 +9,11 @@ import type { ServerConfig } from "./config.ts";
 import type { Store } from "./db/store.ts";
 import type { BackupService } from "./backup/service.ts";
 import { registerGuard } from "./auth/guard.ts";
-import { mediaRoutes, portraitRoutes } from "./routes/media.ts";
+import { refreshSourceTitles } from "./sources/titles.ts";
+import { transaction } from "./tree/write.ts";
+import { correctionRoutes, researchRoutes } from "./routes/research.ts";
+import { treeRoutes } from "./routes/tree.ts";
+import { mediaRoutes, portraitRoutes, sourceImageRoutes } from "./routes/media.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -28,6 +32,8 @@ export interface AppDependencies {
 }
 
 export async function buildApp({ config, store, backups }: AppDependencies): Promise<FastifyInstance> {
+  // Titres standard des sources : rattrape les bases d'avant cette règle (sans effet ensuite).
+  transaction(store.db, () => refreshSourceTitles(store.db));
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",
     // Behind a reverse proxy, the visitor's address and the protocol (https)
@@ -56,6 +62,10 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(placeRoutes(store), { prefix: "/api/places" });
   await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
   await app.register(mediaRoutes(store, config.mediaDir), { prefix: "/api/media" });
+  await app.register(sourceImageRoutes(store, config.mediaDir), { prefix: "/api/sources" });
+  await app.register(researchRoutes(store), { prefix: "/api/research" });
+  await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
+  await app.register(treeRoutes(store), { prefix: "/api/tree" });
 
   if (config.webDir) {
     // Production: the same server delivers the web app, so only one port is

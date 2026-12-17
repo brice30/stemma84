@@ -28,6 +28,9 @@ import { PeopleScreen } from "./people/PeopleScreen.tsx";
 import { GedcomScreen } from "./gedcom/GedcomScreen.tsx";
 import { CalendarTool } from "./tools/CalendarTool.tsx";
 import { SourcesScreen } from "./sources/SourcesScreen.tsx";
+import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
+import { ResearchScreen } from "./research/ResearchScreen.tsx";
+import { TreeScreen } from "./tree/TreeScreen.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -63,6 +66,12 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
     setOpenPersonId(id);
     setCurrent("nav.people");
   };
+  // Personne au centre de l'arbre : la dernière centrée, ou celle dont on ouvre l'arbre depuis sa fiche.
+  const [treePersonId, setTreePersonId] = useState<string | undefined>();
+  const openTree = (id: string) => {
+    setTreePersonId(id);
+    setCurrent("nav.tree");
+  };
   const openSource = (id: string) => {
     setOpenSourceId(id);
     setCurrent("nav.sources");
@@ -97,6 +106,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             canEdit={canEdit}
             initialId={openPersonId}
             onOpenSource={openSource}
+            onOpenTree={openTree}
           />
         );
       case "nav.gedcom":
@@ -112,6 +122,12 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.tools":
         return <CalendarTool />;
+      case "nav.tree":
+        return <TreeScreen key={treeVersion} initialId={treePersonId ?? openPersonId} canEdit={canEdit} onOpenPerson={openPerson} onCentred={setTreePersonId} />;
+      case "nav.research":
+        return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.corrections":
+        return <CorrectionsScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       default:
         return (
           <div className="card empty">
@@ -143,11 +159,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           <span className={`server server-${server}`}>
             {t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}
           </span>
-          <span className="user-chip">
-            <IconUserCircle size={18} /> {user.displayName}
+          <span className="user-chip" title={user.displayName}>
+            <IconUserCircle size={18} /> <span className="topbar-label">{user.displayName}</span>
           </span>
-          <button className="link" onClick={signOut} title={t("auth.logout")}>
-            <IconLogout size={18} style={{ verticalAlign: -4 }} /> {t("auth.logout")}
+          <button className="link" onClick={signOut} title={t("auth.logout")} aria-label={t("auth.logout")}>
+            <IconLogout size={18} style={{ verticalAlign: -4 }} /> <span className="topbar-label">{t("auth.logout")}</span>
           </button>
         </span>
       </header>

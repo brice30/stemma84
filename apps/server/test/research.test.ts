@@ -1,0 +1,99 @@
+// Recherches à faire et corrections : saisie, liste, création automatique. Données fictives.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let b: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  b = browser(t.app);
+  await b.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+const person = async (given: string, surname: string) => (await b.request("POST", "/api/persons", { given, surname, sex: "M" })).json.id as string;
+
+describe("recherches à faire", () => {
+  it("ajoute, liste, modifie et supprime une recherche", async () => {
+    const jean = await person("Jean", "Dupont");
+    const created = await b.request("POST", "/api/research", {
+      personId: jean,
+      eventType: "BIRT",
+      expectedDate: "vers 1825",
+      departmentCode: "30",
+      whereToSearch: "Villeneuve-Exemple",
+      register: "NMD 1820-1830",
+      priority: 2,
+      url: "https://archives.example.org/registre",
+    });
+    expect(created.status).toBe(200);
+
+    let list = (await b.request("GET", "/api/research")).json;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ people: [{ id: jean, name: "DUPONT Jean" }], eventType: "BIRT", priority: 2, status: "todo", origin: "Saisie", departmentCode: "30" });
+
+    await b.request("PATCH", `/api/research/${created.json.id}`, { status: "found", foundCallNumber: "5 E 1234" });
+    list = (await b.request("GET", "/api/research")).json;
+    expect(list[0]).toMatchObject({ status: "found", foundCallNumber: "5 E 1234" });
+
+    expect((await b.request("PATCH", `/api/research/${created.json.id}`, { status: "fini" })).status).toBe(400);
+    expect((await b.request("PATCH", `/api/research/${created.json.id}`, { url: "javascript:alert(1)" })).json.error).toBe("bad_url");
+    expect((await b.request("POST", "/api/research", { eventType: "BIRT" })).status).toBe(400);
+
+    await b.request("DELETE", `/api/research/${created.json.id}`, {});
+    expect((await b.request("GET", "/api/research")).json).toHaveLength(0);
+  });
+
+  it("crée une recherche pour chaque acte sans source, une seule fois", async () => {
+    const jean = await person("Jean", "Dupont");
+    const birth = (await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "12 mars 1825", placeName: "Villeneuve-Exemple" })).json.id;
+    await b.request("POST", "/api/events", { personId: jean, type: "DEAT", date: "1890" });
+    // Une résidence n'est pas un acte : pas de recherche.
+    await b.request("POST", "/api/events", { personId: jean, type: "RESI", date: "1851" });
+    // Un acte déjà sourcé : pas de recherche.
+    const anne = await person("Anne", "Lefèvre");
+    const sourced = (await b.request("POST", "/api/events", { personId: anne, type: "BIRT" })).json.id;
+    await b.request("POST", "/api/citations", { eventId: sourced, newSource: { title: "Acte" } });
+    // Un acte aux recherches terminées : pas de recherche.
+    await b.request("POST", "/api/events", { personId: anne, type: "DEAT", researchState: "done" });
+
+    expect((await b.request("POST", "/api/research/generate", { dryRun: true })).json).toEqual({ count: 2 });
+    expect((await b.request("GET", "/api/research")).json).toHaveLength(0);
+
+    expect((await b.request("POST", "/api/research/generate", {})).json).toEqual({ count: 2 });
+    const list = (await b.request("GET", "/api/research")).json;
+    expect(list.map((r: { eventType: string }) => r.eventType).sort()).toEqual(["BIRT", "DEAT"]);
+    expect(list.find((r: { eventType: string }) => r.eventType === "BIRT")).toMatchObject({ origin: "Acte sans source", expectedDate: "12 MAR 1825", whereToSearch: "Villeneuve-Exemple", status: "todo" });
+
+    // Une seconde fois : rien de nouveau.
+    expect((await b.request("POST", "/api/research/generate", {})).json).toEqual({ count: 0 });
+    expect(birth).toBeTruthy();
+  });
+});
+
+describe("corrections", () => {
+  it("ajoute une correction sur une personne ou un événement et la suit", async () => {
+    const jean = await person("Jean", "Dupont");
+    const death = (await b.request("POST", "/api/events", { personId: jean, type: "DEAT", date: "1890" })).json.id;
+
+    expect((await b.request("POST", "/api/corrections", { personId: jean })).json.error).toBe("problem_required");
+    const onPerson = await b.request("POST", "/api/corrections", { personId: jean, problem: "Deux dates de naissance différentes", proposedFix: "Garder 1825" });
+    const onEvent = await b.request("POST", "/api/corrections", { eventId: death, problem: "Lieu de décès à vérifier", reference: "Table décennale" });
+    expect(onPerson.status).toBe(200);
+    expect(onEvent.status).toBe(200);
+
+    const list = (await b.request("GET", "/api/corrections")).json;
+    expect(list).toHaveLength(2);
+    expect(list[1]).toMatchObject({ eventType: "DEAT", people: [{ id: jean, name: "DUPONT Jean" }], status: "todo" });
+
+    await b.request("PATCH", `/api/corrections/${onPerson.json.id}`, { status: "in_progress", checkedOn: "Sur l'acte" });
+    expect((await b.request("GET", "/api/corrections")).json[0]).toMatchObject({ status: "in_progress", checkedOn: "Sur l'acte" });
+
+    // La pastille de la fiche compte les corrections ouvertes.
+    expect((await b.request("GET", `/api/persons/${jean}`)).json.pending).toEqual({ research: 0, corrections: 2 });
+  });
+});

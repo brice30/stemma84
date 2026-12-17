@@ -1,0 +1,277 @@
+/**
+ * Recherches à faire et corrections : les deux tableaux de suivi du généalogiste.
+ *
+ *   GET    /api/research              toutes les recherches, avec la personne ou le couple
+ *   POST   /api/research              nouvelle recherche {personId | familyId, ...} -> {id}   (éditeurs)
+ *   PATCH  /api/research/:id                                                               (éditeurs)
+ *   DELETE /api/research/:id                                                               (éditeurs)
+ *   POST   /api/research/generate     {dryRun?} crée une recherche pour chaque acte sans source
+ *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
+ *                                     une -> {count}                                       (éditeurs)
+ *   GET    /api/corrections           toutes les corrections
+ *   POST   /api/corrections           nouvelle correction {problem, personId | familyId | eventId, ...} -> {id}
+ *   PATCH  /api/corrections/:id
+ *   DELETE /api/corrections/:id
+ *
+ * Les colonnes des recherches reprennent celles du tableur de suivi (voir
+ * docs/modele-de-donnees.md). Génération et numéro Sosa sont calculés, pas saisis.
+ */
+import type { FastifyPluginAsync } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
+import { dateSortKey, DOCUMENT_WORDS, longDate } from "@stemma84/core";
+import type { Store } from "../db/store.ts";
+import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { edit, has, Invalid, text, type Body } from "./edit.ts";
+
+export const TASK_STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
+
+type Row = Record<string, unknown>;
+const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
+
+/** Nom d'une personne : « DUPONT Jean Pierre ». */
+function personName(db: DatabaseSync, id: string | null): string {
+  if (!id) return "";
+  const n = db.prepare("SELECT given, surname FROM person_names WHERE person_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as
+    | { given: string | null; surname: string | null }
+    | undefined;
+  return n ? [n.surname?.toUpperCase(), n.given].filter(Boolean).join(" ") : "";
+}
+
+/** De qui il s'agit : une personne, ou les deux membres d'un couple. */
+function subject(db: DatabaseSync, personId: string | null, familyId: string | null) {
+  if (personId) {
+    const p = db.prepare("SELECT sosa FROM persons WHERE id = ?").get(personId) as { sosa: number | null } | undefined;
+    return { people: [{ id: personId, name: personName(db, personId) }], sosa: p?.sosa ?? null };
+  }
+  if (familyId) {
+    const f = db.prepare("SELECT partner1_id, partner2_id FROM families WHERE id = ?").get(familyId) as Record<string, string | null> | undefined;
+    const ids = [f?.partner1_id ?? null, f?.partner2_id ?? null].filter((x): x is string => Boolean(x));
+    return { people: ids.map((id) => ({ id, name: personName(db, id) })), sosa: null };
+  }
+  return { people: [], sosa: null };
+}
+
+const integer = (v: unknown, min: number, max: number): number | null => {
+  if (v === null) return null;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) throw new Invalid();
+  return v;
+};
+const status = (v: unknown): string => {
+  if (typeof v !== "string" || !(TASK_STATUSES as readonly string[]).includes(v)) throw new Invalid();
+  return v;
+};
+
+/** Une personne ou un couple, existant ; un seul des deux. */
+function owner(db: DatabaseSync, body: Body, v: Values): void {
+  const personId = text(body.personId, 100);
+  const familyId = text(body.familyId, 100);
+  if (Boolean(personId) === Boolean(familyId)) throw new Invalid();
+  if (personId && !exists(db, "persons", personId)) throw new Invalid("not_found");
+  if (familyId && !exists(db, "families", familyId)) throw new Invalid("not_found");
+  v.person_id = personId;
+  v.family_id = familyId;
+}
+
+function taskValues(body: Body): Values {
+  const v: Values = {};
+  for (const [key, column, max] of [
+    ["eventType", "event_type", 10],
+    ["expectedDate", "expected_date", 100],
+    ["departmentCode", "department_code", 3],
+    ["whereToSearch", "where_to_search", 500],
+    ["register", "register", 300],
+    ["estimatedView", "estimated_view", 100],
+    ["landmark", "landmark", 500],
+    ["toCompare", "to_compare", 2000],
+    ["origin", "origin", 500],
+    ["foundCallNumber", "found_call_number", 200],
+    ["notes", "notes", 20000],
+  ] as const) {
+    if (has(body, key)) v[column] = text(body[key], max);
+  }
+  if (has(body, "url")) {
+    v.url = text(body.url, 2000);
+    if (v.url && !/^https?:\/\//i.test(String(v.url))) throw new Invalid("bad_url");
+  }
+  if (has(body, "priority")) v.priority = integer(body.priority, 1, 5) ?? 3;
+  if (has(body, "registerReliability")) v.register_reliability = integer(body.registerReliability, 0, 3);
+  if (has(body, "status")) v.status = status(body.status);
+  return v;
+}
+
+function correctionValues(body: Body): Values {
+  const v: Values = {};
+  if (has(body, "problem")) {
+    const problem = text(body.problem, 4000);
+    if (!problem) throw new Invalid("problem_required");
+    v.problem = problem;
+  }
+  for (const [key, column, max] of [
+    ["subject", "subject", 300],
+    ["proposedFix", "proposed_fix", 4000],
+    ["reference", "reference", 1000],
+    ["checkedOn", "checked_on", 300],
+  ] as const) {
+    if (has(body, key)) v[column] = text(body[key], max);
+  }
+  if (has(body, "status")) v.status = status(body.status);
+  return v;
+}
+
+/** Actes sans aucune source qui n'ont pas encore de recherche (quel que soit son état). */
+function unsourcedActs(db: DatabaseSync): Row[] {
+  const types = Object.keys(DOCUMENT_WORDS);
+  return db
+    .prepare(
+      `SELECT e.id, e.type, e.person_id, e.family_id, e.date_gedcom, e.place_detail, p.id AS place_id, p.name AS place_name, p.department_code
+       FROM events e LEFT JOIN places p ON p.id = e.place_id
+       WHERE e.deleted_at IS NULL AND e.research_state <> 'done' AND e.type IN (${types.map(() => "?").join(",")})
+         AND (e.person_id IS NULL OR EXISTS (SELECT 1 FROM persons x WHERE x.id = e.person_id AND x.deleted_at IS NULL))
+         AND (e.family_id IS NULL OR EXISTS (SELECT 1 FROM families x WHERE x.id = e.family_id AND x.deleted_at IS NULL))
+         AND NOT EXISTS (SELECT 1 FROM citations c WHERE c.event_id = e.id AND c.deleted_at IS NULL)
+         AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.deleted_at IS NULL AND r.event_type = e.type
+                         AND (r.person_id = e.person_id OR r.family_id = e.family_id))
+       ORDER BY e.date_sort`,
+    )
+    .all(...types) as Row[];
+}
+
+type WithId = { Params: { id: string } };
+
+export const researchRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    app.get("/", async () => {
+      const db = store.db;
+      return (
+        db
+          .prepare(
+            `SELECT r.*, s.title AS result_source_title, p.name AS place_name, p.department_code AS place_department
+             FROM research_tasks r LEFT JOIN sources s ON s.id = r.result_source_id AND s.deleted_at IS NULL
+               LEFT JOIN places p ON p.id = r.place_id
+             WHERE r.deleted_at IS NULL AND (r.person_id IS NULL OR EXISTS (SELECT 1 FROM persons x WHERE x.id = r.person_id AND x.deleted_at IS NULL))
+             ORDER BY r.priority, r.created_at`,
+          )
+          .all() as Row[]
+      ).map((r) => {
+        const who = subject(db, str(r.person_id), str(r.family_id));
+        const expected = str(r.expected_date);
+        return {
+          id: String(r.id),
+          priority: Number(r.priority),
+          personId: str(r.person_id),
+          familyId: str(r.family_id),
+          people: who.people,
+          sosa: who.sosa,
+          eventType: str(r.event_type),
+          expectedDate: expected,
+          expectedDateText: longDate(expected) ?? expected,
+          expectedDateSort: expected ? dateSortKey(expected) : null,
+          departmentCode: str(r.department_code) ?? str(r.place_department),
+          whereToSearch: str(r.where_to_search) ?? str(r.place_name),
+          register: str(r.register),
+          estimatedView: str(r.estimated_view),
+          registerReliability: r.register_reliability === null ? null : Number(r.register_reliability),
+          landmark: str(r.landmark),
+          url: str(r.url),
+          toCompare: str(r.to_compare),
+          origin: str(r.origin),
+          status: String(r.status),
+          foundCallNumber: str(r.found_call_number),
+          resultSourceId: str(r.result_source_title) === null ? null : str(r.result_source_id),
+          resultSourceTitle: str(r.result_source_title),
+          notes: str(r.notes),
+          createdAt: String(r.created_at),
+        };
+      });
+    });
+
+    app.post("/", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const v = taskValues(body);
+        owner(db, body, v);
+        return { id: insertRow(db, "research_tasks", { origin: "Saisie", ...v }) };
+      }),
+    );
+    app.patch<WithId>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db, body) => updateRow(db, "research_tasks", request.params.id, taskValues(body)) && { ok: true }),
+    );
+    app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "research_tasks", request.params.id) && { ok: true }));
+
+    app.post("/generate", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const acts = unsourcedActs(db);
+        if (body.dryRun === true) return { count: acts.length };
+        for (const e of acts) {
+          insertRow(db, "research_tasks", {
+            priority: 3,
+            person_id: str(e.person_id),
+            family_id: str(e.family_id),
+            event_type: String(e.type),
+            expected_date: str(e.date_gedcom),
+            place_id: str(e.place_id),
+            department_code: str(e.department_code),
+            where_to_search: [str(e.place_name), str(e.place_detail)].filter(Boolean).join(", ") || null,
+            origin: "Acte sans source",
+            status: "todo",
+          });
+        }
+        return { count: acts.length };
+      }),
+    );
+  };
+
+export const correctionRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    app.get("/", async () => {
+      const db = store.db;
+      return (
+        db
+          .prepare(
+            `SELECT c.*, e.type AS event_type, e.person_id AS event_person, e.family_id AS event_family, e.date_gedcom AS event_date
+             FROM corrections c LEFT JOIN events e ON e.id = c.event_id
+             WHERE c.deleted_at IS NULL ORDER BY c.created_at`,
+          )
+          .all() as Row[]
+      ).map((c) => {
+        const who = subject(db, str(c.person_id) ?? str(c.event_person), str(c.family_id) ?? str(c.event_family));
+        return {
+          id: String(c.id),
+          personId: str(c.person_id),
+          familyId: str(c.family_id),
+          eventId: str(c.event_id),
+          eventType: str(c.event_type),
+          eventDate: longDate(str(c.event_date)),
+          people: who.people,
+          sosa: who.sosa,
+          subject: str(c.subject),
+          problem: String(c.problem),
+          proposedFix: str(c.proposed_fix),
+          reference: str(c.reference),
+          checkedOn: str(c.checked_on),
+          status: String(c.status),
+          createdAt: String(c.created_at),
+        };
+      });
+    });
+
+    app.post("/", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const v = correctionValues(body);
+        if (!v.problem) throw new Invalid("problem_required");
+        const eventId = text(body.eventId, 100);
+        if (eventId) {
+          if (!exists(db, "events", eventId)) throw new Invalid("not_found");
+          v.event_id = eventId;
+        } else {
+          owner(db, body, v);
+        }
+        return { id: insertRow(db, "corrections", v) };
+      }),
+    );
+    app.patch<WithId>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db, body) => updateRow(db, "corrections", request.params.id, correctionValues(body)) && { ok: true }),
+    );
+    app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "corrections", request.params.id) && { ok: true }));
+  };

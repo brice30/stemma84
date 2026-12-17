@@ -1,0 +1,371 @@
+/**
+ * Écran « Recherches » : le tableau des recherches à faire, comme le tableur de
+ * suivi (priorité, personne, acte, date attendue, commune, département,
+ * registre, vue, statut…). Tri par colonne, filtres par statut, département et
+ * acte, recherche dans le texte. Le propriétaire et les éditeurs ajoutent,
+ * modifient, changent le statut directement dans le tableau, et peuvent créer
+ * d'un coup une recherche pour chaque acte sans source.
+ */
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconWand } from "@tabler/icons-react";
+import { api } from "../api.ts";
+import { errorText, hasText, t } from "../i18n.ts";
+import { Buttons, Field, useSave } from "../people/editing.tsx";
+import type { PersonListItem } from "../people/PeopleScreen.tsx";
+import { DataTable, type Column } from "./DataTable.tsx";
+import { PersonPicker } from "./PersonPicker.tsx";
+
+export const STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
+const EVENT_TYPES = ["BIRT", "BAPM", "MARR", "MARB", "MARC", "DIV", "DEAT", "BURI", "CENS", "MILI", "WILL", "PROB", "RESI", "OCCU", "EVEN"];
+
+export interface Task {
+  id: string;
+  priority: number;
+  personId: string | null;
+  familyId: string | null;
+  people: { id: string; name: string }[];
+  sosa: number | null;
+  eventType: string | null;
+  expectedDate: string | null;
+  expectedDateText: string | null;
+  expectedDateSort: string | null;
+  departmentCode: string | null;
+  whereToSearch: string | null;
+  register: string | null;
+  estimatedView: string | null;
+  registerReliability: number | null;
+  landmark: string | null;
+  url: string | null;
+  toCompare: string | null;
+  origin: string | null;
+  status: string;
+  foundCallNumber: string | null;
+  resultSourceId: string | null;
+  resultSourceTitle: string | null;
+  notes: string | null;
+}
+
+export const eventLabel = (type: string | null) => {
+  if (!type) return "";
+  const key = `event.${type}`;
+  return hasText(key) ? t(key) : type;
+};
+const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/** Les personnes concernées, chacune cliquable. */
+export function People({ people, onOpenPerson }: { people: { id: string; name: string }[]; onOpenPerson: (id: string) => void }) {
+  return (
+    <>
+      {people.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 && t("common.and")}
+          <button type="button" className="link" onClick={() => onOpenPerson(p.id)}>
+            {p.name || "?"}
+          </button>
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** Filtre par statut : une case par statut ; par défaut, ce qui reste à faire. */
+export function StatusFilter({ value, onChange, labels = "research" }: { value: string[]; onChange: (v: string[]) => void; labels?: "research" | "corrections" }) {
+  const label = (s: string) => (labels === "corrections" ? t(`corrections.status.${s}` as "corrections.status.todo") : t(`record.task.${s}` as "record.task.todo"));
+  return (
+    <fieldset className="status-filter">
+      <legend className="visually-hidden">{t("research.status")}</legend>
+      {STATUSES.map((s) => (
+        <label key={s} className={`chip task-${s} ${value.includes(s) ? "on" : "off"}`}>
+          <input type="checkbox" checked={value.includes(s)} onChange={(e) => onChange(e.target.checked ? [...value, s] : value.filter((x) => x !== s))} />
+          {label(s)}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOpenPerson: (id: string) => void }) {
+  const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [version, setVersion] = useState(0);
+  const [query, setQuery] = useState("");
+  const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
+  const [department, setDepartment] = useState("");
+  const [eventType, setEventType] = useState("");
+  const [editing, setEditing] = useState<Task | "new" | null>(null);
+
+  useEffect(() => {
+    api<Task[]>("GET", "/api/research")
+      .then(setTasks)
+      .catch((e) => setError(errorText(e)));
+  }, [version]);
+  const refresh = () => setVersion((v) => v + 1);
+
+  const departments = useMemo(() => [...new Set((tasks ?? []).map((r) => r.departmentCode).filter((d): d is string => Boolean(d)))].sort(), [tasks]);
+  const shown = useMemo(() => {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    return (tasks ?? []).filter(
+      (r) =>
+        statuses.includes(r.status) &&
+        (!department || r.departmentCode === department) &&
+        (!eventType || r.eventType === eventType) &&
+        words.every((w) => fold([r.people.map((p) => p.name).join(" "), r.whereToSearch, r.register, r.notes, r.landmark, r.toCompare, r.foundCallNumber].join(" ")).includes(w)),
+    );
+  }, [tasks, query, statuses, department, eventType]);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!tasks) return <p className="hint">{t("common.loading")}</p>;
+
+  const setStatus = async (task: Task, status: string) => {
+    try {
+      await api("PATCH", `/api/research/${task.id}`, { status });
+      setTasks((list) => list?.map((r) => (r.id === task.id ? { ...r, status } : r)) ?? null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const generate = async () => {
+    setNotice("");
+    try {
+      const { count } = await api<{ count: number }>("POST", "/api/research/generate", { dryRun: true });
+      if (count === 0) return setNotice(t("research.generateNone"));
+      if (!confirm(t("research.generateConfirm", { count }))) return;
+      const done = await api<{ count: number }>("POST", "/api/research/generate", {});
+      setNotice(t("research.generated", { count: done.count }));
+      refresh();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const columns: Column<Task>[] = [
+    { key: "priority", label: t("research.priority"), sort: (r) => r.priority, render: (r) => r.priority, className: "narrow center" },
+    { key: "sosa", label: t("research.sosa"), sort: (r) => r.sosa, render: (r) => r.sosa ?? "", className: "narrow center" },
+    { key: "who", label: t("research.who"), sort: (r) => r.people.map((p) => p.name).join(" "), render: (r) => <People people={r.people} onOpenPerson={onOpenPerson} /> },
+    { key: "event", label: t("research.event"), sort: (r) => eventLabel(r.eventType), render: (r) => eventLabel(r.eventType) },
+    { key: "date", label: t("research.expectedDate"), sort: (r) => r.expectedDateSort, render: (r) => r.expectedDateText ?? "" },
+    { key: "where", label: t("research.whereToSearch"), sort: (r) => r.whereToSearch, render: (r) => r.whereToSearch ?? "" },
+    { key: "dep", label: t("research.department"), sort: (r) => r.departmentCode, render: (r) => r.departmentCode ?? "", className: "narrow center" },
+    { key: "register", label: t("research.register"), sort: (r) => r.register, render: (r) => [r.register, r.estimatedView && t("research.viewShort", { view: r.estimatedView })].filter(Boolean).join(" · ") },
+    {
+      key: "status",
+      label: t("research.status"),
+      sort: (r) => STATUSES.indexOf(r.status as "todo"),
+      render: (r) =>
+        canEdit ? (
+          <select className={`status-select task-${r.status}`} value={r.status} onChange={(e) => void setStatus(r, e.target.value)} aria-label={t("research.status")}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`record.task.${s}` as "record.task.todo")}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className={`chip task-${r.status}`}>{t(`record.task.${r.status}` as "record.task.todo")}</span>
+        ),
+    },
+    {
+      key: "tools",
+      label: "",
+      render: (r) => (
+        <span className="row-tools">
+          {r.url && /^https?:\/\//i.test(r.url) && (
+            <a href={r.url} target="_blank" rel="noopener noreferrer" title={t("research.openUrl")} aria-label={t("research.openUrl")}>
+              <IconExternalLink size={16} />
+            </a>
+          )}
+          {canEdit && (
+            <button type="button" className="icon-button" onClick={() => setEditing(r)} title={t("edit.edit")} aria-label={t("edit.edit")}>
+              <IconPencil size={15} />
+            </button>
+          )}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="card tracking">
+      <div className="tracking-head">
+        <h1>{t("nav.research")}</h1>
+        <span className="hint">{t("research.count", { shown: shown.length, total: tasks.length })}</span>
+        {canEdit && (
+          <span className="tracking-actions">
+            <button type="button" className="secondary" onClick={() => void generate()}>
+              <IconWand size={16} /> {t("research.generate")}
+            </button>
+            <button type="button" className="primary" onClick={() => setEditing("new")}>
+              <IconPlus size={16} /> {t("research.new")}
+            </button>
+          </span>
+        )}
+      </div>
+      {notice && <p className="notice">{notice}</p>}
+      {editing && (
+        <TaskForm
+          key={editing === "new" ? "new" : editing.id}
+          task={editing === "new" ? null : editing}
+          onDone={() => {
+            setEditing(null);
+            refresh();
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+      <div className="filters">
+        <label className="people-search">
+          <IconSearch size={18} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("research.search")} aria-label={t("research.search")} />
+        </label>
+        <StatusFilter value={statuses} onChange={setStatuses} />
+        <select value={eventType} onChange={(e) => setEventType(e.target.value)} aria-label={t("research.event")}>
+          <option value="">{t("research.allEvents")}</option>
+          {EVENT_TYPES.filter((e) => tasks.some((r) => r.eventType === e)).map((e) => (
+            <option key={e} value={e}>
+              {eventLabel(e)}
+            </option>
+          ))}
+        </select>
+        <select value={department} onChange={(e) => setDepartment(e.target.value)} aria-label={t("research.department")}>
+          <option value="">{t("research.allDepartments")}</option>
+          {departments.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+      </div>
+      <DataTable
+        rows={shown}
+        columns={columns}
+        initialSort={{ key: "priority" }}
+        selectedId={editing && editing !== "new" ? editing.id : null}
+        empty={tasks.length === 0 ? t("research.empty") : t("research.noneShown")}
+      />
+    </div>
+  );
+}
+
+const asText = (v: string | null | undefined) => v ?? "";
+
+function TaskForm({ task, onDone, onCancel }: { task: Task | null; onDone: () => void; onCancel: () => void }) {
+  const [person, setPerson] = useState<PersonListItem | null>(null);
+  const [d, setD] = useState({
+    priority: task?.priority ?? 3,
+    eventType: asText(task?.eventType),
+    expectedDate: asText(task?.expectedDate),
+    whereToSearch: asText(task?.whereToSearch),
+    departmentCode: asText(task?.departmentCode),
+    register: asText(task?.register),
+    estimatedView: asText(task?.estimatedView),
+    registerReliability: task?.registerReliability === null || task?.registerReliability === undefined ? "" : String(task.registerReliability),
+    landmark: asText(task?.landmark),
+    url: asText(task?.url),
+    toCompare: asText(task?.toCompare),
+    status: task?.status ?? "todo",
+    foundCallNumber: asText(task?.foundCallNumber),
+    notes: asText(task?.notes),
+  });
+  const set = (patch: Partial<typeof d>) => setD({ ...d, ...patch });
+  const { busy, error, run } = useSave(onDone);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!task && !person) return;
+    const body = { ...d, registerReliability: d.registerReliability === "" ? null : Number(d.registerReliability) };
+    void run(async () => (task ? api("PATCH", `/api/research/${task.id}`, body) : api("POST", "/api/research", { ...body, personId: person!.id })));
+  };
+  const remove = task
+    ? () => {
+        if (!confirm(t("research.confirmDelete"))) return;
+        void run(async () => api("DELETE", `/api/research/${task.id}`));
+      }
+    : undefined;
+
+  return (
+    <form className="edit-form tracking-form" onSubmit={submit}>
+      <h2>{task ? t("research.edit") : t("research.new")}</h2>
+      <div className="form-grid">
+        <Field label={t("research.who")} wide>
+          {task ? <p className="picked">{task.people.map((p) => p.name).join(t("common.and"))}</p> : <PersonPicker value={person} onChange={setPerson} />}
+        </Field>
+        <Field label={t("research.event")}>
+          <select value={d.eventType} onChange={(e) => set({ eventType: e.target.value })}>
+            <option value="">—</option>
+            {EVENT_TYPES.map((e) => (
+              <option key={e} value={e}>
+                {eventLabel(e)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("research.expectedDate")}>
+          <input value={d.expectedDate} onChange={(e) => set({ expectedDate: e.target.value })} placeholder={t("research.expectedDateHint")} />
+        </Field>
+        <Field label={t("research.priority")}>
+          <select value={d.priority} onChange={(e) => set({ priority: Number(e.target.value) })}>
+            {[1, 2, 3, 4, 5].map((p) => (
+              <option key={p} value={p}>
+                {t(`research.priority.${p}` as "research.priority.1")}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("research.status")}>
+          <select value={d.status} onChange={(e) => set({ status: e.target.value })}>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`record.task.${s}` as "record.task.todo")}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("research.whereToSearch")}>
+          <input value={d.whereToSearch} onChange={(e) => set({ whereToSearch: e.target.value })} />
+        </Field>
+        <Field label={t("research.department")}>
+          <input value={d.departmentCode} onChange={(e) => set({ departmentCode: e.target.value })} maxLength={3} inputMode="text" />
+        </Field>
+        <Field label={t("research.register")}>
+          <input value={d.register} onChange={(e) => set({ register: e.target.value })} />
+        </Field>
+        <Field label={t("research.estimatedView")}>
+          <input value={d.estimatedView} onChange={(e) => set({ estimatedView: e.target.value })} />
+        </Field>
+        <Field label={t("research.reliability")}>
+          <select value={d.registerReliability} onChange={(e) => set({ registerReliability: e.target.value })}>
+            <option value="">—</option>
+            {[3, 2, 1, 0].map((q) => (
+              <option key={q} value={q}>
+                {t(`quality.${q}` as "quality.3")}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("research.landmark")}>
+          <input value={d.landmark} onChange={(e) => set({ landmark: e.target.value })} />
+        </Field>
+        <Field label={t("research.url")} wide>
+          <input type="url" value={d.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://" />
+        </Field>
+        <Field label={t("research.toCompare")} wide>
+          <textarea rows={2} value={d.toCompare} onChange={(e) => set({ toCompare: e.target.value })} />
+        </Field>
+        <Field label={t("research.foundCallNumber")}>
+          <input value={d.foundCallNumber} onChange={(e) => set({ foundCallNumber: e.target.value })} />
+        </Field>
+        {task?.origin && (
+          <Field label={t("research.origin")}>
+            <p className="picked">{task.origin}</p>
+          </Field>
+        )}
+        <Field label={t("research.notes")} wide>
+          <textarea rows={3} value={d.notes} onChange={(e) => set({ notes: e.target.value })} />
+        </Field>
+      </div>
+      {!task && !person && <p className="hint">{t("research.choosePerson")}</p>}
+      {error && <p className="error">{error}</p>}
+      <Buttons busy={busy} onCancel={onCancel} onDelete={remove} deleteLabel={t("research.delete")} />
+    </form>
+  );
+}

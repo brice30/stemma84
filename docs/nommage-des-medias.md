@@ -2,7 +2,9 @@
 
 Quand on ajoute un fichier (image d'acte, PDF, article de presse), Stemma84 le **copie** dans son dossier de médias et le **renomme** d'après ce qu'il montre. Le dossier reste ainsi lisible sans l'application. Le fichier d'origine n'est pas modifié, et son ancien nom est conservé dans la base.
 
-La règle est codée dans `packages/core/src/media-naming.ts` (et, pour les photos des personnes, dans `apps/server/src/routes/media.ts`) ; le code et cette page doivent rester d'accord.
+La règle est codée dans `packages/core/src/media-naming.ts` ; `apps/server/src/routes/media.ts` l'applique aux images des actes (d'après la source et l'événement qui correspond à son titre) et nomme les photos des personnes. Le code et cette page doivent rester d'accord.
+
+Pour une image d'acte, les éléments viennent de la source : son dépôt, sa cote, sa vue (ou celle indiquée à l'ajout de l'image), et le type d'acte et les personnes de l'événement qui correspond au titre de la source (voir « Le titre des sources » dans saisie.md). Ce qui manque est simplement omis du nom (`AD_5E1234_naissance_DUPONT_Jean-Pierre.jpg` sans département ni vue).
 
 ## Format
 

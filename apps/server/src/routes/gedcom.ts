@@ -16,6 +16,8 @@ import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
 import { audit } from "../auth/audit.ts";
 import { storeImport, treeSize } from "../gedcom/store-import.ts";
+import { refreshSourceTitles } from "../sources/titles.ts";
+import { transaction } from "../tree/write.ts";
 
 /** Largest file accepted: far above any family tree, small enough to protect the server. */
 export const MAX_GEDCOM_BYTES = 50 * 1024 * 1024;
@@ -57,7 +59,11 @@ export const gedcomRoutes =
       const by = { userId: request.user!.id, username: request.user!.username };
 
       const backup = await backups.beforeOperation(`Avant import GEDCOM ${fileName}`.trim(), by);
-      await backups.exclusive(() => storeImport(store.db, result, replace));
+      await backups.exclusive(() => {
+        storeImport(store.db, result, replace);
+        // Titres standard pour les sources importées (l'ancien titre est gardé).
+        transaction(store.db, () => refreshSourceTitles(store.db));
+      });
       audit(store.db, {
         action: "gedcom_import",
         ...by,

@@ -35,6 +35,7 @@ import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { readPreferences } from "./preferences.ts";
 import { deleteRow, exists, insertRow, transaction, updateRow, type Values } from "../tree/write.ts";
+import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 
 export type Body = Record<string, unknown>;
 
@@ -167,7 +168,13 @@ export function edit(store: Store, request: FastifyRequest, reply: FastifyReply,
   const body = (request.body ?? {}) as Body;
   if (typeof body !== "object" || Array.isArray(body)) return reply.code(400).send({ error: "invalid" });
   try {
-    const result = transaction(store.db, () => work(store.db, body, readPreferences(store)));
+    const result = transaction(store.db, () => {
+      const since = lastChangeSeq(store.db);
+      const outcome = work(store.db, body, readPreferences(store));
+      // Les titres des sources suivent les noms, les événements et les citations.
+      if (outcome !== false) refreshSourceTitles(store.db, sourcesTouchedSince(store.db, since));
+      return outcome;
+    });
     if (result === false) return reply.code(404).send({ error: "not_found" });
     return result ?? { ok: true };
   } catch (error) {

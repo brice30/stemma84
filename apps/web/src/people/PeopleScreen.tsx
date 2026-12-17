@@ -41,9 +41,10 @@ interface Props {
   /** Person to open first (coming from another screen). */
   initialId?: string;
   onOpenSource?: (id: string) => void;
+  onOpenTree?: (id: string) => void;
 }
 
-export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource }: Props) {
+export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource, onOpenTree }: Props) {
   const [people, setPeople] = useState<PersonListItem[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -163,6 +164,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource }: Pro
               id={selectedId}
               onOpen={open}
               onOpenSource={onOpenSource}
+              onOpenTree={onOpenTree}
               canEdit={canEdit}
               onChanged={refresh}
               onDeleted={() => {

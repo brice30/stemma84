@@ -31,12 +31,14 @@ Puis :
 - [x] **Sources** : citer une source (nouvelle ou déjà dans l'arbre) sur un événement, une personne ou un couple, avec type de preuve, fiabilité et ce que dit la source ; titre proposé (« Acte de naissance - DUPONT Jean ») ; dépôts d'archives ; écran **Sources** avec recherche, fiche de la source, modification, suppression et liste de ce qui la cite.
 - [x] **Fiche plus lisible** : lecture sur deux colonnes, mode Modifier, événements dépliables ; **pastille** des recherches et corrections en attente ; **index A à Z** dans la liste ; **photo** de chaque personne.
 - [x] **Mises à jour plus sûres** : copie de la base avant chaque nouvelle version, arrêt propre du conteneur, numéro de version affiché dans l'application.
-- **Médias** : rattacher les images des actes aux sources (nommage automatique, voir [nommage-des-medias.md](nommage-des-medias.md)).
+- [x] **Titres des sources standardisés** (« Acte de naissance - DUPONT Jean Pierre »), tenus à jour automatiquement, ancien titre conservé, titre libre possible.
+- [x] **Images des actes** rattachées aux sources, rangées et nommées automatiquement (voir [nommage-des-medias.md](nommage-des-medias.md)), visionneuse avec la transcription à côté.
+- [x] **Recherches et corrections** : tableaux triables et filtrables, statut modifiable dans le tableau, création automatique des recherches pour les actes non sourcés.
+- [x] **Arbre navigable** en cartes : ancêtres sur 1 à 6 générations, frères et sœurs, conjoints et enfants, mariage sous chaque couple ; clic pour centrer, double-clic pour ouvrir la fiche ; glisser et zoomer à la souris comme au doigt ; cases « + » pour ajouter les parents inconnus.
 - **Médias** : ajout de fichiers, renommage, empreinte, rattachement automatique d'un dossier existant à partir des noms de fichiers.
-- **Individus et arbre** : fiche, bandeau d'état (saisi / sourcé) mis à jour en direct, arbre navigable (clic : centrer, double-clic : ouvrir).
+- **Arbre compact** : tout l'arbre d'un coup, lien de parenté avec la personne de référence.
 - **Sources et transcriptions** : saisie, visionneuse d'image à côté du texte.
 - **Tableau de bord et statistiques** : tuiles et graphiques (voir [interface.md](interface.md)).
-- **Recherches et corrections** : tableaux triables et filtrables, création automatique des recherches pour les événements non sourcés.
 
 ## Phase 3 : partage, hors ligne et IA
 

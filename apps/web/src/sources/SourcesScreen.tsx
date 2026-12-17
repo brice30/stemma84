@@ -8,11 +8,15 @@ import { IconBook2, IconExternalLink, IconLock, IconPencil, IconPlus, IconSearch
 import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, useSave } from "../people/editing.tsx";
-import { draftOf, emptySource, SourceFields, sourceBody, type SourceSummary } from "./forms.tsx";
+import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
+import { SourceImages, type SourceImage } from "./SourceImages.tsx";
 
 interface SourceDetail extends Record<string, unknown> {
   id: string;
   title: string;
+  titleAuto: boolean;
+  titleOriginal: string | null;
+  standardTitle: string | null;
   kind: string;
   callNumber: string | null;
   view: string | null;
@@ -29,6 +33,7 @@ interface SourceDetail extends Record<string, unknown> {
   isPrivate: boolean;
   repositoryId: string | null;
   repository: string | null;
+  images: SourceImage[];
   citations: {
     id: string;
     quality: number;
@@ -215,6 +220,7 @@ function SourceView({
     [t("source.document"), source.document],
     [t("source.author"), source.author],
     [t("source.classification"), source.classification],
+    [t("source.titleOriginal"), source.titleOriginal && source.titleOriginal !== source.title ? source.titleOriginal : null],
   ];
   return (
     <div className="record">
@@ -251,6 +257,14 @@ function SourceView({
             </div>
           ))}
       </dl>
+      <SourceImages
+        sourceId={source.id}
+        title={source.title}
+        images={source.images}
+        transcription={source.transcription}
+        canEdit={canEdit}
+        onChanged={() => setVersion((v) => v + 1)}
+      />
       {source.transcription && (
         <section className="record-section">
           <h2>{t("source.transcription")}</h2>
@@ -303,7 +317,7 @@ function EditSource({ source, onSaved, onCancel, onDeleted }: { source: SourceDe
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!draft.title.trim()) return;
-    void run(async () => api("PATCH", `/api/sources/${source.id}`, await sourceBody(draft)));
+    void run(async () => api("PATCH", `/api/sources/${source.id}`, await sourceBody(withTitle(draft, source.standardTitle))));
   };
   const remove = () => {
     if (!confirm(t("source.confirmDelete", { title: source.title, count: source.citations.length }))) return;
@@ -314,7 +328,7 @@ function EditSource({ source, onSaved, onCancel, onDeleted }: { source: SourceDe
   };
   return (
     <form className="edit-form plain" onSubmit={submit}>
-      <SourceFields value={draft} onChange={setDraft} full />
+      <SourceFields value={draft} onChange={setDraft} full standardTitle={source.standardTitle} />
       {error && <p className="error">{error}</p>}
       <Buttons busy={busy} onCancel={onCancel} onDelete={remove} deleteLabel={t("source.deleteSource")} />
     </form>
