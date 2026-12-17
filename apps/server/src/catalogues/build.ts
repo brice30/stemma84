@@ -73,18 +73,35 @@ export function readZip(buffer: Buffer): Map<string, Buffer> {
   return files;
 }
 
-/** Parses CSV text (quoted fields, "" escapes) into objects keyed by the header. */
-export function parseCsv(text: string, separator = ","): Record<string, string>[] {
-  const rows: string[][] = [];
+/**
+ * Reads CSV text (quoted fields, "" escapes) one row at a time, as objects
+ * keyed by the header. A generator, so that big files (hundreds of thousands
+ * of given-name rows) never sit in memory as a whole: the build has to run on
+ * small NAS with little memory.
+ */
+export function* csvRows(text: string, separator = ","): Generator<Record<string, string>> {
+  let header: string[] | null = null;
   let row: string[] = [];
   let field = "";
   let quoted = false;
-  const input = text.replace(/^﻿/, "");
-  for (let i = 0; i < input.length; i++) {
-    const c = input[i]!;
+  let start = text.charCodeAt(0) === 0xfeff ? 1 : 0; // byte order mark
+  const emit = (): Record<string, string> | null => {
+    const cells = row;
+    row = [];
+    if (cells.length === 1 && cells[0] === "") return null; // empty line
+    if (!header) {
+      header = cells;
+      return null;
+    }
+    const out: Record<string, string> = {};
+    header.forEach((h, i) => (out[h] = cells[i] ?? ""));
+    return out;
+  };
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]!;
     if (quoted) {
       if (c === '"') {
-        if (input[i + 1] === '"') {
+        if (text[i + 1] === '"') {
           field += '"';
           i++;
         } else quoted = false;
@@ -94,20 +111,23 @@ export function parseCsv(text: string, separator = ","): Record<string, string>[
       row.push(field);
       field = "";
     } else if (c === "\n" || c === "\r") {
-      if (c === "\r" && input[i + 1] === "\n") i++;
+      if (c === "\r" && text[i + 1] === "\n") i++;
       row.push(field);
       field = "";
-      if (row.length > 1 || row[0] !== "") rows.push(row);
-      row = [];
+      const out = emit();
+      if (out) yield out;
     } else field += c;
   }
   if (field !== "" || row.length) {
     row.push(field);
-    rows.push(row);
+    const out = emit();
+    if (out) yield out;
   }
-  const [header, ...body] = rows;
-  if (!header) return [];
-  return body.map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ""])));
+}
+
+/** All rows of a CSV text at once; for small files and tests. */
+export function parseCsv(text: string, separator = ","): Record<string, string>[] {
+  return [...csvRows(text, separator)];
 }
 
 // ---------------------------------------------------------------------------
@@ -276,7 +296,7 @@ function fill(db: DatabaseSync, inputs: CatalogueInputs): BuildReport {
 
   // Postal codes and coordinates, by INSEE code.
   const postal = new Map<string, { codes: Set<string>; lat?: number; lon?: number }>();
-  for (const r of parseCsv(inputs.postalCodes)) {
+  for (const r of csvRows(inputs.postalCodes)) {
     const code = r.code_commune_insee!;
     let entry = postal.get(code);
     if (!entry) {
@@ -357,7 +377,9 @@ function fill(db: DatabaseSync, inputs: CatalogueInputs): BuildReport {
   const namesFile = [...inputs.givenNames.entries()].find(([n]) => n.endsWith(".csv"));
   if (!namesFile) throw new Error("No CSV in the given names archive");
   const counts = new Map<string, { m: number; f: number }>();
-  for (const r of parseCsv(namesFile[1].toString("utf8"), ";")) {
+  const namesText = namesFile[1].toString("utf8");
+  inputs.givenNames.clear(); // the text copy is enough: free the buffer
+  for (const r of csvRows(namesText, ";")) {
     const raw = r.prenom ?? "";
     if (!raw || raw === "RARES" || raw.startsWith("_")) continue; // grouped rare names
     const name = formatGivenNames(raw);

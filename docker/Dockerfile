@@ -13,7 +13,8 @@ COPY . .
 RUN npm run build --workspace @stemma84/web
 # Reference catalogues (communes, given names, countries, occupations), built
 # from public INSEE and La Poste files downloaded during the build.
-RUN npm run catalogues --workspace @stemma84/server
+# Small heap: the build must also succeed on NAS with little memory.
+RUN NODE_OPTIONS=--max-old-space-size=192 npm run catalogues --workspace @stemma84/server
 RUN npm prune --omit=dev
 
 # --- Stage 2: what actually runs --------------------------------------------
@@ -36,7 +37,10 @@ COPY --from=build /app/apps/web/dist ./apps/web/dist
 # (when STEMMA_BACKUP_DIR points there): mount volumes on them.
 RUN mkdir -p /data /backups && chown node:node /data /backups
 VOLUME /data
-COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/stemma84-entrypoint
+# Plain COPY then chmod: COPY --chmod needs BuildKit, which the Docker of
+# some NAS (Synology Container Manager) does not use.
+COPY docker/entrypoint.sh /usr/local/bin/stemma84-entrypoint
+RUN chmod 755 /usr/local/bin/stemma84-entrypoint
 EXPOSE 8484
 HEALTHCHECK --interval=30s --timeout=5s \
   CMD wget -qO- "http://127.0.0.1:${STEMMA_PORT}/api/health" || exit 1

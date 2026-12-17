@@ -1,0 +1,52 @@
+# Automatic checks run by GitHub on every push and pull request.
+# Results: "Actions" tab of the repository, and a green tick or red cross
+# next to each commit.
+name: Vérification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests, types et compilation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build --workspace @stemma84/web
+
+  docker:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Classic builder, without BuildKit: the one some NAS use (Synology).
+      - name: Construire l'image
+        run: DOCKER_BUILDKIT=0 docker build -f docker/Dockerfile -t stemma84:test .
+      # Start it as docker-compose.yml does, with data and backup folders that
+      # Docker creates as root, and check the server answers and can write.
+      - name: Démarrer et vérifier
+        run: |
+          docker run -d --name stemma84 -p 8484:8484 \
+            -v "$PWD/ci-data:/data" -v "$PWD/ci-backups:/backups" \
+            -e STEMMA_BACKUP_DIR=/backups stemma84:test
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8484/api/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8484/api/health
+          test -f ci-data/stemma84.db
+      - name: Journal du conteneur
+        if: always()
+        run: docker logs stemma84 || true
