@@ -60,6 +60,8 @@ Les catalogues de communes, pays et prénoms proviennent de l'Insee et de La Pos
 
 [GNU AGPL v3 ou ultérieure](LICENSE). Vous pouvez utiliser, modifier et redistribuer Stemma84 ; si vous mettez une version modifiée à disposition d'autres personnes, y compris par un serveur web, vous devez publier vos modifications sous la même licence.
 
+Copyright (C) 2026 les contributeurs de Stemma84. SPDX-License-Identifier: `AGPL-3.0-or-later`. Le fichier [LICENSE](LICENSE) contient le texte officiel de la licence, tel que publié par la Free Software Foundation.
+
 ## English summary
 
 Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application: GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Code and comments are in English; user documentation is in French for now.
