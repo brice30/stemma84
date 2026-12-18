@@ -1,5 +1,6 @@
 /**
- * Écran « Arbre » : les cartes autour d'une personne (voir layout.ts).
+ * Écran « Arbre » : les cartes autour d'une personne (voir layout.ts), ou
+ * l'éventail de ses ancêtres (voir fan.ts), au choix.
  *
  * - Un clic sur une carte centre l'arbre sur cette personne ; un double-clic
  *   ouvre sa fiche (le bouton « Ouvrir la fiche » fait de même au clavier).
@@ -9,7 +10,7 @@
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { IconArrowsMaximize, IconChevronUp, IconMinus, IconPlus, IconUser, IconUserPlus } from "@tabler/icons-react";
+import { IconArrowsMaximize, IconChevronUp, IconHome, IconHomeStar, IconMinus, IconPlus, IconUser, IconUserPlus } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
@@ -17,13 +18,21 @@ import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { portraitUrl } from "../people/Portrait.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import { layoutTree, type Card, type TreeData, type TreePerson } from "./layout.ts";
+import { fanLayout, type FanSector } from "./fan.ts";
+import { FanChart } from "./FanChart.tsx";
 
 const UP_KEY = "stemma84.tree.up";
-const MIN_SCALE = 0.15;
+const MODE_KEY = "stemma84.tree.mode";
+const SPAN_KEY = "stemma84.tree.span";
+const SPANS = [180, 240, 360];
+type Mode = "cards" | "fan";
+const MIN_SCALE = 0.02;
+const MAX_UP = 15;
 const MAX_SCALE = 2;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const nameOf = (p: TreePerson) => [p.surname, p.given].filter(Boolean).join(" ") || t("people.unknownName");
 const initialsOf = (p: TreePerson) => `${p.given.charAt(0)}${p.surname.charAt(0)}`.toUpperCase() || "?";
+
 
 interface Adding {
   relation: Relation;
@@ -34,18 +43,21 @@ interface Adding {
 export function TreeScreen({
   initialId,
   canEdit,
+  isOwner,
   onOpenPerson,
-  onCentred,
 }: {
+  /** Personne à centrer ; sans elle, l'individu principal. */
   initialId?: string;
   canEdit: boolean;
+  /** Seul le propriétaire choisit l'individu principal. */
+  isOwner: boolean;
   onOpenPerson: (id: string) => void;
-  /** Mémorise la personne au centre, pour revenir au même endroit. */
-  onCentred: (id: string) => void;
 }) {
   const [rootId, setRootId] = useState<string | undefined>(initialId);
-  const [up, setUp] = useState(() => clamp(Number(localStorage.getItem(UP_KEY)) || 3, 1, 6));
+  const [up, setUp] = useState(() => clamp(Number(localStorage.getItem(UP_KEY)) || 4, 1, MAX_UP));
   const [tree, setTree] = useState<TreeData | null>(null);
+  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === "fan" ? "fan" : "cards"));
+  const [span, setSpan] = useState(() => (SPANS.includes(Number(localStorage.getItem(SPAN_KEY))) ? Number(localStorage.getItem(SPAN_KEY)) : 240));
   const [error, setError] = useState("");
   const [unionIndex, setUnionIndex] = useState(0);
   const [adding, setAdding] = useState<Adding | null>(null);
@@ -59,14 +71,14 @@ export function TreeScreen({
       .then((data) => {
         setTree(data);
         setError("");
-        if (data.rootId) onCentred(data.rootId);
       })
       .catch((e) => setError(errorText(e)));
-    // onCentred change à chaque rendu de l'application : seul l'arbre demandé compte.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootId, up, version]);
 
-  const layout = useMemo(() => (tree ? layoutTree(tree, up, unionIndex, canEdit) : null), [tree, up, unionIndex, canEdit]);
+  const cardLayout = useMemo(() => (tree && mode === "cards" ? layoutTree(tree, up, unionIndex, canEdit) : null), [tree, mode, up, unionIndex, canEdit]);
+  const fan = useMemo(() => (tree && mode === "fan" ? fanLayout(tree, up, span, canEdit) : null), [tree, mode, up, span, canEdit]);
+  /** Ce que la vue déplace et zoome : taille du dessin et point à centrer. */
+  const layout = cardLayout ?? fan;
 
   // --- Déplacement et zoom ---------------------------------------------------
   const viewport = useRef<HTMLDivElement>(null);
@@ -74,7 +86,10 @@ export function TreeScreen({
   const viewRef = useRef(view);
   viewRef.current = view;
 
-  /** Place la personne centrale au milieu, à une échelle qui montre le plus possible sans descendre sous 0,5. */
+  /**
+   * fitAll : tout l'arbre à l'écran, aussi petit qu'il le faut (10 générations et plus).
+   * Sinon : la personne centrale au milieu, à une échelle lisible (0,5 au moins).
+   */
   const centre = useCallback(
     (fitAll: boolean) => {
       const box = viewport.current?.getBoundingClientRect();
@@ -90,7 +105,7 @@ export function TreeScreen({
     },
     [layout],
   );
-  useLayoutEffect(() => centre(false), [centre]);
+  useLayoutEffect(() => centre(true), [centre]);
   // Fenêtre redimensionnée ou téléphone tourné : on recentre sur la personne.
   useEffect(() => {
     const el = viewport.current;
@@ -100,7 +115,7 @@ export function TreeScreen({
       const size = `${el.clientWidth}x${el.clientHeight}`;
       if (size !== last) {
         last = size;
-        centre(false);
+        centre(true);
       }
     });
     observer.observe(el);
@@ -185,6 +200,14 @@ export function TreeScreen({
   };
   useEffect(() => () => window.clearTimeout(clickTimer.current), []);
 
+  const changeMode = (value: Mode) => {
+    setMode(value);
+    localStorage.setItem(MODE_KEY, value);
+  };
+  const changeSpan = (value: number) => {
+    setSpan(value);
+    localStorage.setItem(SPAN_KEY, String(value));
+  };
   const changeUp = (value: number) => {
     setUp(value);
     localStorage.setItem(UP_KEY, String(value));
@@ -204,14 +227,27 @@ export function TreeScreen({
   const union = tree.unions[Math.min(unionIndex, tree.unions.length - 1)];
   const partnerName = (u: (typeof tree.unions)[number]) => (u.partnerId ? nameOf(tree.people[u.partnerId]!) : t("tree.unknownPartner"));
 
-  const addFromCard = (card: Extract<Card, { kind: "add" }>) =>
+  const makeMain = async (id: string) => {
+    try {
+      const prefs = await api<{ general: Record<string, unknown> }>("GET", "/api/preferences");
+      await api("PUT", "/api/preferences", { ...prefs, general: { ...prefs.general, rootPersonId: id } });
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const addFromCard = (card: Extract<Card, { kind: "add" }> | NonNullable<FanSector["add"]>) =>
     setAdding({ relation: card.relation, base: tree.people[card.childId]!, familyId: card.familyId ?? undefined });
 
   return (
     <div className="card tree-screen">
       <div className="tree-toolbar">
         <div className="tree-who">
-          <h1>{nameOf(root)}</h1>
+          <h1>
+            {nameOf(root)}
+            {tree.mainId === root.id && <span className="chip tree-main-chip">{t("tree.isMain")}</span>}
+          </h1>
           {choosing ? (
             <PersonPicker
               value={null}
@@ -230,13 +266,50 @@ export function TreeScreen({
           )}
         </div>
         <span className="tree-actions">
+          {tree.mainId && tree.mainId !== root.id && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setUnionIndex(0);
+                setRootId(tree.mainId!);
+              }}
+              title={t("tree.backToMainHint")}
+            >
+              <IconHome size={16} /> {t("tree.backToMain")}
+            </button>
+          )}
+          {isOwner && tree.mainId !== root.id && (
+            <button type="button" className="secondary" onClick={() => void makeMain(root.id)} title={t("tree.makeMainHint")}>
+              <IconHomeStar size={16} /> {t("tree.makeMain")}
+            </button>
+          )}
           <button type="button" className="secondary" onClick={() => onOpenPerson(root.id)}>
             <IconUser size={16} /> {t("tree.openRecord")}
           </button>
+          <span className="segmented" role="group" aria-label={t("tree.display")}>
+            {(["cards", "fan"] as const).map((m) => (
+              <button key={m} type="button" className={mode === m ? "active" : ""} aria-pressed={mode === m} onClick={() => changeMode(m)}>
+                {t(m === "cards" ? "tree.cards" : "tree.fan")}
+              </button>
+            ))}
+          </span>
+          {mode === "fan" && (
+            <label className="tree-generations">
+              {t("tree.span")}
+              <select value={span} onChange={(e) => changeSpan(Number(e.target.value))}>
+                {SPANS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}°
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="tree-generations">
             {t("tree.generations")}
             <select value={up} onChange={(e) => changeUp(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6].map((n) => (
+              {Array.from({ length: MAX_UP }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
@@ -310,17 +383,29 @@ export function TreeScreen({
         onPointerCancel={onPointerUp}
       >
         <div className="tree-canvas" style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
+          {fan && (
+            <FanChart
+              layout={fan}
+              people={tree.people}
+              rootId={tree.rootId}
+              onClick={(id) => onCardClick(id)}
+              onDoubleClick={(id) => onCardDoubleClick(id)}
+              onAdd={(sector) => !drag.current.moved && sector.add && addFromCard(sector.add)}
+            />
+          )}
+          {cardLayout && (
+            <>
           <svg className="tree-lines" width={layout.width} height={layout.height} aria-hidden="true">
-            {layout.lines.map((d, i) => (
+            {cardLayout.lines.map((d, i) => (
               <path key={i} d={d} />
             ))}
           </svg>
-          {layout.labels.map((l) => (
+          {cardLayout.labels.map((l) => (
             <span key={l.key} className="tree-marriage" style={{ left: l.x, top: l.y }}>
               {l.text}
             </span>
           ))}
-          {layout.cards.map((card) =>
+          {cardLayout.cards.map((card) =>
             card.kind === "add" ? (
               <button
                 key={card.key}
@@ -342,6 +427,8 @@ export function TreeScreen({
               />
             ),
           )}
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -362,29 +449,35 @@ function PersonCard({
   return (
     <button
       type="button"
-      className={`tree-card sex-${person.sex}${card.central ? " central" : ""}`}
+      className={`tree-card sex-${person.sex} size-${card.size}${card.central ? " central" : ""}`}
       style={{ left: card.x, top: card.y, width: card.w, height: card.h }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      title={card.central ? t("tree.cardCentral") : t("tree.cardHint")}
+      title={`${nameOf(person)}${person.birthYear || person.deathYear ? ` (${person.birthYear ?? ""}–${person.deathYear ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t("tree.cardHint")}`}
       aria-current={card.central ? "true" : undefined}
     >
-      {person.portraitId ? (
-        <img className="avatar photo" src={portraitUrl(person.portraitId)} alt="" />
-      ) : (
-        <span className={`avatar sex-${person.sex}`} aria-hidden="true">
-          {initialsOf(person)}
-        </span>
-      )}
+      {card.size === "full" &&
+        (person.portraitId ? (
+          <img className="avatar photo" src={portraitUrl(person.portraitId)} alt="" />
+        ) : (
+          <span className={`avatar sex-${person.sex}`} aria-hidden="true">
+            {initialsOf(person)}
+          </span>
+        ))}
       <span className="tree-card-text">
         <strong className="surname">{person.surname.toUpperCase() || t("people.unknownName")}</strong>
         <span className="given">{person.given}</span>
-        {person.birth && (
+        {card.size === "compact" && (person.birthYear || person.deathYear) && (
+          <span className="date">
+            {person.birthYear ?? ""}–{person.deathYear ?? ""}
+          </span>
+        )}
+        {card.size === "full" && person.birth && (
           <span className="date">
             <abbr title={t("tree.born")}>N</abbr> {person.birth}
           </span>
         )}
-        {person.death && (
+        {card.size === "full" && person.death && (
           <span className="date">
             <abbr title={t("tree.died")}>D</abbr> {person.death}
           </span>

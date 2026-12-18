@@ -34,11 +34,12 @@ Puis :
 - [x] **Titres des sources standardisés** (« Acte de naissance - DUPONT Jean Pierre »), tenus à jour automatiquement, ancien titre conservé, titre libre possible.
 - [x] **Images des actes** rattachées aux sources, rangées et nommées automatiquement (voir [nommage-des-medias.md](nommage-des-medias.md)), visionneuse avec la transcription à côté.
 - [x] **Recherches et corrections** : tableaux triables et filtrables, statut modifiable dans le tableau, création automatique des recherches pour les actes non sourcés.
-- [x] **Arbre navigable** en cartes : ancêtres sur 1 à 6 générations, frères et sœurs, conjoints et enfants, mariage sous chaque couple ; clic pour centrer, double-clic pour ouvrir la fiche ; glisser et zoomer à la souris comme au doigt ; cases « + » pour ajouter les parents inconnus.
+- [x] **Arbre navigable** en cartes : ancêtres sur 1 à 15 générations (cartes de plus en plus petites, tout à l'écran), ouverture et retour sur l'individu principal, affichage en **éventail** (lignées en couleur, numéro Sosa, 180° à 360°), frères et sœurs, conjoints et enfants, mariage sous chaque couple ; clic pour centrer, double-clic pour ouvrir la fiche ; glisser et zoomer à la souris comme au doigt ; cases « + » pour ajouter les parents inconnus.
+- [x] **Tableau de bord** : tuiles de synthèse, naissances et décès par période, ascendants et actes sourcés par génération, âge à la première union, noms, prénoms, professions, communes, recherches par département, anniversaires et éphéméride ; choix de l'individu principal.
 - **Médias** : ajout de fichiers, renommage, empreinte, rattachement automatique d'un dossier existant à partir des noms de fichiers.
 - **Arbre compact** : tout l'arbre d'un coup, lien de parenté avec la personne de référence.
 - **Sources et transcriptions** : saisie, visionneuse d'image à côté du texte.
-- **Tableau de bord et statistiques** : tuiles et graphiques (voir [interface.md](interface.md)).
+- **Tableau de bord, suite** : tuiles à ajouter, retirer et ranger ; filtre par période ; origine des ancêtres par région ; écart d'âge entre conjoints.
 
 ## Phase 3 : partage, hors ligne et IA
 

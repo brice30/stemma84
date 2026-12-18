@@ -13,7 +13,9 @@ services:
     #     dockerfile: docker/Dockerfile
     image: ghcr.io/brice30/stemma84:latest
     pull_policy: always
-    container_name: stemma84
+    # Pas de « container_name » : Docker nomme lui-même le conteneur
+    # (stemma84-stemma84-1). Un nom fixe bloque la recréation quand un ancien
+    # conteneur traîne encore, et laisse des conteneurs « xxxxxxxx_stemma84 ».
     restart: unless-stopped
     # Petit programme de démarrage standard (tini) : transmet l'ordre d'arrêt au
     # serveur, qui s'arrête proprement en quelques secondes.

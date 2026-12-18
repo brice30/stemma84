@@ -3,16 +3,17 @@
  *
  *   GET /api/tree?id=…&up=3
  *
- * Renvoie la personne centrale, ses ancêtres sur `up` générations (1 à 6),
+ * Renvoie la personne centrale, ses ancêtres sur `up` générations (1 à 15),
  * ses frères et sœurs, ses unions avec le conjoint, la date du mariage et les
- * enfants. Sans `id`, l'arbre part du Sosa 1, sinon de la première personne
+ * enfants. Sans `id`, l'arbre part de la personne de référence (Sosa 1), sinon de la première personne
  * de la liste ; `{ rootId: null }` si l'arbre est vide.
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { longDate } from "@stemma84/core";
+import { longDate, shortYear } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { BIRTH, DEATH, UNION } from "../persons/record.ts";
+import { readPreferences } from "./preferences.ts";
 
 export interface TreePerson {
   id: string;
@@ -22,6 +23,9 @@ export interface TreePerson {
   /** Date de naissance (ou de baptême) écrite en entier : « 12 mars 1825 ». */
   birth: string | null;
   death: string | null;
+  /** Années seules, pour les petites cartes et l'éventail (« 1793 » pour « 13 frimaire an II »). */
+  birthYear: string | null;
+  deathYear: string | null;
   portraitId: string | null;
   /** Ses parents sont connus : l'arbre peut monter plus haut. */
   hasParents: boolean;
@@ -44,6 +48,8 @@ export interface TreeUnion {
 
 export interface Tree {
   rootId: string | null;
+  /** L'individu principal (Sosa 1) choisi dans les préférences, s'il existe encore. */
+  mainId: string | null;
   people: Record<string, TreePerson>;
   /** Le couple des parents de chaque personne affichée qui en a. */
   parents: Record<string, TreeCouple>;
@@ -52,22 +58,24 @@ export interface Tree {
 }
 
 type Row = Record<string, unknown>;
+/** Générations d'ancêtres au plus. */
+export const MAX_UP = 15;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 
-/** Première date trouvée parmi les types donnés, dans l'ordre (naissance avant baptême). */
-function mainDate(db: DatabaseSync, personId: string, types: string[]): string | null {
+/** Première date trouvée parmi les types donnés, dans l'ordre (naissance avant baptême) ; écrite en entier, ou l'année seule. */
+function mainDate(db: DatabaseSync, personId: string, types: string[], year = false): string | null {
   const rows = db
     .prepare(`SELECT type, date_gedcom FROM events WHERE person_id = ? AND deleted_at IS NULL AND date_gedcom IS NOT NULL AND type IN (${types.map(() => "?").join(",")})`)
     .all(personId, ...types) as Row[];
   for (const type of types) {
     const e = rows.find((r) => r.type === type);
-    if (e) return longDate(String(e.date_gedcom), false);
+    if (e) return year ? shortYear(String(e.date_gedcom)) : longDate(String(e.date_gedcom), false);
   }
   return null;
 }
 
 /** La famille où la personne est enfant : de préférence la filiation biologique. */
-function parentFamily(db: DatabaseSync, childId: string): string | null {
+export function parentFamily(db: DatabaseSync, childId: string): string | null {
   const row = db
     .prepare(
       `SELECT fc.family_id FROM family_children fc JOIN families f ON f.id = fc.family_id AND f.deleted_at IS NULL
@@ -96,7 +104,7 @@ function marriageOf(db: DatabaseSync, familyId: string): { text: string | null; 
 }
 
 /** Le père et la mère d'un couple, d'après le sexe des deux membres (sinon dans l'ordre enregistré). */
-function couple(db: DatabaseSync, familyId: string): TreeCouple {
+export function couple(db: DatabaseSync, familyId: string): TreeCouple {
   const f = db.prepare("SELECT partner1_id, partner2_id FROM families WHERE id = ?").get(familyId) as Row;
   const ids = [str(f.partner1_id), str(f.partner2_id)].filter((id): id is string => Boolean(id) && alive(db, id!));
   const sexes = ids.map((id) => String((db.prepare("SELECT sex FROM persons WHERE id = ?").get(id) as Row).sex));
@@ -139,12 +147,16 @@ function person(db: DatabaseSync, id: string): TreePerson {
     sex: String(p.sex),
     birth: mainDate(db, id, BIRTH),
     death: mainDate(db, id, DEATH),
+    birthYear: mainDate(db, id, BIRTH, true),
+    deathYear: mainDate(db, id, DEATH, true),
     portraitId: str(p.portrait_media_id),
     hasParents: parentFamily(db, id) !== null,
   };
 }
 
-function defaultRoot(db: DatabaseSync): string | null {
+/** L'individu principal (Sosa 1) choisi dans les préférences, sinon la première personne de la liste. */
+export function defaultRoot(db: DatabaseSync, rootPersonId: string | null): string | null {
+  if (rootPersonId && alive(db, rootPersonId)) return rootPersonId;
   const row = (db.prepare("SELECT id FROM persons WHERE sosa = 1 AND deleted_at IS NULL LIMIT 1").get() ??
     db
       .prepare(
@@ -226,7 +238,7 @@ export function buildTree(db: DatabaseSync, rootId: string, up: number): Tree {
     .sort((a, b) => a.sort.localeCompare(b.sort))
     .map(({ sort: _sort, ...u }) => u);
 
-  return { rootId, people, parents, siblings, unions };
+  return { rootId, mainId: null, people, parents, siblings, unions };
 }
 
 export const treeRoutes =
@@ -234,10 +246,12 @@ export const treeRoutes =
   async (app) => {
     app.get<{ Querystring: { id?: string; up?: string } }>("/", async (request, reply) => {
       const db = store.db;
-      const up = Math.min(6, Math.max(1, Number.parseInt(request.query.up ?? "3", 10) || 3));
-      const rootId = request.query.id ?? defaultRoot(db);
-      if (!rootId) return { rootId: null, people: {}, parents: {}, siblings: [], unions: [] } satisfies Tree;
+      const up = Math.min(MAX_UP, Math.max(1, Number.parseInt(request.query.up ?? "3", 10) || 3));
+      const main = readPreferences(store).general.rootPersonId;
+      const mainId = main && alive(db, main) ? main : null;
+      const rootId = request.query.id ?? defaultRoot(db, mainId);
+      if (!rootId) return { rootId: null, mainId, people: {}, parents: {}, siblings: [], unions: [] } satisfies Tree;
       if (!alive(db, rootId)) return reply.code(404).send({ error: "not_found" });
-      return buildTree(db, rootId, up);
+      return { ...buildTree(db, rootId, up), mainId };
     });
   };

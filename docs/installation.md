@@ -55,7 +55,17 @@ Sur Synology, on peut aussi passer par Container Manager (**Projet** → `stemma
 
 **Publier aussi sur Docker Hub** (propriétaire du dépôt, une seule fois) : créez un compte sur hub.docker.com, puis un jeton d'accès (**Account settings → Personal access tokens**, droits *Read & Write*). Dans le dépôt GitHub, **Settings → Secrets and variables → Actions → New repository secret** : `DOCKERHUB_USERNAME` (le nom du compte) et `DOCKERHUB_TOKEN` (le jeton). À la publication suivante, l'image part aussi sur Docker Hub.
 
-**Si un conteneur nommé `xxxxxxxx_stemma84` reste bloqué** (après une mise à jour interrompue) : `docker rm -f $(docker ps -aq --filter "name=stemma84")`, puis `docker compose up -d`.
+**Nom du conteneur** : Docker le nomme `stemma84-stemma84-1` (nom du dossier, du service, puis un numéro). Le fichier ne fixe volontairement pas de nom (`container_name`) : un nom fixe empêche Docker de remplacer le conteneur quand l'ancien n'est pas encore parti, et il reste alors un conteneur au nom bizarre `xxxxxxxx_stemma84`. Si vous aviez copié une ancienne version du fichier, **supprimez la ligne `container_name: stemma84`**.
+
+**Si un conteneur nommé `xxxxxxxx_stemma84` reste quand même**, dans le dossier du projet (vos données ne sont pas dans le conteneur, elles ne bougent pas) :
+
+```
+docker compose down
+docker rm -f $(docker ps -aq --filter "name=stemma84")
+docker compose up -d
+```
+
+Ne mettez pas à jour l'image par le bouton de Container Manager (onglet **Image** → **Mettre à jour**) : il recrée le conteneur à sa façon, en dehors du projet, et c'est une cause connue de ces conteneurs renommés. Servez-vous de l'alerte pour savoir qu'une version est sortie, puis lancez la commande de mise à jour.
 
 ## Accès depuis l'extérieur
 
@@ -91,7 +101,7 @@ Ouvrez l'adresse du serveur : l'application demande de créer le **compte propri
 Sur le serveur (la double authentification peut être coupée en même temps si le téléphone est perdu) :
 
 ```
-docker exec -it stemma84 npm run reset-password -w @stemma84/server -- <identifiant> [--disable-2fa]
+docker compose exec stemma84 npm run reset-password -w @stemma84/server -- <identifiant> [--disable-2fa]
 ```
 
 Un mot de passe provisoire s'affiche ; il faudra le changer à la connexion suivante.

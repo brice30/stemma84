@@ -13,6 +13,7 @@ import { refreshSourceTitles } from "./sources/titles.ts";
 import { transaction } from "./tree/write.ts";
 import { correctionRoutes, researchRoutes } from "./routes/research.ts";
 import { treeRoutes } from "./routes/tree.ts";
+import { dashboardRoutes } from "./routes/dashboard.ts";
 import { mediaRoutes, portraitRoutes, sourceImageRoutes } from "./routes/media.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
@@ -66,6 +67,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(researchRoutes(store), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });
+  await app.register(dashboardRoutes(store, backups), { prefix: "/api/dashboard" });
 
   if (config.webDir) {
     // Production: the same server delivers the web app, so only one port is

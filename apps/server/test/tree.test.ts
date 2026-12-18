@@ -21,7 +21,7 @@ const relative = async (id: string, relation: string, newPerson: object, familyI
 
 describe("arbre", () => {
   it("renvoie un arbre vide quand il n'y a personne", async () => {
-    expect((await b.request("GET", "/api/tree")).json).toEqual({ rootId: null, people: {}, parents: {}, siblings: [], unions: [] });
+    expect((await b.request("GET", "/api/tree")).json).toEqual({ rootId: null, mainId: null, people: {}, parents: {}, siblings: [], unions: [] });
   });
 
   it("monte les ancêtres, place frères, sœurs, conjoint et enfants", async () => {
@@ -39,7 +39,7 @@ describe("arbre", () => {
 
     const tree = (await b.request("GET", `/api/tree?id=${jean}&up=2`)).json;
     expect(tree.rootId).toBe(jean);
-    expect(tree.people[jean]).toMatchObject({ surname: "DUPONT", given: "Jean", birth: "12 mars 1825", hasParents: true });
+    expect(tree.people[jean]).toMatchObject({ surname: "DUPONT", given: "Jean", birth: "12 mars 1825", birthYear: "1825", hasParents: true });
     expect(tree.parents[jean]).toMatchObject({ fatherId: father.personId, motherId: mother.personId, marriage: "1820 · Villeneuve-Exemple" });
     expect(tree.parents[father.personId].fatherId).toBe(grandfather.personId);
     // Deux générations : l'arrière-grand-père n'est pas envoyé, mais on sait que le grand-père a des parents.

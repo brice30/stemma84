@@ -108,16 +108,45 @@ La corbeille d'une vignette retire l'image de la source ; le fichier reste dans 
 
 ## L'arbre
 
-L'écran **Arbre** montre une carte par personne autour de la personne centrale : ses ancêtres au-dessus (de 1 à 6 générations, au choix, et le choix est retenu), ses frères et sœurs à sa gauche, son conjoint à sa droite et leurs enfants en dessous. Chaque carte porte la photo ou les initiales, le NOM, les prénoms, la naissance (N) et le décès (D). La date et la commune du mariage figurent dans un bandeau sous chaque couple.
+L'écran **Arbre** s'ouvre sur l'**individu principal** (le Sosa 1, voir plus bas). Il montre une carte par personne autour de la personne centrale : ses ancêtres au-dessus (de 1 à 15 générations, au choix, et le choix est retenu), ses frères et sœurs à sa gauche, son conjoint à sa droite et leurs enfants en dessous. Chaque carte porte la photo ou les initiales, le NOM, les prénoms, la naissance (N) et le décès (D). La date et la commune du mariage figurent dans un bandeau sous chaque couple.
 
 - **Un clic** sur une carte centre l'arbre sur cette personne ; **un double-clic** ouvre sa fiche (le bouton « Ouvrir la fiche » fait de même au clavier).
 - On **déplace** l'arbre en le faisant glisser, à la souris ou au doigt, et on **zoome** à la molette, en pinçant ou avec les boutons − et + ; le troisième bouton montre tout l'arbre.
+- Plus on monte, plus les cartes sont petites : pleines jusqu'aux arrière-grands-parents, puis avec les seules années (générations 5 et 6), puis avec le nom seul. À l'ouverture, tout l'arbre tient à l'écran, même sur 10 générations ou plus ; on zoome pour lire, et le survol d'une carte affiche le nom et les années.
 - Une petite flèche en haut d'une carte signale que ses parents sont connus : un clic sur la carte fait monter l'arbre.
 - Pour le propriétaire et les éditeurs, les parents inconnus apparaissent en **cases « + » en pointillés** (sur deux générations) : un clic ouvre le formulaire pour créer la personne ou choisir quelqu'un de l'arbre. Les boutons « Ajouter un enfant » et « Ajouter un conjoint » sont au-dessus de l'arbre.
 - Quand la personne a eu plusieurs unions, une liste choisit celle dont on voit le conjoint et les enfants.
-- Depuis une fiche, le bouton **Arbre** ou la **touche A** ouvre l'arbre centré sur la personne. Sinon, l'arbre reprend la dernière personne centrée, ou le Sosa 1, ou la première personne de la liste.
+- Après avoir navigué, le bouton **Individu principal** recentre l'arbre sur lui.
+- Depuis une fiche, le bouton **Arbre** ou la **touche A** ouvre l'arbre centré sur la personne. Par le menu, l'arbre part toujours de l'individu principal (ou de la première personne de la liste tant qu'il n'est pas choisi).
+
+### L'éventail
+
+Le bouton **Éventail**, en haut de l'arbre, remplace les cartes par un éventail des ancêtres : la personne centrale au milieu, chaque génération sur un anneau, le père à gauche de la mère. C'est la façon de voir **10 générations et plus** d'un coup.
+
+- Les quatre lignées (grand-père et grand-mère paternels, grand-père et grand-mère maternels) ont chacune leur couleur.
+- Sur les quatre premiers anneaux, le nom, les prénoms et les années suivent l'arc ; au-delà, le texte part du centre et rapetisse avec la place disponible. Le survol d'une case donne son **numéro Sosa**, le nom et les années.
+- L'**ouverture** se règle : 180° (demi-cercle), 240° ou 360° (cercle complet). Le choix Cartes / Éventail et l'ouverture sont retenus.
+- Mêmes gestes que pour les cartes : clic pour centrer, double-clic pour ouvrir la fiche, glisser et zoomer. Les cases en pointillés sont les parents inconnus : un clic pour les ajouter.
+
+### L'individu principal
+
+C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même. Le propriétaire le choisit soit dans l'arbre, avec le bouton **Définir comme individu principal** quand la personne est au centre, soit dans la tuile **Ancêtres** du tableau de bord. Son nom porte alors l'étiquette « individu principal » en haut de l'arbre.
 
 L'affichage « compact », où tout l'arbre tient d'un coup, viendra plus tard (voir [interface.md](interface.md)).
+
+## Le tableau de bord
+
+L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
+
+- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements, sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
+- **naissances et décès par quart de siècle**, en barres, avec les chiffres au survol et un tableau dépliable ;
+- **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts montre les implexes ;
+- **actes sourcés par génération** d'ancêtres directs ;
+- **âge moyen à la première union**, hommes et femmes, par demi-siècle ;
+- **recherches à faire par département**, **noms**, **prénoms**, **professions** et **communes** les plus fréquents ;
+- les **anniversaires** des 30 prochains jours (personnes sans décès connu nées il y a moins de 110 ans ; propriétaire et éditeurs seulement) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
+
+Tuiles déplaçables et filtre par période viendront plus tard (voir [interface.md](interface.md)).
 
 ## Les recherches et les corrections
 

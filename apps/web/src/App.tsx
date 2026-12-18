@@ -7,6 +7,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import {
   IconBinaryTree,
   IconBooks,
+  IconHome,
   IconChecklist,
   IconFileImport,
   IconLogout,
@@ -31,10 +32,12 @@ import { SourcesScreen } from "./sources/SourcesScreen.tsx";
 import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
 import { ResearchScreen } from "./research/ResearchScreen.tsx";
 import { TreeScreen } from "./tree/TreeScreen.tsx";
+import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
 const NAV: [TextKey, IconType][] = [
+  ["nav.home", IconHome],
   ["nav.people", IconUsers],
   ["nav.tree", IconSitemap],
   ["nav.sources", IconBooks],
@@ -53,7 +56,7 @@ export function App() {
 }
 
 function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
-  const [current, setCurrent] = useState<TextKey>("nav.people");
+  const [current, setCurrent] = useState<TextKey>("nav.home");
   const [settingsTab, setSettingsTab] = useState<SettingsTab | undefined>();
   const [server, setServer] = useState<ServerState>("checking");
   // Changes after an import, so that the individuals list is read again.
@@ -66,11 +69,15 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
     setOpenPersonId(id);
     setCurrent("nav.people");
   };
-  // Personne au centre de l'arbre : la dernière centrée, ou celle dont on ouvre l'arbre depuis sa fiche.
+  // Personne au centre de l'arbre quand on l'ouvre depuis une fiche ; par le menu, l'arbre part de l'individu principal.
   const [treePersonId, setTreePersonId] = useState<string | undefined>();
   const openTree = (id: string) => {
     setTreePersonId(id);
     setCurrent("nav.tree");
+  };
+  const openScreen = (key: TextKey) => {
+    if (key === "nav.tree") setTreePersonId(undefined);
+    setCurrent(key);
   };
   const openSource = (id: string) => {
     setOpenSourceId(id);
@@ -122,8 +129,10 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.tools":
         return <CalendarTool />;
+      case "nav.home":
+        return <DashboardScreen key={treeVersion} role={user.role} onNavigate={openScreen} onOpenPerson={openPerson} />;
       case "nav.tree":
-        return <TreeScreen key={treeVersion} initialId={treePersonId ?? openPersonId} canEdit={canEdit} onOpenPerson={openPerson} onCentred={setTreePersonId} />;
+        return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={openPerson} />;
       case "nav.research":
         return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.corrections":
@@ -170,7 +179,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       {user.role === "owner" && <BackupAlert onOpen={() => openSettings("backups")} />}
       <nav className="sidebar">
         {NAV.map(([key, Icon]) => (
-          <button key={key} className={key === current ? "active" : ""} onClick={() => setCurrent(key)}>
+          <button key={key} className={key === current ? "active" : ""} onClick={() => openScreen(key)}>
             <Icon size={19} stroke={1.75} className="icon" /> {t(key)}
           </button>
         ))}
