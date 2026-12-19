@@ -1,6 +1,7 @@
 // Uses the fictional file tests/fixtures/famille-fictive.ged only.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { exportGedcom } from "../src/gedcom/export.ts";
 import { importGedcom } from "../src/gedcom/import.ts";
 import { parseGedcom, toGedcomText } from "../src/gedcom/parse.ts";
 
@@ -67,5 +68,95 @@ describe("GEDCOM import", () => {
 
   it("refuses a file that is not GEDCOM", () => {
     expect(() => importGedcom("Bonjour")).toThrow(/pas un fichier GEDCOM/);
+  });
+});
+
+describe("GEDCOM export", () => {
+  // Fichier fictif ; l'aller-retour import -> export -> import ne doit rien perdre.
+
+  it("writes a file that imports back to the same tree", () => {
+    const first = importGedcom(fixture, { now: "2026-12-19T10:00:00.000Z" });
+    const exported = exportGedcom(first.rows, { version: "0.0.0", now: new Date("2026-12-19T10:00:00Z") });
+    expect(exported.text.startsWith("0 HEAD\r\n")).toBe(true);
+    expect(exported.text.trimEnd().endsWith("0 TRLR")).toBe(true);
+    expect(exported.text).toContain("1 CHAR UTF-8");
+    expect(exported.counts.persons).toBe(first.report.counts.persons);
+
+    const again = importGedcom(exported.text, { now: "2026-12-19T10:00:00.000Z" });
+    expect(again.report.warnings).toEqual([]);
+    for (const table of ["persons", "person_names", "families", "family_children", "events", "citations", "sources", "repositories", "places", "notes", "research_tasks"] as const) {
+      expect([table, again.rows[table].length]).toEqual([table, first.rows[table].length]);
+    }
+    const key = (rows: Record<string, unknown>[], cols: string[]) => rows.map((r) => cols.map((c) => r[c]).join("|")).sort();
+    expect(key(again.rows.person_names, ["given", "surname", "kind"])).toEqual(key(first.rows.person_names, ["given", "surname", "kind"]));
+    expect(key(again.rows.events, ["type", "label", "date_gedcom", "details", "research_state", "notes"])).toEqual(
+      key(first.rows.events, ["type", "label", "date_gedcom", "details", "research_state", "notes"]),
+    );
+    expect(key(again.rows.family_children, ["relation", "position"])).toEqual(key(first.rows.family_children, ["relation", "position"]));
+    expect(key(again.rows.citations, ["quality", "evidence", "note"])).toEqual(key(first.rows.citations, ["quality", "evidence", "note"]));
+    expect(key(again.rows.places, ["name", "postal_code", "department_name", "country", "latitude", "longitude"])).toEqual(
+      key(first.rows.places, ["name", "postal_code", "department_name", "country", "latitude", "longitude"]),
+    );
+    expect(key(again.rows.research_tasks, ["event_type", "notes"])).toEqual(key(first.rows.research_tasks, ["event_type", "notes"]));
+    expect(key(again.rows.gedcom_extras, ["owner_table", "gedcom"])).toEqual(key(first.rows.gedcom_extras, ["owner_table", "gedcom"]));
+  });
+
+  it("keeps what GEDCOM has no tag for, and can leave out private data", () => {
+    const { rows } = importGedcom(fixture, { now: "2026-12-19T10:00:00.000Z" });
+    const [first, second] = rows.persons as Record<string, unknown>[];
+    Object.assign(first!, { died_for_france: 1, is_marked: 1, is_complete: 1, sosa: 4 });
+    Object.assign(second!, { is_private: 1 });
+    Object.assign(rows.sources[0]!, { kind: "parish", view: "12/40", record_number: "35", nature: "copy" });
+
+    const back = importGedcom(exportGedcom(rows).text).rows;
+    expect(back.persons[0]).toMatchObject({ died_for_france: 1, is_marked: 1, is_complete: 1, sosa: 4, no_union: 0 });
+    expect(back.persons[1]).toMatchObject({ is_private: 1 });
+    expect(back.sources[0]).toMatchObject({ kind: "parish", view: "12/40", record_number: "35", nature: "copy" });
+
+    const without = exportGedcom(rows, { withoutPrivate: true });
+    expect(without.counts.persons).toBe(rows.persons.filter((p) => p.is_private !== 1).length);
+    expect(without.counts.persons).toBeLessThan(rows.persons.length);
+    expect(importGedcom(without.text).report.warnings).toEqual([]);
+  });
+
+  it("cuts long lines and keeps line breaks", () => {
+    const { rows } = importGedcom(fixture);
+    const long = `${"Très longue note ".repeat(30)}fin.\nDeuxième ligne`;
+    rows.notes.push({ id: "n-long", kind: "general", person_id: rows.persons[0]!.id ?? null, family_id: null, title: null, text: long, is_private: 0, deleted_at: null } as never);
+    const text = exportGedcom(rows).text;
+    expect(text.split("\r\n").every((l) => l.length <= 255)).toBe(true);
+    expect(importGedcom(text).rows.notes.map((n) => n.text)).toContain(long);
+  });
+});
+
+describe("Heredis tags read at import", () => {
+  // Extrait fictif écrit comme Heredis : cases, étiquettes, coordonnées du lieu-dit, e-mail des archives.
+  const heredis = [
+    "0 HEAD", "1 SOUR Heredis PC", "1 CHAR UTF-8", "1 PLAC", "2 FORM Town, Area code, County, Region, Country, Subdivision",
+    "0 @I1@ INDI", "1 NAME Jean /FICTIF/", "1 SEX M", "1 _CLS YES", "1 _ULS YES", "1 _ETI Mort",
+    "1 DEAT", "2 DATE 1 JAN 1900", "2 PLAC Villeneuve-Exemple, 30000, Gard, Occitanie, France, Le Moulin",
+    "3 MAP", "4 LATI N43.676810", "4 LONG E4.630310", "3 _SUBMAP", "4 LATI N43.675433", "4 LONG E4.622190", "2 _ETI Mort",
+    "0 @R1@ REPO", "1 NAME Archives départementales fictives",
+    "0 @S1@ SOUR", "1 TITL Registre", "1 EMAIL archives@exemple.fr", "1 REPO @R1@", "2 CALN 1 E 1", "3 MEDI Other",
+    "0 @S2@ SOUR", "1 TITL Registre sans dépôt", "1 EMAIL autre@exemple.fr",
+    "0 TRLR",
+  ].join("\n");
+
+  it("reads them, and writes them back for Heredis", () => {
+    const { rows, report } = importGedcom(heredis);
+    expect(rows.persons[0]).toMatchObject({ no_descendants: 1, no_union: 1, tags: "Mort" });
+    expect(rows.events[0]).toMatchObject({ place_detail: "Le Moulin", place_detail_latitude: 43.675433, place_detail_longitude: 4.62219, tags: "Mort" });
+    expect(rows.repositories[0]).toMatchObject({ email: "archives@exemple.fr" });
+    expect(rows.sources[1]!.notes).toBe("E-mail : autre@exemple.fr");
+    // Plus rien de tout cela n'est « gardé tel quel » ; seul MEDI l'est encore.
+    expect(Object.keys(report.keptAsFound)).toEqual(["SOUR.REPO"]);
+
+    const text = exportGedcom(rows).text;
+    for (const line of ["1 _CLS YES", "1 _ULS YES", "1 _ETI Mort", "2 _ETI Mort", "3 _SUBMAP", "4 LATI N43.675433", "1 EMAIL archives@exemple.fr", "3 MEDI Other"]) {
+      expect(text).toContain(line);
+    }
+    const again = importGedcom(text).rows;
+    expect(again.events[0]).toMatchObject({ place_detail_latitude: 43.675433, tags: "Mort" });
+    expect(again.persons[0]).toMatchObject({ no_descendants: 1, no_union: 1, tags: "Mort" });
   });
 });

@@ -32,16 +32,24 @@ export interface EventFacts {
  * "entered" (half bar), "complete" (full bar). What "complete" requires is set
  * in the preferences, like the "icônes des événements" options of Heredis.
  */
-export function eventState(event: EventFacts | null, criteria: Preferences["completeness"]): "missing" | "entered" | "complete" {
-  if (!event) return "missing";
-  if (criteria.exactDate && !isExactDate(parseGedcomDate(event.date))) return "entered";
-  if (criteria.placeGiven && !event.placeId) return "entered";
+/** Ce qui manque à un événement saisi pour être complet, selon les critères des préférences. */
+export type EventGap = "exactDate" | "place" | "source" | "directSource" | "research";
+
+export function eventGaps(event: EventFacts, criteria: Preferences["completeness"]): EventGap[] {
+  const gaps: EventGap[] = [];
+  if (criteria.exactDate && !isExactDate(parseGedcomDate(event.date))) gaps.push("exactDate");
+  if (criteria.placeGiven && !event.placeId) gaps.push("place");
   if (criteria.sourceAttached) {
     const counted = criteria.directEvidenceOnly ? event.citations.filter((c) => c === "direct") : event.citations.filter((c) => c !== "negative");
-    if (counted.length === 0) return "entered";
+    if (counted.length === 0) gaps.push(criteria.directEvidenceOnly && event.citations.some((c) => c !== "negative") ? "directSource" : "source");
   }
-  if (criteria.researchFinished && (event.researchState === "to_do" || event.researchState === "in_progress")) return "entered";
-  return "complete";
+  if (criteria.researchFinished && (event.researchState === "to_do" || event.researchState === "in_progress")) gaps.push("research");
+  return gaps;
+}
+
+export function eventState(event: EventFacts | null, criteria: Preferences["completeness"]): "missing" | "entered" | "complete" {
+  if (!event) return "missing";
+  return eventGaps(event, criteria).length > 0 ? "entered" : "complete";
 }
 
 // ---------------------------------------------------------------------------

@@ -55,11 +55,21 @@ export interface Tree {
   parents: Record<string, TreeCouple>;
   siblings: string[];
   unions: TreeUnion[];
+  /**
+   * Autres unions des ancêtres (premier ou second mariage, en dehors du couple
+   * qui mène à la personne centrale), dans l'ordre des mariages.
+   */
+  otherUnions: Record<string, { familyId: string; partnerId: string; marriage: string | null }[]>;
+  /** Unions des descendants (enfants, petits-enfants…), quand on demande plus d'une génération vers le bas. */
+  descendants: Record<string, TreeUnion[]>;
 }
 
 type Row = Record<string, unknown>;
 /** Générations d'ancêtres au plus. */
 export const MAX_UP = 15;
+/** Générations de descendants au plus, et nombre de personnes au plus dans la descendance. */
+export const MAX_DOWN = 10;
+const MAX_DESCENDANTS = 3000;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 
 /** Première date trouvée parmi les types donnés, dans l'ordre (naissance avant baptême) ; écrite en entier, ou l'année seule. */
@@ -133,7 +143,7 @@ function birthSort(db: DatabaseSync, personId: string): string {
   return str(row.d) ?? "9999";
 }
 
-function person(db: DatabaseSync, id: string): TreePerson {
+export function treePerson(db: DatabaseSync, id: string): TreePerson {
   const p = db
     .prepare(
       `SELECT p.id, p.sex, p.portrait_media_id, n.surname, n.given FROM persons p
@@ -167,11 +177,38 @@ export function defaultRoot(db: DatabaseSync, rootPersonId: string | null): stri
   return row ? String(row.id) : null;
 }
 
-export function buildTree(db: DatabaseSync, rootId: string, up: number): Tree {
+/** Unions d'une personne : conjoint, mariage, enfants (par date de naissance) ; dans l'ordre des mariages. */
+function unionsOf(db: DatabaseSync, personId: string): TreeUnion[] {
+  const families = db
+    .prepare("SELECT id, partner1_id, partner2_id FROM families WHERE deleted_at IS NULL AND (partner1_id = ? OR partner2_id = ?)")
+    .all(personId, personId) as Row[];
+  return families
+    .map((f) => {
+      const familyId = String(f.id);
+      const other = str(f.partner1_id) === personId ? str(f.partner2_id) : str(f.partner1_id);
+      const partnerId = other && alive(db, other) ? other : null;
+      const marriage = marriageOf(db, familyId);
+      const children = (
+        db
+          .prepare(
+            `SELECT fc.child_id FROM family_children fc JOIN persons p ON p.id = fc.child_id AND p.deleted_at IS NULL
+             WHERE fc.family_id = ? AND fc.deleted_at IS NULL`,
+          )
+          .all(familyId) as Row[]
+      )
+        .map((r) => String(r.child_id))
+        .sort((a, b) => birthSort(db, a).localeCompare(birthSort(db, b)));
+      return { familyId, partnerId, marriage: marriage.text, children, sort: marriage.sort };
+    })
+    .sort((a, b) => a.sort.localeCompare(b.sort))
+    .map(({ sort: _sort, ...u }) => u);
+}
+
+export function buildTree(db: DatabaseSync, rootId: string, up: number, down = 1): Tree {
   const people: Record<string, TreePerson> = {};
   const parents: Record<string, TreeCouple> = {};
   const add = (id: string | null) => {
-    if (id && !people[id]) people[id] = person(db, id);
+    if (id && !people[id]) people[id] = treePerson(db, id);
   };
   add(rootId);
 
@@ -212,46 +249,73 @@ export function buildTree(db: DatabaseSync, rootId: string, up: number): Tree {
   }
 
   // Unions : conjoint, mariage, enfants ; dans l'ordre des mariages.
-  const families = db
-    .prepare("SELECT id, partner1_id, partner2_id FROM families WHERE deleted_at IS NULL AND (partner1_id = ? OR partner2_id = ?)")
-    .all(rootId, rootId) as Row[];
-  const unions = families
-    .map((f) => {
-      const familyId = String(f.id);
-      const other = str(f.partner1_id) === rootId ? str(f.partner2_id) : str(f.partner1_id);
-      const partnerId = other && alive(db, other) ? other : null;
-      const marriage = marriageOf(db, familyId);
-      const children = (
-        db
-          .prepare(
-            `SELECT fc.child_id, fc.position FROM family_children fc JOIN persons p ON p.id = fc.child_id AND p.deleted_at IS NULL
-             WHERE fc.family_id = ? AND fc.deleted_at IS NULL`,
-          )
-          .all(familyId) as Row[]
-      )
-        .map((r) => String(r.child_id))
-        .sort((a, b) => birthSort(db, a).localeCompare(birthSort(db, b)));
-      add(partnerId);
-      children.forEach(add);
-      return { familyId, partnerId, marriage: marriage.text, children, sort: marriage.sort };
-    })
-    .sort((a, b) => a.sort.localeCompare(b.sort))
-    .map(({ sort: _sort, ...u }) => u);
+  const unions = unionsOf(db, rootId);
+  unions.forEach((u) => {
+    add(u.partnerId);
+    u.children.forEach(add);
+  });
 
-  return { rootId, mainId: null, people, parents, siblings, unions };
+  // Descendants : les unions des enfants, petits-enfants… sur `down` générations.
+  const descendants: Tree["descendants"] = {};
+  let level = unions.flatMap((u) => u.children);
+  const seen = new Set([rootId, ...level]);
+  for (let g = 1; g < down && level.length > 0 && seen.size < MAX_DESCENDANTS; g++) {
+    const next: string[] = [];
+    for (const id of level) {
+      const list = unionsOf(db, id);
+      if (list.length === 0) continue;
+      descendants[id] = list;
+      for (const u of list) {
+        add(u.partnerId);
+        for (const c of u.children) {
+          add(c);
+          // Un descendant déjà placé (mariage entre cousins) n'est pas redessiné une seconde fois.
+          if (!seen.has(c)) next.push(c);
+          seen.add(c);
+        }
+      }
+    }
+    level = next;
+  }
+
+  // Autres unions des ancêtres : le grand-père remarié, la première épouse…
+  const otherUnions: Tree["otherUnions"] = {};
+  const coupleFamilies = new Set(Object.values(parents).map((c) => c.familyId));
+  const familiesOf = db.prepare("SELECT id, partner1_id, partner2_id FROM families WHERE deleted_at IS NULL AND (partner1_id = ? OR partner2_id = ?)");
+  for (const c of Object.values(parents)) {
+    for (const ancestor of [c.fatherId, c.motherId]) {
+      if (!ancestor || otherUnions[ancestor]) continue;
+      const list = (familiesOf.all(ancestor, ancestor) as Row[])
+        .filter((f) => !coupleFamilies.has(String(f.id)))
+        .map((f) => {
+          const other = str(f.partner1_id) === ancestor ? str(f.partner2_id) : str(f.partner1_id);
+          const marriage = marriageOf(db, String(f.id));
+          return { familyId: String(f.id), partnerId: other && alive(db, other) ? other : null, marriage: marriage.text, sort: marriage.sort };
+        })
+        .filter((u): u is typeof u & { partnerId: string } => u.partnerId !== null)
+        .sort((a, b) => a.sort.localeCompare(b.sort));
+      if (list.length > 0) {
+        list.forEach((u) => add(u.partnerId));
+        otherUnions[ancestor] = list.map(({ sort: _sort, ...u }) => u);
+      }
+    }
+  }
+
+  return { rootId, mainId: null, people, parents, siblings, unions, otherUnions, descendants };
 }
 
 export const treeRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
-    app.get<{ Querystring: { id?: string; up?: string } }>("/", async (request, reply) => {
+    app.get<{ Querystring: { id?: string; up?: string; down?: string } }>("/", async (request, reply) => {
       const db = store.db;
       const up = Math.min(MAX_UP, Math.max(1, Number.parseInt(request.query.up ?? "3", 10) || 3));
+      const down = Math.min(MAX_DOWN, Math.max(1, Number.parseInt(request.query.down ?? "1", 10) || 1));
       const main = readPreferences(store).general.rootPersonId;
       const mainId = main && alive(db, main) ? main : null;
       const rootId = request.query.id ?? defaultRoot(db, mainId);
-      if (!rootId) return { rootId: null, mainId, people: {}, parents: {}, siblings: [], unions: [] } satisfies Tree;
+      if (!rootId) return { rootId: null, mainId, people: {}, parents: {}, siblings: [], unions: [], otherUnions: {}, descendants: {} } satisfies Tree;
       if (!alive(db, rootId)) return reply.code(404).send({ error: "not_found" });
-      return { ...buildTree(db, rootId, up), mainId };
+      return { ...buildTree(db, rootId, up, down), mainId };
     });
   };

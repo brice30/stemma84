@@ -2,43 +2,73 @@
 
 > **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et déclarez votre reverse proxy (`STEMMA_TRUST_PROXY`). Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
 
-Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par GitHub à chaque nouvelle version : `ghcr.io/brice30/stemma84`, pour les processeurs Intel/AMD et ARM. Il suffit du fichier `docker-compose.yml` ; le code n'a pas besoin d'être copié.
+Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par GitHub à chaque nouvelle version : `ghcr.io/brice30/stemma84`, pour les processeurs Intel/AMD et ARM. Le code n'a pas besoin d'être copié : sur Synology, tout se fait dans Container Manager ; ailleurs, il suffit du fichier `docker-compose.yml`.
 
 ## Synology (Container Manager)
 
-1. **Préparer le dossier** : avec File Station, créez par exemple `docker/stemma84`, et dedans deux dossiers vides, `data` et `sauvegardes`. Sur Synology, Docker ne les crée pas tout seul (erreur « Bind mount failed: … does not exist »).
-2. **Y mettre `docker-compose.yml`** : téléchargez-le depuis la page GitHub du projet (ouvrez le fichier, puis bouton **Download raw file**) et envoyez-le dans `docker/stemma84`.
-3. **Régler le port si besoin** : si le port 8484 est déjà pris sur le NAS, ouvrez `docker-compose.yml` et changez seulement le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
-4. **Créer le projet** : Container Manager → **Projet** → **Créer**.
-   - Nom du projet : `stemma84` ;
-   - Chemin : le dossier `docker/stemma84` ;
-   - Source : **Utiliser le fichier docker-compose.yml existant** ;
-   - Suivant, puis **Terminé**. L'image se télécharge, puis le serveur démarre.
-5. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
+Sur Synology, Stemma84 est un **conteneur simple**, créé et réglé entièrement dans Container Manager : pas de projet, pas de fichier, pas de SSH. Le port, le réseau et les variables se modifient à tout moment dans Container Manager.
 
-Les données arrivent dans `docker/stemma84/data` (base et médias) et les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre disque ou volume, remplacez `./sauvegardes` dans `docker-compose.yml` par le chemin complet, par exemple `/volume2/sauvegardes/stemma84`.
+### Installer
 
-**Mettre à jour** : voir [Mettre à jour](#mettre-à-jour) plus bas ; sur Synology, la commande se tape en SSH (**Panneau de configuration → Terminal et SNMP → Activer le service SSH**), précédée de `sudo`, dans le dossier `docker/stemma84` (`cd /volume1/docker/stemma84`).
+1. **Préparer les dossiers** : avec File Station, créez `docker/stemma84`, et dedans deux dossiers vides, `data` et `sauvegardes`.
+2. **Télécharger l'image** : Container Manager → **Registre** → cherchez `kr0nos84/stemma84` → **Télécharger**, étiquette `latest`.
+3. **Créer le conteneur** : onglet **Image** → choisissez `kr0nos84/stemma84:latest` → **Exécuter**.
+   - Nom du conteneur : `stemma84` ;
+   - cochez **Activer le redémarrage automatique** ;
+   - **Paramètres de port** : port du conteneur `8484`, et **tapez** le port local `8484` (ou un autre s'il est déjà pris). Laissé sur « Auto », Container Manager choisit un port au hasard (`32768` par exemple) et l'application ne répond pas à l'adresse attendue ;
+   - **Paramètres de volume** (Ajouter un dossier) : `docker/stemma84/data` monté sur `/data`, et `docker/stemma84/sauvegardes` monté sur `/backups` ;
+   - **Environnement** : rien à ajouter. Les variables utiles sont déjà remplies par l'image (`TZ` = `Europe/Paris`, à changer si vous êtes dans un autre fuseau) et les sauvegardes vont d'elles-mêmes dans le dossier monté sur `/backups`. Les autres variables possibles sont dans [Réglages](#réglages). *(Image 0.6.0 et avant : ajoutez vous-même `TZ` = `Europe/Paris` et `STEMMA_BACKUP_DIR` = `/backups`.)*
+   - **Réseau** : laissez `bridge`.
+   - Terminez : le conteneur démarre.
+4. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
+
+La base et les médias sont dans `docker/stemma84/data`, les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre volume, montez un dossier de ce volume sur `/backups`.
+
+### Changer le port, le réseau ou une variable
+
+Onglet **Conteneur** → `stemma84` → **Arrêter**, puis **Action** → **Modifier** : port local, réseau (`bridge`, `host` ou un réseau que vous avez créé), dossiers et variables. Enregistrez, puis **Démarrer**. Vos données ne bougent pas.
+
+- Le **port local** est celui qu'on tape dans le navigateur ; le port du conteneur reste `8484`.
+- En réseau **`host`**, il n'y a pas de correspondance de ports : le conteneur écoute directement sur le port du NAS. Pour en changer, réglez la variable `STEMMA_PORT` (par exemple `8585`).
+
+### Mettre à jour sur Synology
+
+Quand une version sort, l'onglet **Image** affiche « Mise à jour disponible » à côté de `kr0nos84/stemma84`. Cliquez sur **Mettre à jour** : Container Manager télécharge la nouvelle image et recrée le conteneur avec les mêmes réglages. Vérifiez ensuite le numéro de version en haut à gauche de Stemma84.
+
+### Venir d'une installation en projet
+
+Si Stemma84 a été installé comme **projet** (versions jusqu'à 0.6.0) :
+
+1. **Projet** → `stemma84` → **Arrêter**, puis **Action** → **Supprimer**. Ne cochez aucune case qui proposerait d'effacer des fichiers : le dossier `docker/stemma84` doit rester.
+2. Onglet **Conteneur** : supprimez les conteneurs restants dont le nom contient `stemma84` (par exemple `xxxxxxxx_stemma84`). Vos données ne sont pas dans les conteneurs.
+3. Suivez [Installer](#installer) à partir de l'étape 2, avec les **mêmes dossiers** `data` et `sauvegardes` : Stemma84 retrouve l'arbre, les comptes et les sauvegardes. Le fichier `docker-compose.yml` du dossier ne sert plus et peut être supprimé.
 
 **Quand une nouvelle version est-elle prête ?** Après chaque envoi sur GitHub, l'onglet **Actions** du dépôt montre la vérification en cours ; l'image est publiée quand tout est vert (comptez 15 à 30 minutes).
 
-**Ancienne installation** (construite à partir du code copié sur le NAS) : remplacez simplement `docker-compose.yml` par le nouveau, puis mettez à jour comme ci-dessous. Les autres fichiers du code peuvent être supprimés, sauf `data` et `sauvegardes`.
+## Proxmox et autres machines avec Docker
 
-## Autre machine avec Docker (Proxmox, serveur loué, PC)
-
-Dans un dossier contenant `docker-compose.yml` et deux dossiers `data` et `sauvegardes` :
+Dans une VM ou un conteneur LXC avec Docker (ou un serveur, un PC), le plus simple est le fichier `docker-compose.yml` : mettez-le dans un dossier avec deux dossiers vides `data` et `sauvegardes`, puis :
 
 ```
 docker compose up -d
 ```
 
-L'application répond sur `http://<adresse-de-la-machine>:8484`.
+L'application répond sur `http://<adresse-de-la-machine>:8484`. Tous les réglages sont dans ce fichier, modifiable avec n'importe quel éditeur ; relancez `docker compose up -d` après une modification.
+
+- **Port** : changez le nombre de gauche dans `"8484:8484"` (par exemple `"8585:8484"`).
+- **Réseau** : par défaut, Docker crée un réseau pour Stemma84. Pour le relier à un réseau existant (celui de votre reverse proxy, par exemple), ajoutez sous le service `networks: [nom_du_réseau]` et, en fin de fichier, `networks: { nom_du_réseau: { external: true } }`. Pour écouter directement sur la machine, remplacez la section `ports` par `network_mode: host` et réglez `STEMMA_PORT`.
+- **Variables** : section `environment` (liste dans [Réglages](#réglages)).
+- **Mettre à jour** : voir [Mettre à jour](#mettre-à-jour).
+
+Pour tout faire à la souris, comme dans Container Manager, installez **Portainer** (ou un outil semblable) : ports, réseau, variables et mise à jour se règlent dans son interface.
 
 **Construire soi-même à partir du code** : clonez le dépôt et, dans `docker-compose.yml`, remplacez les lignes `image` et `pull_policy` par la section `build` indiquée en commentaire, puis `docker compose up -d --build`. La construction prend 5 à 15 minutes et télécharge les fichiers publics de l'Insee et de La Poste pour les catalogues.
 
 ## Mettre à jour
 
-Docker ne met pas les conteneurs à jour tout seul : on le fait à la main, quand on le décide, avec la même commande partout (NAS, VM Proxmox, serveur, PC), dans le dossier qui contient `docker-compose.yml` :
+Sur Synology, voir [Mettre à jour](#mettre-à-jour-sur-synology) : un clic dans Container Manager.
+
+Ailleurs, Docker ne met pas les conteneurs à jour tout seul : on le fait quand on le décide, dans le dossier qui contient `docker-compose.yml` (ou avec le bouton équivalent de Portainer) :
 
 ```
 docker compose pull && docker compose up -d
@@ -47,15 +77,15 @@ docker compose pull && docker compose up -d
 (`sudo` devant chaque `docker` si votre compte n'est pas dans le groupe docker, comme sur Synology.) La première commande télécharge la dernière image, la seconde remplace le conteneur ; les dossiers `data` et `sauvegardes` ne sont pas touchés. Ensuite :
 
 - rechargez la page de Stemma84 (un bouton orange le propose si besoin) et vérifiez le **numéro de version** affiché en haut à gauche ;
-- avant de modifier la base, la nouvelle version en fait une **copie** dans `data/avant-mise-a-jour/` (les trois dernières sont gardées). Pour revenir en arrière : `docker compose down`, remplacez `data/stemma84.db` par une de ces copies renommée `stemma84.db`, puis `docker compose up -d`.
+- avant de modifier la base, la nouvelle version en fait une **copie** dans `data/avant-mise-a-jour/` (les trois dernières sont gardées). Pour revenir en arrière : arrêtez le conteneur, remplacez `data/stemma84.db` par une de ces copies renommée `stemma84.db`, puis redémarrez-le.
 
-Sur Synology, on peut aussi passer par Container Manager (**Projet** → `stemma84` → **Action** → **Arrêt**, puis **Action** → **Créer**), mais la commande ci-dessus est plus fiable.
+Avec Portainer, c'est **Stack** → **Update the stack** avec l'option *Re-pull image*.
 
-**Être prévenu des nouvelles versions** : Container Manager (onglet **Image**), Portainer et la plupart des outils signalent « mise à jour disponible » pour les images de **Docker Hub**. Quand l'image y est publiée (voir ci-dessous), mettez dans `docker-compose.yml` `image: docker.io/<compte>/stemma84:latest` au lieu de l'adresse `ghcr.io` ; les deux images sont identiques.
+**Être prévenu des nouvelles versions** : Container Manager (onglet **Image**), Portainer et la plupart des outils signalent « mise à jour disponible » pour les images de **Docker Hub**. Utilisez donc l'image `kr0nos84/stemma84:latest` (Docker Hub) plutôt que `ghcr.io/brice30/stemma84:latest` ; les deux sont identiques.
 
 **Publier aussi sur Docker Hub** (propriétaire du dépôt, une seule fois) : créez un compte sur hub.docker.com, puis un jeton d'accès (**Account settings → Personal access tokens**, droits *Read & Write*). Dans le dépôt GitHub, **Settings → Secrets and variables → Actions → New repository secret** : `DOCKERHUB_USERNAME` (le nom du compte) et `DOCKERHUB_TOKEN` (le jeton). À la publication suivante, l'image part aussi sur Docker Hub.
 
-**Nom du conteneur** : Docker le nomme `stemma84-stemma84-1` (nom du dossier, du service, puis un numéro). Le fichier ne fixe volontairement pas de nom (`container_name`) : un nom fixe empêche Docker de remplacer le conteneur quand l'ancien n'est pas encore parti, et il reste alors un conteneur au nom bizarre `xxxxxxxx_stemma84`. Si vous aviez copié une ancienne version du fichier, **supprimez la ligne `container_name: stemma84`**.
+**Nom du conteneur** (fichier `docker-compose.yml`) : Docker le nomme `stemma84-stemma84-1` (nom du dossier, du service, puis un numéro). Le fichier ne fixe volontairement pas de nom (`container_name`) : un nom fixe empêche Docker de remplacer le conteneur quand l'ancien n'est pas encore parti, et il reste alors un conteneur au nom bizarre `xxxxxxxx_stemma84`. Si vous aviez copié une ancienne version du fichier, **supprimez la ligne `container_name: stemma84`**.
 
 **Si un conteneur nommé `xxxxxxxx_stemma84` reste quand même**, dans le dossier du projet (vos données ne sont pas dans le conteneur, elles ne bougent pas) :
 
@@ -65,12 +95,12 @@ docker rm -f $(docker ps -aq --filter "name=stemma84")
 docker compose up -d
 ```
 
-Ne mettez pas à jour l'image par le bouton de Container Manager (onglet **Image** → **Mettre à jour**) : il recrée le conteneur à sa façon, en dehors du projet, et c'est une cause connue de ces conteneurs renommés. Servez-vous de l'alerte pour savoir qu'une version est sortie, puis lancez la commande de mise à jour.
+Ces conteneurs renommés apparaissaient surtout sur Synology avec un projet : c'est pourquoi Stemma84 s'y installe désormais en conteneur simple.
 
 ## Accès depuis l'extérieur
 
 1. Configurez votre reverse proxy (celui de DSM : Panneau de configuration → Portail de connexion → Avancé → Proxy inversé ; ou Nginx Proxy Manager, Caddy, Traefik…) pour envoyer votre nom de domaine en **HTTPS** vers le port 8484 de la machine. N'ouvrez jamais le port 8484 directement sur Internet.
-2. Dans `docker-compose.yml`, enlevez le `#` devant `STEMMA_TRUST_PROXY` et mettez l'adresse du proxy vue du conteneur. Avec le proxy de DSM, c'est en général la passerelle du réseau Docker du projet ; on la lit dans Container Manager → **Réseau** (colonne passerelle, par exemple `172.18.0.1`). Reconstruisez ou redémarrez le projet.
+2. Déclarez l'adresse du proxy vue du conteneur dans la variable `STEMMA_TRUST_PROXY` : sur Synology, dans Container Manager (conteneur arrêté → **Action** → **Modifier** → variables d'environnement) ; ailleurs, dans `docker-compose.yml` (enlevez le `#` devant la ligne). Avec le proxy de DSM et le réseau `bridge`, c'est la passerelle de ce réseau, qu'on lit dans Container Manager → **Réseau** (par exemple `172.17.0.1`). Redémarrez le conteneur.
 3. La double authentification devient alors obligatoire pour le compte propriétaire : préparez l'application d'authentification de votre téléphone.
 
 ## Droits des dossiers
@@ -85,7 +115,8 @@ Le serveur tourne dans le conteneur avec un utilisateur sans privilèges (`node`
 | `STEMMA_HOST` | interface d'écoute (`0.0.0.0` dans Docker) | `127.0.0.1` |
 | `STEMMA_DATA_DIR` | dossier de la base et des médias | `data` (`/data` dans Docker) |
 | `STEMMA_WEB_DIR` | dossier de l'interface compilée, servie à la racine | aucun (réglé dans Docker) |
-| `STEMMA_BACKUP_DIR` | dossier des sauvegardes, de préférence sur un autre disque | `<données>/backups` |
+| `TZ` | fuseau horaire (heure des sauvegardes, journaux) | `Europe/Paris` dans l'image |
+| `STEMMA_BACKUP_DIR` | dossier des sauvegardes, de préférence sur un autre disque | `/backups` si un dossier y est monté, sinon `<données>/backups` |
 | `STEMMA_BACKUP_TIME` | heure de la sauvegarde quotidienne (fuseau `TZ`) | `03:00` |
 | `STEMMA_BACKUP_KEEP` | sauvegardes gardées : quotidiennes / hebdomadaires / mensuelles | `7/4/12` |
 | `STEMMA_TRUST_PROXY` | adresse du reverse proxy (IP ou plage) dont les en-têtes sont crus | aucune |
@@ -98,7 +129,13 @@ Ouvrez l'adresse du serveur : l'application demande de créer le **compte propri
 
 ## Mot de passe perdu
 
-Sur le serveur (la double authentification peut être coupée en même temps si le téléphone est perdu) :
+Sur Synology, sans SSH : Container Manager → **Conteneur** → `stemma84` → **Détails** → onglet **Terminal** → **Créer**, puis tapez (la double authentification peut être coupée en même temps si le téléphone est perdu) :
+
+```
+su-exec node npm run reset-password -w @stemma84/server -- <identifiant> [--disable-2fa]
+```
+
+Ailleurs, dans le dossier de `docker-compose.yml` :
 
 ```
 docker compose exec stemma84 npm run reset-password -w @stemma84/server -- <identifiant> [--disable-2fa]

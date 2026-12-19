@@ -22,7 +22,10 @@ FROM node:24-alpine
 # su-exec: lets the entrypoint drop root privileges (see docker/entrypoint.sh).
 RUN apk add --no-cache su-exec
 WORKDIR /app
+# TZ : fuseau horaire de l'heure des sauvegardes et des journaux. Déjà rempli,
+# il apparaît dans Container Manager et Portainer, où on peut le changer.
 ENV NODE_ENV=production \
+    TZ=Europe/Paris \
     STEMMA_HOST=0.0.0.0 \
     STEMMA_PORT=8484 \
     STEMMA_DATA_DIR=/data \

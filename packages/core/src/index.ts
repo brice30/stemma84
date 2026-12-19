@@ -8,3 +8,4 @@ export * from "./dates.ts";
 export * from "./consistency.ts";
 export * from "./gedcom/parse.ts";
 export * from "./gedcom/import.ts";
+export * from "./gedcom/export.ts";

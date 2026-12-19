@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { IconPlus, IconSearch, IconUsers, IconUpload } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
-import { Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
+import { CompleteMark, Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
 import { PersonRecord } from "./PersonRecord.tsx";
 import { NewPersonForm } from "./editing.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
@@ -24,6 +24,7 @@ export interface PersonListItem {
   deathYear: string | null;
   gauge: GaugeState[];
   isPrivate: boolean;
+  isComplete: boolean;
   pending: Pending;
 }
 
@@ -40,15 +41,30 @@ interface Props {
   canEdit: boolean;
   /** Person to open first (coming from another screen). */
   initialId?: string;
+  /** Open that person directly in edit mode. */
+  initialEdit?: boolean;
   onOpenSource?: (id: string) => void;
   onOpenTree?: (id: string) => void;
+  /** Une fiche est ouverte (clic dans la liste ou lien vers un proche) : elle entre dans l'historique. */
+  onSelect?: (id: string) => void;
 }
 
-export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource, onOpenTree }: Props) {
+export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpenSource, onOpenTree, onSelect }: Props) {
   const [people, setPeople] = useState<PersonListItem[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
+  const [selectedId, setSelected] = useState<string | null>(initialId ?? null);
+  const setSelectedId = (id: string | null) => {
+    setSelected(id);
+    if (id) onSelect?.(id);
+  };
+  // Précédent / Suivant : la fiche demandée par l'historique.
+  useEffect(() => {
+    if (initialId && initialId !== selectedId) {
+      setSelected(initialId);
+      requestAnimationFrame(() => document.getElementById(`person-${initialId}`)?.scrollIntoView({ block: "nearest" }));
+    }
+  }, [initialId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [creating, setCreating] = useState(false);
   // Changes after an edit, so that names, years and gauges are read again.
   const [listVersion, setListVersion] = useState(0);
@@ -148,7 +164,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource, onOpe
               </span>
               <span className="row-end">
                 <PendingBadge pending={p.pending} />
-                <Gauge states={p.gauge} />
+                {p.isComplete ? <CompleteMark /> : <Gauge states={p.gauge} />}
               </span>
             </button>
           ))}
@@ -161,7 +177,9 @@ export function PeopleScreen({ onImport, canEdit, initialId, onOpenSource, onOpe
         <div className="card">
           {selectedId ? (
             <PersonRecord
+              key={selectedId}
               id={selectedId}
+              startEditing={Boolean(initialEdit) && selectedId === initialId}
               onOpen={open}
               onOpenSource={onOpenSource}
               onOpenTree={onOpenTree}

@@ -1,8 +1,10 @@
 /**
  * Disposition de l'arbre en cartes (inspirée de Heredis) : les ancêtres au-dessus,
  * chaque couple centré au-dessus de son enfant ; la personne centrale agrandie,
- * ses frères et sœurs à sa gauche, son conjoint à sa droite, leurs enfants en
- * dessous. Les parents inconnus sont des cases « + » quand on peut modifier.
+ * ses frères et sœurs à sa gauche, tous ses conjoints à sa droite, les enfants
+ * de chaque union en dessous. Les autres unions des ancêtres (un grand-père
+ * remarié) sont à côté d'eux : à gauche du père, à droite de la mère. Les
+ * parents inconnus sont des cases « + » quand on peut modifier.
  *
  * Tout est calculé en pixels dans un repère propre à l'arbre ; l'écran le
  * déplace et le zoome ensuite d'un bloc.
@@ -39,6 +41,8 @@ export interface TreeData {
   parents: Record<string, TreeCouple>;
   siblings: string[];
   unions: TreeUnion[];
+  otherUnions?: Record<string, { familyId: string; partnerId: string; marriage: string | null }[]>;
+  descendants?: Record<string, TreeUnion[]>;
 }
 
 export const CARD_W = 184;
@@ -69,9 +73,13 @@ function sizeOf(g: number): GenerationSize {
 }
 /** Le mariage n'est écrit sous les couples que sur les premières générations, pour rester lisible. */
 const MARRIAGE_UP_TO = 4;
+/** Les autres unions des ancêtres sont montrées jusqu'aux arrière-grands-parents (cartes pleines). */
+const OTHER_UNIONS_UP_TO = 3;
+/** Espace entre un ancêtre et le conjoint d'une autre union (laisse la place au trait). */
+const UNION_GAP = 30;
 
 export type Card =
-  | { key: string; kind: "person"; personId: string; x: number; y: number; w: number; h: number; central: boolean; moreAbove: boolean; size: CardSize }
+  | { key: string; kind: "person"; personId: string; x: number; y: number; w: number; h: number; central: boolean; moreAbove: boolean; size: CardSize; otherUnion?: boolean }
   | { key: string; kind: "add"; relation: "father" | "mother"; childId: string; familyId: string | null; x: number; y: number; w: number; h: number };
 
 export interface Label {
@@ -79,6 +87,8 @@ export interface Label {
   x: number;
   y: number;
   text: string;
+  /** Petit repère d'union seul (entre deux cartes serrées), le texte allant dans l'infobulle. */
+  small?: boolean;
 }
 
 export interface Layout {
@@ -92,7 +102,11 @@ export interface Layout {
   focus: { x: number; y: number };
 }
 
-export function layoutTree(tree: TreeData, up: number, unionIndex: number, withAdd: boolean): Layout | null {
+/**
+ * up : générations d'ancêtres (0 = aucun, vue Descendants) ; down : générations de
+ * descendants (1 = les enfants) ; withSiblings : frères et sœurs à gauche.
+ */
+export function layoutTree(tree: TreeData, up: number, unionIndex: number, withAdd: boolean, down = 1, withSiblings = true): Layout | null {
   const rootId = tree.rootId;
   if (!rootId) return null;
   const cards: Card[] = [];
@@ -102,8 +116,12 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
   // Largeur occupée par une personne et ses ancêtres (g : sa génération, 0 = personne centrale).
   const widths = new Map<string, number>();
   let depth = 0;
+  /** Conjoints des autres unions d'un ancêtre affichés à côté de lui. */
+  const others = (id: string, g: number) => (g >= 1 && g <= OTHER_UNIONS_UP_TO ? (tree.otherUnions?.[id] ?? []) : []);
+  const othersWidth = (id: string, g: number) => others(id, g).length * (sizeOf(g).w + UNION_GAP);
   const slot = (id: string | null, g: number) => (id ? measure(id, g) : withAdd ? sizeOf(g).w : 0);
-  function measure(id: string, g: number): number {
+  /** Largeur de la personne et de ses ancêtres, sans ses autres unions. */
+  function core(id: string, g: number): number {
     const key = `${g}:${id}`;
     const known = widths.get(key);
     if (known !== undefined) return known;
@@ -123,6 +141,7 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
     widths.set(key, w);
     return w;
   }
+  const measure = (id: string, g: number) => core(id, g) + othersWidth(id, g);
   measure(rootId, 0);
   // Haut de chaque rangée, de la génération la plus ancienne (en haut) à la personne centrale.
   const tops: number[] = [];
@@ -131,8 +150,11 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
   const rowY = (g: number) => tops[g]!;
 
   // Place une personne et ses ancêtres à partir de `left` ; renvoie le centre de sa carte.
-  function place(id: string, g: number, left: number): number {
-    const w = measure(id, g);
+  // side : où mettre ses autres unions (à gauche pour un père, à droite pour une mère).
+  function place(id: string, g: number, outerLeft: number, side: "left" | "right" = "right"): number {
+    const extra = othersWidth(id, g);
+    const left = side === "left" ? outerLeft + extra : outerLeft;
+    const w = core(id, g);
     let center = left + w / 2;
     const c = tree.parents[id];
     if (g < up && (c || (withAdd && g < Math.min(up, 2)))) {
@@ -143,7 +165,7 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
       const xs: number[] = [];
       const ps = sizeOf(g + 1);
       const parentAt = (pid: string | null, relation: "father" | "mother", start: number) => {
-        if (pid) xs.push(place(pid, g + 1, start));
+        if (pid) xs.push(place(pid, g + 1, start, relation === "father" ? "left" : "right"));
         else if (withAdd) {
           cards.push({ key: `add-${relation}-${id}-${g}`, kind: "add", relation, childId: id, familyId: c?.familyId ?? null, x: start, y: parentRow, w: ps.w, h: ps.h });
           xs.push(start + ps.w / 2);
@@ -163,6 +185,17 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
       }
     }
     const own = sizeOf(g);
+    // Autres unions : conjoint à côté, relié par un trait, mariage au-dessus du trait.
+    others(id, g).forEach((u, i) => {
+      const dir = side === "left" ? -1 : 1;
+      const x = center + dir * (own.w / 2 + UNION_GAP + i * (own.w + UNION_GAP) + own.w / 2);
+      const y = rowY(g);
+      cards.push({ key: `o-${u.partnerId}-${id}-${g}`, kind: "person", personId: u.partnerId, x: x - own.w / 2, y, w: own.w, h: own.h, size: own.size, central: false, moreAbove: false, otherUnion: true });
+      const from = center + dir * (own.w / 2 + i * (own.w + UNION_GAP));
+      const to = x - dir * (own.w / 2);
+      lines.push(`M${Math.min(from, to)} ${y + own.h / 2}H${Math.max(from, to)}`);
+      labels.push({ key: `om-${u.familyId}-${g}`, x: (from + to) / 2, y: y + own.h / 2 - 12, text: u.marriage ?? "", small: true });
+    });
     cards.push({
       key: `p-${id}-${g}-${cards.length}`,
       kind: "person",
@@ -181,7 +214,7 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
   const rootY = rowY(0);
 
   // Frères et sœurs à gauche, reliés par une barre au trait qui descend des parents.
-  if (tree.siblings.length > 0) {
+  if (withSiblings && tree.siblings.length > 0) {
     const bar = rootY - 14;
     const xs: number[] = [];
     tree.siblings.forEach((sid, i) => {
@@ -193,30 +226,108 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
     if (tree.parents[rootId]) lines.push(`M${Math.min(...xs)} ${bar}H${rootX}`);
   }
 
-  // Union choisie : conjoint à droite, enfants en dessous.
-  const union = tree.unions[Math.min(unionIndex, tree.unions.length - 1)];
-  if (union) {
-    let mid = rootX;
-    if (union.partnerId) {
-      const px = rootX + ROOT_W / 2 + GAP * 2 + CARD_W / 2;
-      cards.push({ key: `u-${union.partnerId}`, kind: "person", personId: union.partnerId, x: px - CARD_W / 2, y: rootY + (ROOT_H - CARD_H) / 2, w: CARD_W, h: CARD_H, central: false, moreAbove: false, size: "full" });
-      lines.push(`M${rootX + ROOT_W / 2} ${rootY + ROOT_H / 2}H${px - CARD_W / 2}`);
-      mid = (rootX + ROOT_W / 2 + px - CARD_W / 2) / 2;
+  // Descendance : toutes les unions, de gauche à droite dans l'ordre des
+  // mariages, chaque conjoint à droite du précédent, les enfants de chaque union
+  // sous le trait qui y mène ; puis leurs propres unions et enfants, sur
+  // `down` générations (1 = les enfants seulement). Chaque branche reçoit la
+  // largeur de sa propre descendance, pour que rien ne se chevauche.
+  // unionIndex : union de la personne centrale mise en avant (celle où « Ajouter un enfant » ajoute).
+  const unionsFor = (id: string, g: number): TreeUnion[] => (g === 0 ? tree.unions : g < down ? (tree.descendants?.[id] ?? []) : []);
+  const partnerSize = (g: number) => (g === 0 ? sizeOf(1) : sizeOf(g));
+  const unionGap = (g: number) => (g <= 3 ? GAP * 2 : sizeOf(g).gap * 3);
+  const downTops: number[] = [rootY];
+  const rowDown = (g: number) => {
+    for (let i = downTops.length; i <= g; i++) downTops[i] = downTops[i - 1]! + sizeOf(i - 1).h + (i === 1 ? 70 : sizeOf(i - 1).vgap);
+    return downTops[g]!;
+  };
+  /** Largeur de la personne et de ses conjoints, sur sa rangée. */
+  const ownWidth = (id: string, g: number) =>
+    sizeOf(g).w + unionsFor(id, g).reduce((w, u) => w + unionGap(g) + (u.partnerId ? partnerSize(g).w : 0), 0);
+  const subtrees = new Map<string, number>();
+  const childrenWidth = (id: string, g: number) => {
+    let w = 0;
+    let count = 0;
+    for (const u of unionsFor(id, g)) {
+      for (const c of u.children) {
+        w += (count > 0 ? sizeOf(g + 1).gap + 4 : 0) + subtree(c, g + 1);
+        count++;
+      }
     }
-    const childY = rootY + ROOT_H + 70;
-    if (union.children.length > 0) {
-      const from = union.partnerId ? rootY + ROOT_H / 2 : rootY + ROOT_H;
-      const bar = childY - 16;
-      lines.push(`M${mid} ${from}V${bar}`);
-      const total = union.children.length * CARD_W + (union.children.length - 1) * GAP;
-      const xs = union.children.map((_, i) => mid - total / 2 + CARD_W / 2 + i * (CARD_W + GAP));
-      union.children.forEach((cid, i) => {
-        cards.push({ key: `c-${cid}`, kind: "person", personId: cid, x: xs[i]! - CARD_W / 2, y: childY, w: CARD_W, h: CARD_H, central: false, moreAbove: false, size: "full" });
-        lines.push(`M${xs[i]} ${bar}V${childY}`);
-      });
-      if (xs.length > 1) lines.push(`M${xs[0]} ${bar}H${xs[xs.length - 1]}`);
-    }
-    if (union.marriage) labels.push({ key: "m-union", x: mid, y: union.children.length > 0 ? rootY + ROOT_H + 26 : rootY + ROOT_H / 2 + (union.partnerId ? 0 : 30), text: union.marriage });
+    return w;
+  };
+  function subtree(id: string, g: number): number {
+    const key = `${g}:${id}`;
+    const known = subtrees.get(key);
+    if (known !== undefined) return known;
+    const w = Math.max(ownWidth(id, g), childrenWidth(id, g));
+    subtrees.set(key, w);
+    return w;
+  }
+  /** Conjoints et enfants d'une personne dont la carte commence à `personLeft`. */
+  function placeUnions(id: string, g: number, personLeft: number, childrenLeft: number) {
+    const own = sizeOf(g);
+    const y = rowDown(g);
+    const midY = y + own.h / 2;
+    const ps = partnerSize(g);
+    let cursor = personLeft + own.w;
+    let childCursor = childrenLeft;
+    const list = unionsFor(id, g);
+    list.forEach((union, u) => {
+      const gap = unionGap(g);
+      const mid = cursor + gap / 2;
+      const partnerLeft = cursor + gap;
+      if (union.partnerId) {
+        cards.push({
+          key: `u-${union.partnerId}-${id}-${g}`,
+          kind: "person",
+          personId: union.partnerId,
+          x: partnerLeft,
+          y: midY - ps.h / 2,
+          w: ps.w,
+          h: ps.h,
+          central: false,
+          moreAbove: false,
+          size: ps.size,
+          otherUnion: g === 0 && u !== unionIndex && list.length > 1,
+        });
+      }
+      lines.push(`M${cursor} ${midY}H${union.partnerId ? partnerLeft : mid}`);
+      const n = union.children.length;
+      if (n > 0) {
+        const childTop = rowDown(g + 1);
+        const bar = childTop - (g === 0 ? 16 : Math.round(own.vgap * 0.3));
+        const xs = union.children.map((c) => {
+          const w = subtree(c, g + 1);
+          const center = placePerson(c, g + 1, childCursor);
+          childCursor += w + sizeOf(g + 1).gap + 4;
+          return center;
+        });
+        lines.push(`M${mid} ${midY}V${bar}`);
+        const lo = Math.min(mid, ...xs);
+        const hi = Math.max(mid, ...xs);
+        if (hi > lo) lines.push(`M${lo} ${bar}H${hi}`);
+        xs.forEach((x) => lines.push(`M${x} ${bar}V${childTop}`));
+      }
+      if (g === 0) labels.push({ key: `m-union-${u}`, x: mid, y: n > 0 ? y + own.h + 26 : midY - 14, text: union.marriage ?? "", small: !union.marriage || n === 0 });
+      else labels.push({ key: `m-${union.familyId}-${g}`, x: mid, y: midY - 12, text: union.marriage ?? "", small: true });
+      cursor = union.partnerId ? partnerLeft + ps.w : cursor + gap;
+    });
+  }
+  /** Place un descendant et sa descendance dans [left, left + largeur] ; renvoie le centre de sa carte. */
+  function placePerson(id: string, g: number, left: number): number {
+    const w = subtree(id, g);
+    const own = sizeOf(g);
+    const block = ownWidth(id, g);
+    const personLeft = left + (w - block) / 2;
+    cards.push({ key: `d-${id}-${g}-${cards.length}`, kind: "person", personId: id, x: personLeft, y: rowDown(g), w: own.w, h: own.h, central: false, moreAbove: false, size: own.size });
+    placeUnions(id, g, personLeft, left + (w - childrenWidth(id, g)) / 2);
+    return personLeft + own.w / 2;
+  }
+  {
+    // La personne centrale est déjà placée (au milieu de ses ancêtres) : ses enfants se centrent sous elle et ses conjoints.
+    const personLeft = rootX - ROOT_W / 2;
+    const block = ownWidth(rootId, 0);
+    placeUnions(rootId, 0, personLeft, personLeft + block / 2 - childrenWidth(rootId, 0) / 2);
   }
 
   // Recadre tout dans un repère qui commence à la marge.

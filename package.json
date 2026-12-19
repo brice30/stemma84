@@ -1,6 +1,6 @@
 {
   "name": "stemma84",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Genealogy software: sources, transcriptions, media and research tracking, self-hosted with offline work.",
   "license": "AGPL-3.0-or-later",

@@ -21,7 +21,7 @@ const relative = async (id: string, relation: string, newPerson: object, familyI
 
 describe("arbre", () => {
   it("renvoie un arbre vide quand il n'y a personne", async () => {
-    expect((await b.request("GET", "/api/tree")).json).toEqual({ rootId: null, mainId: null, people: {}, parents: {}, siblings: [], unions: [] });
+    expect((await b.request("GET", "/api/tree")).json).toEqual({ rootId: null, mainId: null, people: {}, parents: {}, siblings: [], unions: [], otherUnions: {}, descendants: {} });
   });
 
   it("monte les ancêtres, place frères, sœurs, conjoint et enfants", async () => {

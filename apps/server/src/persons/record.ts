@@ -7,11 +7,13 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import {
+  eventGaps,
   eventState,
   longDate,
   placeFullLabel,
   placeShortLabel,
   shortYear,
+  type EventGap,
   type EvidenceKind,
   type Preferences,
   type ResearchState,
@@ -43,6 +45,9 @@ export interface RecordCitation {
   note: string | null;
 }
 
+/** « Mort, À vérifier » -> ["Mort", "À vérifier"]. */
+const tagList = (v: unknown): string[] => (typeof v === "string" ? v.split(",").map((x) => x.trim()).filter(Boolean) : []);
+
 export interface RecordEvent {
   id: string;
   type: string;
@@ -55,11 +60,17 @@ export interface RecordEvent {
   time: string | null;
   place: { short: string; full: string } | null;
   placeDetail: string | null;
+  /** Coordonnées : celles de la précision du lieu (hameau, rue) si connues, sinon celles de la commune. */
+  map: { latitude: number; longitude: number; exact: boolean } | null;
+  /** Coordonnées de la précision du lieu, telles qu'enregistrées (« 43.6754, 4.6222 »). */
+  placeDetailGps: string | null;
+  tags: string[];
   details: string | null;
   notes: string | null;
   researchState: string;
   isPrivate: boolean;
   state: GaugeValue;
+  gaps: EventGap[];
   citations: RecordCitation[];
 }
 
@@ -73,6 +84,8 @@ export interface PersonRecord {
   sosa: number | null;
   isPrivate: boolean;
   isComplete: boolean;
+  /** Étiquettes libres (balise _ETI de Heredis). */
+  tags: string[];
   labels: {
     fatherUnfindable: boolean;
     motherUnfindable: boolean;
@@ -80,6 +93,7 @@ export interface PersonRecord {
     noUnion: boolean;
     isSecondary: boolean;
     isMarked: boolean;
+    diedForFrance: boolean;
   };
   names: { given: string; surname: string; nickname: string | null; kind: string }[];
   years: string;
@@ -207,6 +221,12 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
 
   const toEvent = (e: Row): RecordEvent => {
     const citations = citationsFor("event_id", String(e.id));
+    const facts = {
+      date: str(e.date_gedcom),
+      placeId: str(e.place_id),
+      citations: citations.map((c) => c.evidence as EvidenceKind),
+      researchState: e.research_state as ResearchState,
+    };
     const place = e.place_name
       ? {
           short: placeShortLabel({ name: String(e.place_name), departmentCode: str(e.department_code) ?? undefined, country: str(e.country) ?? undefined }),
@@ -229,19 +249,21 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       time: str(e.time),
       place,
       placeDetail: str(e.place_detail),
+      map:
+        e.place_detail_latitude !== null && e.place_detail_longitude !== null
+          ? { latitude: Number(e.place_detail_latitude), longitude: Number(e.place_detail_longitude), exact: true }
+          : e.place_latitude !== null && e.place_longitude !== null && e.place_latitude !== undefined
+            ? { latitude: Number(e.place_latitude), longitude: Number(e.place_longitude), exact: false }
+            : null,
+      placeDetailGps: e.place_detail_latitude !== null && e.place_detail_longitude !== null ? `${e.place_detail_latitude}, ${e.place_detail_longitude}` : null,
+      tags: tagList(e.tags),
       details: str(e.details),
       notes: str(e.notes),
       researchState: String(e.research_state),
       isPrivate: e.is_private === 1,
-      state: eventState(
-        {
-          date: str(e.date_gedcom),
-          placeId: str(e.place_id),
-          citations: citations.map((c) => c.evidence as EvidenceKind),
-          researchState: e.research_state as ResearchState,
-        },
-        criteria,
-      ),
+      state: eventState(facts, criteria),
+      /** Ce qui manque pour que l'événement soit complet (infobulle du point orange). */
+      gaps: eventGaps(facts, criteria),
       citations,
     };
   };
@@ -250,7 +272,8 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     (
       db
         .prepare(
-          `SELECT e.*, pl.name AS place_name, pl.postal_code, pl.department_code, pl.department_name, pl.region_name, pl.country
+          `SELECT e.*, pl.name AS place_name, pl.postal_code, pl.department_code, pl.department_name, pl.region_name, pl.country,
+                  pl.latitude AS place_latitude, pl.longitude AS place_longitude
            FROM events e LEFT JOIN places pl ON pl.id = e.place_id
            WHERE e.${column} = ? AND e.deleted_at IS NULL`,
         )
@@ -347,6 +370,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     isPrivate: person.is_private === 1,
     portraitId: str(person.portrait_media_id),
     isComplete: person.is_complete === 1,
+    tags: tagList(person.tags),
     labels: {
       fatherUnfindable: person.father_unfindable === 1,
       motherUnfindable: person.mother_unfindable === 1,
@@ -354,6 +378,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       noUnion: person.no_union === 1,
       isSecondary: person.is_secondary === 1,
       isMarked: person.is_marked === 1,
+      diedForFrance: person.died_for_france === 1,
     },
     names: names.map((n) => ({ given: String(n.given), surname: String(n.surname), nickname: str(n.nickname), kind: String(n.kind) })),
     years: yearsText(yearOf(rawEvents, BIRTH), yearOf(rawEvents, DEATH)),

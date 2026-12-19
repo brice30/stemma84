@@ -79,6 +79,8 @@ export interface Person extends SyncMeta {
     isSecondary: boolean;
     /** Temporary mark, for a selection or a batch operation. */
     isMarked: boolean;
+    /** Mention « Mort pour la France » (soldat, victime de guerre). */
+    diedForFrance: boolean;
   };
   /**
    * Privacy flag. A private person is hidden from read-only viewers even if

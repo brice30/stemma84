@@ -10,7 +10,7 @@ import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 
 /** Taille maximale acceptée par le serveur pour l'image d'un acte (30 Mo). */
-const MAX_BYTES = 30 * 1024 * 1024;
+export const MAX_BYTES = 30 * 1024 * 1024;
 
 export interface SourceImage {
   id: string;
@@ -24,7 +24,7 @@ const fileUrl = (id: string) => `/api/media/${id}/file`;
 const isPdf = (image: SourceImage) => image.mimeType === "application/pdf";
 
 /** Lit un fichier choisi en « data URL » (base64), comme le serveur l'attend. */
-const readAsDataUrl = (file: File) =>
+export const readAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

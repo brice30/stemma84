@@ -66,6 +66,24 @@ describe("editing persons", () => {
     expect((await b.request("POST", "/api/events", { personId: id, type: "pas un type" })).status).toBe(400);
   });
 
+  it("keeps free labels and the GPS position of the place detail", async () => {
+    const b = await signedIn();
+    const id = (await b.request("POST", "/api/persons", { given: "Jean", surname: "Fictif" })).json.id as string;
+    expect((await b.request("PATCH", `/api/persons/${id}`, { tags: "Mort, À vérifier, Mort" })).status).toBe(200);
+    const death = await b.request("POST", "/api/events", {
+      personId: id, type: "DEAT", placeName: "Villeneuve-Exemple", placeDetail: "Le Moulin", placeDetailGps: "43,6754 ; 4,6222", tags: ["Mort"],
+    });
+    expect(death.status).toBe(200);
+    let record = (await b.request("GET", `/api/persons/${id}`)).json;
+    expect(record.tags).toEqual(["Mort", "À vérifier"]);
+    expect(record.events[0]).toMatchObject({ tags: ["Mort"], placeDetailGps: "43.6754, 4.6222", map: { latitude: 43.6754, longitude: 4.6222, exact: true } });
+
+    expect((await b.request("PATCH", `/api/events/${death.json.id}`, { placeDetailGps: "nord" })).json).toEqual({ error: "bad_gps" });
+    await b.request("PATCH", `/api/events/${death.json.id}`, { placeDetailGps: "", tags: "" });
+    record = (await b.request("GET", `/api/persons/${id}`)).json;
+    expect(record.events[0]).toMatchObject({ tags: [], placeDetailGps: null });
+  });
+
   it("adds notes and deletes a person with what belongs to them", async () => {
     const b = await signedIn();
     const id = (await b.request("POST", "/api/persons", { given: "Anne", surname: "Lefèvre", sex: "F" })).json.id;

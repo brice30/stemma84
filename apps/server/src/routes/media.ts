@@ -197,9 +197,78 @@ export const sourceImageRoutes =
     );
   };
 
+/** Un média de la médiathèque : image d'acte (rangée dans une source) ou portrait. */
+export interface MediaItem {
+  id: string;
+  kind: "act" | "portrait";
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  addedAt: string;
+  source: { id: string; title: string; kind: string; view: string | null } | null;
+  /** Personnes concernées : celles de l'acte (via ses citations) ou du portrait. */
+  people: { id: string; surname: string; given: string }[];
+}
+
+/** Tous les médias, du plus récent au plus ancien, avec leur source et leurs personnes. */
+export function listMedia(db: DatabaseSync): MediaItem[] {
+  const name = db.prepare("SELECT surname, given FROM person_names WHERE person_id = ? AND position = 0 AND deleted_at IS NULL");
+  const alive = db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL");
+  const portraitOf = db.prepare("SELECT id FROM persons WHERE portrait_media_id = ? AND deleted_at IS NULL");
+  // Personnes d'une source : citées directement, par un de leurs événements ou par l'événement de leur couple.
+  const ofSource = db.prepare(
+    `SELECT c.person_id AS a, e.person_id AS b, f.partner1_id AS c, f.partner2_id AS d, f2.partner1_id AS e, f2.partner2_id AS f
+     FROM citations c
+     LEFT JOIN events e ON e.id = c.event_id AND e.deleted_at IS NULL
+     LEFT JOIN families f ON f.id = e.family_id AND f.deleted_at IS NULL
+     LEFT JOIN families f2 ON f2.id = c.family_id AND f2.deleted_at IS NULL
+     WHERE c.source_id = ? AND c.deleted_at IS NULL`,
+  );
+  const person = (id: string) => {
+    const n = name.get(id);
+    return { id, surname: String(n?.surname ?? ""), given: String(n?.given ?? "") };
+  };
+  const bySource = new Map<string, MediaItem["people"]>();
+  const peopleOfSource = (sourceId: string) => {
+    let list = bySource.get(sourceId);
+    if (!list) {
+      const ids = new Set<string>();
+      for (const r of ofSource.all(sourceId)) for (const v of Object.values(r)) if (typeof v === "string" && alive.get(v)) ids.add(v);
+      list = [...ids].map(person);
+      bySource.set(sourceId, list);
+    }
+    return list;
+  };
+  const rows = db
+    .prepare(
+      `SELECT m.id, m.original_name, m.path, m.mime_type, m.size_bytes, m.created_at, COALESCE(m.view, s.view) AS view, s.id AS source_id, s.title, s.kind
+       FROM media m LEFT JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL
+       WHERE m.deleted_at IS NULL ORDER BY m.created_at DESC, m.position`,
+    )
+    .all();
+  return rows.flatMap((m): MediaItem[] => {
+    const id = String(m.id);
+    const sourceId = m.source_id ? String(m.source_id) : null;
+    const portraits = sourceId ? [] : (portraitOf.all(id) as { id: string }[]).map((r) => person(String(r.id)));
+    // Un ancien portrait retiré de sa fiche n'est plus montré.
+    if (!sourceId && portraits.length === 0) return [];
+    return [{
+      id,
+      kind: sourceId ? "act" : "portrait",
+      fileName: String(m.original_name || path.basename(String(m.path))),
+      mimeType: String(m.mime_type),
+      sizeBytes: Number(m.size_bytes),
+      addedAt: String(m.created_at),
+      source: sourceId ? { id: sourceId, title: String(m.title), kind: String(m.kind), view: m.view ? String(m.view) : null } : null,
+      people: sourceId ? peopleOfSource(sourceId) : portraits,
+    }];
+  });
+}
+
 export const mediaRoutes =
   (store: Store, mediaDir: string): FastifyPluginAsync =>
   async (app) => {
+    app.get("/", async () => listMedia(store.db));
     app.get<WithId>("/:id/file", async (request, reply) => {
       const media = store.db.prepare("SELECT path, mime_type FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
       if (!media) return reply.code(404).send({ error: "not_found" });

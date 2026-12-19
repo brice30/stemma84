@@ -3,9 +3,14 @@
  * screen in the middle. Everything is behind AuthGate: nothing is shown
  * before signing in. Style: "clair et moderne" (see styles.css).
  */
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import {
+  IconArrowLeft,
+  IconArrowRight,
   IconBinaryTree,
+  IconCalendarEvent,
+  IconListCheck,
+  IconShieldCheck,
   IconBooks,
   IconHome,
   IconChecklist,
@@ -33,21 +38,51 @@ import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
 import { ResearchScreen } from "./research/ResearchScreen.tsx";
 import { TreeScreen } from "./tree/TreeScreen.tsx";
 import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
+import { MediaScreen } from "./media/MediaScreen.tsx";
+import { ChecksScreen } from "./tools/ChecksScreen.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
-const NAV: [TextKey, IconType][] = [
-  ["nav.home", IconHome],
-  ["nav.people", IconUsers],
-  ["nav.tree", IconSitemap],
-  ["nav.sources", IconBooks],
-  ["nav.media", IconPhoto],
-  ["nav.places", IconMapPin],
-  ["nav.research", IconZoomQuestion],
-  ["nav.corrections", IconChecklist],
-  ["nav.gedcom", IconFileImport],
-  ["nav.tools", IconTool],
+/** Menu de gauche : une entrée simple, ou un groupe et ses sous-menus. */
+type NavEntry = { key: TextKey; icon: IconType; children?: { key: TextKey; icon: IconType }[] };
+const NAV: NavEntry[] = [
+  { key: "nav.home", icon: IconHome },
+  { key: "nav.people", icon: IconUsers },
+  { key: "nav.tree", icon: IconSitemap },
+  { key: "nav.sources", icon: IconBooks },
+  { key: "nav.media", icon: IconPhoto },
+  { key: "nav.places", icon: IconMapPin },
+  {
+    key: "nav.followUp",
+    icon: IconListCheck,
+    children: [
+      { key: "nav.research", icon: IconZoomQuestion },
+      { key: "nav.corrections", icon: IconChecklist },
+    ],
+  },
+  {
+    key: "nav.tools",
+    icon: IconTool,
+    children: [
+      { key: "nav.checks", icon: IconShieldCheck },
+      { key: "nav.gedcom", icon: IconFileImport },
+      { key: "nav.calendar", icon: IconCalendarEvent },
+    ],
+  },
 ];
+/** Un groupe ouvre son premier sous-menu. */
+const firstScreen = (key: TextKey): TextKey => NAV.find((n) => n.key === key)?.children?.[0]?.key ?? key;
+
+/** Écran affiché et ce qu'il montre : c'est ce que retiennent les boutons Précédent et Suivant. */
+interface View {
+  screen: TextKey;
+  personId?: string;
+  /** La fiche s'ouvre directement en mode Modifier (double-clic dans l'arbre). */
+  edit?: boolean;
+  sourceId?: string;
+  treePersonId?: string;
+  settingsTab?: SettingsTab;
+}
 
 type ServerState = "checking" | "online" | "offline";
 
@@ -56,33 +91,46 @@ export function App() {
 }
 
 function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
-  const [current, setCurrent] = useState<TextKey>("nav.home");
-  const [settingsTab, setSettingsTab] = useState<SettingsTab | undefined>();
+  // Navigation : chaque écran ouvert entre dans l'historique du navigateur, si
+  // bien que Précédent / Suivant (boutons, touches Alt+flèches, souris) y reviennent.
+  const [view, setView] = useState<View>(() => (history.state?.stemma as View | undefined) ?? { screen: "nav.home" });
+  const position = useRef<{ index: number; last: number }>({ index: Number(history.state?.index ?? 0), last: Number(history.state?.index ?? 0) });
+  const [, setMoves] = useState(0);
+  const go = useCallback((next: View) => {
+    const index = position.current.index + 1;
+    position.current = { index, last: index };
+    history.pushState({ stemma: next, index }, "");
+    setView(next);
+    setMoves((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    if (!history.state?.stemma) history.replaceState({ stemma: view, index: 0 }, "");
+    const onPop = (e: PopStateEvent) => {
+      const state = e.state as { stemma?: View; index?: number } | null;
+      if (!state?.stemma) return;
+      position.current = { ...position.current, index: Number(state.index ?? 0) };
+      setView(state.stemma);
+      setMoves((n) => n + 1);
+    };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const canBack = position.current.index > 0;
+  const canForward = position.current.index < position.current.last;
+  const current = view.screen;
+  const settingsTab = view.settingsTab;
   const [server, setServer] = useState<ServerState>("checking");
   // Changes after an import, so that the individuals list is read again.
   const [treeVersion, setTreeVersion] = useState(0);
-  // A person or a source opened from another screen.
-  const [openPersonId, setOpenPersonId] = useState<string | undefined>();
-  const [openSourceId, setOpenSourceId] = useState<string | undefined>();
   const canEdit = user.role !== "reader";
-  const openPerson = (id: string) => {
-    setOpenPersonId(id);
-    setCurrent("nav.people");
-  };
+  const openPerson = (id: string, edit = false) => go({ screen: "nav.people", personId: id, edit });
   // Personne au centre de l'arbre quand on l'ouvre depuis une fiche ; par le menu, l'arbre part de l'individu principal.
-  const [treePersonId, setTreePersonId] = useState<string | undefined>();
-  const openTree = (id: string) => {
-    setTreePersonId(id);
-    setCurrent("nav.tree");
-  };
-  const openScreen = (key: TextKey) => {
-    if (key === "nav.tree") setTreePersonId(undefined);
-    setCurrent(key);
-  };
-  const openSource = (id: string) => {
-    setOpenSourceId(id);
-    setCurrent("nav.sources");
-  };
+  const openTree = (id: string) => go({ screen: "nav.tree", treePersonId: id });
+  const openScreen = (key: TextKey) => go({ screen: firstScreen(key) });
+  const openSource = (id: string) => go({ screen: "nav.sources", sourceId: id });
+  const openPersonId = view.personId;
+  const openSourceId = view.sourceId;
+  const treePersonId = view.treePersonId;
 
   // Version installée sur le serveur ; si la page en cache est plus ancienne, on propose de la recharger.
   const [serverVersion, setServerVersion] = useState("");
@@ -96,10 +144,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   }, []);
   const stalePage = serverVersion !== "" && serverVersion !== __APP_VERSION__;
 
-  const openSettings = (tab?: SettingsTab) => {
-    setSettingsTab(tab);
-    setCurrent("nav.settings");
-  };
+  const openSettings = (tab?: SettingsTab) => go({ screen: "nav.settings", settingsTab: tab });
 
   function screen() {
     switch (current) {
@@ -108,10 +153,12 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.people":
         return (
           <PeopleScreen
-            key={`${treeVersion}-${openPersonId ?? ""}`}
-            onImport={() => setCurrent("nav.gedcom")}
+            key={treeVersion}
+            onSelect={(id) => id !== openPersonId && go({ screen: "nav.people", personId: id })}
+            onImport={() => openScreen("nav.gedcom")}
             canEdit={canEdit}
             initialId={openPersonId}
+            initialEdit={view.edit}
             onOpenSource={openSource}
             onOpenTree={openTree}
           />
@@ -121,22 +168,26 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           <GedcomScreen
             onDone={() => {
               setTreeVersion((v) => v + 1);
-              setCurrent("nav.people");
+              openScreen("nav.people");
             }}
           />
         );
       case "nav.sources":
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
-      case "nav.tools":
+      case "nav.calendar":
         return <CalendarTool />;
+      case "nav.checks":
+        return <ChecksScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCorrections={() => openScreen("nav.corrections")} />;
       case "nav.home":
         return <DashboardScreen key={treeVersion} role={user.role} onNavigate={openScreen} onOpenPerson={openPerson} />;
       case "nav.tree":
-        return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={openPerson} />;
+        return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id, edit) => openPerson(id, edit)} />;
       case "nav.research":
         return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.media":
+        return <MediaScreen onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.corrections":
-        return <CorrectionsScreen canEdit={canEdit} onOpenPerson={openPerson} />;
+        return <CorrectionsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenChecks={() => openScreen("nav.checks")} />;
       default:
         return (
           <div className="card empty">
@@ -150,6 +201,14 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   return (
     <div className="layout">
       <header className="topbar">
+        <span className="history-buttons" role="group" aria-label={t("nav.history")}>
+          <button className="icon-button" onClick={() => history.back()} disabled={!canBack} title={t("nav.back")} aria-label={t("nav.back")} aria-keyshortcuts="Alt+ArrowLeft">
+            <IconArrowLeft size={18} />
+          </button>
+          <button className="icon-button" onClick={() => history.forward()} disabled={!canForward} title={t("nav.forward")} aria-label={t("nav.forward")} aria-keyshortcuts="Alt+ArrowRight">
+            <IconArrowRight size={18} />
+          </button>
+        </span>
         <span className="brand">
           <span className="brand-mark">
             <IconBinaryTree size={18} />
@@ -178,11 +237,24 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       </header>
       {user.role === "owner" && <BackupAlert onOpen={() => openSettings("backups")} />}
       <nav className="sidebar">
-        {NAV.map(([key, Icon]) => (
-          <button key={key} className={key === current ? "active" : ""} onClick={() => openScreen(key)}>
-            <Icon size={19} stroke={1.75} className="icon" /> {t(key)}
-          </button>
-        ))}
+        {NAV.map(({ key, icon: Icon, children }) =>
+          children ? (
+            <div key={key} className="nav-group" role="group" aria-label={t(key)}>
+              <span className="nav-group-title">
+                <Icon size={19} stroke={1.75} className="icon" aria-hidden="true" /> {t(key)}
+              </span>
+              {children.map(({ key: child, icon: ChildIcon }) => (
+                <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
+                  <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button key={key} className={key === current ? "active" : ""} onClick={() => openScreen(key)} aria-current={key === current ? "page" : undefined}>
+              <Icon size={19} stroke={1.75} className="icon" /> {t(key)}
+            </button>
+          ),
+        )}
         <button className={`sidebar-bottom ${current === "nav.settings" ? "active" : ""}`} onClick={() => openSettings()}>
           <IconSettings size={19} stroke={1.75} className="icon" /> {t("nav.settings")}
         </button>

@@ -5,7 +5,7 @@
  * éditeurs ajoutent, modifient et changent le statut dans le tableau.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconPencil, IconPlus, IconSearch } from "@tabler/icons-react";
+import { IconPencil, IconPlus, IconSearch, IconShieldCheck } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
@@ -31,7 +31,7 @@ interface Correction {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function CorrectionsScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOpenPerson: (id: string) => void }) {
+export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenChecks?: () => void }) {
   const [list, setList] = useState<Correction[] | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -106,12 +106,21 @@ export function CorrectionsScreen({ canEdit, onOpenPerson }: { canEdit: boolean;
         <span className="hint">{t("corrections.count", { shown: shown.length, total: list.length })}</span>
         {canEdit && (
           <span className="tracking-actions">
+            {onOpenChecks && (
+              <button type="button" className="secondary" onClick={onOpenChecks} title={t("corrections.checksHint")}>
+                <IconShieldCheck size={16} /> {t("nav.checks")}
+              </button>
+            )}
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("corrections.new")}
             </button>
           </span>
         )}
       </div>
+      <details className="how-it-works">
+        <summary>{t("common.howItWorks")}</summary>
+        <p>{t("corrections.how")}</p>
+      </details>
       {editing && (
         <CorrectionForm
           key={editing === "new" ? "new" : editing.id}

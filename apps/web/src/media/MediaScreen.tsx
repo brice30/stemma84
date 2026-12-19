@@ -1,0 +1,159 @@
+/**
+ * Médiathèque : toutes les images de l'arbre au même endroit, en vignettes.
+ * Images d'actes (rangées dans leur source) et portraits, avec les personnes
+ * concernées ; filtre par genre, recherche par nom, visionneuse plein écran.
+ * On ajoute un média depuis l'acte, la source ou la fiche de la personne.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { IconChevronLeft, IconChevronRight, IconExternalLink, IconFileTypePdf, IconPhoto, IconSearch, IconX } from "@tabler/icons-react";
+import { api } from "../api.ts";
+import { errorText, t } from "../i18n.ts";
+
+interface MediaItem {
+  id: string;
+  kind: "act" | "portrait";
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  addedAt: string;
+  source: { id: string; title: string; kind: string; view: string | null } | null;
+  people: { id: string; surname: string; given: string }[];
+}
+
+type Filter = "all" | "act" | "portrait";
+const fileUrl = (id: string) => `/api/media/${id}/file`;
+const isPdf = (m: MediaItem) => m.mimeType === "application/pdf";
+const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName");
+/** Les vignettes arrivent par paquets, pour ne pas charger mille images d'un coup. */
+const PAGE = 60;
+
+export function MediaScreen({ onOpenPerson, onOpenSource }: { onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
+  const [items, setItems] = useState<MediaItem[] | null>(null);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
+  const [viewing, setViewing] = useState<number | null>(null);
+
+  useEffect(() => {
+    api<MediaItem[]>("GET", "/api/media")
+      .then(setItems)
+      .catch((e) => setError(errorText(e)));
+  }, []);
+
+  const shown = useMemo(() => {
+    const q = fold(query.trim());
+    return (items ?? []).filter(
+      (m) => (filter === "all" || m.kind === filter) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")}`).includes(q)),
+    );
+  }, [items, filter, query]);
+  const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0 }), [items]);
+
+  // Visionneuse : flèches du clavier et Échap.
+  useEffect(() => {
+    if (viewing === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setViewing(null);
+      if (e.key === "ArrowRight") setViewing((i) => (i === null ? i : Math.min(shown.length - 1, i + 1)));
+      if (e.key === "ArrowLeft") setViewing((i) => (i === null ? i : Math.max(0, i - 1)));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewing, shown.length]);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!items) return <p className="hint">{t("common.loading")}</p>;
+  const current = viewing === null ? null : shown[viewing];
+
+  return (
+    <div className="card media-screen">
+      <div className="tracking-head">
+        <h1>{t("nav.media")}</h1>
+        <span className="hint">{t("media.count", { shown: shown.length, total: items.length })}</span>
+      </div>
+      <p className="hint">{t("media.intro")}</p>
+      <div className="media-toolbar">
+        <div className="segmented" role="group" aria-label={t("media.filter")}>
+          {(["all", "act", "portrait"] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => (setFilter(f), setLimit(PAGE))}>
+              {t(`media.filter.${f}`)} <span className="count">{counts[f]}</span>
+            </button>
+          ))}
+        </div>
+        <label className="search-field">
+          <IconSearch size={16} aria-hidden="true" />
+          <input type="search" value={query} onChange={(e) => (setQuery(e.target.value), setLimit(PAGE))} placeholder={t("media.search")} aria-label={t("media.search")} />
+        </label>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="empty media-empty">
+          <IconPhoto size={40} aria-hidden="true" />
+          <p>{t("media.empty")}</p>
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="hint">{t("media.none")}</p>
+      ) : (
+        <ul className="media-grid">
+          {shown.slice(0, limit).map((m, i) => (
+            <li key={m.id} className="media-tile">
+              <button type="button" className="media-thumb" onClick={() => (isPdf(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : "media.enlarge")}>
+                {isPdf(m) ? <IconFileTypePdf size={44} aria-hidden="true" /> : <img src={fileUrl(m.id)} alt="" loading="lazy" />}
+                <span className={`media-kind kind-${m.kind}`}>{t(`media.kind.${m.kind}`)}</span>
+              </button>
+              <div className="media-caption">
+                {m.source ? (
+                  <button type="button" className="link" onClick={() => onOpenSource(m.source!.id)} title={t("media.openSource")}>
+                    {m.source.title}
+                    {m.source.view && <span className="hint"> · {t("media.view", { view: m.source.view })}</span>}
+                  </button>
+                ) : (
+                  <span className="hint">{m.fileName}</span>
+                )}
+                {m.people.length > 0 && (
+                  <span className="media-people">
+                    {m.people.slice(0, 4).map((p) => (
+                      <button key={p.id} type="button" className="chip" onClick={() => onOpenPerson(p.id)}>
+                        {nameOf(p)}
+                      </button>
+                    ))}
+                    {m.people.length > 4 && <span className="hint">+{m.people.length - 4}</span>}
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {shown.length > limit && (
+        <button type="button" className="secondary more-button" onClick={() => setLimit((l) => l + PAGE)}>
+          {t("media.more", { count: Math.min(PAGE, shown.length - limit) })}
+        </button>
+      )}
+
+      {current && viewing !== null && (
+        <div className="media-viewer" role="dialog" aria-modal="true" aria-label={current.source?.title ?? current.fileName} onClick={() => setViewing(null)}>
+          <div className="media-viewer-bar" onClick={(e) => e.stopPropagation()}>
+            <span className="media-viewer-title">
+              {current.source?.title ?? current.people.map(nameOf).join(", ")} · {viewing + 1}/{shown.length}
+            </span>
+            <a className="icon-button" href={fileUrl(current.id)} target="_blank" rel="noopener" title={t("media.original")} aria-label={t("media.original")}>
+              <IconExternalLink size={18} />
+            </a>
+            <button type="button" className="icon-button" onClick={() => setViewing(null)} title={t("common.close")} aria-label={t("common.close")}>
+              <IconX size={20} />
+            </button>
+          </div>
+          <button type="button" className="media-nav prev" disabled={viewing === 0} onClick={(e) => (e.stopPropagation(), setViewing(viewing - 1))} aria-label={t("sourceImages.previous")}>
+            <IconChevronLeft size={28} />
+          </button>
+          {isPdf(current) ? <IconFileTypePdf size={80} /> : <img src={fileUrl(current.id)} alt={current.fileName} onClick={(e) => e.stopPropagation()} />}
+          <button type="button" className="media-nav next" disabled={viewing === shown.length - 1} onClick={(e) => (e.stopPropagation(), setViewing(viewing + 1))} aria-label={t("sourceImages.next")}>
+            <IconChevronRight size={28} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

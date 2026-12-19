@@ -170,6 +170,7 @@ export const sourceRoutes =
         standardTitle: standardTitleOf(db, String(s.id)),
         repositoryId: str(s.repository_id),
         repository: s.repository_id ? str(db.prepare("SELECT name FROM repositories WHERE id = ?").get(String(s.repository_id))?.name) : null,
+        repositoryEmail: s.repository_id ? str(db.prepare("SELECT email FROM repositories WHERE id = ?").get(String(s.repository_id))?.email) : null,
         callNumber: str(s.call_number),
         view: str(s.view),
         recordNumber: str(s.record_number),
@@ -207,12 +208,13 @@ export const repositoryRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
     app.get("/", async () =>
-      (store.db.prepare("SELECT id, name, kind, department_code, website FROM repositories WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE").all() as Record<string, string | null>[]).map((r) => ({
+      (store.db.prepare("SELECT id, name, kind, department_code, website, email FROM repositories WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE").all() as Record<string, string | null>[]).map((r) => ({
         id: r.id!,
         name: r.name!,
         kind: r.kind!,
         departmentCode: r.department_code,
         website: r.website,
+        email: r.email,
         code: repositoryCode({ name: r.name!, kind: r.kind as never, departmentCode: r.department_code ?? undefined }),
       })),
     );

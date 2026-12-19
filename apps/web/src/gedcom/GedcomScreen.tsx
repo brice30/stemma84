@@ -1,9 +1,10 @@
 /**
  * GEDCOM import: choose a file, see what it contains (nothing stored), then
  * import. The server takes a backup just before importing.
+ * Below, the export: the whole tree as a .ged file, with or without private data.
  */
 import { useState, type DragEvent } from "react";
-import { IconFileUpload, IconCircleCheck, IconAlertTriangle } from "@tabler/icons-react";
+import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t, type TextKey } from "../i18n.ts";
 
@@ -153,7 +154,54 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
           </div>
         </div>
       )}
-      <p className="hint">{t("gedcom.export.soon")}</p>
+      <ExportPanel />
     </div>
+  );
+}
+
+/** Téléchargement de l'arbre entier en GEDCOM. */
+function ExportPanel() {
+  const [withoutPrivate, setWithoutPrivate] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function download() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/gedcom/export${withoutPrivate ? "?private=without" : ""}`, { credentials: "same-origin" });
+      if (!response.ok) throw new Error(String(response.status));
+      const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "stemma84.ged";
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      setError(t("gedcom.export.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card stack">
+      <h2>{t("gedcom.export.title")}</h2>
+      <p className="hint">{t("gedcom.export.intro")}</p>
+      <label className="checkbox">
+        <input type="checkbox" checked={withoutPrivate} onChange={(e) => setWithoutPrivate(e.target.checked)} />
+        {t("gedcom.export.withoutPrivate")}
+      </label>
+      <div>
+        <button type="button" className="primary" disabled={busy} onClick={() => void download()}>
+          <IconDownload size={18} stroke={1.75} />
+          {busy ? t("gedcom.export.busy") : t("gedcom.export.download")}
+        </button>
+      </div>
+      {error && <p className="error">{error}</p>}
+    </section>
   );
 }

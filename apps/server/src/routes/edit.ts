@@ -54,6 +54,26 @@ export const text = (v: unknown, max = 2000): string | null => {
   if (s.length > max) throw new Invalid();
   return s === "" ? null : s;
 };
+/** Étiquettes libres : « Mort, À vérifier » ou ["Mort", "À vérifier"] -> « Mort, À vérifier ». */
+export const tags = (v: unknown): string | null => {
+  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : v === null || v === undefined ? [] : null;
+  if (!list || list.some((x) => typeof x !== "string")) throw new Invalid();
+  const clean = [...new Set((list as string[]).map((x) => x.trim()).filter(Boolean))];
+  if (clean.some((x) => x.length > 60) || clean.length > 30) throw new Invalid();
+  return clean.length ? clean.join(", ") : null;
+};
+/**
+ * Coordonnées GPS tapées : « 43.6754, 4.6222 », « 43.6754 4.6222 » ou, avec la
+ * virgule décimale française, « 43,6754 ; 4,6222 ». Vide -> [null, null].
+ */
+export const gps = (v: unknown): [number | null, number | null] => {
+  const value = text(v, 60);
+  if (!value) return [null, null];
+  const parts = value.includes(";") ? value.split(";").map((x) => x.trim().replace(",", ".")) : value.split(/\s*,\s*|\s+/);
+  const [lat, lon] = parts.length === 2 ? parts.map(Number) : [NaN, NaN];
+  if (!(Math.abs(lat!) <= 90 && Math.abs(lon!) <= 180)) throw new Invalid("bad_gps");
+  return [lat!, lon!];
+};
 const flag = (v: unknown): number => {
   if (typeof v !== "boolean") throw new Invalid();
   return v ? 1 : 0;
@@ -67,6 +87,7 @@ const LABELS: Record<string, string> = {
   noUnion: "no_union",
   isSecondary: "is_secondary",
   isMarked: "is_marked",
+  diedForFrance: "died_for_france",
 };
 
 export function names(prefs: Preferences) {
@@ -96,6 +117,8 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
   if (has(body, "time")) v.time = text(body.time, 20);
   if (has(body, "placeId") || has(body, "placeName")) v.place_id = placeFor(db, body, prefs);
   if (has(body, "placeDetail")) v.place_detail = text(body.placeDetail, 200);
+  if (has(body, "placeDetailGps")) [v.place_detail_latitude, v.place_detail_longitude] = gps(body.placeDetailGps);
+  if (has(body, "tags")) v.tags = tags(body.tags);
   if (has(body, "details")) v.details = text(body.details, 4000);
   if (has(body, "notes")) v.notes = text(body.notes, 20000);
   if (has(body, "researchState")) {
@@ -219,6 +242,7 @@ export const personEditRoutes =
         if (has(body, "title")) person.title = text(body.title, 200);
         if (has(body, "isPrivate")) person.is_private = flag(body.isPrivate);
         if (has(body, "isComplete")) person.is_complete = flag(body.isComplete);
+        if (has(body, "tags")) person.tags = tags(body.tags);
         if (has(body, "labels")) {
           const labels = body.labels as Body;
           if (typeof labels !== "object" || labels === null) throw new Invalid();

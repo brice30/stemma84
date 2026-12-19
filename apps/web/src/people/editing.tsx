@@ -5,7 +5,9 @@
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { IconCheck, IconTrash, IconX } from "@tabler/icons-react";
-import { dateForInput, longDate, parseDateInput } from "@stemma84/core";
+import { dateForInput, longDate, parseDateInput, suggestSourceTitle } from "@stemma84/core";
+import { emptySource, sourceBody } from "../sources/forms.tsx";
+import { MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
 import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 
@@ -91,7 +93,62 @@ export interface Identity {
   labels: Record<string, boolean>;
 }
 
-const LABEL_KEYS = ["fatherUnfindable", "motherUnfindable", "noDescendants", "noUnion", "isSecondary", "isMarked"] as const;
+export const LABEL_KEYS = ["diedForFrance", "fatherUnfindable", "motherUnfindable", "noDescendants", "noUnion", "isSecondary", "isMarked"] as const;
+
+/**
+ * Étiquettes de la fiche, cochables dès le mode Modifier (sans ouvrir le
+ * formulaire du nom). Chaque clic enregistre aussitôt.
+ */
+export function LabelsEditor({
+  personId,
+  labels,
+  isComplete,
+  isPrivate,
+  tags,
+  onSaved,
+}: {
+  personId: string;
+  labels: Record<string, boolean>;
+  isComplete: boolean;
+  isPrivate: boolean;
+  /** Étiquettes libres (comme celles de Heredis), enregistrées en quittant le champ. */
+  tags: string[];
+  onSaved: () => void;
+}) {
+  const { busy, error, run } = useSave(onSaved);
+  const [tagText, setTagText] = useState(tags.join(", "));
+  const saveTags = () => {
+    if (tagText.split(",").map((x) => x.trim()).filter(Boolean).join(", ") !== tags.join(", ")) toggle({ tags: tagText });
+  };
+  const toggle = (body: Record<string, unknown>) => void run(() => api("PATCH", `/api/persons/${personId}`, body));
+  const chip = (key: string, label: string, checked: boolean, body: Record<string, unknown>) => (
+    <label key={key} className={`chip toggle-chip${checked ? " on" : ""}`}>
+      <input type="checkbox" checked={checked} disabled={busy} onChange={() => toggle(body)} />
+      {checked && <IconCheck size={13} aria-hidden="true" />}
+      {label}
+    </label>
+  );
+  return (
+    <fieldset className="labels-editor">
+      <legend>{t("edit.labels")}</legend>
+      {LABEL_KEYS.map((key) => chip(key, t(`record.label.${key}`), !!labels[key], { labels: { [key]: !labels[key] } }))}
+      {chip("isComplete", t("edit.complete"), isComplete, { isComplete: !isComplete })}
+      {chip("isPrivate", t("edit.private"), isPrivate, { isPrivate: !isPrivate })}
+      <label className="labels-free">
+        {t("edit.tags")}
+        <input
+          value={tagText}
+          disabled={busy}
+          placeholder={t("edit.tagsHint")}
+          onChange={(e) => setTagText(e.target.value)}
+          onBlur={saveTags}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), saveTags())}
+        />
+      </label>
+      {error && <p className="error">{error}</p>}
+    </fieldset>
+  );
+}
 
 export function IdentityForm({ person, onSaved, onCancel, onDeleted }: { person: Identity; onSaved: () => void; onCancel: () => void; onDeleted: () => void }) {
   const [v, setV] = useState({ ...person, nickname: person.nickname ?? "", title: person.title ?? "" });
@@ -108,9 +165,6 @@ export function IdentityForm({ person, onSaved, onCancel, onDeleted }: { person:
         nickname: v.nickname,
         sex: v.sex,
         title: v.title,
-        isPrivate: v.isPrivate,
-        isComplete: v.isComplete,
-        labels: v.labels,
       }),
     );
   };
@@ -143,23 +197,6 @@ export function IdentityForm({ person, onSaved, onCancel, onDeleted }: { person:
         </Field>
       </div>
       {!v.given.trim() && !v.surname.trim() && <p className="error">{t("edit.nameRequired")}</p>}
-      <fieldset className="checks">
-        <legend>{t("edit.labels")}</legend>
-        {LABEL_KEYS.map((key) => (
-          <label key={key} className="checkbox">
-            <input type="checkbox" checked={!!v.labels[key]} onChange={(e) => set({ labels: { ...v.labels, [key]: e.target.checked } })} />
-            {t(`record.label.${key}`)}
-          </label>
-        ))}
-        <label className="checkbox">
-          <input type="checkbox" checked={v.isComplete} onChange={(e) => set({ isComplete: e.target.checked })} />
-          {t("edit.complete")}
-        </label>
-        <label className="checkbox">
-          <input type="checkbox" checked={v.isPrivate} onChange={(e) => set({ isPrivate: e.target.checked })} />
-          {t("edit.private")}
-        </label>
-      </fieldset>
       {error && <p className="error">{error}</p>}
       <Buttons busy={busy} onCancel={onCancel} onDelete={remove} deleteLabel={t("edit.deletePerson")} />
     </form>
@@ -188,6 +225,8 @@ export interface EditableEvent {
   time: string | null;
   place: { short: string; full: string } | null;
   placeDetail: string | null;
+  placeDetailGps?: string | null;
+  tags?: string[];
   details: string | null;
   notes: string | null;
   researchState: string;
@@ -204,10 +243,22 @@ const typeName = (type: string) => {
 };
 
 /** Event of a person (ownerKey "personId") or of a couple ("familyId"); `event` null for a new one. */
+/** Nature de la source proposée selon l'acte (état civil par défaut). */
+export const KIND_OF_EVENT: Record<string, string> = { BAPM: "parish", CHR: "parish", BURI: "parish", MILI: "military", CENS: "census", MARC: "notarial", WILL: "notarial", PROB: "notarial" };
+
+/** Titre standard de la source d'un acte : « Acte de naissance de DUPONT Jean »… */
+export function actSourceTitle(type: string, people: { surname: string; given?: string }[]): string {
+  const docKey = `doc.${type}`;
+  const eventKey = `event.${type}`;
+  const label = hasText(docKey) ? t(docKey) : hasText(eventKey) ? t(eventKey) : "";
+  return label ? suggestSourceTitle(label, people) : "";
+}
+
 export function EventForm({
   owner,
   event,
   initialType,
+  people = [],
   onSaved,
   onCancel,
 }: {
@@ -215,6 +266,8 @@ export function EventForm({
   event: EditableEvent | null;
   /** Type proposé pour un nouvel événement (« OCCU » pour « Ajouter une profession »). */
   initialType?: string;
+  /** Personnes de l'acte, pour le titre de la source créée avec les images. */
+  people?: { surname: string; given?: string }[];
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -227,6 +280,8 @@ export function EventForm({
     time: event?.time ?? "",
     place: event?.place?.short ?? "",
     placeDetail: event?.placeDetail ?? "",
+    placeDetailGps: event?.placeDetailGps ?? "",
+    tags: (event?.tags ?? []).join(", "),
     details: event?.details ?? "",
     notes: event?.notes ?? "",
     // Une profession n'est pas une recherche : aucun état par défaut.
@@ -234,6 +289,8 @@ export function EventForm({
     isPrivate: event?.isPrivate ?? false,
   });
   const set = (patch: Partial<typeof v>) => setV((old) => ({ ...old, ...patch }));
+  /** Images ou PDF de l'acte, joints à une source créée pour lui à l'enregistrement. */
+  const [files, setFiles] = useState<File[]>([]);
   // Nouvel événement : l'état de recherche proposé est celui des préférences, pour que le formulaire montre ce qui sera enregistré.
   useEffect(() => {
     if (event) return;
@@ -263,12 +320,33 @@ export function EventForm({
       time: v.time,
       ...(chosen ? { placeId: chosen.id } : { placeName: v.place }),
       placeDetail: v.placeDetail,
+      placeDetailGps: v.placeDetailGps,
+      tags: v.tags,
       details: v.details,
       notes: v.notes,
       isPrivate: v.isPrivate,
       ...(v.researchState ? { researchState: v.researchState } : {}),
     };
-    void run(() => (event ? api("PATCH", `/api/events/${event.id}`, body) : api("POST", "/api/events", { ...owner, ...body })));
+    void run(async () => {
+      let eventId = event?.id;
+      if (event) await api("PATCH", `/api/events/${event.id}`, body);
+      else eventId = (await api<{ id: string }>("POST", "/api/events", { ...owner, ...body })).id;
+      if (files.length === 0 || !eventId) return;
+      // L'événement est enregistré : un fichier refusé ne doit pas le faire saisir une seconde fois.
+      const title = actSourceTitle(v.type, people) || typeName(v.type);
+      const draft = { ...emptySource(title, KIND_OF_EVENT[v.type] ?? "civil"), documentDate: v.date };
+      const { sourceId } = await api<{ sourceId: string }>("POST", "/api/citations", { eventId, newSource: await sourceBody(draft) });
+      const failed: string[] = [];
+      for (const file of files) {
+        try {
+          if (file.size > MAX_BYTES) throw new Error("too_large");
+          await api("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(file), fileName: file.name });
+        } catch (err) {
+          failed.push(`${file.name} : ${err instanceof Error && err.message === "too_large" ? t("error.too_large") : errorText(err)}`);
+        }
+      }
+      if (failed.length > 0) alert(`${t("edit.actFilesFailed")}\n${failed.join("\n")}`);
+    });
   };
   const remove = event
     ? () => {
@@ -313,6 +391,12 @@ export function EventForm({
         <Field label={t("edit.placeDetail")} hint={t("edit.placeDetailHint")}>
           <input value={v.placeDetail} onChange={(e) => set({ placeDetail: e.target.value })} />
         </Field>
+        <Field label={t("edit.placeDetailGps")} hint={t("edit.placeDetailGpsHint")}>
+          <input value={v.placeDetailGps} onChange={(e) => set({ placeDetailGps: e.target.value })} inputMode="decimal" />
+        </Field>
+        <Field label={t("edit.tags")} hint={t("edit.tagsHint")}>
+          <input value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
+        </Field>
         <Field label={t("edit.time")}>
           <input value={v.time} onChange={(e) => set({ time: e.target.value })} placeholder={t("edit.timeHint")} />
         </Field>
@@ -332,6 +416,11 @@ export function EventForm({
         <Field label={t("edit.eventNotes")} wide>
           <textarea rows={2} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
         </Field>
+        {v.type !== "OCCU" && (
+          <Field label={t("edit.actFiles")} wide hint={files.length > 0 ? t("edit.actFilesChosen", { count: files.length }) : t("edit.actFilesHint")}>
+            <input type="file" multiple accept="image/*,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+          </Field>
+        )}
       </div>
       <label className="checkbox">
         <input type="checkbox" checked={v.isPrivate} onChange={(e) => set({ isPrivate: e.target.checked })} />

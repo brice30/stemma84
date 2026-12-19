@@ -3,6 +3,7 @@
  *
  *   POST /analyse   { content }                    -> what the file contains, nothing stored
  *   POST /import    { content, fileName, replace } -> backup, then import
+ *   GET  /export    ?private=without               -> the whole tree as a GEDCOM file
  *
  * The file is sent as text inside JSON (the API only accepts JSON bodies, see
  * auth/guard.ts); a family tree of a few thousand people is a few megabytes.
@@ -10,7 +11,9 @@
  * the current tree; a backup is taken first).
  */
 import type { FastifyPluginAsync } from "fastify";
-import { importGedcom, type ImportResult } from "@stemma84/core";
+import { exportGedcom, importGedcom, type ExportTables, type ImportResult, type Row } from "@stemma84/core";
+import type { DatabaseSync } from "node:sqlite";
+import { SERVER_VERSION } from "./health.ts";
 import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
@@ -37,6 +40,18 @@ function convert(content: unknown): ImportResult | null {
   }
 }
 
+/** Tables lues pour l'export (lignes supprimées comprises : exportGedcom les écarte). */
+const EXPORT_TABLES = [
+  "places", "repositories", "sources", "persons", "person_names", "families", "family_children",
+  "events", "citations", "notes", "research_tasks", "gedcom_extras", "media",
+] as const;
+
+export function readTreeForExport(db: DatabaseSync): ExportTables {
+  const out: ExportTables = {};
+  for (const t of EXPORT_TABLES) out[t] = db.prepare(`SELECT * FROM ${t} WHERE deleted_at IS NULL`).all() as Row[];
+  return out;
+}
+
 export const gedcomRoutes =
   (store: Store, backups: BackupService): FastifyPluginAsync =>
   async (app) => {
@@ -48,6 +63,23 @@ export const gedcomRoutes =
       const result = convert(request.body?.content);
       if (!result) return reply.code(422).send({ error: "not_gedcom" });
       return { report: result.report, currentPersons: treeSize(store.db) };
+    });
+
+    app.get<{ Querystring: { private?: string } }>("/export", async (request, reply) => {
+      const withoutPrivate = request.query.private === "without";
+      const result = exportGedcom(readTreeForExport(store.db), { version: SERVER_VERSION, withoutPrivate });
+      audit(store.db, {
+        action: "gedcom_export",
+        userId: request.user!.id,
+        username: request.user!.username,
+        ip: request.ip,
+        detail: { withoutPrivate, persons: result.counts.persons },
+      });
+      const day = new Date().toISOString().slice(0, 10);
+      return reply
+        .header("Content-Type", "text/plain; charset=utf-8")
+        .header("Content-Disposition", `attachment; filename="stemma84-${day}.ged"`)
+        .send(result.text);
     });
 
     app.post<{ Body: Body }>("/import", { bodyLimit: MAX_GEDCOM_BYTES }, async (request, reply) => {

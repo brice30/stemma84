@@ -8,6 +8,13 @@
 # Started with `user:` set in docker-compose.yml, it simply runs the server.
 set -e
 
+# Dossier /backups monté (dossier du NAS ou de la machine) et rien d'autre de
+# demandé : les sauvegardes y vont, sans variable à régler. Sinon elles restent
+# dans le dossier de données (<données>/backups), qui est toujours conservé.
+if [ -z "$STEMMA_BACKUP_DIR" ] && grep -q " /backups " /proc/self/mountinfo 2>/dev/null; then
+  export STEMMA_BACKUP_DIR=/backups
+fi
+
 if [ "$(id -u)" = "0" ]; then
   for dir in "$STEMMA_DATA_DIR" "${STEMMA_BACKUP_DIR:-$STEMMA_DATA_DIR/backups}"; do
     mkdir -p "$dir"

@@ -29,7 +29,7 @@ import { errorText, hasText, t } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { Portrait } from "./Portrait.tsx";
-import { EventForm, IdentityForm, NoteForm, RelativeForm, type Relation } from "./editing.tsx";
+import { EventForm, IdentityForm, NoteForm, RelativeForm, type Relation, LabelsEditor, KIND_OF_EVENT } from "./editing.tsx";
 import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
 import { longDate, suggestSourceTitle } from "@stemma84/core";
 
@@ -60,11 +60,16 @@ interface RecordEvent {
   time: string | null;
   place: { short: string; full: string } | null;
   placeDetail: string | null;
+  map?: { latitude: number; longitude: number; exact: boolean } | null;
+  placeDetailGps?: string | null;
+  tags?: string[];
   details: string | null;
   notes: string | null;
   researchState: string;
   isPrivate: boolean;
   state: GaugeState;
+  /** Ce qui manque pour que l'événement soit complet. */
+  gaps?: string[];
   citations: Citation[];
 }
 interface Note {
@@ -80,7 +85,8 @@ export interface PersonRecordData {
   sosa: number | null;
   isPrivate: boolean;
   isComplete: boolean;
-  labels: Record<"fatherUnfindable" | "motherUnfindable" | "noDescendants" | "noUnion" | "isSecondary" | "isMarked", boolean>;
+  tags?: string[];
+  labels: Record<"diedForFrance" | "fatherUnfindable" | "motherUnfindable" | "noDescendants" | "noUnion" | "isSecondary" | "isMarked", boolean>;
   names: { given: string; surname: string; nickname: string | null; kind: string }[];
   years: string;
   gauge: GaugeState[];
@@ -115,7 +121,6 @@ type Editing =
   | null;
 
 /** Type de source habituel derrière un événement : registres paroissiaux pour les baptêmes et sépultures… */
-const KIND_OF_EVENT: Record<string, string> = { BAPM: "parish", CHR: "parish", BURI: "parish", MILI: "military", CENS: "census", MARC: "notarial", WILL: "notarial", PROB: "notarial" };
 type Owner = { personId: string } | { familyId: string };
 
 interface Props {
@@ -130,15 +135,17 @@ interface Props {
   onOpenSource?: (id: string) => void;
   /** Ouvre l'arbre centré sur la personne (bouton « Arbre » ou touche A). */
   onOpenTree?: (id: string) => void;
+  /** Ouvrir directement en mode Modifier. */
+  startEditing?: boolean;
 }
 
-export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource, onOpenTree }: Props) {
+export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource, onOpenTree, startEditing }: Props) {
   const [record, setRecord] = useState<PersonRecordData | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
   const [version, setVersion] = useState(0);
   /** Mode « Modifier » : les commandes de saisie ne sont montrées qu'à ce moment-là. */
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState(Boolean(startEditing));
   /** Événements dépliés (identifiants). */
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -148,11 +155,11 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       .then(setRecord)
       .catch((e) => setError(errorText(e)));
   }, [id, version]);
-  // Autre personne : la fiche repart en lecture, sans formulaire ouvert ni événement déplié.
+  // Autre personne : la fiche repart en lecture (ou en Modifier si demandé), sans formulaire ouvert ni événement déplié.
   useEffect(() => {
     setRecord(null);
     setEditing(null);
-    setEditMode(false);
+    setEditMode(Boolean(startEditing));
     setExpanded(new Set());
   }, [id]);
 
@@ -247,7 +254,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           {list.map((e) =>
             isEditing("event", e.id) ? (
               <li key={e.id} className="event-row editing">
-                <EventForm owner={owner} event={e} onSaved={saved} onCancel={cancel} />
+                <EventForm owner={owner} event={e} people={people} onSaved={saved} onCancel={cancel} />
               </li>
             ) : (
               <EventRow
@@ -269,7 +276,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
         </ol>
       )}
       {editing?.kind === "event" && editing.id === "new" && JSON.stringify(editing.owner) === JSON.stringify(owner) && (
-        <EventForm owner={owner} event={null} initialType={editing.type} onSaved={saved} onCancel={cancel} />
+        <EventForm owner={owner} event={null} initialType={editing.type} people={people} onSaved={saved} onCancel={cancel} />
       )}
       {addButton(t("edit.addEvent"), () => setEditing({ kind: "event", id: "new", owner }))}
       {"personId" in owner && addButton(t("edit.addOccupation"), () => setEditing({ kind: "event", id: "new", owner, type: "OCCU" }))}
@@ -346,6 +353,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     ...(record.sosa ? [t("record.sosa", { value: record.sosa })] : []),
     ...(Object.keys(record.labels) as (keyof typeof record.labels)[]).filter((k) => record.labels[k]).map((k) => t(`record.label.${k}`)),
     ...(record.isComplete ? [t("record.label.isComplete")] : []),
+    ...(record.tags ?? []),
   ];
   /** Un proche : lien vers sa fiche et, en mode Modifier, le bouton pour le retirer de la famille. */
   const relative = (person: PersonRef, familyId: string, surnameOf?: string) => (
@@ -408,7 +416,9 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               {t("record.otherNames")} : {otherNames.map((n) => `${n.given} ${n.surname}`.trim()).join(", ")}
             </div>
           )}
-          {chips.length > 0 && (
+          {changing ? (
+            <LabelsEditor personId={record.id} labels={record.labels} isComplete={record.isComplete} isPrivate={record.isPrivate} tags={record.tags ?? []} onSaved={saved} />
+          ) : chips.length > 0 && (
             <div className="chips">
               {chips.map((c) => (
                 <span key={c} className="chip">
@@ -437,6 +447,24 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
         />
       )}
 
+      {record.research.length > 0 && (
+        <section className="record-research" aria-labelledby="record-research-title">
+          <h2 id="record-research-title">
+            <IconZoomQuestion size={16} aria-hidden="true" /> {t("record.research")}
+          </h2>
+          <ul className="plain-list">
+            {record.research.map((r) => (
+              <li key={r.id}>
+                <span className={`chip task-${r.status}`}>{t(`record.task.${r.status}` as "record.task.todo")}</span>{" "}
+                {[r.eventType && eventName(r.eventType, null), r.expectedDate, r.whereToSearch].filter(Boolean).join(" · ")}
+                {r.notes && <p className="pre">{r.notes}</p>}
+                {r.url && <ExternalLink url={r.url} />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="record-body">
         <div className="record-col">
           <Section title={t("record.events")}>
@@ -457,20 +485,6 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             </Section>
           )}
 
-          {record.research.length > 0 && (
-            <Section title={t("record.research")}>
-              <ul className="plain-list">
-                {record.research.map((r) => (
-                  <li key={r.id}>
-                    <span className={`chip task-${r.status}`}>{t(`record.task.${r.status}` as "record.task.todo")}</span>{" "}
-                    {[r.eventType && eventName(r.eventType, null), r.expectedDate, r.whereToSearch].filter(Boolean).join(" · ")}
-                    {r.notes && <p className="pre">{r.notes}</p>}
-                    {r.url && <ExternalLink url={r.url} />}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
         </div>
 
         <div className="record-col record-family">
@@ -593,6 +607,9 @@ function PersonLink({ person, onOpen, hideSurname }: { person: PersonRef; onOpen
   );
 }
 
+/** Événements sans notion de complétude : une profession n'est jamais « à compléter ». */
+const NO_STATE = ["OCCU"];
+
 const STATE_TEXT: Record<GaugeState, "record.state.complete" | "record.state.entered" | "record.state.missing"> = {
   complete: "record.state.complete",
   entered: "record.state.entered",
@@ -620,7 +637,11 @@ function EventRow({
   const detailId = useId();
   const name = eventName(e.type, e.label);
   const shortDate = e.date ? longDate(e.date, false) : e.dateText;
-  const stateText = t(STATE_TEXT[e.state] ?? "record.state.missing");
+  const gapKeys = (e.gaps ?? []).map((g) => `record.gap.${g}`).filter(hasText);
+  const stateText =
+    e.state === "entered" && gapKeys.length > 0
+      ? `${t("record.state.entered")} : ${gapKeys.map((k) => t(k)).join(", ")}`
+      : t(STATE_TEXT[e.state] ?? "record.state.missing");
   const researching = e.researchState === "to_do" || e.researchState === "in_progress";
   const count = e.citations.length;
   const countText = count === 0 ? t("record.noSource") : count === 1 ? t("record.citationOne") : t("record.citationCount", { count });
@@ -628,7 +649,7 @@ function EventRow({
   return (
     <li className={`event-row${open ? " open" : ""}`}>
       <button type="button" className="event-line" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
-        <span className={`state-dot ${e.state}`} title={stateText} aria-hidden="true" />
+        {NO_STATE.includes(e.type) ? <span className="state-dot none" aria-hidden="true" /> : <span className={`state-dot ${e.state}`} title={stateText} aria-hidden="true" />}
         <span className="visually-hidden">{stateText}, </span>
         <strong className="event-type">{name}</strong>
         {shortDate && (
@@ -682,6 +703,21 @@ function EventRow({
                   <IconMapPin size={14} aria-hidden="true" /> {fullPlace}
                 </span>
               )}
+              {e.map && (
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${e.map.latitude}&mlon=${e.map.longitude}#map=${e.map.exact ? 17 : 13}/${e.map.latitude}/${e.map.longitude}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`${e.map.latitude}, ${e.map.longitude}`}
+                >
+                  {t(e.map.exact ? "record.mapExact" : "record.map")}
+                </a>
+              )}
+              {(e.tags ?? []).map((tag) => (
+                <span key={tag} className="chip">
+                  {tag}
+                </span>
+              ))}
             </div>
             {editButton}
           </div>

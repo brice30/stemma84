@@ -26,6 +26,8 @@ export interface PersonListItem {
   /** birth, union, death: "missing" | "entered" | "complete". */
   gauge: [string, string, string];
   isPrivate: boolean;
+  /** Fiche marquée « terminée » : la liste montre une pastille à la place de la jauge. */
+  isComplete: boolean;
   /** Research to do and corrections not settled, for the badge ("pastille"). */
   pending: { research: number; corrections: number };
   /** Média de la photo de la personne, ou null. */
@@ -54,12 +56,12 @@ export const personRoutes =
       const criteria = readPreferences(store).completeness;
       const persons = db
         .prepare(
-          `SELECT p.id, p.sex, p.is_private, p.portrait_media_id, n.surname, n.given
+          `SELECT p.id, p.sex, p.is_private, p.is_complete, p.portrait_media_id, n.surname, n.given
            FROM persons p LEFT JOIN person_names n ON n.person_id = p.id AND n.position = 0 AND n.deleted_at IS NULL
            WHERE p.deleted_at IS NULL
            ORDER BY n.surname COLLATE NOCASE, n.given COLLATE NOCASE`,
         )
-        .all() as unknown as { id: string; sex: string; is_private: number; portrait_media_id: string | null; surname: string | null; given: string | null }[];
+        .all() as unknown as { id: string; sex: string; is_private: number; is_complete: number; portrait_media_id: string | null; surname: string | null; given: string | null }[];
 
       const citations = new Map<string, EvidenceKind[]>();
       for (const c of db.prepare("SELECT event_id, evidence FROM citations WHERE event_id IS NOT NULL AND deleted_at IS NULL").all()) {
@@ -120,6 +122,7 @@ export const personRoutes =
           deathYear: yearOf(events, DEATH),
           gauge: [stateOf(events, BIRTH), stateOf(events, UNION), stateOf(events, DEATH)],
           isPrivate: p.is_private === 1,
+          isComplete: p.is_complete === 1,
           pending: pending.get(p.id) ?? { research: 0, corrections: 0 },
           portraitId: p.portrait_media_id ? String(p.portrait_media_id) : null,
         };

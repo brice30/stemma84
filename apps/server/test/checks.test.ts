@@ -1,0 +1,75 @@
+// Contrôle des données : doublons, isolés, dates impossibles entre personnes. Famille fictive.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let b: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  b = browser(t.app);
+  await b.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+const person = async (given: string, surname: string, sex = "M") => (await b.request("POST", "/api/persons", { given, surname, sex })).json.id as string;
+const event = async (owner: object, type: string, date: string) => (await b.request("POST", "/api/events", { ...owner, type, date })).json.id as string;
+const relative = async (id: string, relation: string, newPerson: object) =>
+  (await b.request("POST", `/api/persons/${id}/relatives`, { relation, newPerson })).json as { personId: string; familyId: string };
+type Finding = { key: string; code: string; personIds: string[]; values: Record<string, unknown> };
+const findings = async () => (await b.request("GET", "/api/checks")).json as { findings: Finding[]; ignored: number };
+const codes = async () => (await findings()).findings.map((f) => f.code).sort();
+
+describe("contrôle des données", () => {
+  it("ne trouve rien dans un arbre vide", async () => {
+    expect(await findings()).toMatchObject({ findings: [], ignored: 0 });
+  });
+
+  it("trouve les incohérences entre personnes et explique avec des chiffres", async () => {
+    const jean = await person("Jean", "Dupont");
+    await event({ personId: jean }, "BIRT", "1 mars 1850");
+    const mother = await relative(jean, "mother", { given: "Anne", surname: "Lefèvre", sex: "F" });
+    // La mère meurt en 1840, dix ans avant la naissance de Jean.
+    await event({ personId: mother.personId }, "BIRT", "1820");
+    await event({ personId: mother.personId }, "DEAT", "1840");
+    // Jean se marie après sa mort.
+    await event({ personId: jean }, "DEAT", "1880");
+    const wife = await relative(jean, "partner", { given: "Marie", surname: "Martin", sex: "F" });
+    await event({ familyId: wife.familyId }, "MARR", "1885");
+    // Deux naissances pour Marie.
+    await event({ personId: wife.personId }, "BIRT", "1855");
+    await event({ personId: wife.personId }, "BIRT", "1856");
+
+    const list = (await findings()).findings;
+    const born = list.find((f) => f.code === "born_after_mother_death")!;
+    expect(born.personIds).toEqual([jean, mother.personId]);
+    expect(born.values.days).toBeGreaterThan(3000);
+    expect(list.map((f) => f.code)).toEqual(expect.arrayContaining(["married_after_death", "several_births"]));
+  });
+
+  it("repère doublons, branches isolées et sexe inconnu, et retient les problèmes ignorés", async () => {
+    const main = await person("Jean", "Dupont");
+    await relative(main, "father", { given: "Pierre", surname: "Dupont" });
+    const a = await person("Louis", "Durand");
+    const c = await person("Louis", "DURAND");
+    await event({ personId: a }, "BIRT", "1801");
+    await event({ personId: c }, "BIRT", "1801");
+    await person("Claude", "Martin", "U");
+
+    const list = (await findings()).findings;
+    const duplicate = list.find((f) => f.code === "possible_duplicate")!;
+    expect(duplicate.personIds.sort()).toEqual([a, c].sort());
+    expect(list.filter((f) => f.code === "isolated_person").length).toBe(3);
+    expect(await codes()).toContain("sex_unknown");
+
+    await b.request("POST", "/api/checks/ignore", { key: duplicate.key });
+    const after = await findings();
+    expect(after.ignored).toBe(1);
+    expect(after.findings.some((f) => f.code === "possible_duplicate")).toBe(false);
+    await b.request("DELETE", "/api/checks/ignore");
+    expect((await findings()).ignored).toBe(0);
+  });
+});

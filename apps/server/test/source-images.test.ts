@@ -78,4 +78,14 @@ describe("images des actes", () => {
   it("refuse une source inconnue", async () => {
     expect((await b.request("POST", "/api/sources/inconnue/images", { data: PNG })).status).toBe(404);
   });
+
+  it("montre les images dans la médiathèque avec la source et les personnes de l'acte", async () => {
+    expect((await b.request("GET", "/api/media")).json).toEqual([]);
+    const source = await birthSource();
+    await b.request("POST", `/api/sources/${source}/images`, { data: PNG, fileName: "IMG_0042.png" });
+    const list = (await b.request("GET", "/api/media")).json;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ kind: "act", fileName: "IMG_0042.png", mimeType: "image/png", source: { id: source, kind: "civil", view: "71" } });
+    expect(list[0].people).toEqual([expect.objectContaining({ surname: "DUPONT", given: "Jean Pierre" })]);
+  });
 });

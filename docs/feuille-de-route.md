@@ -22,7 +22,8 @@
 Puis :
 
 - [x] **Import GEDCOM** : lecture 5.5.1 et des balises Heredis (état des recherches, preuve directe ou indirecte, recherches à faire, statut d'union), dates républicaines converties, lieux regroupés, rapport avant import, sauvegarde juste avant, balises inconnues conservées pour l'export.
-- **Export GEDCOM**, détection des doublons.
+- [x] **Contrôle des données** (menu Outils) : doublons probables, personnes et branches isolées, sexe inconnu, naissances, décès et mariages multiples, parents de même sexe, dates impossibles entre personnes, dates illisibles et événements vides ; chaque point expliqué, à noter dans les corrections ou à ignorer.
+- [x] **Export GEDCOM** : tout l'arbre en GEDCOM 5.5.1 UTF-8 (lieux, sources et dépôts, citations avec fiabilité et type de preuve, recherches en cours, filiation, balises Heredis), avec ou sans les données privées ; ce que GEDCOM ne prévoit pas (étiquettes, fiche terminée, Sosa, type et vue des sources) est écrit dans une balise `_STEMMA` relue à l'import ; les balises gardées à l'import sont remises à leur place ; un fichier exporté se réimporte à l'identique.
 - [x] **Liste des individus** avec recherche et jauge ; interface « clair et moderne ».
 - [x] **Fiche individu** en lecture : identité, étiquettes, événements en frise avec lieux et sources, parents, frères et sœurs, unions et enfants (cliquables), notes, recherches à faire.
 - [x] **Calendrier républicain** : dates affichées dans les deux calendriers pendant la période (1792-1805), convertisseur dans Outils, lecture des dates écrites en toutes lettres (« 13 frimaire an II »).
@@ -36,7 +37,13 @@ Puis :
 - [x] **Recherches et corrections** : tableaux triables et filtrables, statut modifiable dans le tableau, création automatique des recherches pour les actes non sourcés.
 - [x] **Arbre navigable** en cartes : ancêtres sur 1 à 15 générations (cartes de plus en plus petites, tout à l'écran), ouverture et retour sur l'individu principal, affichage en **éventail** (lignées en couleur, numéro Sosa, 180° à 360°), frères et sœurs, conjoints et enfants, mariage sous chaque couple ; clic pour centrer, double-clic pour ouvrir la fiche ; glisser et zoomer à la souris comme au doigt ; cases « + » pour ajouter les parents inconnus.
 - [x] **Tableau de bord** : tuiles de synthèse, naissances et décès par période, ascendants et actes sourcés par génération, âge à la première union, noms, prénoms, professions, communes, recherches par département, anniversaires et éphéméride ; choix de l'individu principal.
-- **Médias** : ajout de fichiers, renommage, empreinte, rattachement automatique d'un dossier existant à partir des noms de fichiers.
+- [x] **Médiathèque** : toutes les images (actes et portraits) en vignettes, filtre, recherche, visionneuse ; images jointes dès la saisie d'un acte.
+- [x] **Arbre, suite** : tous les conjoints de la personne et les autres unions des ancêtres, sigles réglables (émojis acceptés), fiche ouverte à côté de l'arbre au clic, modification plein écran au double-clic.
+- [x] **Navigation** : menus Suivi et Outils, boutons Précédent et Suivant ; étiquettes en un clic (dont Mort pour la France), cadre des recherches dans la fiche, pastille « fiche terminée » dans la liste.
+- **Médias, suite** : rattachement automatique d'un dossier existant à partir des noms de fichiers.
+- [x] **Vues de l'arbre** : sablier, descendants sur 10 générations, lien de parenté nommé entre deux personnes (degré civil, schéma de l'ancêtre commun, lien par alliance), frise chronologique.
+- [x] **Balises Heredis lues à l'import** : coordonnées GPS du hameau ou de la rue (`_SUBMAP`), cases « sans descendance » et « sans union » (`_CLS`, `_ULS`), étiquettes libres (`_ETI`), e-mail des archives ; toutes réécrites à l'export pour Heredis.
+- [x] **Arbre, ajout depuis les cartes** : « + » sur chaque carte pour ajouter un père, une mère (s'ils manquent), un conjoint, un enfant, un frère ou une sœur.
 - **Arbre compact** : tout l'arbre d'un coup, lien de parenté avec la personne de référence.
 - **Sources et transcriptions** : saisie, visionneuse d'image à côté du texte.
 - **Tableau de bord, suite** : tuiles à ajouter, retirer et ranger ; filtre par période ; origine des ancêtres par région ; écart d'âge entre conjoints.

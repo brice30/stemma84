@@ -33,6 +33,7 @@ interface SourceDetail extends Record<string, unknown> {
   isPrivate: boolean;
   repositoryId: string | null;
   repository: string | null;
+  repositoryEmail?: string | null;
   images: SourceImage[];
   citations: {
     id: string;
@@ -211,6 +212,7 @@ function SourceView({
   const facts: [string, string | null][] = [
     [t("source.kind"), t(`source.kind.${source.kind}` as "source.kind.civil")],
     [t("source.repository"), source.repository],
+    [t("source.repositoryEmail"), source.repositoryEmail ?? null],
     [t("source.callNumber"), source.callNumber],
     [t("source.view"), source.view],
     [t("source.recordNumber"), source.recordNumber],

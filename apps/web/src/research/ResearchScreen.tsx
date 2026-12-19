@@ -7,7 +7,7 @@
  * d'un coup une recherche pour chaque acte sans source.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconWand } from "@tabler/icons-react";
+import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
@@ -44,6 +44,18 @@ export interface Task {
   resultSourceTitle: string | null;
   notes: string | null;
 }
+
+/** Première ligne utile de la note (les lignes « Projet : », « Type : »… de l'import Heredis sont sautées). */
+export const noteSummary = (notes: string | null, max = 90) => {
+  const line = (notes ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l && !/^(Projet|Type|Référence) : /.test(l));
+  return line && line.length > max ? `${line.slice(0, max - 1)}…` : (line ?? "");
+};
+
+/** Ce que l'on cherche : l'acte, et sinon le début de la note (recherches importées de Heredis). */
+const subjectOf = (task: Task) => [eventLabel(task.eventType), noteSummary(task.notes)].filter(Boolean).join(" — ");
 
 export const eventLabel = (type: string | null) => {
   if (!type) return "";
@@ -128,6 +140,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const generate = async () => {
     setNotice("");
     try {
+      refresh();
       const { count } = await api<{ count: number }>("POST", "/api/research/generate", { dryRun: true });
       if (count === 0) return setNotice(t("research.generateNone"));
       if (!confirm(t("research.generateConfirm", { count }))) return;
@@ -143,7 +156,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
     { key: "priority", label: t("research.priority"), sort: (r) => r.priority, render: (r) => r.priority, className: "narrow center" },
     { key: "sosa", label: t("research.sosa"), sort: (r) => r.sosa, render: (r) => r.sosa ?? "", className: "narrow center" },
     { key: "who", label: t("research.who"), sort: (r) => r.people.map((p) => p.name).join(" "), render: (r) => <People people={r.people} onOpenPerson={onOpenPerson} /> },
-    { key: "event", label: t("research.event"), sort: (r) => eventLabel(r.eventType), render: (r) => eventLabel(r.eventType) },
+    { key: "event", label: t("research.event"), sort: (r) => subjectOf(r), render: (r) => <span title={r.notes ?? undefined}>{subjectOf(r)}</span>, className: "subject" },
     { key: "date", label: t("research.expectedDate"), sort: (r) => r.expectedDateSort, render: (r) => r.expectedDateText ?? "" },
     { key: "where", label: t("research.whereToSearch"), sort: (r) => r.whereToSearch, render: (r) => r.whereToSearch ?? "" },
     { key: "dep", label: t("research.department"), sort: (r) => r.departmentCode, render: (r) => r.departmentCode ?? "", className: "narrow center" },
@@ -192,8 +205,8 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         <span className="hint">{t("research.count", { shown: shown.length, total: tasks.length })}</span>
         {canEdit && (
           <span className="tracking-actions">
-            <button type="button" className="secondary" onClick={() => void generate()}>
-              <IconWand size={16} /> {t("research.generate")}
+            <button type="button" className="secondary" onClick={() => void generate()} title={t("research.generateHint")}>
+              <IconRefresh size={16} /> {t("research.generate")}
             </button>
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("research.new")}
@@ -201,6 +214,10 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
           </span>
         )}
       </div>
+      <details className="how-it-works">
+        <summary>{t("common.howItWorks")}</summary>
+        <p>{t("research.how")}</p>
+      </details>
       {notice && <p className="notice">{notice}</p>}
       {editing && (
         <TaskForm

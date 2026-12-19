@@ -79,4 +79,23 @@ describe("GEDCOM import", () => {
 
     expect((await b.request("GET", "/api/persons/inconnu")).status).toBe(404);
   });
+
+  it("exports the tree as a GEDCOM file, for the owner only", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    await b.request("POST", "/api/gedcom/import", { content });
+    const done = await b.request("GET", "/api/gedcom/export");
+    expect(done.status).toBe(200);
+    expect(done.response.headers["content-disposition"]).toMatch(/attachment; filename="stemma84-\d{4}-\d{2}-\d{2}\.ged"/);
+    const text = done.response.body;
+    expect(text).toContain("1 SOUR STEMMA84");
+    expect(text.match(/^0 @I\d+@ INDI/gm)).toHaveLength(6);
+
+    // Le fichier exporté se réimporte à l'identique.
+    await b.request("POST", "/api/gedcom/import", { content: text, replace: true });
+    expect((await b.request("GET", "/api/persons")).json).toHaveLength(6);
+
+    await b.request("POST", "/api/auth/logout");
+    expect((await b.request("GET", "/api/gedcom/export")).status).toBe(401);
+  });
 });
