@@ -1,7 +1,8 @@
 /**
  * Sources, repositories (archives) and citations.
  *
- *   GET    /api/sources                list, with repository and number of citations
+ *   GET    /api/sources                list, with repository, number of citations and of images,
+ *                                      and whether it has a transcription or notes
  *   GET    /api/sources/:id            one source, with what cites it
  *   POST   /api/sources                new source -> {id}            (editors)
  *   PATCH  /api/sources/:id                                          (editors)
@@ -120,7 +121,10 @@ export const sourceRoutes =
         store.db
           .prepare(
             `SELECT s.id, s.title, s.kind, s.call_number, s.is_private, r.name AS repository, r.kind AS repository_kind, r.department_code,
-                    (SELECT COUNT(*) FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL) AS citations
+                    (SELECT COUNT(*) FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL) AS citations,
+                    (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images,
+                    (s.transcription IS NOT NULL AND trim(s.transcription) <> '') AS has_transcription,
+                    (s.notes IS NOT NULL AND trim(s.notes) <> '') AS has_notes
              FROM sources s LEFT JOIN repositories r ON r.id = s.repository_id
              WHERE s.deleted_at IS NULL ORDER BY s.title COLLATE NOCASE`,
           )
@@ -133,6 +137,9 @@ export const sourceRoutes =
         repository: s.repository === null ? null : String(s.repository),
         repositoryCode: repositoryCode(s.repository_kind ? { name: String(s.repository), kind: s.repository_kind as never, departmentCode: (s.department_code as string) ?? undefined } : null),
         citations: Number(s.citations),
+        images: Number(s.images),
+        hasTranscription: s.has_transcription === 1,
+        hasNotes: s.has_notes === 1,
         isPrivate: s.is_private === 1,
       })),
     );

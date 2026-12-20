@@ -2,12 +2,14 @@
  * Médiathèque : toutes les images de l'arbre au même endroit, en vignettes.
  * Images d'actes (rangées dans leur source) et portraits, avec les personnes
  * concernées ; filtre par genre, recherche par nom, visionneuse plein écran.
- * On ajoute un média depuis l'acte, la source ou la fiche de la personne.
+ * On ajoute un média depuis l'acte, la source ou la fiche de la personne, ou
+ * d'un coup en rattachant un dossier d'images déjà classées (FolderImport).
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconChevronLeft, IconChevronRight, IconExternalLink, IconFileTypePdf, IconPhoto, IconSearch, IconX } from "@tabler/icons-react";
+import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFileTypePdf, IconPhoto, IconSearch, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
+import { FolderImport } from "./FolderImport.tsx";
 
 interface MediaItem {
   id: string;
@@ -28,19 +30,21 @@ const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.g
 /** Les vignettes arrivent par paquets, pour ne pas charger mille images d'un coup. */
 const PAGE = 60;
 
-export function MediaScreen({ onOpenPerson, onOpenSource }: { onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
+export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [viewing, setViewing] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     api<MediaItem[]>("GET", "/api/media")
       .then(setItems)
       .catch((e) => setError(errorText(e)));
-  }, []);
+  }, [version]);
 
   const shown = useMemo(() => {
     const q = fold(query.trim());
@@ -71,7 +75,15 @@ export function MediaScreen({ onOpenPerson, onOpenSource }: { onOpenPerson: (id:
       <div className="tracking-head">
         <h1>{t("nav.media")}</h1>
         <span className="hint">{t("media.count", { shown: shown.length, total: items.length })}</span>
+        {canEdit && !importing && (
+          <span className="tracking-actions">
+            <button type="button" className="secondary" onClick={() => setImporting(true)} title={t("folder.hint")}>
+              <IconFolderOpen size={16} /> {t("folder.title")}
+            </button>
+          </span>
+        )}
       </div>
+      {importing && <FolderImport onClose={() => setImporting(false)} onDone={() => setVersion((v) => v + 1)} />}
       <p className="hint">{t("media.intro")}</p>
       <div className="media-toolbar">
         <div className="segmented" role="group" aria-label={t("media.filter")}>

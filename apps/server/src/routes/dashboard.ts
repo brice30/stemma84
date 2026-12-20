@@ -1,11 +1,19 @@
 /**
  * Tableau de bord : les chiffres de l'arbre en un seul appel.
  *
- *   GET /api/dashboard
+ *   GET /api/dashboard?from=1601&to=2026
+ *
+ * `from` et `to` (années, facultatives) limitent à une période ce qui est daté :
+ * nombre d'événements, naissances et décès par période, âge à la première union,
+ * écart d'âge entre conjoints (année du mariage), origine des ancêtres (année de
+ * naissance) et communes les plus présentes. Sans dates, rien n'est compté dans
+ * une période choisie. Les tuiles de synthèse (individus, sources…) restent
+ * sur tout l'arbre.
  *
  * Tuiles de synthèse (progression, individus, événements, lieux, sources, noms,
  * médias), graphiques (naissances et décès par période, âge à la première
- * union, ascendants par génération), suivi (recherches par département, actes
+ * union, écart d'âge entre conjoints, ascendants par génération, origine des
+ * ancêtres par région), suivi (recherches par département, actes
  * non sourcés par génération, corrections), anniversaires et éphéméride.
  *
  * Les ancêtres partent de la personne de référence (Sosa 1) des préférences.
@@ -14,6 +22,7 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
+import { regionOfDepartment } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { BIRTH, DEATH, UNION } from "../persons/record.ts";
@@ -34,6 +43,31 @@ const yearOf = (sort: unknown) => {
   const y = Number(String(sort ?? "").slice(0, 4));
   return Number.isFinite(y) && y > 0 ? y : null;
 };
+
+/** Années de la période choisie ; null : pas de limite de ce côté. */
+export interface Period {
+  from: number | null;
+  to: number | null;
+}
+const yearParam = (v: unknown) => {
+  const n = Number(v);
+  return v !== undefined && v !== "" && Number.isInteger(n) && n >= 1 && n <= 3000 ? n : null;
+};
+/** Morceau de requête qui garde les événements datés dans la période (colonne date_sort de `alias`). */
+function periodSql(period: Period, alias = "e"): { sql: string; params: number[] } {
+  const parts: string[] = [];
+  const params: number[] = [];
+  const year = `CAST(substr(${alias}.date_sort, 1, 4) AS INTEGER)`;
+  if (period.from !== null) {
+    parts.push(`${alias}.date_sort IS NOT NULL AND ${year} >= ?`);
+    params.push(period.from);
+  }
+  if (period.to !== null) {
+    parts.push(`${alias}.date_sort IS NOT NULL AND ${year} <= ?`);
+    params.push(period.to);
+  }
+  return { sql: parts.map((x) => ` AND ${x}`).join(""), params };
+}
 
 function nameOf(db: DatabaseSync, personId: string): string {
   const n = db.prepare("SELECT given, surname FROM person_names WHERE person_id = ? AND position = 0 AND deleted_at IS NULL").get(personId) as Row | undefined;
@@ -89,9 +123,13 @@ function ancestry(db: DatabaseSync, rootId: string) {
 export const dashboardRoutes =
   (store: Store, backups?: BackupService): FastifyPluginAsync =>
   async (app) => {
-    app.get("/", async (request) => {
+    app.get<{ Querystring: { from?: string; to?: string } }>("/", async (request) => {
       const db = store.db;
       const now = new Date();
+      const period: Period = { from: yearParam(request.query.from), to: yearParam(request.query.to) };
+      if (period.from !== null && period.to !== null && period.from > period.to) [period.from, period.to] = [period.to, period.from];
+      const within = (y: number | null) => y !== null && (period.from === null || y >= period.from) && (period.to === null || y <= period.to);
+      const ep = periodSql(period);
       const role = request.user?.role ?? "reader";
       const canSeeLiving = role === "owner" || role === "editor";
       const monthAgo = new Date(now.getTime() - 30 * DAY).toISOString();
@@ -120,9 +158,9 @@ export const dashboardRoutes =
               .prepare(
                 `SELECT COUNT(*) AS n FROM events e WHERE e.deleted_at IS NULL AND e.type IN (${inList(types)})
                    AND (e.person_id IS NULL OR EXISTS (SELECT 1 FROM persons p WHERE p.id = e.person_id AND p.deleted_at IS NULL))
-                   AND (e.family_id IS NULL OR EXISTS (SELECT 1 FROM families f WHERE f.id = e.family_id AND f.deleted_at IS NULL))`,
+                   AND (e.family_id IS NULL OR EXISTS (SELECT 1 FROM families f WHERE f.id = e.family_id AND f.deleted_at IS NULL))${ep.sql}`,
               )
-              .get(...types) as Row
+              .get(...types, ...ep.params) as Row
           ).n,
         );
       const events = { birth: count(["BIRT"]), baptism: count(["BAPM", "CHR"]), union: count(UNION), death: count(["DEAT"]), burial: count(["BURI", "CREM"]) };
@@ -138,9 +176,9 @@ export const dashboardRoutes =
           db
             .prepare(
               `SELECT p.name, p.department_code, COUNT(*) AS count FROM events e JOIN places p ON p.id = e.place_id
-               WHERE e.deleted_at IS NULL AND p.deleted_at IS NULL GROUP BY p.id ORDER BY count DESC, p.name LIMIT 12`,
+               WHERE e.deleted_at IS NULL AND p.deleted_at IS NULL${ep.sql} GROUP BY p.id ORDER BY count DESC, p.name LIMIT 12`,
             )
-            .all() as Row[]
+            .all(...ep.params) as Row[]
         ).map((r) => ({ name: r.department_code ? `${r.name} (${r.department_code})` : String(r.name), count: num(r.count) })),
       };
 
@@ -185,7 +223,7 @@ export const dashboardRoutes =
       const dated = (types: string[]) =>
         (db.prepare(`SELECT date_sort FROM events WHERE deleted_at IS NULL AND person_id IS NOT NULL AND date_sort IS NOT NULL AND type IN (${inList(types)})`).all(...types) as Row[])
           .map((r) => yearOf(r.date_sort))
-          .filter((y): y is number => y !== null && y <= now.getFullYear());
+          .filter((y): y is number => y !== null && y <= now.getFullYear() && within(y));
       const births = dated(["BIRT"]);
       const deaths = dated(["DEAT"]);
       const all = [...births, ...deaths];
@@ -212,7 +250,7 @@ export const dashboardRoutes =
       for (const r of firstUnions) {
         const married = yearOf(r.married);
         const born = yearOf(r.born);
-        if (married === null || born === null) continue;
+        if (married === null || born === null || !within(married)) continue;
         const age = married - born;
         if (age < 10 || age > 90) continue;
         const from = Math.floor(married / 50) * 50;
@@ -225,6 +263,44 @@ export const dashboardRoutes =
         .sort(([a], [b]) => a - b)
         .map(([from, b]) => ({ from, to: from + 49, men: average(b.men), menCount: b.men.length, women: average(b.women), womenCount: b.women.length }));
 
+      // Écart d'âge entre conjoints, par demi-siècle du mariage : de combien d'années
+      // le mari est l'aîné (négatif : l'épouse est l'aînée). Couples homme-femme
+      // dont les deux naissances et le mariage sont datés.
+      const couples = db
+        .prepare(
+          `SELECT f.id,
+                  (SELECT MIN(e.date_sort) FROM events e WHERE e.family_id = f.id AND e.deleted_at IS NULL AND e.type = 'MARR' AND e.date_sort IS NOT NULL) AS married,
+                  (SELECT MIN(b.date_sort) FROM events b WHERE b.person_id = m.id AND b.deleted_at IS NULL AND b.type = 'BIRT' AND b.date_sort IS NOT NULL) AS man,
+                  (SELECT MIN(b.date_sort) FROM events b WHERE b.person_id = w.id AND b.deleted_at IS NULL AND b.type = 'BIRT' AND b.date_sort IS NOT NULL) AS woman
+           FROM families f
+             JOIN persons m ON m.id IN (f.partner1_id, f.partner2_id) AND m.sex = 'M' AND m.deleted_at IS NULL
+             JOIN persons w ON w.id IN (f.partner1_id, f.partner2_id) AND w.sex = 'F' AND w.deleted_at IS NULL
+           WHERE f.deleted_at IS NULL`,
+        )
+        .all() as Row[];
+      const gaps = new Map<number, number[]>();
+      for (const c of couples) {
+        const married = yearOf(c.married);
+        const man = yearOf(c.man);
+        const woman = yearOf(c.woman);
+        if (married === null || man === null || woman === null || !within(married)) continue;
+        const gap = woman - man;
+        if (Math.abs(gap) > 60) continue; // date sûrement fausse
+        const from = Math.floor(married / 50) * 50;
+        gaps.set(from, [...(gaps.get(from) ?? []), gap]);
+      }
+      const spouseGap = [...gaps.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([from, list]) => ({
+          from,
+          to: from + 49,
+          count: list.length,
+          average: average(list),
+          manOlder: list.filter((g) => g > 0).length,
+          womanOlder: list.filter((g) => g < 0).length,
+          sameYear: list.filter((g) => g === 0).length,
+        }));
+
       // --- Ancêtres de la personne de référence ---------------------------------
       const rootPersonId = readPreferences(store).general.rootPersonId;
       const root = rootPersonId && db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL").get(rootPersonId) ? rootPersonId : null;
@@ -235,11 +311,31 @@ export const dashboardRoutes =
         monthAgo: number;
         generations: { generation: number; theoretical: number; found: number; distinct: number }[];
         unsourced: { generation: number; acts: number; unsourced: number }[];
+        origins: { name: string; count: number }[];
+        originsUnknown: number;
       } | null = null;
       if (root) {
         const gens = ancestry(db, root);
         const distinctIds = new Set(gens.flatMap((g) => g.ids));
         const createdBefore = db.prepare("SELECT created_at FROM persons WHERE id = ?");
+        // Origine : la région du lieu de naissance (ou de baptême) de chaque ancêtre.
+        const birthPlace = db.prepare(
+          `SELECT e.date_sort, p.region_name, p.department_code, p.country FROM events e LEFT JOIN places p ON p.id = e.place_id AND p.deleted_at IS NULL
+           WHERE e.person_id = ? AND e.deleted_at IS NULL AND e.type IN (${inList(BIRTH)})
+           ORDER BY CASE e.type WHEN 'BIRT' THEN 0 ELSE 1 END, e.place_id IS NULL LIMIT 1`,
+        );
+        const regions = new Map<string, number>();
+        let originsUnknown = 0;
+        for (const id of distinctIds) {
+          const b = birthPlace.get(id, ...BIRTH) as Row | undefined;
+          if ((period.from !== null || period.to !== null) && !within(yearOf(b?.date_sort))) continue;
+          const country = str(b?.country);
+          const region =
+            str(b?.region_name) ?? regionOfDepartment(str(b?.department_code)) ?? (country && !/^france$/i.test(country) ? country : null);
+          if (region) regions.set(region, (regions.get(region) ?? 0) + 1);
+          else originsUnknown++;
+        }
+        const origins = [...regions.entries()].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count || x.name.localeCompare(y.name));
         const unsourced = [{ generation: 1, ids: [root] }, ...gens].map((g) => {
           const ids = g.ids;
           if (ids.length === 0) return { generation: g.generation, acts: 0, unsourced: 0 };
@@ -260,6 +356,8 @@ export const dashboardRoutes =
           monthAgo: [...distinctIds].filter((id) => String((createdBefore.get(id) as Row | undefined)?.created_at ?? "") < monthAgo).length,
           generations: gens.map(({ ids: _ids, ...g }) => g),
           unsourced,
+          origins,
+          originsUnknown,
         };
       }
 
@@ -340,6 +438,8 @@ export const dashboardRoutes =
         media,
         periods,
         unionAge,
+        spouseGap,
+        period,
         ancestors,
         research,
         corrections,

@@ -3,7 +3,7 @@
  * screen in the middle. Everything is behind AuthGate: nothing is shown
  * before signing in. Style: "clair et moderne" (see styles.css).
  */
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -32,6 +32,8 @@ import { BackupAlert } from "./settings/BackupSettings.tsx";
 import { SettingsScreen, type SettingsTab } from "./settings/SettingsScreen.tsx";
 import { PeopleScreen } from "./people/PeopleScreen.tsx";
 import { GedcomScreen } from "./gedcom/GedcomScreen.tsx";
+// L'écran Lieux (et Leaflet) n'est chargé qu'à la première ouverture.
+const PlacesScreen = lazy(() => import("./places/PlacesScreen.tsx").then((m) => ({ default: m.PlacesScreen })));
 import { CalendarTool } from "./tools/CalendarTool.tsx";
 import { SourcesScreen } from "./sources/SourcesScreen.tsx";
 import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
@@ -185,7 +187,13 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.research":
         return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.media":
-        return <MediaScreen onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
+        return <MediaScreen canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
+      case "nav.places":
+        return (
+          <Suspense fallback={<p className="hint">{t("common.loading")}</p>}>
+            <PlacesScreen key={treeVersion} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} />
+          </Suspense>
+        );
       case "nav.corrections":
         return <CorrectionsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenChecks={() => openScreen("nav.checks")} />;
       default:

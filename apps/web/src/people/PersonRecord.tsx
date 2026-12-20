@@ -102,7 +102,7 @@ export interface PersonRecordData {
 }
 
 /** « Naissance », ou le libellé d'un événement « autre » (« Recensement de 1851 »). */
-function eventName(type: string, label: string | null): string {
+export function eventName(type: string, label: string | null): string {
   if (label && (type === "EVEN" || type === "FACT")) return label;
   // Profession : le métier lui-même, précédé du mot « Profession ».
   if (label && type === "OCCU") return `${t("event.OCCU")} : ${label}`;

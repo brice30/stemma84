@@ -4,7 +4,9 @@
  * registre, vue, statut…). Tri par colonne, filtres par statut, département et
  * acte, recherche dans le texte. Le propriétaire et les éditeurs ajoutent,
  * modifient, changent le statut directement dans le tableau, et peuvent créer
- * d'un coup une recherche pour chaque acte sans source.
+ * d'un coup une recherche pour chaque acte sans source. Des cases à cocher
+ * permettent de changer le statut ou la priorité de plusieurs recherches, ou de
+ * les supprimer, en une fois.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh } from "@tabler/icons-react";
@@ -12,6 +14,7 @@ import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
+import { BulkBar } from "./BulkBar.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 
@@ -106,6 +109,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const [department, setDepartment] = useState("");
   const [eventType, setEventType] = useState("");
   const [editing, setEditing] = useState<Task | "new" | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     api<Task[]>("GET", "/api/research")
@@ -128,6 +132,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
 
   if (error) return <p className="error">{error}</p>;
   if (!tasks) return <p className="hint">{t("common.loading")}</p>;
+  const chosen = shown.filter((r) => checked.has(r.id)).map((r) => r.id);
 
   const setStatus = async (task: Task, status: string) => {
     try {
@@ -257,9 +262,23 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         rows={shown}
         columns={columns}
         initialSort={{ key: "priority" }}
+        selection={canEdit ? { ids: checked, onChange: setChecked } : undefined}
         selectedId={editing && editing !== "new" ? editing.id : null}
         empty={tasks.length === 0 ? t("research.empty") : t("research.noneShown")}
       />
+      {canEdit && (
+        <BulkBar
+          endpoint="/api/research"
+          ids={chosen}
+          labels="research"
+          withPriority
+          onDone={() => {
+            setChecked(new Set());
+            refresh();
+          }}
+          onClear={() => setChecked(new Set())}
+        />
+      )}
     </div>
   );
 }

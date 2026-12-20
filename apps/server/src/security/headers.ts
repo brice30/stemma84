@@ -2,7 +2,7 @@
  * Security headers added to every response.
  *
  * - Content-Security-Policy: the page may only load its own scripts and
- *   styles, which blocks most injected-script attacks; it cannot be shown
+ *   styles (and map tiles from OpenStreetMap and the IGN), which blocks most injected-script attacks; it cannot be shown
  *   inside another site's frame (clickjacking).
  * - HSTS, only when the request came over HTTPS (through the reverse proxy):
  *   browsers will then refuse plain HTTP for this site.
@@ -14,7 +14,8 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // Fonds de carte de l'écran Lieux : OpenStreetMap et IGN (Géoplateforme).
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://data.geopf.fr",
   "connect-src 'self'",
   "font-src 'self'",
   "object-src 'none'",

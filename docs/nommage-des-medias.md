@@ -50,6 +50,10 @@ presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
 portraits/DUPONT_Jean-Pierre.jpg
 ```
 
+## Rattacher un dossier déjà nommé
+
+L'écran Médias peut **relire** des noms de fichiers existants pour les rattacher à leur source (voir [saisie.md](saisie.md), « Rattacher un dossier existant »). La lecture est tolérante : le département (`AD30`, `AM30`, `FRAD030`), une cote d'au moins 4 caractères retrouvée telle quelle dans le nom (sans espaces ni ponctuation), la vue (le nombre à 4 chiffres, de préférence celui qui commence par 0), le type d'acte (mot du nom ou du dossier : naissance, bapteme, mariage, bans, contrat, divorce, deces, inhumation, sepulture, recensement, matricule, testament, succession…), puis le NOM en majuscules et les prénoms en minuscules qui le suivent (les traits d'union des prénoms valent des espaces). Les noms au format ci-dessus sont tous relus correctement.
+
 ## Choix
 
 - **Pas d'accents dans les noms de fichiers.** Ils posent problème sur certains partages réseau, outils de compression et logiciels de synchronisation. L'orthographe exacte reste dans la base.

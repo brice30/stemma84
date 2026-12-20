@@ -1,6 +1,6 @@
 # Interface
 
-> **Style retenu (décembre 2026) : « clair et moderne »** — cartes blanches sur fond gris clair, une seule couleur d'accent (vert d'eau), icônes au trait (Tabler, licence MIT), mode sombre automatique. Les couleurs sont toutes des variables en tête de [apps/web/src/styles.css](../apps/web/src/styles.css). Les trois autres styles proposés étaient « registre ancien », « tableau de bord sombre » et « arbre vivant ».
+> **Style retenu (décembre 2026) : « clair et moderne »** — cartes blanches sur fond gris clair, une seule couleur d'accent (vert d'eau), icônes au trait (Tabler, licence MIT), cartes avec Leaflet et ses greffons markercluster et heat (licences BSD et MIT), mode sombre automatique. Les couleurs sont toutes des variables en tête de [apps/web/src/styles.css](../apps/web/src/styles.css). Les trois autres styles proposés étaient « registre ancien », « tableau de bord sombre » et « arbre vivant ».
 
 Décisions sur l'interface, validées sur maquettes. Ce document sert de référence pour coder les écrans.
 

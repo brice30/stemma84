@@ -10,8 +10,13 @@
  *
  * Les ancêtres partent de la personne de référence (Sosa 1), que le
  * propriétaire choisit ici.
+ *
+ * Personnalisation (« Personnaliser ») : chaque tuile et chaque tableau se
+ * retire (×), se déplace (flèches) ou revient (« + Ajouter ») ; la disposition
+ * est gardée dans ce navigateur. Le filtre « Période » limite aux années choisies
+ * ce qui est daté (voir routes/dashboard.ts).
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   IconAlertTriangle,
   IconBooks,
@@ -25,6 +30,11 @@ import {
   IconUsers,
   IconZoomQuestion,
   IconBinaryTree,
+  IconAdjustmentsHorizontal,
+  IconArrowLeft,
+  IconArrowRight,
+  IconPlus,
+  IconX,
 } from "@tabler/icons-react";
 import type { Role } from "../api.ts";
 import { api } from "../api.ts";
@@ -46,6 +56,8 @@ interface Dashboard {
   media: { total: number; used: number };
   periods: { from: number; to: number; births: number; deaths: number }[];
   unionAge: { from: number; to: number; men: number | null; menCount: number; women: number | null; womenCount: number }[];
+  spouseGap: { from: number; to: number; count: number; average: number | null; manOlder: number; womanOlder: number; sameYear: number }[];
+  period: { from: number | null; to: number | null };
   ancestors: {
     rootId: string;
     rootName: string;
@@ -53,12 +65,39 @@ interface Dashboard {
     monthAgo: number;
     generations: { generation: number; theoretical: number; found: number; distinct: number }[];
     unsourced: { generation: number; acts: number; unsourced: number }[];
+    origins: Ranked[];
+    originsUnknown: number;
   } | null;
   research: { open: number; byDepartment: { code: string | null; count: number }[] };
   corrections: { open: number };
   birthdays: { personId: string; name: string; date: string; days: number; age: number }[];
   ephemeris: { type: string; year: number | null; people: { id: string; name: string }[] }[];
   backup: { alert: string | null; lastSuccessAt: string | null } | null;
+}
+
+/** Tuiles (chiffres clés) et tableaux, dans l'ordre par défaut. */
+const TILES = ["people", "ancestors", "events", "sources", "places", "media", "research", "corrections", "backup"] as const;
+const PANELS = ["periods", "generations", "origins", "unsourced", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
+type BlockId = (typeof TILES)[number] | (typeof PANELS)[number];
+const LAYOUT_KEY = "stemma84.dashboard.layout";
+const PERIOD_KEY = "stemma84.dashboard.period";
+interface Layout {
+  order: string[];
+  hidden: string[];
+}
+function readLayout(): Layout {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null") as Layout | null;
+    if (v && Array.isArray(v.order) && Array.isArray(v.hidden)) return v;
+  } catch {
+    // disposition illisible : celle par défaut
+  }
+  return { order: [], hidden: [] };
+}
+/** Blocs montrés, dans l'ordre choisi ; ceux qu'une nouvelle version ajoute viennent à la fin. */
+function arrange<T extends string>(all: readonly T[], layout: Layout): T[] {
+  const known = layout.order.filter((id): id is T => (all as readonly string[]).includes(id));
+  return [...known, ...all.filter((id) => !known.includes(id))].filter((id) => !layout.hidden.includes(id));
 }
 
 export type DashboardTarget = "nav.people" | "nav.tree" | "nav.sources" | "nav.media" | "nav.places" | "nav.research" | "nav.corrections" | "nav.settings";
@@ -76,12 +115,51 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
   const [choosingRoot, setChoosingRoot] = useState(false);
+  const [layout, setLayout] = useState(readLayout);
+  const [arranging, setArranging] = useState(false);
+  const [period, setPeriod] = useState<{ from: string; to: string }>(() => {
+    try {
+      return { from: "", to: "", ...(JSON.parse(localStorage.getItem(PERIOD_KEY) ?? "{}") as object) };
+    } catch {
+      return { from: "", to: "" };
+    }
+  });
+  // On n'interroge le serveur qu'avec des années complètes.
+  const query = useMemo(() => {
+    const q = new URLSearchParams();
+    if (/^\d{3,4}$/.test(period.from)) q.set("from", period.from);
+    if (/^\d{3,4}$/.test(period.to)) q.set("to", period.to);
+    return q.toString();
+  }, [period]);
 
   useEffect(() => {
-    api<Dashboard>("GET", "/api/dashboard")
-      .then(setData)
-      .catch((e) => setError(errorText(e)));
-  }, [version]);
+    localStorage.setItem(PERIOD_KEY, JSON.stringify(period));
+    const timer = setTimeout(() => {
+      api<Dashboard>("GET", `/api/dashboard${query ? `?${query}` : ""}`)
+        .then(setData)
+        .catch((e) => setError(errorText(e)));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [version, query]);
+
+  const saveLayout = (next: Layout) => {
+    setLayout(next);
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(next));
+  };
+  const tiles = arrange(TILES, layout);
+  const panels = arrange(PANELS, layout);
+  const hidden = [...TILES, ...PANELS].filter((id) => layout.hidden.includes(id));
+  const move = (list: BlockId[], id: BlockId, step: -1 | 1) => {
+    const i = list.indexOf(id);
+    const j = i + step;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    const others = [...tiles, ...panels].filter((x) => !list.includes(x));
+    saveLayout({ ...layout, order: [...(list === tiles ? next : others), ...(list === tiles ? others : next)] });
+  };
+  const hide = (id: BlockId) => saveLayout({ order: [...tiles, ...panels], hidden: [...layout.hidden, id] });
+  const show = (id: string) => saveLayout({ order: [...tiles, ...panels, id], hidden: layout.hidden.filter((x) => x !== id) });
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="hint">{t("common.loading")}</p>;
@@ -126,17 +204,90 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
         <span className="hint">
           {t("dashboard.progress", { started: dateText(data.progress.startedAt), last: dateText(data.progress.lastChangeAt) })}
         </span>
+        <span className="dashboard-tools">
+          <span className="dashboard-period" title={t("dashboard.periodHint")}>
+            {t("dashboard.periodFilter")}
+            <input inputMode="numeric" maxLength={4} placeholder={t("dashboard.periodFrom")} value={period.from} onChange={(e) => setPeriod({ ...period, from: e.target.value.replace(/\D/g, "") })} aria-label={t("dashboard.periodFromLabel")} />
+            {t("dashboard.periodAnd")}
+            <input inputMode="numeric" maxLength={4} placeholder={t("dashboard.periodTo")} value={period.to} onChange={(e) => setPeriod({ ...period, to: e.target.value.replace(/\D/g, "") })} aria-label={t("dashboard.periodToLabel")} />
+            {(period.from || period.to) && (
+              <button type="button" className="icon-button" onClick={() => setPeriod({ from: "", to: "" })} title={t("dashboard.periodClear")} aria-label={t("dashboard.periodClear")}>
+                <IconX size={14} />
+              </button>
+            )}
+          </span>
+          <button type="button" className={arranging ? "primary" : "secondary"} onClick={() => setArranging((v) => !v)} aria-pressed={arranging}>
+            <IconAdjustmentsHorizontal size={16} /> {arranging ? t("dashboard.arrangeDone") : t("dashboard.arrange")}
+          </button>
+        </span>
       </div>
+      {(data.period.from !== null || data.period.to !== null) && (
+        <p className="hint dashboard-period-note">
+          {t("dashboard.periodNote", { from: data.period.from ?? "…", to: data.period.to ?? "…" })}
+        </p>
+      )}
+      {arranging && (
+        <div className="dashboard-arrange">
+          <span className="hint">{t("dashboard.arrangeHint")}</span>
+          {/* Toujours là (grisée s'il n'y a rien à rajouter) : retirer un bloc ne décale pas les autres sous la souris. */}
+          {(
+            <label className="dashboard-add">
+              <IconPlus size={16} aria-hidden="true" />
+              <select value="" disabled={hidden.length === 0} onChange={(e) => e.target.value && show(e.target.value)} aria-label={t("dashboard.add")}>
+                <option value="">{hidden.length === 0 ? t("dashboard.addNone") : t("dashboard.add")}</option>
+                {hidden.map((id) => (
+                  <option key={id} value={id}>
+                    {t(`dashboard.block.${id}` as TextKey)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button type="button" className="link" onClick={() => saveLayout({ order: [], hidden: [] })}>
+            {t("dashboard.arrangeReset")}
+          </button>
+        </div>
+      )}
 
       <div className="tiles">
-        <Tile icon={<IconUsers size={18} />} title={t("nav.people")} onDetail={() => onNavigate("nav.people")}>
+      {tiles.map((id) => {
+        const block = tileBlock(id);
+        return block ? (
+          <Block key={id} id={id} arranging={arranging} first={tiles[0] === id} last={tiles.at(-1) === id} onMove={(step) => move(tiles, id, step)} onHide={() => hide(id)}>
+            {block}
+          </Block>
+        ) : null;
+      })}
+      </div>
+
+      <div className="panels">
+      {panels.map((id) => {
+        const block = panelBlock(id);
+        return block ? (
+          <Block key={id} id={id} arranging={arranging} wide={id === "periods"} first={panels[0] === id} last={panels.at(-1) === id} onMove={(step) => move(panels, id, step)} onHide={() => hide(id)}>
+            {block}
+          </Block>
+        ) : null;
+      })}
+      </div>
+    </div>
+  );
+
+  function tileBlock(id: (typeof TILES)[number]): ReactNode {
+    if (!data) return null;
+    switch (id) {
+      case "people":
+        return (
+          <Tile icon={<IconUsers size={18} />} title={t("nav.people")} onDetail={() => onNavigate("nav.people")}>
           <Big value={data.people.total} />
           <p className="tile-line">{t("dashboard.recentPeople", { n: nf.format(data.people.recent) })}</p>
           <p className="tile-line">{t("dashboard.sexes", { m: nf.format(data.people.male), f: nf.format(data.people.female), u: nf.format(data.people.unknown) })}</p>
           {data.people.living !== null && <p className="tile-line">{t("dashboard.living", { n: nf.format(data.people.living) })}</p>}
         </Tile>
-
-        <Tile icon={<IconBinaryTree size={18} />} title={t("dashboard.ancestors")} onDetail={a ? () => onNavigate("nav.tree") : undefined}>
+        );
+      case "ancestors":
+        return (
+          <Tile icon={<IconBinaryTree size={18} />} title={t("dashboard.ancestors")} onDetail={a ? () => onNavigate("nav.tree") : undefined}>
           {a ? (
             <>
               <Big value={a.total} />
@@ -148,8 +299,10 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
           )}
           {rootChooser}
         </Tile>
-
-        <Tile icon={<IconCalendarEvent size={18} />} title={t("dashboard.events")}>
+        );
+      case "events":
+        return (
+          <Tile icon={<IconCalendarEvent size={18} />} title={t("dashboard.events")}>
           <dl className="tile-counts">
             {(
               [
@@ -167,34 +320,45 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
             ))}
           </dl>
         </Tile>
-
-        <Tile icon={<IconBooks size={18} />} title={t("nav.sources")} onDetail={() => onNavigate("nav.sources")}>
+        );
+      case "sources":
+        return (
+          <Tile icon={<IconBooks size={18} />} title={t("nav.sources")} onDetail={() => onNavigate("nav.sources")}>
           <Big value={data.sources.total} />
           <p className="tile-line">{t("dashboard.recentSources", { n: nf.format(data.sources.recent) })}</p>
           <p className="tile-line">{t("dashboard.bareSources", { n: nf.format(data.sources.bare) })}</p>
         </Tile>
-
-        <Tile icon={<IconMapPin size={18} />} title={t("nav.places")} onDetail={() => onNavigate("nav.places")}>
+        );
+      case "places":
+        return (
+          <Tile icon={<IconMapPin size={18} />} title={t("nav.places")} onDetail={() => onNavigate("nav.places")}>
           <Big value={data.places.total} />
           <p className="tile-line">{t("dashboard.mapped", { p: pct(data.places.mapped, data.places.total) })}</p>
         </Tile>
-
-        <Tile icon={<IconPhoto size={18} />} title={t("nav.media")} onDetail={() => onNavigate("nav.media")}>
+        );
+      case "media":
+        return (
+          <Tile icon={<IconPhoto size={18} />} title={t("nav.media")} onDetail={() => onNavigate("nav.media")}>
           <Big value={data.media.total} />
           <p className="tile-line">{t("dashboard.mediaUse", { used: nf.format(data.media.used), unused: nf.format(data.media.total - data.media.used) })}</p>
         </Tile>
-
-        <Tile icon={<IconZoomQuestion size={18} />} title={t("nav.research")} onDetail={() => onNavigate("nav.research")}>
+        );
+      case "research":
+        return (
+          <Tile icon={<IconZoomQuestion size={18} />} title={t("nav.research")} onDetail={() => onNavigate("nav.research")}>
           <Big value={data.research.open} />
           <p className="tile-line">{t("dashboard.openResearch")}</p>
         </Tile>
-
-        <Tile icon={<IconChecklist size={18} />} title={t("nav.corrections")} onDetail={() => onNavigate("nav.corrections")}>
+        );
+      case "corrections":
+        return (
+          <Tile icon={<IconChecklist size={18} />} title={t("nav.corrections")} onDetail={() => onNavigate("nav.corrections")}>
           <Big value={data.corrections.open} />
           <p className="tile-line">{t("dashboard.openCorrections")}</p>
         </Tile>
-
-        {data.backup && (
+        );
+      case "backup":
+        return data.backup ? (
           <Tile icon={<IconDatabase size={18} />} title={t("dashboard.backup")} onDetail={() => onNavigate("nav.settings")}>
             <p className={`tile-status ${data.backup.alert ? "bad" : "good"}`}>
               {data.backup.alert ? <IconAlertTriangle size={18} /> : <IconCircleCheck size={18} />}
@@ -202,17 +366,21 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
             </p>
             <p className="tile-line">{t("dashboard.backupLast", { date: dateText(data.backup.lastSuccessAt) })}</p>
           </Tile>
-        )}
-      </div>
+        ) : null;
+    }
+  }
 
-      <div className="panels">
-        {data.periods.length > 0 && (
+  function panelBlock(id: (typeof PANELS)[number]): ReactNode {
+    if (!data) return null;
+    switch (id) {
+      case "periods":
+        return data.periods.length > 0 ? (
           <Panel title={t("dashboard.periods")} wide>
             <PeriodChart periods={data.periods} />
           </Panel>
-        )}
-
-        {a && a.generations.length > 0 && (
+        ) : null;
+      case "generations":
+        return a && a.generations.length > 0 ? (
           <Panel title={t("dashboard.generations")} hint={t("dashboard.generationsHint")}>
             <table className="table dash-table">
               <thead>
@@ -239,9 +407,9 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               </tbody>
             </table>
           </Panel>
-        )}
-
-        {a && (
+        ) : null;
+      case "unsourced":
+        return a ? (
           <Panel title={t("dashboard.unsourced")} hint={t("dashboard.unsourcedHint")}>
             <table className="table dash-table">
               <thead>
@@ -268,9 +436,9 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               </tbody>
             </table>
           </Panel>
-        )}
-
-        {data.unionAge.length > 0 && (
+        ) : null;
+      case "unionAge":
+        return data.unionAge.length > 0 ? (
           <Panel title={t("dashboard.unionAge")} hint={t("dashboard.unionAgeHint")}>
             <table className="table dash-table">
               <thead>
@@ -293,36 +461,39 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               </tbody>
             </table>
           </Panel>
-        )}
-
-        {data.research.byDepartment.length > 0 && (
+        ) : null;
+      case "researchByDepartment":
+        return data.research.byDepartment.length > 0 ? (
           <Panel title={t("dashboard.researchByDepartment")}>
             <RankedList items={data.research.byDepartment.map((d) => ({ name: d.code ?? t("dashboard.noDepartment"), count: d.count }))} />
           </Panel>
-        )}
-
-        {data.names.topSurnames.length > 0 && (
+        ) : null;
+      case "surnames":
+        return data.names.topSurnames.length > 0 ? (
           <Panel title={t("dashboard.surnames", { n: nf.format(data.names.surnames) })}>
             <RankedList items={data.names.topSurnames} />
           </Panel>
-        )}
-        {data.names.topGiven.length > 0 && (
+        ) : null;
+      case "given":
+        return data.names.topGiven.length > 0 ? (
           <Panel title={t("dashboard.given", { n: nf.format(data.names.given) })}>
             <RankedList items={data.names.topGiven} />
           </Panel>
-        )}
-        {data.names.topOccupations.length > 0 && (
+        ) : null;
+      case "occupations":
+        return data.names.topOccupations.length > 0 ? (
           <Panel title={t("dashboard.occupations", { n: nf.format(data.names.occupations) })}>
             <RankedList items={data.names.topOccupations} />
           </Panel>
-        )}
-        {data.places.top.length > 0 && (
+        ) : null;
+      case "topPlaces":
+        return data.places.top.length > 0 ? (
           <Panel title={t("dashboard.topPlaces")}>
             <RankedList items={data.places.top} />
           </Panel>
-        )}
-
-        {role !== "reader" && (
+        ) : null;
+      case "birthdays":
+        return role !== "reader" ? (
           <Panel title={t("dashboard.birthdays")} icon={<IconCake size={18} />}>
             {data.birthdays.length === 0 ? (
               <p className="hint">{t("dashboard.noBirthdays")}</p>
@@ -341,9 +512,10 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               </ul>
             )}
           </Panel>
-        )}
-
-        <Panel title={t("dashboard.ephemeris")} icon={<IconCalendarEvent size={18} />}>
+        ) : null;
+      case "ephemeris":
+        return (
+          <Panel title={t("dashboard.ephemeris")} icon={<IconCalendarEvent size={18} />}>
           {data.ephemeris.length === 0 ? (
             <p className="hint">{t("dashboard.noEphemeris")}</p>
           ) : (
@@ -364,7 +536,65 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
             </ul>
           )}
         </Panel>
-      </div>
+        );
+      case "origins":
+        return a && a.origins.length > 0 ? (
+          <Panel title={t("dashboard.origins")} hint={t("dashboard.originsHint", { n: nf.format(a.originsUnknown) })}>
+            <RankedList items={a.origins} />
+          </Panel>
+        ) : null;
+      case "spouseGap":
+        return data.spouseGap.length > 0 ? (
+          <Panel title={t("dashboard.spouseGap")} hint={t("dashboard.spouseGapHint")}>
+            <table className="table dash-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("dashboard.period")}</th>
+                  <th scope="col" className="num">{t("dashboard.gapAverage")}</th>
+                  <th scope="col" className="num">{t("dashboard.gapManOlder")}</th>
+                  <th scope="col" className="num">{t("dashboard.gapWomanOlder")}</th>
+                  <th scope="col" className="num">{t("dashboard.gapCouples")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.spouseGap.map((g) => (
+                  <tr key={g.from}>
+                    <td>
+                      {g.from}–{g.to}
+                    </td>
+                    <td className="num">{g.average === null ? "—" : t(Math.abs(g.average) < 2 ? "dashboard.year" : "dashboard.years", { n: String(g.average).replace(".", ",") })}</td>
+                    <td className="num">{pct(g.manOlder, g.count)} %</td>
+                    <td className="num">{pct(g.womanOlder, g.count)} %</td>
+                    <td className="num">{nf.format(g.count)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+        ) : null;
+    }
+  }
+}
+
+/** Un bloc du tableau de bord ; en mode « Personnaliser », ses boutons pour le déplacer ou le retirer. */
+function Block({ id, arranging, wide, first, last, onMove, onHide, children }: { id: string; arranging: boolean; wide?: boolean; first: boolean; last: boolean; onMove: (step: -1 | 1) => void; onHide: () => void; children: ReactNode }) {
+  const name = t(`dashboard.block.${id}` as TextKey);
+  return (
+    <div className={`dash-block${wide ? " wide" : ""}${arranging ? " arranging" : ""}`}>
+      {children}
+      {arranging && (
+        <span className="dash-block-tools">
+          <button type="button" className="icon-button" onClick={() => onMove(-1)} disabled={first} title={t("dashboard.moveBefore", { name })} aria-label={t("dashboard.moveBefore", { name })}>
+            <IconArrowLeft size={14} />
+          </button>
+          <button type="button" className="icon-button" onClick={() => onMove(1)} disabled={last} title={t("dashboard.moveAfter", { name })} aria-label={t("dashboard.moveAfter", { name })}>
+            <IconArrowRight size={14} />
+          </button>
+          <button type="button" className="icon-button" onClick={onHide} title={t("dashboard.hide", { name })} aria-label={t("dashboard.hide", { name })}>
+            <IconX size={14} />
+          </button>
+        </span>
+      )}
     </div>
   );
 }

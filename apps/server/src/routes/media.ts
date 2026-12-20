@@ -6,6 +6,9 @@
  *   DELETE /api/persons/:id/portrait  retire la photo de la fiche (le fichier
  *                                     reste dans le dossier des médias)
  *   GET    /api/media/:id/file        le fichier lui-même (toute personne connectée)
+ *   POST   /api/media/match           {files: [{path, size}]} -> une proposition par fichier :
+ *                                     à quelle source le rattacher (voir sources/media-match.ts).
+ *                                     Ne modifie rien (propriétaire et éditeurs)
  *   POST   /api/sources/:id/images    {data: base64, fileName, view?} -> {mediaId}
  *                                     image (ou PDF) d'un acte, rangée et nommée
  *                                     selon docs/nommage-des-medias.md (propriétaire et éditeurs)
@@ -26,6 +29,7 @@ import type { Store } from "../db/store.ts";
 import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
 import { sourceSubject } from "../sources/titles.ts";
+import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
 import { deleteRow, insertRow, updateRow } from "../tree/write.ts";
 
 /** Taille maximale d'une photo : 10 Mo (un peu plus en base64). */
@@ -269,6 +273,20 @@ export const mediaRoutes =
   (store: Store, mediaDir: string): FastifyPluginAsync =>
   async (app) => {
     app.get("/", async () => listMedia(store.db));
+    // Seuls les noms et tailles des fichiers sont envoyés : les fichiers eux-mêmes viennent ensuite,
+    // un par un, pour ceux que l'utilisateur a validés.
+    app.post("/match", { bodyLimit: 4 * 1024 * 1024 }, async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const files = body.files;
+        if (!Array.isArray(files) || files.length === 0 || files.length > 10000) throw new Invalid("invalid");
+        const clean: FileToMatch[] = files.map((f) => {
+          const file = f as Record<string, unknown>;
+          if (typeof file.path !== "string" || file.path.length === 0 || file.path.length > 500 || typeof file.size !== "number") throw new Invalid("invalid");
+          return { path: file.path, size: file.size };
+        });
+        return { results: matchMediaFiles(db, clean) };
+      }),
+    );
     app.get<WithId>("/:id/file", async (request, reply) => {
       const media = store.db.prepare("SELECT path, mime_type FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
       if (!media) return reply.code(404).send({ error: "not_found" });

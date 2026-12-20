@@ -1,6 +1,7 @@
 /**
- * Écran « Arbre » : les cartes autour d'une personne (voir layout.ts), ou
- * l'éventail de ses ancêtres (voir fan.ts), au choix.
+ * Écran « Arbre » : les cartes autour d'une personne (voir layout.ts),
+ * l'éventail de ses ancêtres (voir fan.ts) ou l'arbre compact de toute une
+ * descendance (voir compact.ts), au choix.
  *
  * - Un clic sur une carte centre l'arbre sur cette personne ; un double-clic
  *   ouvre sa fiche (le bouton « Ouvrir la fiche » fait de même au clavier).
@@ -10,7 +11,7 @@
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX } from "@tabler/icons-react";
+import { IconSitemap, IconStarFilled, IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
@@ -22,6 +23,7 @@ import { fanLayout, type FanSector } from "./fan.ts";
 import { FanChart } from "./FanChart.tsx";
 import { readSymbols, type TreeSymbols } from "./symbols.ts";
 import { KinshipView } from "./KinshipView.tsx";
+import { BOX_H, BOX_W, compactRelations, layoutCompact, lifeText, type CompactData } from "./compact.ts";
 import { TimelineView } from "./TimelineView.tsx";
 import { PersonRecord } from "../people/PersonRecord.tsx";
 
@@ -30,13 +32,13 @@ const MODE_KEY = "stemma84.tree.mode";
 const SPAN_KEY = "stemma84.tree.span";
 const SPANS = [180, 240, 360];
 /** Vues de l'arbre : ancêtres en cartes, sablier, descendants, éventail, parenté, frise. */
-const MODES = ["cards", "hourglass", "descendants", "fan", "kinship", "timeline"] as const;
+const MODES = ["cards", "hourglass", "descendants", "compact", "fan", "kinship", "timeline"] as const;
 type Mode = (typeof MODES)[number];
-const MODE_ICONS = { cards: IconHierarchy, hourglass: IconHourglass, descendants: IconBinaryTree, fan: IconChartDonut, kinship: IconAffiliate, timeline: IconTimeline };
+const MODE_ICONS = { cards: IconHierarchy, hourglass: IconHourglass, descendants: IconBinaryTree, compact: IconSitemap, fan: IconChartDonut, kinship: IconAffiliate, timeline: IconTimeline };
 const DOWN_KEY = "stemma84.tree.down";
 const MAX_DOWN = 10;
 /** Vues dessinées dans la zone que l'on déplace et zoome. */
-const DRAWN: Mode[] = ["cards", "hourglass", "descendants", "fan"];
+const DRAWN: Mode[] = ["cards", "hourglass", "descendants", "compact", "fan"];
 const MIN_SCALE = 0.02;
 const MAX_UP = 15;
 const MAX_SCALE = 2;
@@ -123,8 +125,28 @@ export function TreeScreen({
     return null;
   }, [tree, mode, up, down, unionIndex, canEdit]);
   const fan = useMemo(() => (tree && mode === "fan" ? fanLayout(tree, up, span, canEdit) : null), [tree, mode, up, span, canEdit]);
+
+  // Arbre compact : toute la descendance d'un ancêtre de départ, la personne centrale servant de référence.
+  const [topId, setTopId] = useState<string | null>(null);
+  const [compact, setCompact] = useState<CompactData | null>(null);
+  useEffect(() => {
+    if (mode !== "compact" || !tree?.rootId) return;
+    const query = new URLSearchParams({ ref: tree.rootId });
+    if (topId) query.set("top", topId);
+    api<CompactData>("GET", `/api/tree/compact?${query}`)
+      .then(setCompact)
+      .catch((e) => setError(errorText(e)));
+  }, [mode, tree?.rootId, topId, version]);
+  const compactLayout = useMemo(
+    () =>
+      mode === "compact" && compact
+        ? layoutCompact(compact, (u) => [u.marriageYear, u.marriagePlace].filter(Boolean).join(" · "))
+        : null,
+    [mode, compact],
+  );
+  const relations = useMemo(() => (compact ? compactRelations(compact) : {}), [compact]);
   /** Ce que la vue déplace et zoome : taille du dessin et point à centrer. */
-  const layout = cardLayout ?? fan;
+  const layout = cardLayout ?? fan ?? compactLayout;
 
   // --- Déplacement et zoom ---------------------------------------------------
   const viewport = useRef<HTMLDivElement>(null);
@@ -151,7 +173,8 @@ export function TreeScreen({
     },
     [layout],
   );
-  useLayoutEffect(() => centre(true), [centre]);
+  // L'arbre compact peut être immense : on y part de la personne de référence, à une taille lisible.
+  useLayoutEffect(() => centre(mode !== "compact"), [centre]);
   // Fenêtre redimensionnée ou téléphone tourné : on recentre sur la personne.
   useEffect(() => {
     const el = viewport.current;
@@ -387,6 +410,22 @@ export function TreeScreen({
               </select>
             </label>
           )}
+          {mode === "compact" && compact && compact.tops.length > 0 && (
+            <label className="tree-generations">
+              {t("tree.compactTop")}
+              <select value={compact.topId ?? ""} onChange={(e) => setTopId(e.target.value)} title={t("tree.compactTopHint")}>
+                {/* L'ancêtre choisi n'est pas forcément un ancêtre de la personne centrale : il reste dans la liste. */}
+                {compact.topId && !compact.tops.some((a) => a.id === compact.topId) && compact.people[compact.topId] && (
+                  <option value={compact.topId}>{[compact.people[compact.topId]!.surname.toUpperCase(), compact.people[compact.topId]!.given].filter(Boolean).join(" ")}</option>
+                )}
+                {compact.tops.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name || t("people.unknownName")} · {t("tree.compactGeneration", { n: a.generation })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {(mode === "cards" || mode === "hourglass" || mode === "fan") && (
             <label className="tree-generations">
               {t(mode === "hourglass" ? "tree.generationsUp" : "tree.generations")}
@@ -451,6 +490,7 @@ export function TreeScreen({
           </>
         )}
         {DRAWN.includes(mode) && <span className="hint tree-help">{t("tree.help")}</span>}
+        {mode === "compact" && compact?.truncated && <span className="error">{t("tree.compactTruncated")}</span>}
       </div>
 
       {adding && (
@@ -493,6 +533,45 @@ export function TreeScreen({
               onDoubleClick={(id) => onCardDoubleClick(id)}
               onAdd={(sector) => !drag.current.moved && sector.add && addFromCard(sector.add)}
             />
+          )}
+          {compactLayout && compact && (
+            <>
+              <svg className="tree-lines" width={layout.width} height={layout.height} aria-hidden="true">
+                {compactLayout.lines.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </svg>
+              {compactLayout.labels.map((l) => (
+                <span key={l.key} className="compact-marriage" style={{ left: l.x, top: l.y }} title={`${t("tree.union")} : ${l.text}`}>
+                  <span className="tree-symbol" aria-hidden="true">{symbols.union}</span> {l.text}
+                </span>
+              ))}
+              {compactLayout.boxes.map((b) => {
+                const p = compact.people[b.id];
+                if (!p) return null;
+                const isRef = b.id === compact.refId;
+                const place = p.birthPlace ?? p.deathPlace;
+                return (
+                  <button
+                    key={`${b.id}-${b.x}`}
+                    type="button"
+                    className={`compact-box sex-${p.sex}${b.blood ? "" : " in-law"}${isRef ? " reference" : ""}${panelId === b.id ? " selected" : ""}`}
+                    style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }}
+                    onClick={() => onCardClick(b.id)}
+                    onDoubleClick={() => onCardDoubleClick(b.id)}
+                    title={`${[p.surname.toUpperCase(), p.given].filter(Boolean).join(" ")}${relations[b.id] ? `\n${relations[b.id]}` : ""}\n${t("tree.cardHint")}`}
+                  >
+                    <span className="compact-name">
+                      {isRef ? <IconStarFilled size={12} className="compact-star" aria-label={t("tree.compactReference")} /> : <span className={`compact-dot sex-${p.sex}`} aria-hidden="true" />}
+                      <strong>{p.surname.toUpperCase() || t("people.unknownName")}</strong> {p.given}
+                    </span>
+                    <span className="compact-life">{lifeText(p, (n) => t("tree.compactAge", { n }))}</span>
+                    {place && <span className="compact-place">{place}</span>}
+                    <span className="compact-relation">{isRef ? t("tree.compactReference") : (relations[b.id] ?? "")}</span>
+                  </button>
+                );
+              })}
+            </>
           )}
           {cardLayout && (
             <>

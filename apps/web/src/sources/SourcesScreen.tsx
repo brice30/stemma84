@@ -2,14 +2,30 @@
  * Sources screen: every source of the tree on the left (search on the title,
  * the call number and the repository), the selected source on the right with
  * what cites it. Owners and editors change or delete it, and create new ones.
+ * Filtres du catalogue : sans transcription, sans image, sans cote, non citées,
+ * privées ; repères T (transcription) et M (images) sur chaque ligne, ou les
+ * signes choisis dans Réglages → Affichage (voir flags.ts).
+ * « Transcrire » ouvre l'image et le texte côte à côte (Viewer).
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconBook2, IconExternalLink, IconLock, IconPencil, IconPlus, IconSearch } from "@tabler/icons-react";
+import { IconBook2, IconExternalLink, IconLock, IconPencil, IconPlus, IconSearch, IconWriting } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
-import { SourceImages, type SourceImage } from "./SourceImages.tsx";
+import { SourceImages, Viewer, type SourceImage } from "./SourceImages.tsx";
+import { readSourceFlags } from "./flags.ts";
+
+const FILTERS = ["all", "noTranscription", "noImage", "noCallNumber", "unused", "private"] as const;
+type Filter = (typeof FILTERS)[number];
+const keep: Record<Filter, (s: SourceSummary) => boolean> = {
+  all: () => true,
+  noTranscription: (s) => !s.hasTranscription,
+  noImage: (s) => s.images === 0,
+  noCallNumber: (s) => !s.callNumber,
+  unused: (s) => s.citations === 0,
+  private: (s) => s.isPrivate,
+};
 
 interface SourceDetail extends Record<string, unknown> {
   id: string;
@@ -53,6 +69,8 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const [sources, setSources] = useState<SourceSummary[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [flags] = useState(readSourceFlags);
   const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [creating, setCreating] = useState(false);
   const [version, setVersion] = useState(0);
@@ -69,8 +87,8 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const shown = useMemo(() => {
     if (!sources) return [];
     const q = fold(query.trim());
-    return q ? sources.filter((s) => fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""} ${s.repositoryCode ?? ""}`).includes(q)) : sources;
-  }, [sources, query]);
+    return sources.filter((s) => keep[filter](s) && (!q || fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""} ${s.repositoryCode ?? ""}`).includes(q)));
+  }, [sources, query, filter]);
 
   if (error) return <p className="error">{error}</p>;
   if (!sources) return <p className="hint">{t("common.loading")}</p>;
@@ -83,6 +101,13 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
           <IconSearch size={18} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("sources.search")} aria-label={t("sources.search")} />
         </label>
+        <select className="sources-filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={t("sources.filter")}>
+          {FILTERS.map((f) => (
+            <option key={f} value={f}>
+              {t(`sources.filter.${f}`)} ({sources.filter(keep[f]).length})
+            </option>
+          ))}
+        </select>
         <div className="people-count">
           {t("sources.count", { shown: shown.length, total: sources.length })}
           {canEdit && (
@@ -111,7 +136,11 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
                   {t("sources.citations", { count: s.citations })}
                 </span>
               </span>
-              {s.isPrivate && <IconLock size={14} />}
+              <span className="source-flags">
+                {s.hasTranscription && <abbr title={t("sources.flag.transcription")}>{flags.transcription}</abbr>}
+                {s.images > 0 && <abbr title={t("sources.flag.images", { count: s.images })}>{flags.media}</abbr>}
+                {s.isPrivate && <IconLock size={14} />}
+              </span>
             </button>
           ))}
         </div>
@@ -184,6 +213,8 @@ function SourceView({
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [version, setVersion] = useState(0);
+  /** Image ouverte pour transcrire (sa place parmi les images), ou -1 : le texte seul, sans image. */
+  const [transcribing, setTranscribing] = useState<number | null>(null);
 
   useEffect(() => {
     api<SourceDetail>("GET", `/api/sources/${id}`)
@@ -209,6 +240,7 @@ function SourceView({
     );
   }
 
+  const pictures = source.images.filter((i) => i.mimeType !== "application/pdf");
   const facts: [string, string | null][] = [
     [t("source.kind"), t(`source.kind.${source.kind}` as "source.kind.civil")],
     [t("source.repository"), source.repository],
@@ -244,11 +276,33 @@ function SourceView({
           )}
         </div>
         {canEdit && (
-          <button className="icon-button" onClick={() => setEditing(true)} title={t("edit.edit")} aria-label={t("edit.edit")}>
-            <IconPencil size={16} />
-          </button>
+          <span className="record-tools">
+            <button type="button" className="secondary" onClick={() => setTranscribing(pictures.length > 0 ? 0 : -1)} title={t("transcribe.hint")}>
+              <IconWriting size={16} /> {t("transcribe.start")}
+            </button>
+            <button className="icon-button" onClick={() => setEditing(true)} title={t("edit.edit")} aria-label={t("edit.edit")}>
+              <IconPencil size={16} />
+            </button>
+          </span>
         )}
       </div>
+      {transcribing !== null && (
+        <Viewer
+          images={transcribing >= 0 ? pictures : []}
+          index={Math.max(0, transcribing)}
+          title={source.title}
+          transcription={source.transcription}
+          onIndex={setTranscribing}
+          onClose={() => {
+            setTranscribing(null);
+            setVersion((v) => v + 1);
+          }}
+          sourceId={source.id}
+          editable
+          startEditing
+          onSaved={onChanged}
+        />
+      )}
       <dl className="relatives facts">
         {facts
           .filter(([, v]) => v)

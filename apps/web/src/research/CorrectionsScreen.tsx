@@ -2,7 +2,8 @@
  * Écran « Corrections » : les anomalies et erreurs à corriger dans l'arbre
  * (problème, correction proposée, référence, vérification, statut). Tri par
  * colonne, filtre par statut, recherche dans le texte. Le propriétaire et les
- * éditeurs ajoutent, modifient et changent le statut dans le tableau.
+ * éditeurs ajoutent, modifient et changent le statut dans le tableau, ligne par
+ * ligne ou pour toutes les lignes cochées.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconPencil, IconPlus, IconSearch, IconShieldCheck } from "@tabler/icons-react";
@@ -10,6 +11,7 @@ import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
+import { BulkBar } from "./BulkBar.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { eventLabel, People, STATUSES, StatusFilter } from "./ResearchScreen.tsx";
@@ -38,6 +40,7 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   const [query, setQuery] = useState("");
   const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
   const [editing, setEditing] = useState<Correction | "new" | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     api<Correction[]>("GET", "/api/corrections")
@@ -53,6 +56,7 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
 
   if (error) return <p className="error">{error}</p>;
   if (!list) return <p className="hint">{t("common.loading")}</p>;
+  const chosen = shown.filter((c) => checked.has(c.id)).map((c) => c.id);
 
   const setStatus = async (c: Correction, status: string) => {
     try {
@@ -143,9 +147,22 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
         rows={shown}
         columns={columns}
         initialSort={{ key: "status" }}
+        selection={canEdit ? { ids: checked, onChange: setChecked } : undefined}
         selectedId={editing && editing !== "new" ? editing.id : null}
         empty={list.length === 0 ? t("corrections.empty") : t("research.noneShown")}
       />
+      {canEdit && (
+        <BulkBar
+          endpoint="/api/corrections"
+          ids={chosen}
+          labels="corrections"
+          onDone={() => {
+            setChecked(new Set());
+            setVersion((v) => v + 1);
+          }}
+          onClear={() => setChecked(new Set())}
+        />
+      )}
     </div>
   );
 }

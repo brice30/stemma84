@@ -8,19 +8,18 @@ type Sex = "M" | "F" | "U" | string;
 type Forms = [string, string, string];
 
 const pick = (sex: Sex, [m, f, u]: Forms) => (sex === "M" ? m : sex === "F" ? f : u);
-const arriere = (n: number) => "arrière-".repeat(Math.max(0, n));
+/** « arrière- » répété, puis « 3 × arrière- » au-delà de deux (plus lisible que quatre « arrière- » de suite). */
+const arriere = (n: number) => (n >= 3 ? `${n} × arrière-` : "arrière-".repeat(Math.max(0, n)));
 
 export function kinshipName(up: number, down: number, half: boolean, sex: Sex): string {
   const demi = half ? "demi-" : "";
   if (up === 0) {
     if (down === 1) return pick(sex, ["père", "mère", "parent"]);
-    if (down <= 4) return arriere(down - 2) + pick(sex, ["grand-père", "grand-mère", "grand-parent"]);
-    return `${pick(sex, ["ancêtre", "ancêtre", "ancêtre"])} (${down}e génération)`;
+    return arriere(down - 2) + pick(sex, ["grand-père", "grand-mère", "grand-parent"]);
   }
   if (down === 0) {
     if (up === 1) return pick(sex, ["fils", "fille", "enfant"]);
-    if (up <= 4) return arriere(up - 2) + pick(sex, ["petit-fils", "petite-fille", "petit-enfant"]);
-    return `descendant${sex === "F" ? "e" : ""} (${up}e génération)`;
+    return arriere(up - 2) + pick(sex, ["petit-fils", "petite-fille", "petit-enfant"]);
   }
   if (up === 1 && down === 1) return demi + pick(sex, ["frère", "sœur", "frère ou sœur"]);
   if (up === 1) {
@@ -42,4 +41,10 @@ export function kinshipName(up: number, down: number, half: boolean, sex: Sex): 
 export function article(name: string, sex: Sex): string {
   if (/^[aeéiouy]/i.test(name)) return "l'";
   return sex === "F" ? "la " : "le ";
+}
+
+/** « de » contracté devant l'article : « du père », « de la mère », « de l'oncle ». */
+export function ofThe(name: string, sex: Sex): string {
+  const a = article(name, sex);
+  return a === "le " ? `du ${name}` : `de ${a}${name}`;
 }

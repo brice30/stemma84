@@ -93,7 +93,7 @@ Une source citée compte pour la jauge : selon les préférences, un événement
 
 ### L'écran Sources
 
-Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
+Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. La liste sous la recherche filtre le catalogue : **sans transcription**, **sans image**, **sans cote**, **non citées**, **privées** (avec le nombre de chacune). Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
 
 ### Le titre des sources
 
@@ -115,6 +115,18 @@ Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de 
 Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
 
 La corbeille d'une vignette retire l'image de la source ; le fichier reste dans le dossier des médias.
+
+### Transcrire un acte
+
+Le bouton **Transcrire**, en haut de la fiche d'une source (propriétaire et éditeurs), ouvre l'image de l'acte en grand et, à côté, la zone où l'on tape le texte (en dessous sur un téléphone). On transcrit en regardant l'image :
+
+- les boutons **−** et **+** zooment par paliers (50 % à 400 %) en gardant au centre le même endroit de l'image ; le pourcentage ramène à l'image entière, comme un double-clic sur l'image ;
+- l'image zoomée se **déplace en la faisant glisser**, sans quitter la frappe ;
+- les signes **[illisible]**, **[?]**, **[sic]** et **[…]** s'insèrent d'un clic à l'endroit du curseur ;
+- **Ctrl+S** ou **Enregistrer** enregistre ; fermer avec des modifications non enregistrées demande confirmation ;
+- les flèches du clavier restent dans le texte ; les boutons ‹ › de la barre passent d'une image à l'autre.
+
+Sans image, la zone de texte s'ouvre seule. La visionneuse ouverte depuis une vignette a aussi son bouton **Transcrire**. Le filtre **Sans transcription** de l'écran Sources donne la liste des actes qui restent à transcrire.
 
 ## L'arbre
 
@@ -155,11 +167,19 @@ Le bouton **Éventail**, en haut de l'arbre, remplace les cartes par un éventai
 - L'**ouverture** se règle : 180° (demi-cercle), 240° ou 360° (cercle complet). Le choix Cartes / Éventail et l'ouverture sont retenus.
 - Mêmes gestes que pour les cartes : clic pour centrer, double-clic pour ouvrir la fiche, glisser et zoomer. Les cases en pointillés sont les parents inconnus : un clic pour les ajouter.
 
+### L'arbre compact
+
+La vue **Compact** montre **toute la descendance d'un ancêtre d'un coup** (inspirée de MyFamilyTree) : la lignée de la personne au centre et toutes les branches collatérales, oncles, cousins et leurs enfants. Chaque personne tient dans une petite case :
+
+- un liseré et un point de couleur selon le sexe (bleu, rose ; gris si inconnu), une étoile sur la **personne de référence** (celle qui est au centre de l'arbre) ;
+- le NOM et les prénoms, les années de naissance et de décès avec l'**âge au décès** (« 1825–1890 (64 ans) », précédé de « ~ » quand une date n'a pas de jour) et la commune abrégée, « Villeneuve-Exemple (30) » ;
+- en italique, le **lien de parenté avec la personne de référence** : « oncle », « cousine germaine », « 3 × arrière-grand-père », « mère » ; un conjoint venu d'une autre famille est nommé d'après celui qu'il a épousé, « épouse du cousin germain ».
+
+Les conjoints sont à droite, en case pointillée ; la date et la commune du mariage sont sous le trait qui les relie, et les enfants de chaque union en dessous. La liste **Depuis** choisit l'ancêtre de départ : par défaut le plus lointain de la lignée paternelle ; elle propose tous les ancêtres dont on ne connaît pas les parents, avec leur génération (la personne de référence est la 1re, comme pour les numéros Sosa). Mêmes gestes que les autres vues : glisser, zoomer, clic pour la fiche à côté, double-clic pour la modifier. Au-delà de 4 000 personnes, les branches les plus basses sont coupées et un message le dit : choisir un ancêtre plus proche.
+
 ### L'individu principal
 
 C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même. Le propriétaire le choisit soit dans l'arbre, avec le bouton **Définir comme individu principal** quand la personne est au centre, soit dans la tuile **Ancêtres** du tableau de bord. Son nom porte alors l'étiquette « individu principal » en haut de l'arbre.
-
-L'affichage « compact », où tout l'arbre tient d'un coup, viendra plus tard (voir [interface.md](interface.md)).
 
 ## Le tableau de bord
 
@@ -170,10 +190,14 @@ L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 - **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts montre les implexes ;
 - **actes sourcés par génération** d'ancêtres directs ;
 - **âge moyen à la première union**, hommes et femmes, par demi-siècle ;
+- **écart d'âge entre conjoints**, par demi-siècle du mariage : de combien d'années le mari est en moyenne l'aîné (négatif : l'épouse), et la part des couples où c'est le mari ou l'épouse qui est l'aîné ;
+- **origine des ancêtres par région** : la région actuelle du lieu de naissance (ou de baptême) de chaque ancêtre de l'individu principal, d'après la région du lieu ou son département ; un lieu hors de France compte pour son pays ;
 - **recherches à faire par département**, **noms**, **prénoms**, **professions** et **communes** les plus fréquents ;
 - les **anniversaires** des 30 prochains jours (personnes sans décès connu nées il y a moins de 110 ans ; propriétaire et éditeurs seulement) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
 
-Tuiles déplaçables et filtre par période viendront plus tard (voir [interface.md](interface.md)).
+**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année du mariage), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
+
+**Personnaliser** : chaque tuile et chaque tableau prend des flèches pour le déplacer et une croix pour le retirer ; la liste **Ajouter un bloc** remet un bloc retiré, **Disposition par défaut** revient à l'ordre d'origine. La disposition et la période sont gardées dans le navigateur (chacun la sienne, sur chaque appareil).
 
 ## Les recherches et les corrections
 
@@ -192,13 +216,14 @@ L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente �
 - Un **clic sur le titre d'une colonne** trie le tableau ; un second clic inverse l'ordre.
 - Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent les lignes ; par défaut, seules les recherches à faire et en cours sont montrées. Deux listes filtrent par acte et par département, et la zone de recherche cherche dans les noms, communes, registres et notes.
 - Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne pour la modifier ou la supprimer. Le nom de la personne ouvre sa fiche.
+- **Plusieurs lignes d'un coup** : cocher les lignes voulues (la case du titre coche toutes les lignes affichées, par exemple après un filtre par département). Une barre apparaît sous le tableau pour leur donner le même **statut** ou la même **priorité**, ou pour les **supprimer**. Seules les lignes cochées *et affichées* sont modifiées : une ligne cachée par un filtre n'est pas touchée.
 - **Actualiser** relit la liste et prépare d'un coup une recherche « à faire » pour chaque acte (naissance, baptême, mariage, décès, inhumation, recensement, matricule, testament…) qui n'a **aucune source**, **aucune recherche** du même acte pour la même personne ou le même couple, et dont les recherches ne sont pas marquées **terminées**. La date, la commune et le département de l'événement sont repris. Le nombre est annoncé avant de créer ; relancer plus tard ne crée que ce qui manque.
 
 Les recherches importées d'un GEDCOM Heredis apparaissent ici avec l'origine « Import GEDCOM ».
 
 ### Les corrections
 
-L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres et modification fonctionnent comme pour les recherches. Le bouton **Contrôle des données** ouvre la recherche automatique des incohérences (voir plus bas) ; de là, chaque problème trouvé se note ici d'un clic.
+L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres, modification et cases à cocher (statut ou suppression de plusieurs corrections d'un coup) fonctionnent comme pour les recherches. Le bouton **Contrôle des données** ouvre la recherche automatique des incohérences (voir plus bas) ; de là, chaque problème trouvé se note ici d'un clic.
 
 Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
 
@@ -210,7 +235,18 @@ Le menu de gauche regroupe les écrans : **Suivi** (Recherches, Corrections) et 
 
 L'écran **Médias** montre toutes les images de l'arbre en vignettes : les images d'actes, rangées dans leur source, et les portraits. Les boutons **Tout**, **Actes** et **Portraits** filtrent, avec leur nombre ; la recherche porte sur les noms des personnes, le titre de la source et le nom du fichier. Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches. Un clic sur l'image l'agrandit : les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme ; les PDF s'ouvrent dans un nouvel onglet.
 
-On n'ajoute pas d'image depuis cet écran, mais là où elle a un sens : dans l'acte (champ « Images de l'acte »), dans la fiche de la source, ou par la photo d'une fiche.
+Une image s'ajoute d'ordinaire là où elle a un sens : dans l'acte (champ « Images de l'acte »), dans la fiche de la source, ou par la photo d'une fiche.
+
+### Rattacher un dossier existant
+
+Pour qui a déjà un dossier d'images d'actes bien nommées, **Rattacher un dossier** (propriétaire et éditeurs) les range d'un coup :
+
+1. **Choisir le dossier…** : le navigateur fait choisir un dossier entier, sous-dossiers compris ; seuls les JPEG, PNG, WebP et PDF de 30 Mo au plus sont retenus. **Rien n'est envoyé à ce stade** : seuls les noms et les tailles sont lus.
+2. Stemma84 lit dans chaque nom de fichier (et de dossier) le **département** (`AD30`, `FRAD030`), la **cote**, la **vue** (le nombre à 4 chiffres), le **type d'acte** (naissance, mariage, décès, recensement, matricule…), le **NOM** en majuscules et les **prénoms** qui suivent ; voir [nommage-des-medias.md](nommage-des-medias.md).
+3. Il propose pour chaque fichier : la **source** qui a cette cote, ou celle citée sur l'acte de cette personne ; ou une **source à créer** quand l'acte existe sans source (« Acte de naissance - DUPONT Jean Pierre ») ; ou une liste **à choisir** quand plusieurs conviennent. Un fichier sans proposition ou déjà dans l'arbre (même nom d'origine et même taille) est décoché.
+4. On vérifie le tableau, on décoche ou on choisit, puis **Rattacher les fichiers cochés** : les fichiers sont envoyés un par un, copiés, renommés et rangés comme une image ajoutée à la main ; une source à créer est créée et citée sur l'acte d'abord.
+
+Les « mariage NOM1 NOM2 » sans prénom sont cherchés parmi les mariages dont les époux portent ces deux noms.
 
 ## Le contrôle des données
 
@@ -258,6 +294,23 @@ Les dates sont enregistrées au format GEDCOM (`ABT 1890`, `@#DFRENCH R@ 13 FRIM
 ## Les lieux
 
 Le champ **Lieu** propose les lieux déjà présents dans l'arbre. Un nom qui n'y figure pas crée un nouveau lieu (« Nouveau lieu : il sera ajouté à l'arbre »). Le même nom tapé deux fois donne le même lieu. La **précision du lieu** (hameau, rue, maison) reste propre à l'événement.
+
+### L'écran Lieux et la carte
+
+Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre d'événements de chacun) et à droite la carte, à la manière de la vue « Géographie » de Gramps.
+
+- **Afficher** : tout l'arbre, les ancêtres ou les descendants d'une personne, ou **le parcours** d'une personne : ses lieux numérotés et reliés dans l'ordre des dates, avec la liste des étapes sous la carte.
+- **Événements** : naissances (vert), unions (rose), décès (gris), autres (orange). **Années** : seulement les événements de cette période (les événements sans date sont alors écartés).
+- **Points** ou **Densité** : les points sont regroupés quand on dézoome (le chiffre est le nombre de lieux) ; survoler un point donne le lieu, le nombre d'événements et les personnes. La densité colore les zones où il s'est passé le plus de choses.
+- **Fond de carte** : OpenStreetMap, Plan IGN, carte de l'état-major (1820-1866) ou carte de Cassini (XVIIIe siècle), utiles pour retrouver un hameau disparu.
+- Un clic sur un point ou sur un lieu de la liste ouvre sa fiche : adresse complète, coordonnées, et tout ce qui s'y est passé, avec un lien vers la fiche de chaque personne.
+- Une précision de lieu qui a ses propres coordonnées GPS (lieu-dit, rue) a son propre point.
+
+**Ajouter un lieu** : chercher la commune dans le catalogue (communes actuelles et disparues) remplit le nom, le département, la région et les coordonnées. On peut aussi tout saisir à la main, puis **Cliquer sur la carte** à l'endroit du lieu. **Modifier** corrige un lieu ; **Supprimer** n'apparaît que pour un lieu qui ne sert à aucun événement.
+
+**Placer les communes connues** donne leurs coordonnées aux lieux qui n'en ont pas, d'après le catalogue, quand le nom et le département désignent une seule commune. Les homonymes sans département, les lieux hors de France et les lieux-dits restent à placer à la main (case « Seulement les lieux sans coordonnées »).
+
+Les fonds de carte viennent d'Internet (OpenStreetMap et Géoplateforme de l'IGN) : sans connexion, la carte reste grise, mais la liste et les fiches fonctionnent. Ces services voient la zone affichée, pas les noms de l'arbre.
 
 ## Ce qui est enregistré à chaque modification
 

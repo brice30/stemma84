@@ -97,3 +97,36 @@ describe("corrections", () => {
     expect((await b.request("GET", `/api/persons/${jean}`)).json.pending).toEqual({ research: 0, corrections: 2 });
   });
 });
+
+describe("actions groupées", () => {
+  it("change le statut ou la priorité de plusieurs recherches, puis les supprime", async () => {
+    const jean = await person("Jean", "Dupont");
+    const ids: string[] = [];
+    for (const eventType of ["BIRT", "MARR", "DEAT"]) ids.push((await b.request("POST", "/api/research", { personId: jean, eventType })).json.id);
+
+    const done = await b.request("POST", "/api/research/bulk", { ids: ids.slice(0, 2), status: "in_progress", priority: 1 });
+    expect(done.json).toEqual({ count: 2 });
+    let list = (await b.request("GET", "/api/research")).json as { id: string; status: string; priority: number }[];
+    expect(list.filter((r) => r.status === "in_progress" && r.priority === 1)).toHaveLength(2);
+    expect(list.find((r) => r.id === ids[2])).toMatchObject({ status: "todo", priority: 3 });
+
+    // Seuls le statut et la priorité changent d'un coup : le reste est ignoré.
+    expect((await b.request("POST", "/api/research/bulk", { ids, notes: "écrasé" })).status).toBe(400);
+    expect((await b.request("POST", "/api/research/bulk", { ids, status: "fini" })).status).toBe(400);
+    expect((await b.request("POST", "/api/research/bulk", { ids: [], status: "found" })).status).toBe(400);
+    expect((await b.request("POST", "/api/research/bulk", { ids: "tout", status: "found" })).status).toBe(400);
+
+    expect((await b.request("POST", "/api/research/bulk", { ids: [ids[0], ids[1], "inconnu"], delete: true })).json).toEqual({ count: 2 });
+    list = (await b.request("GET", "/api/research")).json;
+    expect(list.map((r) => r.id)).toEqual([ids[2]]);
+  });
+
+  it("change le statut de plusieurs corrections", async () => {
+    const jean = await person("Jean", "Dupont");
+    const a = (await b.request("POST", "/api/corrections", { personId: jean, problem: "Date douteuse" })).json.id;
+    const c = (await b.request("POST", "/api/corrections", { personId: jean, problem: "Lieu à vérifier" })).json.id;
+    expect((await b.request("POST", "/api/corrections/bulk", { ids: [a, c], status: "found" })).json).toEqual({ count: 2 });
+    const list = (await b.request("GET", "/api/corrections")).json as { status: string }[];
+    expect(list.every((r) => r.status === "found")).toBe(true);
+  });
+});

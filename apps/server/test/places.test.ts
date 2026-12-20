@@ -1,0 +1,105 @@
+// Carte des lieux : création des lieux, événements par lieu, parcours d'une personne,
+// ancêtres et descendants, placement d'après le catalogue. Données fictives.
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { completePlaces } from "../src/routes/places.ts";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let b: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  b = browser(t.app);
+  await b.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+const person = async (given: string, surname: string, sex = "M") => (await b.request("POST", "/api/persons", { given, surname, sex })).json.id as string;
+
+describe("lieux et carte", () => {
+  it("crée, modifie et supprime un lieu, sans doublon", async () => {
+    const created = await b.request("POST", "/api/places", { name: "villeneuve-exemple", postalCode: "30999", departmentCode: "30", departmentName: "Gard", gps: "43.9, 4.1" });
+    expect(created.status).toBe(200);
+    const id = created.json.id as string;
+    expect((await b.request("POST", "/api/places", { name: "Villeneuve-Exemple", postalCode: "30999", departmentCode: "30" })).json).toEqual({ id, existing: true });
+
+    let map = (await b.request("GET", "/api/places/map")).json;
+    expect(map.places).toEqual([expect.objectContaining({ id, name: "Villeneuve-Exemple", short: "Villeneuve-Exemple (30)", latitude: 43.9, longitude: 4.1 })]);
+
+    expect((await b.request("PATCH", `/api/places/${id}`, { gps: "" })).status).toBe(200);
+    expect((await b.request("PATCH", `/api/places/${id}`, { departmentCode: "Gard" })).json).toEqual({ error: "bad_department" });
+    map = (await b.request("GET", "/api/places/map")).json;
+    expect(map.places[0]).toMatchObject({ latitude: null, longitude: null });
+
+    // Un lieu qui sert à un événement ne se supprime pas.
+    const jean = await person("Jean", "Fictif");
+    const birth = (await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "1850", placeId: id })).json.id as string;
+    expect((await b.request("DELETE", `/api/places/${id}`)).json).toEqual({ error: "place_in_use" });
+    await b.request("DELETE", `/api/events/${birth}`);
+    expect((await b.request("DELETE", `/api/places/${id}`)).status).toBe(200);
+    expect((await b.request("GET", "/api/places/map")).json.places).toEqual([]);
+  });
+
+  it("montre les personnes de chaque lieu, le parcours d'une vie, les ancêtres et les descendants", async () => {
+    const village = (await b.request("POST", "/api/places", { name: "Villeneuve-Exemple", departmentCode: "30", gps: "43.9, 4.1" })).json.id as string;
+    const ville = (await b.request("POST", "/api/places", { name: "Saint-Fictif", departmentCode: "30", gps: "43.8, 4.3" })).json.id as string;
+    const pierre = await person("Pierre", "Dupont");
+    const anne = (await b.request("POST", `/api/persons/${pierre}/relatives`, { relation: "partner", newPerson: { given: "Anne", surname: "Martin", sex: "F" } })).json;
+    const jean = (await b.request("POST", `/api/persons/${pierre}/relatives`, { relation: "child", familyId: anne.familyId, newPerson: { given: "Jean", surname: "Dupont", sex: "M" } })).json.personId as string;
+
+    await b.request("POST", "/api/events", { personId: pierre, type: "BIRT", date: "1800", placeId: village });
+    await b.request("POST", "/api/events", { familyId: anne.familyId, type: "MARR", date: "1825", placeId: ville });
+    await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "1826", placeId: ville, placeDetail: "Le Moulin", placeDetailGps: "43.81, 4.31" });
+    await b.request("POST", "/api/events", { personId: pierre, type: "DEAT", date: "1860", placeId: village });
+
+    const map = (await b.request("GET", "/api/places/map")).json;
+    expect(map.events).toHaveLength(4);
+    expect(map.events.find((e: { category: string }) => e.category === "union")).toMatchObject({ placeId: ville, year: 1825, people: [pierre, anne.personId] });
+    expect(map.events.find((e: { detail: string }) => e.detail === "Le Moulin")).toMatchObject({ latitude: 43.81, longitude: 4.31, people: [jean] });
+    expect(map.people[jean]).toBe("DUPONT Jean");
+
+    const atVillage = (await b.request("GET", `/api/places/${village}/events`)).json;
+    expect(atVillage.events.map((e: { type: string; year: number }) => `${e.type} ${e.year}`)).toEqual(["BIRT 1800", "DEAT 1860"]);
+    expect(atVillage.events[0].people).toEqual([{ id: pierre, name: "DUPONT Pierre" }]);
+
+    const journey = (await b.request("GET", `/api/places/journey?id=${pierre}`)).json;
+    expect(journey.steps.map((s: { type: string; place: string }) => `${s.type} ${s.place}`)).toEqual(["BIRT Villeneuve-Exemple (30)", "MARR Saint-Fictif (30)", "DEAT Villeneuve-Exemple (30)"]);
+
+    // Ancêtres de Jean : lui et ses parents ; descendants d'Anne : elle et Jean.
+    const ancestors = (await b.request("GET", `/api/places/map?person=${jean}&scope=ancestors`)).json;
+    expect(ancestors.events).toHaveLength(4);
+    const descendants = (await b.request("GET", `/api/places/map?person=${anne.personId}&scope=descendants`)).json;
+    expect(descendants.events.map((e: { year: number }) => e.year).sort()).toEqual([1825, 1826]);
+    expect((await b.request("GET", `/api/places/map?person=${jean}&scope=cousins`)).status).toBe(400);
+    expect((await b.request("GET", "/api/places/journey?id=inconnu")).status).toBe(404);
+  });
+
+  it("place les communes d'après le catalogue, sauf les homonymes sans département", () => {
+    const catalogue = new DatabaseSync(":memory:");
+    catalogue.exec(`CREATE TABLE communes (name TEXT, folded TEXT, department_code TEXT, department_name TEXT, latitude REAL, longitude REAL);
+      INSERT INTO communes VALUES ('Villeneuve-Exemple', 'villeneuve-exemple', '30', 'Gard', 43.9, 4.1);
+      INSERT INTO communes VALUES ('Saint-Fictif', 'saint-fictif', '30', 'Gard', 43.8, 4.3);
+      INSERT INTO communes VALUES ('Saint-Fictif', 'saint-fictif', '84', 'Vaucluse', 44.0, 5.0);
+      INSERT INTO communes VALUES ('Unique-Fictif', 'unique-fictif', '13', 'Bouches-du-Rhône', 43.5, 5.4);`);
+    const db = t.store.db;
+    const now = "2026-12-20T00:00:00.000Z";
+    const insert = db.prepare("INSERT INTO places (id, name, postal_code, department_code, department_name, country, latitude, longitude, created_at, updated_at, version) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)");
+    insert.run("p1", "Villeneuve-Exemple", "30999", null, null, "France", now, now, "v1");
+    insert.run("p2", "Saint-Fictif", null, null, "Vaucluse", "France", now, now, "v2");
+    insert.run("p3", "Saint-Fictif", null, null, null, "France", now, now, "v3");
+    insert.run("p4", "Unique-Fictif", null, null, null, "France", now, now, "v4");
+    insert.run("p5", "Unique-Fictif", null, null, null, "Belgique", now, now, "v5");
+
+    expect(completePlaces(db, catalogue)).toEqual({ placed: 3, remaining: 2 });
+    const at = (id: string) => db.prepare("SELECT latitude, longitude FROM places WHERE id = ?").get(id);
+    expect(at("p1")).toEqual({ latitude: 43.9, longitude: 4.1 }); // département déduit du code postal
+    expect(at("p2")).toEqual({ latitude: 44.0, longitude: 5.0 }); // par le nom du département
+    expect(at("p3")).toEqual({ latitude: null, longitude: null }); // deux Saint-Fictif : on ne devine pas
+    expect(at("p4")).toEqual({ latitude: 43.5, longitude: 5.4 }); // un seul de ce nom
+    expect(at("p5")).toEqual({ latitude: null, longitude: null }); // hors de France
+  });
+});

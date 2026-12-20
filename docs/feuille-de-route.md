@@ -1,6 +1,6 @@
 # Feuille de route
 
-## Phase 1 : fondations *(en cours)*
+## Phase 1 : fondations *(terminée)*
 
 - [x] Dépôt, licence, règles de contribution
 - [x] Modèle de données et schéma de la base
@@ -9,7 +9,7 @@
 - [x] Image Docker, port réglable
 - [x] GEDCOM de test fictif reproduisant un export Heredis
 - [x] Catalogues de référence livrés à l'installation (communes, prénoms, pays, métiers)
-- [ ] Publication sur GitHub
+- [x] Publication sur GitHub (code sous licence AGPL, image Docker publiée à chaque version)
 
 ## Phase 2 : le cœur (modules indépendants, menés en parallèle)
 
@@ -40,13 +40,15 @@ Puis :
 - [x] **Médiathèque** : toutes les images (actes et portraits) en vignettes, filtre, recherche, visionneuse ; images jointes dès la saisie d'un acte.
 - [x] **Arbre, suite** : tous les conjoints de la personne et les autres unions des ancêtres, sigles réglables (émojis acceptés), fiche ouverte à côté de l'arbre au clic, modification plein écran au double-clic.
 - [x] **Navigation** : menus Suivi et Outils, boutons Précédent et Suivant ; étiquettes en un clic (dont Mort pour la France), cadre des recherches dans la fiche, pastille « fiche terminée » dans la liste.
-- **Médias, suite** : rattachement automatique d'un dossier existant à partir des noms de fichiers.
+- [x] **Médias, suite** : rattachement d'un dossier existant à partir des noms de fichiers (département, cote, vue, type d'acte, nom et prénoms) ; proposition vérifiée avant tout envoi, source créée au besoin.
 - [x] **Vues de l'arbre** : sablier, descendants sur 10 générations, lien de parenté nommé entre deux personnes (degré civil, schéma de l'ancêtre commun, lien par alliance), frise chronologique.
 - [x] **Balises Heredis lues à l'import** : coordonnées GPS du hameau ou de la rue (`_SUBMAP`), cases « sans descendance » et « sans union » (`_CLS`, `_ULS`), étiquettes libres (`_ETI`), e-mail des archives ; toutes réécrites à l'export pour Heredis.
 - [x] **Arbre, ajout depuis les cartes** : « + » sur chaque carte pour ajouter un père, une mère (s'ils manquent), un conjoint, un enfant, un frère ou une sœur.
-- **Arbre compact** : tout l'arbre d'un coup, lien de parenté avec la personne de référence.
-- **Sources et transcriptions** : saisie, visionneuse d'image à côté du texte.
-- **Tableau de bord, suite** : tuiles à ajouter, retirer et ranger ; filtre par période ; origine des ancêtres par région ; écart d'âge entre conjoints.
+- [x] **Lieux et carte** (inspiré de Gramps) : liste et fiche des lieux, création et modification (catalogue des communes, saisie libre, clic sur la carte), points regroupés ou carte de densité, filtres par type d'événement et par période, ancêtres, descendants ou parcours d'une personne, fonds OpenStreetMap, Plan IGN, état-major et Cassini, placement automatique des communes connues.
+- [x] **Actions groupées** sur les recherches et les corrections : cases à cocher, statut, priorité ou suppression de plusieurs lignes d'un coup.
+- [x] **Arbre compact** : toute la descendance d'un ancêtre d'un coup, âge au décès, lieux abrégés, mariages, lien de parenté de chacun avec la personne de référence.
+- [x] **Sources et transcriptions** : saisie de la transcription à côté de l'image zoomable et déplaçable, signes de paléographie, filtres du catalogue (sans transcription, sans image, sans cote, non citées).
+- [x] **Tableau de bord, suite** : tuiles à ajouter, retirer et ranger ; filtre par période ; origine des ancêtres par région ; écart d'âge entre conjoints.
 
 ## Phase 3 : partage, hors ligne et IA
 

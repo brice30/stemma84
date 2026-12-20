@@ -2,6 +2,9 @@
  * Tableau triable, commun aux recherches et aux corrections : un clic sur le
  * titre d'une colonne trie (croissant, puis décroissant). Le tableau défile
  * horizontalement sur un petit écran plutôt que d'élargir la page.
+ * Avec `selection`, une case à cocher en tête de chaque ligne permet de choisir
+ * des lignes pour une action groupée ; la case du titre coche ou décoche toutes
+ * les lignes affichées.
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { IconArrowDown, IconArrowUp } from "@tabler/icons-react";
@@ -24,12 +27,14 @@ export function DataTable<T extends { id: string }>({
   initialSort,
   selectedId,
   empty,
+  selection,
 }: {
   rows: T[];
   columns: Column<T>[];
   initialSort?: { key: string; descending?: boolean };
   selectedId?: string | null;
   empty: string;
+  selection?: { ids: Set<string>; onChange: (ids: Set<string>) => void };
 }) {
   const [sort, setSort] = useState(initialSort ?? null);
   const sorted = useMemo(() => {
@@ -51,6 +56,27 @@ export function DataTable<T extends { id: string }>({
       <table className="table data-table">
         <thead>
           <tr>
+            {selection && (
+              <th className="narrow center select-cell" scope="col">
+                <input
+                  type="checkbox"
+                  aria-label={t("table.selectAll")}
+                  title={t("table.selectAll")}
+                  checked={rows.length > 0 && rows.every((r) => selection.ids.has(r.id))}
+                  ref={(box) => {
+                    if (box) box.indeterminate = rows.some((r) => selection.ids.has(r.id)) && !rows.every((r) => selection.ids.has(r.id));
+                  }}
+                  onChange={(e) => {
+                    const next = new Set(selection.ids);
+                    for (const r of rows) {
+                      if (e.target.checked) next.add(r.id);
+                      else next.delete(r.id);
+                    }
+                    selection.onChange(next);
+                  }}
+                />
+              </th>
+            )}
             {columns.map((c) => {
               const active = sort?.key === c.key;
               return (
@@ -76,13 +102,28 @@ export function DataTable<T extends { id: string }>({
         <tbody>
           {sorted.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="hint">
+              <td colSpan={columns.length + (selection ? 1 : 0)} className="hint">
                 {empty}
               </td>
             </tr>
           ) : (
             sorted.map((row) => (
-              <tr key={row.id} className={row.id === selectedId ? "selected" : undefined}>
+              <tr key={row.id} className={row.id === selectedId || selection?.ids.has(row.id) ? "selected" : undefined}>
+                {selection && (
+                  <td className="narrow center select-cell">
+                    <input
+                      type="checkbox"
+                      aria-label={t("table.selectRow")}
+                      checked={selection.ids.has(row.id)}
+                      onChange={(e) => {
+                        const next = new Set(selection.ids);
+                        if (e.target.checked) next.add(row.id);
+                        else next.delete(row.id);
+                        selection.onChange(next);
+                      }}
+                    />
+                  </td>
+                )}
                 {columns.map((c) => (
                   <td key={c.key} className={c.className}>
                     {c.render(row)}

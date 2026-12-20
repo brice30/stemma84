@@ -5,6 +5,8 @@
  *   POST   /api/research              nouvelle recherche {personId | familyId, ...} -> {id}   (éditeurs)
  *   PATCH  /api/research/:id                                                               (éditeurs)
  *   DELETE /api/research/:id                                                               (éditeurs)
+ *   POST   /api/research/bulk         {ids, status?, priority?, delete?} plusieurs recherches d'un coup
+ *                                     -> {count}                                            (éditeurs)
  *   POST   /api/research/generate     {dryRun?} crée une recherche pour chaque acte sans source
  *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
  *                                     une -> {count}                                       (éditeurs)
@@ -12,6 +14,7 @@
  *   POST   /api/corrections           nouvelle correction {problem, personId | familyId | eventId, ...} -> {id}
  *   PATCH  /api/corrections/:id
  *   DELETE /api/corrections/:id
+ *   POST   /api/corrections/bulk      {ids, status?, delete?}
  *
  * Les colonnes des recherches reprennent celles du tableur de suivi (voir
  * docs/modele-de-donnees.md). Génération et numéro Sosa sont calculés, pas saisis.
@@ -138,6 +141,36 @@ function unsourcedActs(db: DatabaseSync): Row[] {
 
 type WithId = { Params: { id: string } };
 
+/** Au plus autant de lignes modifiées d'un coup (un tableau entier, jamais plus). */
+const BULK_MAX = 5000;
+
+/**
+ * Action groupée : la même modification (ou la suppression) sur chaque ligne
+ * choisie, en une seule transaction. Chaque ligne passe par updateRow / deleteRow,
+ * donc garde son historique et son entrée au journal comme une modification à la main.
+ */
+function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body, values: (body: Body) => Values): { count: number } {
+  const ids = body.ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > BULK_MAX || !ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 100)) {
+    throw new Invalid("invalid");
+  }
+  const unique = [...new Set(ids as string[])];
+  if (body.delete === true) {
+    let count = 0;
+    for (const id of unique) if (deleteRow(db, table, id)) count++;
+    return { count };
+  }
+  const { ids: _ids, delete: _delete, ...rest } = body;
+  const v = values(rest);
+  if (Object.keys(v).length === 0) throw new Invalid("invalid");
+  let count = 0;
+  for (const id of unique) if (updateRow(db, table, id, v)) count++;
+  return { count };
+}
+
+/** Une action groupée ne change que le statut et la priorité : rien d'autre n'est accepté. */
+const only = (body: Body, keys: string[]): Body => Object.fromEntries(Object.entries(body).filter(([k]) => keys.includes(k)));
+
 export const researchRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
@@ -197,6 +230,10 @@ export const researchRoutes =
       edit(store, request, reply, (db, body) => updateRow(db, "research_tasks", request.params.id, taskValues(body)) && { ok: true }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "research_tasks", request.params.id) && { ok: true }));
+
+    app.post("/bulk", async (request, reply) =>
+      edit(store, request, reply, (db, body) => bulk(db, "research_tasks", body, (b) => taskValues(only(b, ["status", "priority"])))),
+    );
 
     app.post("/generate", async (request, reply) =>
       edit(store, request, reply, (db, body) => {
@@ -274,4 +311,7 @@ export const correctionRoutes =
       edit(store, request, reply, (db, body) => updateRow(db, "corrections", request.params.id, correctionValues(body)) && { ok: true }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "corrections", request.params.id) && { ok: true }));
+    app.post("/bulk", async (request, reply) =>
+      edit(store, request, reply, (db, body) => bulk(db, "corrections", body, (b) => correctionValues(only(b, ["status"])))),
+    );
   };

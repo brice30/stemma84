@@ -1,6 +1,6 @@
 // Tableau de bord : chiffres de l'arbre, ancêtres de la personne de référence. Famille fictive.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_PREFERENCES } from "@stemma84/core";
+import { DEFAULT_PREFERENCES, regionOfDepartment } from "@stemma84/core";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -66,5 +66,49 @@ describe("tableau de bord", () => {
     ]);
     // L'arbre part maintenant de la personne de référence.
     expect((await b.request("GET", "/api/tree")).json.rootId).toBe(jean);
+  });
+
+  it("filtre par période, compte l'écart d'âge entre conjoints et l'origine des ancêtres", async () => {
+    const root = (await b.request("POST", "/api/persons", { given: "Louis", surname: "Martin", sex: "M" })).json.id as string;
+    const father = await relative(root, "father", { given: "Paul", surname: "Martin", sex: "M" });
+    const mother = await relative(root, "mother", { given: "Rose", surname: "Durand", sex: "F" });
+    const gard = (await b.request("POST", "/api/places", { name: "Bourg-Exemple", departmentCode: "30" })).json.id as string;
+    const breton = (await b.request("POST", "/api/places", { name: "Port-Exemple", departmentCode: "29" })).json.id as string;
+    await b.request("POST", "/api/events", { personId: root, type: "BIRT", date: "1850" });
+    await b.request("POST", "/api/events", { personId: father.personId, type: "BIRT", date: "1820", placeId: gard });
+    await b.request("POST", "/api/events", { personId: mother.personId, type: "BIRT", date: "1826", placeId: breton });
+    await b.request("POST", "/api/events", { familyId: father.familyId, type: "MARR", date: "1848" });
+    await b.request("PUT", "/api/preferences", { ...DEFAULT_PREFERENCES, general: { ...DEFAULT_PREFERENCES.general, rootPersonId: root } });
+
+    let d = (await b.request("GET", "/api/dashboard")).json;
+    // Le mari a 6 ans de plus que son épouse.
+    expect(d.spouseGap).toEqual([{ from: 1800, to: 1849, count: 1, average: 6, manOlder: 1, womanOlder: 0, sameYear: 0 }]);
+    expect(d.ancestors.origins).toEqual([
+      { name: "Bretagne", count: 1 },
+      { name: "Occitanie", count: 1 },
+    ]);
+    expect(d.events.birth).toBe(3);
+    expect(d.period).toEqual({ from: null, to: null });
+
+    // Période 1825-1900 : le père (1820) sort de l'origine, le mariage (1848) reste.
+    d = (await b.request("GET", "/api/dashboard?from=1825&to=1900")).json;
+    expect(d.period).toEqual({ from: 1825, to: 1900 });
+    expect(d.events.birth).toBe(2);
+    expect(d.ancestors.origins).toEqual([{ name: "Bretagne", count: 1 }]);
+    expect(d.spouseGap).toHaveLength(1);
+    // Années inversées : remises dans l'ordre ; avant le mariage : plus d'écart compté.
+    d = (await b.request("GET", "/api/dashboard?from=1847&to=1800")).json;
+    expect(d.period).toEqual({ from: 1800, to: 1847 });
+    expect(d.spouseGap).toEqual([]);
+    // Valeur illisible : ignorée.
+    expect((await b.request("GET", "/api/dashboard?from=abc")).json.period.from).toBeNull();
+  });
+
+  it("trouve la région d'un département", () => {
+    expect(regionOfDepartment("30")).toBe("Occitanie");
+    expect(regionOfDepartment("7")).toBe("Auvergne-Rhône-Alpes");
+    expect(regionOfDepartment("2a")).toBe("Corse");
+    expect(regionOfDepartment("974")).toBe("La Réunion");
+    expect(regionOfDepartment("99")).toBeNull();
   });
 });

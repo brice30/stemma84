@@ -14,6 +14,7 @@ import { transaction } from "./tree/write.ts";
 import { correctionRoutes, researchRoutes } from "./routes/research.ts";
 import { treeRoutes } from "./routes/tree.ts";
 import { kinshipRoutes } from "./routes/kinship.ts";
+import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
 import { mediaRoutes, portraitRoutes, sourceImageRoutes } from "./routes/media.ts";
@@ -25,6 +26,7 @@ import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
 import { personRoutes } from "./routes/persons.ts";
 import { eventRoutes, noteRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
+import { placeMapRoutes } from "./routes/places.ts";
 import { familyRoutes, relativeRoutes } from "./routes/family.ts";
 import { citationRoutes, repositoryRoutes, sourceRoutes } from "./routes/sources.ts";
 
@@ -63,6 +65,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(citationRoutes(store), { prefix: "/api/citations" });
   await app.register(noteRoutes(store), { prefix: "/api/notes" });
   await app.register(placeRoutes(store), { prefix: "/api/places" });
+  await app.register(placeMapRoutes(store), { prefix: "/api/places" });
   await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
   await app.register(mediaRoutes(store, config.mediaDir), { prefix: "/api/media" });
   await app.register(sourceImageRoutes(store, config.mediaDir), { prefix: "/api/sources" });
@@ -70,6 +73,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });
   await app.register(kinshipRoutes(store), { prefix: "/api/tree" });
+  await app.register(compactRoutes(store), { prefix: "/api/tree" });
   await app.register(dashboardRoutes(store, backups), { prefix: "/api/dashboard" });
   await app.register(checkRoutes(store), { prefix: "/api/checks" });
 

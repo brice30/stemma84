@@ -64,7 +64,7 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 
 - **HTTPS** : assuré par le reverse proxy (celui du Synology, Nginx Proxy Manager, Caddy, Traefik…). L'application ne fait confiance aux en-têtes du proxy (`X-Forwarded-For`, `X-Forwarded-Proto`) que si on le lui indique (`STEMMA_TRUST_PROXY`), sinon un attaquant pourrait se faire passer pour une autre adresse.
 - **Écoute** sur `127.0.0.1` par défaut hors Docker : rien n'est exposé sans le décider.
-- **En-têtes de sécurité** : politique de contenu (CSP), interdiction d'affichage dans un cadre, HSTS derrière HTTPS.
+- **En-têtes de sécurité** : politique de contenu (CSP), interdiction d'affichage dans un cadre, HSTS derrière HTTPS. Seules exceptions : les images des fonds de carte, chargées depuis `tile.openstreetmap.org` et `data.geopf.fr` (IGN) ; ces services voient la zone de carte affichée, jamais les données de l'arbre.
 - **Envois de fichiers** : taille limitée, type vérifié sur le contenu et pas seulement sur l'extension, noms nettoyés ; aucun chemin fourni par le navigateur n'est utilisé tel quel (pas de sortie du dossier des médias).
 - **Journal d'activité** : connexions, échecs, création de comptes et de jetons, sauvegardes, restaurations, et toutes les modifications (table `change_log`), consultable par le propriétaire.
 - **Dépendances** : `npm audit` à chaque version ; aucune version n'est annoncée prête si une faille connue reste ouverte.

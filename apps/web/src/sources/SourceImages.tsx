@@ -1,11 +1,12 @@
 /**
  * Images d'un acte dans la fiche d'une source : vignettes, ajout (plusieurs
  * fichiers à la fois) et retrait pour le propriétaire et les éditeurs, et une
- * visionneuse plein écran qui montre l'image à côté de la transcription.
+ * visionneuse plein écran qui montre l'image à côté de la transcription, et
+ * où l'on tape la transcription en regardant l'image (Viewer).
  * Les PDF s'ouvrent dans un nouvel onglet.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconChevronLeft, IconChevronRight, IconFileTypePdf, IconPhotoPlus, IconTrash, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconFileTypePdf, IconPhotoPlus, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 
@@ -121,20 +122,44 @@ export function SourceImages({
       )}
       {error && <p className="error pre">{error}</p>}
       {open !== null && pictures[open] && (
-        <Viewer images={pictures} index={open} title={title} transcription={transcription} onIndex={setOpen} onClose={() => setOpen(null)} />
+        <Viewer
+          images={pictures}
+          index={open}
+          title={title}
+          transcription={transcription}
+          onIndex={setOpen}
+          onClose={() => setOpen(null)}
+          sourceId={sourceId}
+          editable={canEdit}
+          onSaved={onChanged}
+        />
       )}
     </section>
   );
 }
 
-/** Visionneuse plein écran : image (ajustée ou à taille réelle) et transcription à côté. */
-function Viewer({
+/** Niveaux de zoom, en part de la taille réelle de l'image ; null : l'image entière à l'écran. */
+const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+/** Signes à insérer d'un clic pendant la transcription (conventions de paléographie). */
+const MARKS = ["[illisible]", "[?]", "[sic]", "[…]"];
+
+/**
+ * Visionneuse plein écran : l'image (entière, ou zoomée et déplaçable à la souris)
+ * et la transcription à côté. En mode « transcrire », le texte se tape à côté de
+ * l'image, qui reste zoomable et déplaçable pendant la frappe ; Ctrl+S ou le
+ * bouton enregistre, et rien n'est perdu en fermant sans enregistrer : on le demande.
+ */
+export function Viewer({
   images,
   index,
   title,
   transcription,
   onIndex,
   onClose,
+  sourceId,
+  editable = false,
+  startEditing = false,
+  onSaved,
 }: {
   images: SourceImage[];
   index: number;
@@ -142,38 +167,131 @@ function Viewer({
   transcription: string | null;
   onIndex: (i: number) => void;
   onClose: () => void;
+  sourceId?: string;
+  editable?: boolean;
+  startEditing?: boolean;
+  onSaved?: (text: string) => void;
 }) {
-  const [zoomed, setZoomed] = useState(false);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+  const [editing, setEditing] = useState(startEditing && editable);
+  const [saved, setSaved] = useState(transcription ?? "");
+  const [draft, setDraft] = useState(transcription ?? "");
+  const [status, setStatus] = useState<"" | "saving" | "saved" | "error">("");
   const closeButton = useRef<HTMLButtonElement>(null);
-  const image = images[index]!;
+  const area = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const image = images[index];
+  const dirty = draft !== saved;
+
   const go = useCallback(
     (step: number) => {
       const next = index + step;
       if (next >= 0 && next < images.length) {
-        setZoomed(false);
+        setZoom(null);
+        setNatural(null);
         onIndex(next);
       }
     },
     [index, images.length, onIndex],
   );
+  const save = useCallback(async () => {
+    if (!sourceId || !dirty) return;
+    setStatus("saving");
+    try {
+      await api("PATCH", `/api/sources/${sourceId}`, { transcription: draft });
+      setSaved(draft);
+      setStatus("saved");
+      onSaved?.(draft);
+    } catch {
+      setStatus("error");
+    }
+  }, [sourceId, dirty, draft, onSaved]);
+  const close = useCallback(() => {
+    if (dirty && !confirm(t("transcribe.unsaved"))) return;
+    onClose();
+  }, [dirty, onClose]);
 
-  // À la fermeture, le clavier revient sur la vignette qui a ouvert la visionneuse.
+  // À la fermeture, le clavier revient sur le bouton qui a ouvert la visionneuse.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     return () => opener?.focus();
   }, []);
 
   useEffect(() => {
-    closeButton.current?.focus();
+    (editing ? area.current : closeButton.current)?.focus();
+  }, [editing]);
+  useEffect(() => {
     const keys = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") go(-1);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void save();
+        return;
+      }
+      if (e.key === "Escape") close();
+      // Pendant la frappe, les flèches déplacent le curseur dans le texte, pas l'image.
+      if (e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "ArrowRight") go(1);
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [go, onClose]);
+  }, [go, close, save]);
 
+  // Zoom : l'image entière, puis des tailles fixes ; le point au centre de l'écran reste au centre.
+  const zoomTo = (next: number | null) => {
+    const el = box.current;
+    if (!el || !natural) return setZoom(next);
+    const fit = Math.min(el.clientWidth / natural.w, el.clientHeight / natural.h);
+    const before = zoom ?? fit;
+    const after = next ?? fit;
+    const cx = (el.scrollLeft + el.clientWidth / 2) / before;
+    const cy = (el.scrollTop + el.clientHeight / 2) / before;
+    setZoom(next);
+    requestAnimationFrame(() => {
+      el.scrollLeft = cx * after - el.clientWidth / 2;
+      el.scrollTop = cy * after - el.clientHeight / 2;
+    });
+  };
+  const step = (direction: 1 | -1) => {
+    const el = box.current;
+    const fit = el && natural ? Math.min(el.clientWidth / natural.w, el.clientHeight / natural.h) : 1;
+    const current = zoom ?? fit;
+    const next = direction > 0 ? ZOOMS.find((z) => z > current + 0.01) : [...ZOOMS].reverse().find((z) => z < current - 0.01);
+    zoomTo(next === undefined ? (direction > 0 ? zoom : null) : next < fit && direction < 0 ? null : next);
+  };
+
+  // Glisser l'image pour la déplacer quand elle est zoomée.
+  const dragging = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (zoom === null || !box.current) return;
+    dragging.current = { x: e.clientX, y: e.clientY, left: box.current.scrollLeft, top: box.current.scrollTop };
+    box.current.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragging.current;
+    if (!d || !box.current) return;
+    box.current.scrollLeft = d.left - (e.clientX - d.x);
+    box.current.scrollTop = d.top - (e.clientY - d.y);
+  };
+  const onPointerUp = () => {
+    dragging.current = null;
+  };
+
+  const insert = (mark: string) => {
+    const el = area.current;
+    if (!el) return;
+    const { selectionStart: a, selectionEnd: b } = el;
+    const text = draft.slice(0, a) + mark + draft.slice(b);
+    setDraft(text);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.selectionStart = el.selectionEnd = a + mark.length;
+    });
+  };
+
+  const showText = editing || Boolean(saved);
+  const size = zoom !== null && natural ? { width: natural.w * zoom, height: natural.h * zoom } : undefined;
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={title}>
       <div className="viewer-bar">
@@ -181,30 +299,97 @@ function Viewer({
           {title}
           {images.length > 1 && <span className="hint"> · {t("sourceImages.position", { n: index + 1, total: images.length })}</span>}
         </span>
-        <button type="button" className="icon-button" onClick={() => go(-1)} disabled={index === 0} title={t("sourceImages.previous")} aria-label={t("sourceImages.previous")}>
-          <IconChevronLeft size={18} />
-        </button>
-        <button type="button" className="icon-button" onClick={() => go(1)} disabled={index === images.length - 1} title={t("sourceImages.next")} aria-label={t("sourceImages.next")}>
-          <IconChevronRight size={18} />
-        </button>
-        <button type="button" className="icon-button" onClick={() => setZoomed((z) => !z)} title={t(zoomed ? "sourceImages.fit" : "sourceImages.zoom")} aria-label={t(zoomed ? "sourceImages.fit" : "sourceImages.zoom")}>
-          {zoomed ? <IconZoomOut size={18} /> : <IconZoomIn size={18} />}
-        </button>
-        <a className="viewer-file" href={fileUrl(image.id)} target="_blank" rel="noopener">
-          {t("sourceImages.newTab")}
-        </a>
-        <button ref={closeButton} type="button" className="icon-button" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
+        {images.length > 1 && (
+          <>
+            <button type="button" className="icon-button" onClick={() => go(-1)} disabled={index === 0} title={t("sourceImages.previous")} aria-label={t("sourceImages.previous")}>
+              <IconChevronLeft size={18} />
+            </button>
+            <button type="button" className="icon-button" onClick={() => go(1)} disabled={index === images.length - 1} title={t("sourceImages.next")} aria-label={t("sourceImages.next")}>
+              <IconChevronRight size={18} />
+            </button>
+          </>
+        )}
+        {image && (
+          <>
+            <button type="button" className="icon-button" onClick={() => step(-1)} disabled={zoom === null} title={t("sourceImages.zoomOut")} aria-label={t("sourceImages.zoomOut")}>
+              <IconZoomOut size={18} />
+            </button>
+            <button type="button" className="link viewer-zoom" onClick={() => zoomTo(zoom === null ? 1 : null)} title={t(zoom === null ? "sourceImages.zoom" : "sourceImages.fit")}>
+              {zoom === null ? t("sourceImages.fitShort") : `${Math.round(zoom * 100)} %`}
+            </button>
+            <button type="button" className="icon-button" onClick={() => step(1)} disabled={zoom === ZOOMS.at(-1)} title={t("sourceImages.zoomIn")} aria-label={t("sourceImages.zoomIn")}>
+              <IconZoomIn size={18} />
+            </button>
+            <a className="viewer-file" href={fileUrl(image.id)} target="_blank" rel="noopener">
+              {t("sourceImages.newTab")}
+            </a>
+          </>
+        )}
+        {editable && !editing && (
+          <button type="button" className="secondary" onClick={() => setEditing(true)}>
+            <IconWriting size={16} /> {t("transcribe.start")}
+          </button>
+        )}
+        <button ref={closeButton} type="button" className="icon-button" onClick={close} title={t("common.close")} aria-label={t("common.close")}>
           <IconX size={18} />
         </button>
       </div>
-      <div className={`viewer-body ${transcription ? "with-text" : ""}`}>
-        <div className={`viewer-image ${zoomed ? "zoomed" : ""}`} onDoubleClick={() => setZoomed((z) => !z)}>
-          <img src={fileUrl(image.id)} alt={t("sourceImages.alt", { title, n: index + 1 })} />
-        </div>
-        {transcription && (
+      <div className={`viewer-body ${showText ? "with-text" : ""}${image ? "" : " text-only"}`}>
+        {image && (
+          <div
+            ref={box}
+            className={`viewer-image ${zoom !== null ? "zoomed" : ""}`}
+            onDoubleClick={() => zoomTo(zoom === null ? 1 : null)}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          >
+            <img
+              src={fileUrl(image.id)}
+              alt={t("sourceImages.alt", { title, n: index + 1 })}
+              style={size}
+              draggable={false}
+              onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+            />
+          </div>
+        )}
+        {showText && (
           <aside className="viewer-text">
             <h2>{t("source.transcription")}</h2>
-            <p className="pre">{transcription}</p>
+            {editing ? (
+              <>
+                <div className="transcribe-marks" role="group" aria-label={t("transcribe.marks")}>
+                  {MARKS.map((m) => (
+                    <button key={m} type="button" className="chip" onClick={() => insert(m)} title={t("transcribe.insert", { mark: m })}>
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  ref={area}
+                  className="transcribe-area"
+                  value={draft}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    setStatus("");
+                  }}
+                  spellCheck={false}
+                  aria-label={t("source.transcription")}
+                  placeholder={t("transcribe.placeholder")}
+                />
+                <div className="transcribe-bar">
+                  <button type="button" className="primary" onClick={() => void save()} disabled={!dirty || status === "saving"}>
+                    <IconCheck size={16} /> {t("transcribe.save")}
+                  </button>
+                  <span className={`hint${status === "error" ? " error" : ""}`}>
+                    {status === "saving" ? t("edit.saving") : status === "saved" && !dirty ? t("transcribe.saved") : status === "error" ? t("transcribe.error") : dirty ? t("transcribe.dirty") : t("transcribe.shortcut")}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="pre">{saved}</p>
+            )}
           </aside>
         )}
       </div>

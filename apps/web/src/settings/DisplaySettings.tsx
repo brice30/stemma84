@@ -1,15 +1,71 @@
 /**
  * Réglages → Affichage : sigles de l'arbre devant les dates (naissance, union,
  * décès). Trois modèles (sigles généalogiques, lettres, émojis) ou ses propres
- * signes, émojis compris. Retenu sur cet appareil.
+ * signes, émojis compris. Puis les repères de la liste des sources (transcrite,
+ * images), lettres T et M ou émojis. Retenu sur cet appareil.
  */
 import { useState } from "react";
 import { t } from "../i18n.ts";
 import { readSymbols, saveSymbols, SYMBOL_PRESETS, type TreeSymbols } from "../tree/symbols.ts";
+import { readSourceFlags, saveSourceFlags, SOURCE_FLAG_PRESETS, type SourceFlags } from "../sources/flags.ts";
 
 const KINDS = ["birth", "union", "death"] as const;
 
 export function DisplaySettings() {
+  return (
+    <>
+      <TreeSymbolSettings />
+      <SourceFlagSettings />
+    </>
+  );
+}
+
+const FLAG_KINDS = ["transcription", "media"] as const;
+
+function SourceFlagSettings() {
+  const [value, setValue] = useState<SourceFlags>(readSourceFlags);
+  const [saved, setSaved] = useState(false);
+  const change = (next: SourceFlags) => {
+    setValue(next);
+    saveSourceFlags(next);
+    setSaved(true);
+  };
+  return (
+    <div className="card">
+      <h2>{t("display.sourceFlags")}</h2>
+      <p className="hint">{t("display.sourceFlagsHint")}</p>
+      <div className="form-buttons" role="group" aria-label={t("display.presets")}>
+        {SOURCE_FLAG_PRESETS.map((p) => (
+          <button key={p.key} type="button" className="secondary" onClick={() => change(p.value)} aria-pressed={FLAG_KINDS.every((k) => value[k] === p.value[k])}>
+            {t(`display.preset.${p.key}`)} : {p.value.transcription} {p.value.media}
+          </button>
+        ))}
+      </div>
+      <div className="form-grid symbols-grid edit-form">
+        {FLAG_KINDS.map((k) => (
+          <label key={k}>
+            {t(`display.flag.${k}`)}
+            <input value={value[k]} maxLength={8} onChange={(e) => change({ ...value, [k]: e.target.value })} aria-describedby="flags-example" />
+          </label>
+        ))}
+      </div>
+      <p id="flags-example" className="symbols-example">
+        {t("display.example")} : {t("display.flagExample")}{" "}
+        <span className="source-flags">
+          <abbr>{value.transcription}</abbr>
+          <abbr>{value.media}</abbr>
+        </span>
+      </p>
+      {saved && (
+        <p className="hint" role="status">
+          {t("display.flagsSaved")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function TreeSymbolSettings() {
   const [value, setValue] = useState<TreeSymbols>(readSymbols);
   const [saved, setSaved] = useState(false);
   const change = (next: TreeSymbols) => {

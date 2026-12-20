@@ -26,6 +26,9 @@ export interface SourceSummary {
   repository: string | null;
   repositoryCode: string | null;
   citations: number;
+  images: number;
+  hasTranscription: boolean;
+  hasNotes: boolean;
   isPrivate: boolean;
 }
 
