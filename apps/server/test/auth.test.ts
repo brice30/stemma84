@@ -1,6 +1,9 @@
 // End-to-end tests of signing in, through HTTP requests on a temporary server.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { browser, testServer } from "./helpers.ts";
+import { SERVER_VERSION } from "../src/routes/health.ts";
 import { totpCode } from "../src/security/totp.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -24,6 +27,18 @@ describe("first start", () => {
     expect(setup.status).toBe(200);
     expect(setup.json).toMatchObject({ user: { username: "proprietaire", role: "owner" } });
     expect((await browser(t.app).request("POST", "/api/auth/setup", OWNER)).status).toBe(409);
+  });
+
+  it("gives the version before sign-in and warns when backups exist but the database is empty", async () => {
+    const b = browser(t.app);
+    expect((await b.request("GET", "/api/auth/status")).json).toMatchObject({ version: SERVER_VERSION, existingBackups: 0 });
+    // Conteneur recréé sans son dossier de données : les sauvegardes sont là, la base est vide.
+    const snapshots = path.join(t.config.backupDir, "snapshots");
+    mkdirSync(snapshots, { recursive: true });
+    writeFileSync(path.join(snapshots, "stemma84-sauvegarde.tar"), "x");
+    expect((await b.request("GET", "/api/auth/status")).json).toMatchObject({ setupRequired: true, existingBackups: 1 });
+    await b.request("POST", "/api/auth/setup", OWNER);
+    expect((await browser(t.app).request("GET", "/api/auth/status")).json).toMatchObject({ setupRequired: false, existingBackups: 0, version: SERVER_VERSION });
   });
 
   it("never stores the password", async () => {

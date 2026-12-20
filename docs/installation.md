@@ -33,7 +33,9 @@ Onglet **Conteneur** → `stemma84` → **Arrêter**, puis **Action** → **Modi
 
 ### Mettre à jour sur Synology
 
-Quand une version sort, l'onglet **Image** affiche « Mise à jour disponible » à côté de `kr0nos84/stemma84`. Cliquez sur **Mettre à jour** : Container Manager télécharge la nouvelle image et recrée le conteneur avec les mêmes réglages. Vérifiez ensuite le numéro de version en haut à gauche de Stemma84.
+Quand une version sort, l'onglet **Image** affiche « Mise à jour disponible » à côté de `kr0nos84/stemma84`. Cliquez sur **Mettre à jour** : Container Manager télécharge la nouvelle image et recrée le conteneur avec les mêmes réglages. Vérifiez ensuite le numéro de version : il s'affiche sous l'écran de connexion, et en haut à gauche une fois connecté.
+
+**Stemma84 demande de créer un compte après une mise à jour ?** Ne le créez pas : l'arbre n'est pas effacé, c'est le conteneur qui ne trouve plus son dossier de données (il démarre alors sur une base vide). Une mise à jour ne supprime jamais la base ; une copie en est même faite avant chaque changement de version. Arrêtez le conteneur → **Action** → **Modifier** → **Paramètres de volume** : vérifiez que `docker/stemma84/data` est bien monté sur `/data` (et `docker/stemma84/sauvegardes` sur `/backups`), corrigez, puis redémarrez. Quand le dossier des sauvegardes est relié mais pas celui des données, l'écran de création le signale en rouge.
 
 ### Venir d'une installation en projet
 

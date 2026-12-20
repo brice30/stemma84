@@ -930,6 +930,8 @@ export const en: Record<TextKey, string> = {
   "error.file_too_big": "This file is too big (50 MB at most).",
   "auth.setup.title": "Welcome to Stemma84",
   "auth.setup.intro": "Create your owner account. It manages the tree, the backups and the family's access. There is no default password.",
+  "auth.setup.alreadyHadTree": "Already had a tree on this server? Don't create an account: the server cannot find its database, the data folder is probably no longer connected to the container (see the installation guide).",
+  "auth.setup.backupsFound": "Warning: {count} backup(s) already exist, but the database is empty. If you had a tree, don't create an account: the data folder is probably no longer connected to the container. Connect it (folder /data), then restart the container.",
   "auth.setup.submit": "Create my account",
   "auth.login.title": "Sign in",
   "auth.login.submit": "Sign in",

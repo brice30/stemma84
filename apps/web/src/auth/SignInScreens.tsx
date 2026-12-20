@@ -4,7 +4,25 @@ import { api, ApiError, type SignedIn } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { LanguageLinks } from "../settings/LanguageChoice.tsx";
 
-export function SetupScreen({ onDone }: { onDone: (result: SignedIn) => void }) {
+/** Sous le formulaire : choix de la langue et version installée sur le serveur. */
+function AuthFooter({ version }: { version?: string }) {
+  return (
+    <>
+      <LanguageLinks />
+      {version && <p className="auth-version">{t("app.version", { version })}</p>}
+    </>
+  );
+}
+
+export function SetupScreen({
+  onDone,
+  version,
+  existingBackups,
+}: {
+  onDone: (result: SignedIn) => void;
+  version?: string;
+  existingBackups: number;
+}) {
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +49,11 @@ export function SetupScreen({ onDone }: { onDone: (result: SignedIn) => void }) 
       <form className="auth-card" onSubmit={submit}>
         <h1>{t("auth.setup.title")}</h1>
         <p>{t("auth.setup.intro")}</p>
+        {existingBackups > 0 ? (
+          <p className="error" role="alert">{t("auth.setup.backupsFound", { count: existingBackups })}</p>
+        ) : (
+          <p className="hint">{t("auth.setup.alreadyHadTree")}</p>
+        )}
         <label>
           {t("auth.username")}
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
@@ -53,12 +76,20 @@ export function SetupScreen({ onDone }: { onDone: (result: SignedIn) => void }) 
           {t("auth.setup.submit")}
         </button>
       </form>
-      <LanguageLinks />
+      <AuthFooter version={version} />
     </div>
   );
 }
 
-export function LoginScreen({ onDone, notice }: { onDone: (result: SignedIn) => void; notice?: string | null }) {
+export function LoginScreen({
+  onDone,
+  notice,
+  version,
+}: {
+  onDone: (result: SignedIn) => void;
+  notice?: string | null;
+  version?: string;
+}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -114,7 +145,7 @@ export function LoginScreen({ onDone, notice }: { onDone: (result: SignedIn) => 
           {t("auth.login.submit")}
         </button>
       </form>
-      <LanguageLinks />
+      <AuthFooter version={version} />
     </div>
   );
 }

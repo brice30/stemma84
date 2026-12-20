@@ -17,10 +17,13 @@
  * Error answers carry a stable code ("invalid_credentials"...) that the web
  * app translates; they never say whether a sign-in name exists.
  */
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { ServerConfig } from "../config.ts";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
+import { SERVER_VERSION } from "./health.ts";
 import {
   clearFailures,
   countUsers,
@@ -100,8 +103,14 @@ export const authRoutes =
 
     app.get("/status", async (request) => {
       const user = request.user ?? null;
+      const setupRequired = countUsers(store.db) === 0;
       return {
-        setupRequired: countUsers(store.db) === 0,
+        setupRequired,
+        // Visible avant la connexion : on sait quelle version tourne sans se connecter.
+        version: SERVER_VERSION,
+        // Base vide mais des sauvegardes existent : le dossier de données n'est sans
+        // doute pas branché (conteneur recréé). L'écran de création le signale.
+        existingBackups: setupRequired ? countSnapshots(config.backupDir) : 0,
         user,
         csrfToken: request.session?.csrfToken ?? null,
         obligation: user ? pendingObligation(user, config) : null,
@@ -241,3 +250,14 @@ export const authRoutes =
     });
 
   };
+
+/** Nombre d'archives de sauvegarde présentes dans le dossier des sauvegardes. */
+function countSnapshots(backupDir: string): number {
+  const dir = path.join(backupDir, "snapshots");
+  if (!existsSync(dir)) return 0;
+  try {
+    return readdirSync(dir).filter((f) => !f.startsWith(".")).length;
+  } catch {
+    return 0;
+  }
+}

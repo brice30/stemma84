@@ -94,6 +94,10 @@ export interface User {
 
 export interface AuthStatus {
   setupRequired: boolean;
+  /** Version du serveur, connue avant la connexion. */
+  version?: string;
+  /** Sauvegardes trouvées alors que la base est vide (première installation : 0). */
+  existingBackups?: number;
   user: User | null;
   csrfToken: string | null;
   obligation: Obligation;

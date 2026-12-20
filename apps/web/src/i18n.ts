@@ -947,6 +947,8 @@ const fr = {
   "auth.setup.title": "Bienvenue dans Stemma84",
   "auth.setup.intro": "Créez votre compte de propriétaire. C'est lui qui gère l'arbre, les sauvegardes et les accès de la famille. Il n'existe aucun mot de passe par défaut.",
   "auth.setup.submit": "Créer mon compte",
+  "auth.setup.alreadyHadTree": "Vous aviez déjà un arbre sur ce serveur ? Ne créez pas de compte : le serveur ne trouve pas sa base, le dossier des données n'est sans doute plus relié au conteneur (voir l'aide à l'installation).",
+  "auth.setup.backupsFound": "Attention : {count} sauvegarde(s) existent déjà, mais la base est vide. Si vous aviez un arbre, ne créez pas de compte : le dossier des données n'est sans doute plus relié au conteneur. Reliez-le (dossier /data), puis redémarrez le conteneur.",
   "auth.login.title": "Connexion",
   "auth.login.submit": "Se connecter",
   "auth.username": "Identifiant",

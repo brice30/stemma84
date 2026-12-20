@@ -906,6 +906,7 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .place-events li { display: flex; gap: 8px; align-items: baseline; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 /* Choix de la langue sous les écrans de connexion */
+.auth-version { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
 .language-links { margin-top: 12px; font-size: 0.9rem; color: var(--muted); text-align: center; }
 
 /* Suivi → Propositions de l'IA */

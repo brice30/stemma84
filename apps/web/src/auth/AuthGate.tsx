@@ -41,7 +41,7 @@ export function AuthGate({ children }: { children: (user: User, signOut: () => v
 
   const signedIn = (result: SignedIn) => {
     setCsrfToken(result.csrfToken);
-    setStatus({ setupRequired: false, user: result.user, csrfToken: result.csrfToken, obligation: result.obligation });
+    setStatus({ setupRequired: false, version: status?.version, user: result.user, csrfToken: result.csrfToken, obligation: result.obligation });
   };
 
   const signOut = async () => {
@@ -51,8 +51,8 @@ export function AuthGate({ children }: { children: (user: User, signOut: () => v
   };
 
   if (!status) return <p className="centered">{t("common.loading")}</p>;
-  if (status.setupRequired) return <SetupScreen onDone={signedIn} />;
-  if (!status.user) return <LoginScreen onDone={signedIn} notice={linkError} />;
+  if (status.setupRequired) return <SetupScreen onDone={signedIn} version={status.version} existingBackups={status.existingBackups ?? 0} />;
+  if (!status.user) return <LoginScreen onDone={signedIn} notice={linkError} version={status.version} />;
   if (status.obligation) {
     return (
       <div className="auth-page">
