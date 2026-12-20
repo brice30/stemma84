@@ -102,7 +102,11 @@ Ces conteneurs renommés apparaissaient surtout sur Synology avec un projet : c'
 ## Accès depuis l'extérieur
 
 1. Configurez votre reverse proxy (celui de DSM : Panneau de configuration → Portail de connexion → Avancé → Proxy inversé ; ou Nginx Proxy Manager, Caddy, Traefik…) pour envoyer votre nom de domaine en **HTTPS** vers le port 8484 de la machine. N'ouvrez jamais le port 8484 directement sur Internet.
-2. Déclarez l'adresse du proxy vue du conteneur dans la variable `STEMMA_TRUST_PROXY` : sur Synology, dans Container Manager (conteneur arrêté → **Action** → **Modifier** → variables d'environnement) ; ailleurs, dans `docker-compose.yml` (enlevez le `#` devant la ligne). Avec le proxy de DSM et le réseau `bridge`, c'est la passerelle de ce réseau, qu'on lit dans Container Manager → **Réseau** (par exemple `172.17.0.1`). Redémarrez le conteneur.
+2. Remplissez les deux variables que l'image prévoit déjà, vides (image 0.12.1 et après ; avant, ajoutez-les vous-même). Sur Synology : conteneur arrêté → **Action** → **Modifier** → variables d'environnement ; ailleurs, dans `docker-compose.yml`.
+   - `STEMMA_TRUST_PROXY` : l'adresse du proxy vue du conteneur. Avec le proxy de DSM et le réseau `bridge`, c'est la passerelle de ce réseau, qu'on lit dans Container Manager → **Réseau** (par exemple `172.17.0.1`). Avec un proxy lui-même en conteneur (Nginx Proxy Manager…), mettez la plage de son réseau (par exemple `172.17.0.0/16`).
+   - `STEMMA_PUBLIC_URL` : l'adresse https publique du site, sans `/` à la fin (`https://genealogie.example.org`). Le connecteur Claude en a besoin (voir [ia-mcp.md](ia-mcp.md)).
+
+   Redémarrez le conteneur.
 3. La double authentification devient alors obligatoire pour le compte propriétaire : préparez l'application d'authentification de votre téléphone.
 
 ## Droits des dossiers

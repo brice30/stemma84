@@ -30,6 +30,11 @@ services:
     environment:
       - TZ=Europe/Paris
       - STEMMA_BACKUP_DIR=/backups
-      # Address of your reverse proxy, once the server is reachable from the
-      # Internet (two-factor authentication then becomes mandatory for the owner).
-      # - STEMMA_TRUST_PROXY=172.17.0.1
+      # Once the server is reachable from the Internet, fill in these two
+      # (empty, they change nothing):
+      # address of your reverse proxy, as the container sees it, for example
+      # 172.17.0.1 (two-factor authentication then becomes mandatory for the owner);
+      - STEMMA_TRUST_PROXY=
+      # public https address of the site, announced to the Claude connector,
+      # for example https://genealogie.example.org
+      - STEMMA_PUBLIC_URL=

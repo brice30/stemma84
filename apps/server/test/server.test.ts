@@ -35,4 +35,9 @@ describe("server", () => {
     expect(loadConfig({ STEMMA_TRUST_PROXY: "172.16.0.0/12" }).requireOwner2fa).toBe(true);
     expect(loadConfig({ STEMMA_TRUST_PROXY: "10.0.0.1", STEMMA_REQUIRE_2FA: "false" }).requireOwner2fa).toBe(false);
   });
+
+  it("treats the empty variables declared by the Docker image as not set", () => {
+    const config = loadConfig({ STEMMA_TRUST_PROXY: "", STEMMA_PUBLIC_URL: " " });
+    expect(config).toMatchObject({ trustProxy: null, publicUrl: null, requireOwner2fa: false });
+  });
 });

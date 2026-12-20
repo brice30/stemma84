@@ -1,6 +1,6 @@
 {
   "name": "@stemma84/web",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Web interface of Stemma84 (browser, iPad, and inside the desktop app).",
   "license": "AGPL-3.0-or-later",
   "type": "module",

@@ -25,12 +25,18 @@ RUN apk add --no-cache su-exec
 WORKDIR /app
 # TZ : fuseau horaire de l'heure des sauvegardes et des journaux. Déjà rempli,
 # il apparaît dans Container Manager et Portainer, où on peut le changer.
+# STEMMA_PUBLIC_URL et STEMMA_TRUST_PROXY sont déclarées vides pour la même
+# raison : elles s'affichent dans la liste des variables, prêtes à remplir quand
+# le site est mis en ligne (adresse https publique, adresse du reverse proxy).
+# Vides, elles ne changent rien (voir apps/server/src/config.ts).
 ENV NODE_ENV=production \
     TZ=Europe/Paris \
     STEMMA_HOST=0.0.0.0 \
     STEMMA_PORT=8484 \
     STEMMA_DATA_DIR=/data \
-    STEMMA_WEB_DIR=/app/apps/web/dist
+    STEMMA_WEB_DIR=/app/apps/web/dist \
+    STEMMA_PUBLIC_URL="" \
+    STEMMA_TRUST_PROXY=""
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./
 COPY --from=build /app/packages/core ./packages/core
