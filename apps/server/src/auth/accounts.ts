@@ -395,9 +395,12 @@ export function findApiToken(
   token: string,
 ): { id: string; userId: string; scope: "read" | "propose" } | null {
   const row = db
-    .prepare("SELECT id, user_id, scope FROM api_tokens WHERE token_hash = ? AND revoked_at IS NULL")
-    .get(sha256(token));
+    .prepare("SELECT id, user_id, scope, grant_id FROM api_tokens WHERE token_hash = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)")
+    .get(sha256(token), new Date().toISOString());
   if (!row) return null;
-  db.prepare("UPDATE api_tokens SET last_used_at = ? WHERE id = ?").run(new Date().toISOString(), String(row.id));
+  const now = new Date().toISOString();
+  db.prepare("UPDATE api_tokens SET last_used_at = ? WHERE id = ?").run(now, String(row.id));
+  // Jeton OAuth : la dernière utilisation se lit sur l'accès (ses jetons courts sont remplacés chaque heure).
+  if (row.grant_id) db.prepare("UPDATE oauth_grants SET last_used_at = ? WHERE id = ?").run(now, String(row.grant_id));
   return { id: String(row.id), userId: String(row.user_id), scope: row.scope as "read" | "propose" };
 }

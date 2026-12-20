@@ -28,7 +28,8 @@ const TREE_TABLES = [
   "corrections", "gedcom_extras", "preferences",
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
-const WIPED_TABLES = ["dictionary_entries", "change_log", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored"];
+const WIPED_TABLES = ["dictionary_entries", "change_log", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
+  "oauth_clients", "oauth_requests", "oauth_grants"];
 /** Tables où les lignes supprimées (deleted_at) sont effacées pour de bon. */
 const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 

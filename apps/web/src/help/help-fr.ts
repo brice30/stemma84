@@ -305,14 +305,24 @@ Les personnes décédées, leurs événements, sources, images et notes. Les **p
 
   // ---------------------------------------------------------------------------
   "help.settings.tokens.title": "Brancher Claude (accès de l'IA)",
-  "help.settings.tokens.body": `Vous pouvez demander à Claude, l'assistant d'Anthropic, de lire votre arbre et de vous proposer des ajouts (« voici la transcription de l'acte : propose les événements »). Il passe par le **serveur MCP** de Stemma84, avec un **jeton** : une clé d'accès que vous créez ici et pouvez retirer à tout moment. Stemma84 n'a besoin d'aucun abonnement ni clé d'API.
+  "help.settings.tokens.body": `Vous pouvez demander à Claude, l'assistant d'Anthropic, de lire votre arbre et de vous proposer des ajouts (« voici la transcription de l'acte : propose les événements »). Il passe par le **serveur MCP** de Stemma84. Stemma84 n'a besoin d'aucun abonnement ni clé d'API. Deux façons de le brancher :
 
-## Ce qu'il faut
+- **Le connecteur** (premier cadre), le plus simple : il marche dans le navigateur, sur tablette et téléphone, et dans l'application pour ordinateur. Il faut que Stemma84 soit **en ligne en https**.
+- **Un jeton** (second cadre) : pour l'application Claude sur un ordinateur, même si Stemma84 n'est joignable que sur le réseau de la maison.
+
+## Le connecteur, étape par étape
+1. Mettez Stemma84 en ligne en https (reverse proxy du NAS) et indiquez son adresse dans la variable \`STEMMA_PUBLIC_URL\` du conteneur. Le cadre affiche alors l'adresse du connecteur, en https.
+2. Sur **claude.ai** : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**. Nom « Stemma84 », adresse copiée depuis le cadre, puis **Ajouter**.
+3. Cliquez sur **Connecter** : la page de Stemma84 s'ouvre. Connectez-vous avec le compte du propriétaire, choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**.
+4. Le connecteur apparaît dans la liste **Connecteurs autorisés**. **Retirer** lui coupe l'accès aussitôt.
+
+## Le jeton, étape par étape
+Ce qu'il faut :
 - L'application **Claude** pour Windows ou Mac (claude.ai/download), connectée à votre compte.
 - Que l'ordinateur où tourne Claude puisse ouvrir l'adresse de Stemma84 (testez-la dans son navigateur).
 - Pour l'onglet Discussion de Claude : **Node.js** installé sur cet ordinateur (nodejs.org, version « LTS », installation avec les choix par défaut).
 
-## Les étapes
+Puis :
 1. Ici, tapez un **nom** pour le jeton (« Claude sur le PC du bureau ») et choisissez **lecture seule** ou **lecture et propositions**.
 2. Cliquez sur **Créer un jeton**.
 3. Plus bas, le cadre **Brancher Claude** affiche alors le texte de configuration **déjà rempli** avec l'adresse et le jeton. Choisissez l'onglet qui correspond à votre usage de Claude et suivez ses étapes numérotées.

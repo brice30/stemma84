@@ -1061,3 +1061,9 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .mcp-guide .tabs { margin: 8px 0; }
 .copy-block { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; align-items: flex-start; }
 .copy-block pre { margin: 0; width: 100%; box-sizing: border-box; overflow-x: auto; padding: 10px 12px; background: var(--surface-muted, #f1f5f9); border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem; white-space: pre; }
+
+/* Écran « Autoriser » d'un connecteur (OAuth), et cadre du connecteur dans les réglages. */
+.oauth-card { max-width: 520px; }
+.oauth-card .role-choice { margin: 12px 0; }
+.connector-card { margin-bottom: 16px; }
+.connector-card h3 { font-size: 1rem; margin: 18px 0 6px; }

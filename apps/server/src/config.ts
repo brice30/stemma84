@@ -46,29 +46,69 @@ export interface ServerConfig {
    * the server is reachable from the Internet.
    */
   requireOwner2fa: boolean;
+  /**
+   * Adresse publique du serveur (« https://genealogie.example.org »), telle que
+   * la voient les connecteurs de Claude. Null : déduite de chaque requête
+   * (protocole et nom d'hôte, en-têtes du proxy compris).
+   */
+  publicUrl: string | null;
 }
 
-function positiveInteger(name: string, value: string | undefined, fallback: number): number {
+function positiveInteger(
+  name: string,
+  value: string | undefined,
+  fallback: number,
+): number {
   if (value === undefined || value === "") return fallback;
   const n = Number(value);
-  if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a whole number, got "${value}"`);
+  if (!Number.isInteger(n) || n < 0)
+    throw new Error(`${name} must be a whole number, got "${value}"`);
   return n;
+}
+
+/** « https://exemple.org/ » -> « https://exemple.org » ; refuse ce qui n'est pas une adresse web. */
+function publicOrigin(value: string | undefined): string | null {
+  const text = value?.trim();
+  if (!text) return null;
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    throw new Error(
+      `STEMMA_PUBLIC_URL must be an address like https://genealogie.example.org, got "${text}"`,
+    );
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:")
+    throw new Error(
+      `STEMMA_PUBLIC_URL must start with https://, got "${text}"`,
+    );
+  if (url.pathname !== "/" || url.search || url.hash)
+    throw new Error(
+      `STEMMA_PUBLIC_URL must be the address of the site only, without a path, got "${text}"`,
+    );
+  return url.origin;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   const port = Number(env.STEMMA_PORT ?? 8484);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`STEMMA_PORT must be a port number, got "${env.STEMMA_PORT}"`);
+    throw new Error(
+      `STEMMA_PORT must be a port number, got "${env.STEMMA_PORT}"`,
+    );
   }
   const dataDir = path.resolve(env.STEMMA_DATA_DIR ?? "data");
 
   const backupTime = env.STEMMA_BACKUP_TIME ?? "03:00";
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(backupTime)) {
-    throw new Error(`STEMMA_BACKUP_TIME must look like 03:00, got "${backupTime}"`);
+    throw new Error(
+      `STEMMA_BACKUP_TIME must look like 03:00, got "${backupTime}"`,
+    );
   }
   const keep = (env.STEMMA_BACKUP_KEEP ?? "7/4/12").split("/");
-  if (keep.length !== 3) throw new Error(`STEMMA_BACKUP_KEEP must look like 7/4/12`);
+  if (keep.length !== 3)
+    throw new Error(`STEMMA_BACKUP_KEEP must look like 7/4/12`);
   const trustProxy = env.STEMMA_TRUST_PROXY?.trim() || null;
+  const publicUrl = publicOrigin(env.STEMMA_PUBLIC_URL);
 
   return {
     port,
@@ -76,7 +116,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     dataDir,
     mediaDir: path.join(dataDir, "media"),
     webDir: env.STEMMA_WEB_DIR ? path.resolve(env.STEMMA_WEB_DIR) : null,
-    backupDir: path.resolve(env.STEMMA_BACKUP_DIR ?? path.join(dataDir, "backups")),
+    backupDir: path.resolve(
+      env.STEMMA_BACKUP_DIR ?? path.join(dataDir, "backups"),
+    ),
     backupTime,
     backupRetention: {
       daily: positiveInteger("STEMMA_BACKUP_KEEP", keep[0], 7),
@@ -84,8 +126,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       monthly: positiveInteger("STEMMA_BACKUP_KEEP", keep[2], 12),
     },
     trustProxy,
-    sessionDays: positiveInteger("STEMMA_SESSION_DAYS", env.STEMMA_SESSION_DAYS, 30),
+    sessionDays: positiveInteger(
+      "STEMMA_SESSION_DAYS",
+      env.STEMMA_SESSION_DAYS,
+      30,
+    ),
     requireOwner2fa:
-      env.STEMMA_REQUIRE_2FA !== undefined ? env.STEMMA_REQUIRE_2FA === "true" : trustProxy !== null,
+      env.STEMMA_REQUIRE_2FA !== undefined
+        ? env.STEMMA_REQUIRE_2FA === "true"
+        : trustProxy !== null,
+    publicUrl,
   };
 }

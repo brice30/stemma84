@@ -32,7 +32,7 @@ export const tokenRoutes =
       if (!requireRole(request, reply, "owner")) return;
       return db()
         .prepare(
-          "SELECT id, name, scope, created_at, last_used_at, revoked_at FROM api_tokens WHERE user_id = ? ORDER BY revoked_at IS NOT NULL, created_at DESC",
+          "SELECT id, name, scope, created_at, last_used_at, revoked_at FROM api_tokens WHERE user_id = ? AND grant_id IS NULL ORDER BY revoked_at IS NOT NULL, created_at DESC",
         )
         .all(request.user!.id)
         .map((r) => ({
@@ -65,7 +65,7 @@ export const tokenRoutes =
     app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
       if (!requireRole(request, reply, "owner")) return;
       const result = db()
-        .prepare("UPDATE api_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL")
+        .prepare("UPDATE api_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND grant_id IS NULL")
         .run(new Date().toISOString(), request.params.id, request.user!.id);
       if (result.changes === 0) return reply.code(404).send({ error: "not_found" });
       audit(db(), { action: "token_revoked", userId: request.user!.id, username: request.user!.username, ip: request.ip, detail: { id: request.params.id } });

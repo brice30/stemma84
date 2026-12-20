@@ -21,6 +21,7 @@ import type { ServerConfig } from "../config.ts";
 import { requestDatabase, type Store } from "../db/store.ts";
 import { readerDatabase } from "../privacy/reader-view.ts";
 import { sameSecret } from "../security/crypto.ts";
+import { mcpChallenge } from "../routes/oauth.ts";
 import {
   findApiToken,
   findSession,
@@ -35,7 +36,10 @@ import {
 /** Seules routes qui reçoivent un fichier brut plutôt que du JSON (le jeton CSRF reste exigé). */
 const RAW_UPLOADS = new Set(["POST /api/backups/upload"]);
 const isOctetStream = (request: FastifyRequest) =>
-  (request.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase() === "application/octet-stream";
+  (request.headers["content-type"] ?? "")
+    .split(";")[0]!
+    .trim()
+    .toLowerCase() === "application/octet-stream";
 
 /** Les seules requêtes non-lecture permises à un jeton, selon sa portée. */
 const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
@@ -44,7 +48,13 @@ const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
 };
 
 /** Ce qu'un jeton d'accès ne peut jamais atteindre. */
-const TOKEN_FORBIDDEN = ["/api/auth/", "/api/accounts", "/api/tokens", "/api/backups"];
+const TOKEN_FORBIDDEN = [
+  "/api/auth/",
+  "/api/accounts",
+  "/api/tokens",
+  "/api/oauth",
+  "/api/backups",
+];
 
 export const SESSION_COOKIE = "stemma84_session";
 
@@ -64,12 +74,21 @@ declare module "fastify" {
 }
 
 /** Routes reachable without being signed in. */
-const PUBLIC_ROUTES = new Set(["GET /api/health", "GET /api/auth/status", "POST /api/auth/setup", "POST /api/auth/login", "POST /api/auth/link"]);
+const PUBLIC_ROUTES = new Set([
+  "GET /api/health",
+  "GET /api/auth/status",
+  "POST /api/auth/setup",
+  "POST /api/auth/login",
+  "POST /api/auth/link",
+]);
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** Reads one cookie from the Cookie header. */
-export function readCookie(request: FastifyRequest, name: string): string | null {
+export function readCookie(
+  request: FastifyRequest,
+  name: string,
+): string | null {
   const header = request.headers.cookie;
   if (!header) return null;
   for (const part of header.split(";")) {
@@ -80,16 +99,26 @@ export function readCookie(request: FastifyRequest, name: string): string | null
 }
 
 /** Whether the user must do something in /api/auth before using the rest. */
-export function pendingObligation(user: User, config: ServerConfig): "change_password" | "enable_two_factor" | null {
+export function pendingObligation(
+  user: User,
+  config: ServerConfig,
+): "change_password" | "enable_two_factor" | null {
   if (user.mustChangePassword) return "change_password";
-  if (config.requireOwner2fa && user.role === "owner" && !user.totpEnabled) return "enable_two_factor";
+  if (config.requireOwner2fa && user.role === "owner" && !user.totpEnabled)
+    return "enable_two_factor";
   return null;
 }
 
 /** Identifies the request (cookie or token). Does not refuse anything. */
-export function identify(request: FastifyRequest, store: Store, config: ServerConfig): void {
+export function identify(
+  request: FastifyRequest,
+  store: Store,
+  config: ServerConfig,
+): void {
   const db = store.realDb;
-  const bearer = /^Bearer\s+(.+)$/i.exec(request.headers.authorization ?? "")?.[1];
+  const bearer = /^Bearer\s+(.+)$/i.exec(
+    request.headers.authorization ?? "",
+  )?.[1];
   if (bearer) {
     const token = findApiToken(db, bearer);
     const user = token ? findUserById(db, token.userId) : null;
@@ -111,33 +140,58 @@ export function identify(request: FastifyRequest, store: Store, config: ServerCo
   }
 }
 
-export function registerGuard(app: FastifyInstance, store: Store, config: ServerConfig): void {
+export function registerGuard(
+  app: FastifyInstance,
+  store: Store,
+  config: ServerConfig,
+): void {
   app.addHook("onRequest", async (request, reply) => {
     const path = request.url.split("?")[0]!;
     if (!path.startsWith("/api/")) return;
     identify(request, store, config);
 
     const unsafe = !SAFE_METHODS.has(request.method);
-    if (unsafe && hasBody(request) && !isJson(request) && !(RAW_UPLOADS.has(`${request.method} ${path}`) && isOctetStream(request))) {
+    if (
+      unsafe &&
+      hasBody(request) &&
+      !isJson(request) &&
+      !(RAW_UPLOADS.has(`${request.method} ${path}`) && isOctetStream(request))
+    ) {
       return reply.code(415).send({ error: "json_required" });
     }
     if (PUBLIC_ROUTES.has(`${request.method} ${path}`)) return;
 
-    if (!request.user) return reply.code(401).send({ error: "not_signed_in" });
+    if (!request.user) {
+      // Le serveur MCP dit au connecteur comment obtenir un accès (OAuth, routes/oauth.ts).
+      if (path === "/api/mcp")
+        reply.header("WWW-Authenticate", mcpChallenge(request, config));
+      return reply.code(401).send({ error: "not_signed_in" });
+    }
 
     if (request.session && unsafe) {
       const sent = request.headers["x-csrf-token"];
-      if (typeof sent !== "string" || !sameSecret(sent, request.session.csrfToken)) {
+      if (
+        typeof sent !== "string" ||
+        !sameSecret(sent, request.session.csrfToken)
+      ) {
         return reply.code(403).send({ error: "csrf" });
       }
     }
     // Un jeton ne modifie rien : il parle au serveur MCP, et une portée « propose »
     // peut en plus enregistrer des propositions, que l'utilisateur valide ensuite.
-    if (request.tokenScope && unsafe && !TOKEN_WRITES[request.tokenScope].has(`${request.method} ${path}`)) {
+    if (
+      request.tokenScope &&
+      unsafe &&
+      !TOKEN_WRITES[request.tokenScope].has(`${request.method} ${path}`)
+    ) {
       return reply.code(403).send({ error: "read_only_token" });
     }
     // Un jeton (IA) ne sert qu'à l'arbre : ni comptes, ni sauvegardes, ni jetons, ni sécurité.
-    if (request.tokenScope && TOKEN_FORBIDDEN.some((prefix) => path.startsWith(prefix)) && path !== "/api/auth/status") {
+    if (
+      request.tokenScope &&
+      TOKEN_FORBIDDEN.some((prefix) => path.startsWith(prefix)) &&
+      path !== "/api/auth/status"
+    ) {
       return reply.code(403).send({ error: "token_not_allowed" });
     }
     const obligation = pendingObligation(request.user, config);
@@ -159,15 +213,24 @@ export function registerGuard(app: FastifyInstance, store: Store, config: Server
 
 function hasBody(request: FastifyRequest): boolean {
   const length = request.headers["content-length"];
-  return (length !== undefined && length !== "0") || request.headers["transfer-encoding"] !== undefined;
+  return (
+    (length !== undefined && length !== "0") ||
+    request.headers["transfer-encoding"] !== undefined
+  );
 }
 
 function isJson(request: FastifyRequest): boolean {
-  return (request.headers["content-type"] ?? "").toLowerCase().startsWith("application/json");
+  return (request.headers["content-type"] ?? "")
+    .toLowerCase()
+    .startsWith("application/json");
 }
 
 /** Refuses the request unless the user has one of the roles. Use at the top of a route. */
-export function requireRole(request: FastifyRequest, reply: FastifyReply, ...roles: Role[]): boolean {
+export function requireRole(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  ...roles: Role[]
+): boolean {
   if (request.user && roles.includes(request.user.role)) return true;
   void reply.code(403).send({ error: "forbidden" });
   return false;

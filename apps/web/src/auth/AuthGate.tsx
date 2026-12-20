@@ -4,19 +4,56 @@
  * - not signed in: the sign-in form (with the 2FA code when needed);
  * - an obligation (password to change, 2FA to enable): that step only;
  * - an address #/partage/<jeton> (lien de partage): opens a reading session
- *   with that link, then removes the token from the address bar.
+ *   with that link, then removes the token from the address bar;
+ * - an address #/autoriser/<demande> (connecteur Claude, OAuth): once signed
+ *   in, the « Autoriser » screen comes first. The request is kept in this tab
+ *   (sessionStorage) while the user signs in.
  * Once signed in, renders its children with the user.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, onSignedOut, setCsrfToken, type AuthStatus, type SignedIn, type User } from "../api.ts";
+import {
+  api,
+  onSignedOut,
+  setCsrfToken,
+  type AuthStatus,
+  type SignedIn,
+  type User,
+} from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { LoginScreen, SetupScreen } from "./SignInScreens.tsx";
-import { ChangePasswordForm, TwoFactorSetup } from "../settings/SecuritySettings.tsx";
+import {
+  ChangePasswordForm,
+  TwoFactorSetup,
+} from "../settings/SecuritySettings.tsx";
+import { OAuthConsent } from "./OAuthConsent.tsx";
 
-export function AuthGate({ children }: { children: (user: User, signOut: () => void) => ReactNode }) {
+const OAUTH_KEY = "stemma84.oauthRequest";
+
+/** Demande d'autorisation en cours : prise dans l'adresse, gardée le temps de se connecter. */
+function takeOAuthRequest(): string | null {
+  const match = /^#\/autoriser\/([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (match) {
+    sessionStorage.setItem(OAUTH_KEY, match[1]!);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  return sessionStorage.getItem(OAUTH_KEY);
+}
+
+export function AuthGate({
+  children,
+}: {
+  children: (user: User, signOut: () => void) => ReactNode;
+}) {
   const [status, setStatus] = useState<AuthStatus | null>(null);
 
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [oauthRequest, setOAuthRequest] = useState<string | null>(
+    takeOAuthRequest,
+  );
+  const leaveOAuth = () => {
+    sessionStorage.removeItem(OAUTH_KEY);
+    setOAuthRequest(null);
+  };
   const refresh = useCallback(async () => {
     const s = await api<AuthStatus>("GET", "/api/auth/status");
     setCsrfToken(s.csrfToken);
@@ -28,11 +65,13 @@ export function AuthGate({ children }: { children: (user: User, signOut: () => v
     if (shared) {
       // Le jeton ne reste pas dans la barre d'adresse ni dans l'historique.
       history.replaceState(null, "", location.pathname + location.search);
-      api<SignedIn>("POST", "/api/auth/link", { token: shared[1] })
-        .then(signedIn, (e) => {
+      api<SignedIn>("POST", "/api/auth/link", { token: shared[1] }).then(
+        signedIn,
+        (e) => {
           setLinkError(errorText(e));
           void refresh();
-        });
+        },
+      );
       return onSignedOut(() => void refresh());
     }
     void refresh();
@@ -41,7 +80,13 @@ export function AuthGate({ children }: { children: (user: User, signOut: () => v
 
   const signedIn = (result: SignedIn) => {
     setCsrfToken(result.csrfToken);
-    setStatus({ setupRequired: false, version: status?.version, user: result.user, csrfToken: result.csrfToken, obligation: result.obligation });
+    setStatus({
+      setupRequired: false,
+      version: status?.version,
+      user: result.user,
+      csrfToken: result.csrfToken,
+      obligation: result.obligation,
+    });
   };
 
   const signOut = async () => {
@@ -51,8 +96,22 @@ export function AuthGate({ children }: { children: (user: User, signOut: () => v
   };
 
   if (!status) return <p className="centered">{t("common.loading")}</p>;
-  if (status.setupRequired) return <SetupScreen onDone={signedIn} version={status.version} existingBackups={status.existingBackups ?? 0} />;
-  if (!status.user) return <LoginScreen onDone={signedIn} notice={linkError} version={status.version} />;
+  if (status.setupRequired)
+    return (
+      <SetupScreen
+        onDone={signedIn}
+        version={status.version}
+        existingBackups={status.existingBackups ?? 0}
+      />
+    );
+  if (!status.user)
+    return (
+      <LoginScreen
+        onDone={signedIn}
+        notice={linkError}
+        version={status.version}
+      />
+    );
   if (status.obligation) {
     return (
       <div className="auth-page">
@@ -69,6 +128,16 @@ export function AuthGate({ children }: { children: (user: User, signOut: () => v
           </button>
         </div>
       </div>
+    );
+  }
+  if (oauthRequest) {
+    return (
+      <OAuthConsent
+        requestId={oauthRequest}
+        user={status.user}
+        onLeave={leaveOAuth}
+        onSignOut={() => void signOut()}
+      />
     );
   }
   return <>{children(status.user, () => void signOut())}</>;

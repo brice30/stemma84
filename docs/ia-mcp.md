@@ -18,7 +18,33 @@ Dans tous les cas, un jeton **ne modifie jamais rien directement** et n'atteint 
 
 ## 2. Brancher Claude
 
-Le plus simple : **Réglages → Accès de l'IA**, cadre **Brancher Claude, étape par étape**. Juste après la création d'un jeton, les textes à copier y sont **déjà remplis** avec l'adresse de votre serveur et le jeton ; il n'y a plus qu'à suivre les étapes numérotées. Le bouton « ? » de l'écran redit tout cela.
+Deux façons :
+
+- **le connecteur** (OAuth) : Stemma84 est ajouté une fois pour toutes à votre compte Claude, et marche partout où vous utilisez ce compte, navigateur, tablette, téléphone et application pour ordinateur. Pas de jeton à copier : vous cliquez sur « Autoriser » dans Stemma84. Il faut que Stemma84 soit **en ligne, en https** ;
+- **un jeton** collé dans la configuration de l'application Claude sur un ordinateur : marche aussi quand Stemma84 n'est joignable que sur le réseau de la maison.
+
+### Le connecteur (navigateur, tablette, téléphone)
+
+Préparer Stemma84, une fois :
+
+1. Mettez Stemma84 en ligne derrière un reverse proxy en https (celui du NAS par exemple), et déclarez ce proxy (`STEMMA_TRUST_PROXY`, voir [installation.md](installation.md)).
+2. Indiquez l'adresse publique dans la variable `STEMMA_PUBLIC_URL` du conteneur, par exemple `https://genealogie.example.org`, puis redémarrez-le. C'est l'adresse que Stemma84 annonce aux connecteurs ; sans elle, il la déduit de chaque requête, ce qui échoue si le proxy ne transmet pas le protocole https.
+3. Dans **Réglages → Accès de l'IA**, le cadre **Connecteur Claude** montre l'adresse à donner à Claude : `https://genealogie.example.org/api/mcp`. Elle doit commencer par https.
+
+Ajouter le connecteur dans Claude :
+
+1. Sur **claude.ai**, dans un navigateur : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**.
+2. Nom : « Stemma84 ». Adresse : celle du cadre (bouton Copier). Puis **Ajouter**.
+3. Cliquez sur **Connecter** : la page **Autoriser l'accès à votre arbre** de Stemma84 s'ouvre. Connectez-vous si besoin avec le compte du **propriétaire** (seul à pouvoir autoriser), choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**. Vérifiez que le site de retour indiqué en gras est bien `claude.ai`.
+4. De retour sur claude.ai, le connecteur est actif. Dans une discussion, sur n'importe quel appareil, vérifiez qu'il est activé dans le menu des outils, puis demandez « Avec Stemma84, fais-moi un résumé de mon arbre ».
+
+Les libellés de claude.ai peuvent varier un peu. Avec un abonnement Team ou Enterprise, c'est un administrateur de l'organisation qui ajoute le connecteur.
+
+Ce qui se passe derrière (OAuth 2.1, comme le demande le protocole MCP) : Claude lit la description du serveur (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`), s'inscrit (`/oauth/register`), vous envoie sur la page d'autorisation (`/oauth/authorize`), puis échange le code reçu (preuve PKCE) contre un jeton d'accès d'une heure et un jeton de renouvellement de 90 jours (`/oauth/token`). Ces jetons ont les mêmes limites qu'un jeton créé à la main. Le cadre **Connecteurs autorisés** les liste ; **Retirer** coupe l'accès aussitôt. Chaque autorisation et chaque retrait sont notés dans le journal d'activité.
+
+### Avec un jeton (application Claude sur ordinateur)
+
+**Réglages → Accès de l'IA**, cadre **Brancher Claude, étape par étape**. Juste après la création d'un jeton, les textes à copier y sont **déjà remplis** avec l'adresse de votre serveur et le jeton ; il n'y a plus qu'à suivre les étapes numérotées. Le bouton « ? » de l'écran redit tout cela.
 
 Avant de commencer :
 
@@ -27,7 +53,7 @@ Avant de commencer :
 
 L'adresse du serveur MCP est celle de Stemma84 suivie de `/api/mcp`, par exemple `https://genealogie.example.org/api/mcp`.
 
-### Onglet Discussion de Claude
+#### Onglet Discussion de Claude
 
 Claude passe par un petit relais, `mcp-remote`, qui demande **Node.js**.
 
@@ -53,7 +79,7 @@ Claude passe par un petit relais, `mcp-remote`, qui demande **Node.js**.
 6. **Quittez complètement Claude** (clic droit sur son icône près de l'horloge → Quitter) et relancez-le.
 7. Vérifiez : Paramètres → Développeur montre « stemma84 » en état « running ». Dans une nouvelle discussion, demandez « Avec Stemma84, fais-moi un résumé de mon arbre » et autorisez l'outil.
 
-### Onglet Code de Claude
+#### Onglet Code de Claude
 
 1. Choisissez le dossier où vous ouvrez vos sessions Code pour la généalogie.
 2. Dans le Bloc-notes, collez le texte ci-dessous (copié depuis Stemma84) et enregistrez-le dans ce dossier sous le nom `.mcp.json` (Type : **Tous les fichiers**).
@@ -77,16 +103,12 @@ Le jeton est écrit en clair dans ce fichier : ne mettez pas ce dossier sur un d
 
 Si vous avez installé Claude Code en ligne de commande, `claude mcp add --transport http stemma84 <adresse> --header "Authorization: Bearer <jeton>"` fait la même chose.
 
-### Si ça ne marche pas
+#### Si ça ne marche pas
 
 - **« stemma84 » n'apparaît pas** dans Paramètres → Développeur : le texte collé est mal formé ; recopiez-le en entier.
 - **État « failed » ou erreur de connexion** : l'ordinateur ne joint pas l'adresse ; ouvrez-la dans son navigateur.
 - **Erreur 401** : jeton faux ou retiré ; créez-en un autre.
 - **Node.js introuvable** : installez-le, puis redémarrez l'ordinateur.
-
-### claude.ai dans le navigateur
-
-Les connecteurs personnalisés de claude.ai demandent une connexion OAuth, que Stemma84 ne propose pas encore. Utilisez l'application Claude.
 
 ## 3. Ce que l'on peut demander
 

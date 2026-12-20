@@ -68,6 +68,7 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 - **Deux portées** : « lecture seule », ou « lecture et propositions ». Aucun jeton ne modifie l'arbre directement (refus `read_only_token`) : une proposition attend dans Suivi → Propositions de l'IA que le propriétaire ou un éditeur l'accepte ; elle est alors appliquée avec son compte, avec les contrôles habituels. Les propositions ne peuvent ni supprimer, ni toucher autre chose que la saisie courante de l'arbre.
 - Ce que l'assistant lit part dans la conversation, chez son éditeur (Anthropic pour Claude), personnes vivantes comprises : voir [ia-mcp.md](ia-mcp.md).
 - Les jetons sont stockés sous forme d'empreinte et ne sont montrés qu'une fois, à leur création. Leur création et leur retrait sont au journal d'activité.
+- Par **connecteur** (OAuth 2.1) : un assistant comme claude.ai s'inscrit seul (`/oauth/register`), ce qui ne lui donne aucun accès ; seul le **propriétaire**, connecté (double authentification comprise), peut l'autoriser sur la page « Autoriser l'accès à votre arbre », qui montre en gras le site vers lequel le navigateur repartira. Les adresses de retour sont fixées à l'inscription (https, ou http vers l'ordinateur lui-même) ; la preuve PKCE (S256) est obligatoire ; un code ne sert qu'une fois et dure 10 minutes. Le connecteur reçoit des jetons d'une heure, avec exactement les limites d'un jeton personnel, et un jeton de renouvellement de 90 jours remplacé à chaque usage. **Retirer** dans Réglages → Accès de l'IA coupe tout aussitôt. Autorisations et retraits sont au journal d'activité.
 
 ### Le serveur
 
@@ -88,4 +89,5 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 | `STEMMA_BACKUP_KEEP` | conservation quotidienne / hebdomadaire / mensuelle | `7/4/12` |
 | `STEMMA_TRUST_PROXY` | adresse du reverse proxy autorisé | aucune |
 | `STEMMA_SESSION_DAYS` | durée de « rester connecté » | `30` |
+| `STEMMA_PUBLIC_URL` | adresse publique (https), pour le connecteur Claude | déduite de la requête |
 | `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré |

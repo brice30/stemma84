@@ -286,14 +286,24 @@ If a backup fails, a red banner appears at the top of the application. An error 
 Deceased people, their events, sources, images and notes. **Living people** appear nowhere: a person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). To also hide a deceased person, a source or an event, tick **Private**.`,
 
   "help.settings.tokens.title": "Connecting Claude (AI access)",
-  "help.settings.tokens.body": `You can ask Claude, Anthropic's assistant, to read your tree and suggest additions ("here is the transcription of the record: suggest the events"). It goes through Stemma84's **MCP server**, with a **token**: an access key you create here and can remove at any time. Stemma84 needs no subscription or API key.
+  "help.settings.tokens.body": `You can ask Claude, Anthropic's assistant, to read your tree and suggest additions ("here is the transcription of the record: suggest the events"). It goes through Stemma84's **MCP server**. Stemma84 needs no subscription or API key. Two ways to connect it:
 
-## What you need
+- **The connector** (first box), the simplest: it works in the browser, on tablet and phone, and in the computer app. Stemma84 must be **online over https**.
+- **A token** (second box): for the Claude app on a computer, even when Stemma84 can only be reached on the home network.
+
+## The connector, step by step
+1. Put Stemma84 online over https (the NAS reverse proxy) and set its address in the container's \`STEMMA_PUBLIC_URL\` variable. The box then shows the connector address, in https.
+2. On **claude.ai**: **Settings → Connectors → Add custom connector**. Name "Stemma84", address copied from the box, then **Add**.
+3. Click **Connect**: the Stemma84 page opens. Sign in with the owner account, choose **read and propose** or **read only**, then **Allow**.
+4. The connector appears in the **Authorised connectors** list. **Remove** cuts its access at once.
+
+## The token, step by step
+What you need:
 - The **Claude** app for Windows or Mac (claude.ai/download), signed in to your account.
 - The computer running Claude must be able to open Stemma84's address (try it in its browser).
 - For Claude's Chat tab: **Node.js** installed on that computer (nodejs.org, "LTS" version, default choices).
 
-## Steps
+Then:
 1. Here, type a **name** for the token ("Claude on the office PC") and choose **read only** or **read and propose**.
 2. Click **Create a token**.
 3. Further down, the **Connect Claude** box then shows the configuration text **already filled in** with the address and the token. Pick the tab matching how you use Claude and follow its numbered steps.

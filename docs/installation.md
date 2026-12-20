@@ -124,6 +124,7 @@ Le serveur tourne dans le conteneur avec un utilisateur sans privilèges (`node`
 | `STEMMA_TRUST_PROXY` | adresse du reverse proxy (IP ou plage) dont les en-têtes sont crus | aucune |
 | `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré |
 | `STEMMA_SESSION_DAYS` | durée de « rester connecté » sans visite | `30` |
+| `STEMMA_PUBLIC_URL` | adresse publique du site (`https://genealogie.example.org`), annoncée au connecteur Claude (voir [ia-mcp.md](ia-mcp.md)) | déduite de chaque requête |
 
 ## Premier lancement
 

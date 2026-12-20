@@ -25,6 +25,7 @@ import { authRoutes } from "./routes/auth.ts";
 import { accountRoutes } from "./routes/accounts.ts";
 import { tokenRoutes } from "./routes/tokens.ts";
 import { mcpRoutes } from "./routes/mcp.ts";
+import { oauthApiRoutes, oauthRoutes } from "./routes/oauth.ts";
 import { proposalRoutes } from "./routes/proposals.ts";
 import { backupRoutes } from "./routes/backups.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
@@ -81,7 +82,10 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(authRoutes(store, config), { prefix: "/api/auth" });
   await app.register(accountRoutes(store), { prefix: "/api/accounts" });
   await app.register(tokenRoutes(store), { prefix: "/api/tokens" });
-  await app.register(mcpRoutes, { prefix: "/api/mcp" });
+  await app.register(mcpRoutes(config), { prefix: "/api/mcp" });
+  // Connecteurs de Claude (OAuth) : découverte et jetons à la racine, accord dans l'application.
+  await app.register(oauthRoutes(store, config));
+  await app.register(oauthApiRoutes(store, config), { prefix: "/api/oauth" });
   await app.register(proposalRoutes(store), { prefix: "/api/proposals" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
