@@ -87,6 +87,19 @@ export interface VerifyReport {
   problems: string[];
 }
 
+/** Dossiers et fichiers de la réserve des médias (le reste n'est pas à nous). */
+const BLOB_PREFIX = /^[0-9a-f]{2}$/;
+const BLOB_NAME = /^[0-9a-f]{64}(\.tmp)?$/;
+
+/** Une sauvegarde n'a pas pu être supprimée (droits sur le dossier, fichier verrouillé…). */
+export class BackupDeleteError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
 /** Number of "before an operation" backups kept, newest first. */
 const KEEP_OPERATION_BACKUPS = 10;
 /** Hours without a successful backup before the alert is shown. */
@@ -398,18 +411,50 @@ export class BackupService {
     for (const m of all.filter((m) => m.kind === "before-operation" || m.kind === "before-restore").slice(0, KEEP_OPERATION_BACKUPS)) {
       keep.add(m.id);
     }
-    for (const m of all) if (!keep.has(m.id)) rmSync(this.snapshotDir(m.id), { recursive: true, force: true });
+    // Le ménage ne doit jamais faire échouer la sauvegarde qui vient de réussir :
+    // ce qui ne peut pas être supprimé est signalé dans le journal et réessayé la fois suivante.
+    for (const m of all) {
+      if (keep.has(m.id)) continue;
+      try {
+        rmSync(this.snapshotDir(m.id), { recursive: true, force: true });
+      } catch (error) {
+        this.#log(`Old backup ${m.id} not deleted: ${(error as Error).message}`);
+      }
+    }
     this.#collectBlobs();
   }
 
-  #collectBlobs(): void {
+  /**
+   * Supprime les copies de médias qu'aucune sauvegarde n'utilise plus. Ne touche qu'à
+   * ses propres fichiers (dossiers « ab », fichiers nommés par leur empreinte, restes
+   * « .tmp ») : un NAS dépose parfois les siens dans les dossiers (Synology : @eaDir).
+   * Un fichier qui résiste est laissé et signalé, sans arrêter le reste.
+   * Renvoie le nombre de fichiers qui n'ont pas pu être supprimés.
+   */
+  #collectBlobs(): number {
     const used = new Set(this.list().flatMap((m) => m.media.map((e) => e.sha256)));
+    let failures = 0;
     for (const prefix of readdirSync(this.#blobsDir)) {
+      if (!BLOB_PREFIX.test(prefix)) continue;
       const dir = path.join(this.#blobsDir, prefix);
-      for (const name of readdirSync(dir)) {
-        if (!used.has(name)) rmSync(path.join(dir, name), { force: true });
+      let names: string[];
+      try {
+        names = readdirSync(dir);
+      } catch {
+        continue; // pas un dossier
+      }
+      for (const name of names) {
+        // Une copie utilisée reste ; un reste « .tmp » (copie interrompue) part toujours.
+        if (!BLOB_NAME.test(name) || (!name.endsWith(".tmp") && used.has(name))) continue;
+        try {
+          rmSync(path.join(dir, name), { force: true });
+        } catch (error) {
+          failures++;
+          this.#log(`Backup media copy ${prefix}/${name} not deleted: ${(error as Error).message}`);
+        }
       }
     }
+    return failures;
   }
 
   /** Deletes one backup (owner's decision). */
@@ -417,7 +462,14 @@ export class BackupService {
     return this.#enqueue(async () => {
       const dir = this.snapshotDir(id);
       if (!existsSync(dir)) return false;
-      rmSync(dir, { recursive: true, force: true });
+      try {
+        rmSync(dir, { recursive: true, force: true });
+      } catch (error) {
+        const e = error as NodeJS.ErrnoException;
+        this.#log(`Backup ${id} not deleted: ${e.message}`);
+        throw new BackupDeleteError(e.code ?? "unknown", e.message);
+      }
+      // Les copies de médias devenues inutiles : un échec ici n'empêche pas la suppression.
       this.#collectBlobs();
       return true;
     });

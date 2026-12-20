@@ -2,6 +2,7 @@
  * Builds the HTTP application. Kept separate from index.ts (which only starts
  * listening) so that tests can create an app on a temporary database.
  */
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
@@ -40,6 +41,27 @@ export interface AppDependencies {
   backups: BackupService;
 }
 
+/**
+ * Erreurs imprévues : le navigateur reçoit un code et une référence courte
+ * ({ error: "internal", ref, cause }), jamais la pile d'appels. La même référence
+ * est écrite dans le journal du serveur (Container Manager → Journal) avec le
+ * détail, pour retrouver la ligne qui correspond au message vu à l'écran.
+ * Les erreurs de requête (4xx de Fastify : JSON illisible, trop gros…) gardent leur code.
+ */
+function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((error: Error & { statusCode?: number; code?: string }, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      return reply.code(status).send({ error: (error.code ?? `http_${status}`).toLowerCase() });
+    }
+    const ref = randomBytes(4).toString("hex");
+    const cause = typeof error.code === "string" ? error.code : error.name;
+    request.log.error({ ref, err: error }, `[${ref}] ${request.method} ${request.url.split("?")[0]} : ${cause} ${error.message}`);
+    if (process.env.NODE_ENV === "test") console.error(`[${ref}]`, error);
+    return reply.code(status).send({ error: "internal", ref, cause });
+  });
+}
+
 export async function buildApp({ config, store, backups }: AppDependencies): Promise<FastifyInstance> {
   // Titres standard des sources : rattrape les bases d'avant cette règle (sans effet ensuite).
   transaction(store.db, () => refreshSourceTitles(store.db));
@@ -52,6 +74,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
 
   registerSecurityHeaders(app);
   registerGuard(app, store, config);
+  registerErrorHandler(app);
 
   // Every API route lives under /api, so that the web app can use all other paths.
   await app.register(healthRoutes(store), { prefix: "/api" });

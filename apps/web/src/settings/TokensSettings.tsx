@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { OneTimeSecret } from "./AccountsSettings.tsx";
+import { McpGuide } from "./McpGuide.tsx";
 
 interface Token {
   id: string;
@@ -26,6 +27,8 @@ export function TokensSettings() {
   const [name, setName] = useState("");
   const [scope, setScope] = useState<"read" | "propose">("read");
   const [created, setCreated] = useState<string | null>(null);
+  /** Dernier jeton créé : le mode d'emploi le reprend tant qu'on reste sur l'écran. */
+  const [guideToken, setGuideToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     api<Token[]>("GET", "/api/tokens").then(setTokens, (e) => setError(errorText(e)));
@@ -36,7 +39,9 @@ export function TokensSettings() {
     event.preventDefault();
     setError(null);
     try {
-      setCreated((await api<{ token: string }>("POST", "/api/tokens", { name, scope })).token);
+      const token = (await api<{ token: string }>("POST", "/api/tokens", { name, scope })).token;
+      setCreated(token);
+      setGuideToken(token);
       setName("");
     } catch (e) {
       setError(errorText(e));
@@ -114,9 +119,7 @@ export function TokensSettings() {
           <button className="primary">{t("tokens.create")}</button>
         </div>
       </form>
-      <p className="hint">
-        {t("tokens.howTo")} <code>{`${location.origin}/api/mcp`}</code>
-      </p>
+      <McpGuide token={guideToken} />
       {error && (
         <p className="error" role="alert">
           {error}

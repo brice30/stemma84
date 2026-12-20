@@ -1,8 +1,10 @@
 /**
  * Contrôle des données, sous /api/checks (propriétaire et éditeurs).
  *
- *   GET    /             problèmes trouvés (sauf ignorés), avec le nom et les années des personnes
+ *   GET    /             problèmes trouvés, à part ceux qui ont été ignorés (encore présents
+ *                         dans l'arbre), avec le nom et les années des personnes
  *   POST   /ignore       { key } : ne plus montrer ce problème (jugé normal)
+ *   POST   /unignore     { key } : montrer de nouveau un problème ignoré
  *   DELETE /ignore       montrer de nouveau tous les problèmes ignorés
  *
  * L'analyse (checks/analyse.ts) est refaite à chaque GET : elle suit donc
@@ -28,9 +30,11 @@ export const checkRoutes =
       const ignored = new Set((db.prepare("SELECT key FROM check_ignored").all() as Row[]).map((r) => String(r.key)));
       const all = analyse(db, prefs.consistency, main && main !== "" ? main : null);
       const findings = all.filter((f) => !ignored.has(f.key));
+      // Les problèmes ignorés qui existent toujours : on peut les revoir et les remontrer un par un.
+      const ignoredFindings = all.filter((f) => ignored.has(f.key));
 
       // Nom et années des personnes citées, pour l'affichage.
-      const ids = [...new Set(findings.flatMap((f) => f.personIds))];
+      const ids = [...new Set(all.flatMap((f) => f.personIds))];
       const people: Record<string, { surname: string; given: string; years: string }> = {};
       const nameOf = db.prepare(
         `SELECT n.surname, n.given FROM person_names n WHERE n.person_id = ? AND n.position = 0 AND n.deleted_at IS NULL`,
@@ -56,7 +60,7 @@ export const checkRoutes =
           years: birth || death ? `${birth ?? "?"} – ${death ?? ""}`.trim() : "",
         };
       }
-      return { findings, people, ignored: all.length - findings.length };
+      return { findings, ignoredFindings, people, ignored: ignoredFindings.length };
     });
 
     app.post("/ignore", async (request, reply) => {
@@ -66,6 +70,14 @@ export const checkRoutes =
       store.db
         .prepare("INSERT INTO check_ignored (key, ignored_at, ignored_by) VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING")
         .run(key, new Date().toISOString(), request.user!.id);
+      return { ok: true };
+    });
+
+    app.post("/unignore", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const key = (request.body as { key?: unknown } | null)?.key;
+      if (typeof key !== "string" || key.length === 0 || key.length > 2000) return reply.code(400).send({ error: "invalid" });
+      store.db.prepare("DELETE FROM check_ignored WHERE key = ?").run(key);
       return { ok: true };
     });
 

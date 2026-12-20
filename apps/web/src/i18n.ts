@@ -11,8 +11,10 @@
  */
 import { dateForInput as coreDateForInput, longDate, type DateLanguage } from "@stemma84/core";
 import { en } from "./i18n-en.ts";
+import { helpFr } from "./help/help-fr.ts";
 
 const fr = {
+  ...helpFr,
   "app.version": "version {version}",
   "app.versionTitle": "Stemma84, version {version} installée sur le serveur",
   "app.reload": "Version {version} installée : cliquez pour recharger la page",
@@ -37,7 +39,7 @@ const fr = {
   "nav.gedcom": "Import / export GEDCOM",
   "nav.tools": "Outils",
   "nav.followUp": "Suivi",
-  "checks.intro": "Stemma84 relit tout l'arbre à chaque ouverture de cet écran : la liste tient donc compte de vos dernières modifications. Pour chaque problème, il explique pourquoi il en est un. Ouvrez la fiche pour corriger ; notez-le dans les Corrections pour y revenir plus tard ; ou ignorez-le s'il est normal (il ne reviendra plus).",
+  "checks.intro": "Stemma84 relit tout l'arbre à chaque ouverture de cet écran : la liste tient donc compte de vos dernières modifications. Pour chaque problème, il explique pourquoi il en est un. Ouvrez la fiche pour corriger ; notez-le dans les Corrections pour y revenir plus tard ; ou ignorez-le s'il est normal (il passe dans l'onglet Ignorés, d'où on peut le remettre dans la liste).",
   "checks.running": "Analyse de l'arbre…",
   "checks.refresh": "Actualiser",
   "checks.toCorrections": "Voir les corrections",
@@ -47,6 +49,12 @@ const fr = {
   "checks.category.links": "Liens de famille",
   "checks.category.dates": "Dates incohérentes",
   "checks.category.data": "Rubriques",
+  "checks.category.ignored": "Ignorés",
+  "checks.ignoredIntro": "Les problèmes que vous avez jugés normaux. « Ne plus ignorer » les remet dans la liste.",
+  "checks.ignoredOne": "Ignoré : {title}.",
+  "checks.undo": "Annuler",
+  "checks.confirmIgnore": "Ignorer « {title} » ? Ce problème ne sera plus montré dans la liste ; vous pourrez le retrouver dans l'onglet Ignorés.",
+  "checks.unignore": "Ne plus ignorer",
   "checks.showInfo": "Montrer aussi les simples remarques ({count})",
   "checks.none": "Aucun problème trouvé ici.",
   "checks.severity.error": "Erreur certaine",
@@ -57,7 +65,7 @@ const fr = {
   "checks.noteHint": "Ajoute ce problème à la liste des corrections, pour y revenir plus tard",
   "checks.notedMessage": "Ajouté aux corrections.",
   "checks.ignore": "C'est normal, ignorer",
-  "checks.ignoreHint": "Le problème ne sera plus montré (on peut tout remontrer en bas de la page)",
+  "checks.ignoreHint": "Le problème ne sera plus montré (on le retrouve dans l'onglet Ignorés)",
   "checks.ignoredCount": "{n} problème(s) ignoré(s).",
   "checks.showAgain": "Tout remontrer",
   "checks.more": "Afficher la suite ({n})",
@@ -1009,7 +1017,6 @@ const fr = {
   "tokens.scope.propose": "lecture et propositions",
   "tokens.scope.read.hint": "l'assistant lit l'arbre, ses sources et ses recherches",
   "tokens.scope.propose.hint": "il peut aussi proposer des modifications, que vous acceptez ou refusez dans Suivi → Propositions de l'IA",
-  "tokens.howTo": "Pour brancher Claude, donnez-lui l'adresse du serveur MCP et le jeton (mode d'emploi : docs/ia-mcp.md) :",
   "tokens.title": "Jetons d'accès pour l'IA",
   "tokens.hint": "Un jeton permet à un assistant comme Claude de travailler sur votre arbre en votre nom, sans votre mot de passe, par le serveur MCP de Stemma84. Il ne modifie jamais rien directement et n'atteint que l'arbre (ni les comptes, ni les sauvegardes, ni les réglages de sécurité). Créez un jeton par appareil ou par usage, et retirez-le quand il ne sert plus.",
   "tokens.name": "Nom du jeton",
@@ -1171,6 +1178,7 @@ const fr = {
   "activity.backup_failed": "Échec de sauvegarde",
   "activity.restore": "Restauration",
   "activity.gedcom_import": "Import GEDCOM",
+  "activity.gedcom_export": "Export GEDCOM",
 
   // Errors sent by the server
   "error.invalid_credentials": "Identifiant ou mot de passe incorrect.",
@@ -1186,7 +1194,14 @@ const fr = {
   "error.two_factor_required": "La double authentification est obligatoire sur ce serveur.",
   "error.restore_failed": "La restauration a échoué : {message}",
   "error.link_expired": "Le lien a expiré : préparez à nouveau le téléchargement.",
-  "error.unknown": "Une erreur est survenue ({code}).",
+  "error.unknown": "Une erreur est survenue.",
+  "error.internal": "Erreur imprévue sur le serveur. Le détail est écrit dans le journal du serveur (sur Synology : Container Manager → Conteneur → Journal), sur la ligne qui porte la même référence.",
+  "error.network": "Le serveur ne répond pas : connexion coupée, ou serveur arrêté ou en redémarrage.",
+  "error.client": "Erreur imprévue dans la page. Rechargez-la ; si l'erreur revient, notez le code ci-dessous.",
+  "error.codeLine": "Code : {code}",
+  "error.causeLine": "cause : {cause}",
+  "error.refLine": "référence : {ref}",
+  "error.backup_delete_failed": "La sauvegarde n'a pas pu être supprimée : le serveur n'a pas le droit d'effacer certains de ses fichiers ({message}). Sur un NAS, vérifiez les droits du dossier des sauvegardes.",
   "error.not_backup_archive": "Ce fichier n'est pas une archive de sauvegarde Stemma84.",
   "error.archive_damaged": "L'archive est abîmée : {message}",
   "error.archive_too_recent": "Cette archive vient d'une version plus récente de Stemma84 : mettez d'abord ce serveur à jour.",
@@ -1277,7 +1292,9 @@ export function dateForInput(gedcom: string | null | undefined): string {
 
 /** Text for `key` in the current language, falling back to French. */
 export function t(key: TextKey, values: Record<string, string | number> = {}): string {
-  const text: string = tables[current][key] ?? fr[key];
+  // Un texte absent (clé construite à l'exécution, « activity. » + action) ne doit
+  // jamais faire planter l'écran : la clé s'affiche à la place.
+  const text: string = tables[current][key] ?? fr[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`));
 }
 
@@ -1286,18 +1303,35 @@ export function hasText(key: string): key is TextKey {
   return key in fr;
 }
 
-/** Message for an error sent by the server. */
+/**
+ * Message d'une erreur, suivi de son code pour le dépannage :
+ * « … (Code : backup_delete_failed) », et pour une erreur imprévue du serveur
+ * « … (Code : internal · cause : EACCES · référence : 3fa2c91b) ». La référence
+ * se retrouve dans le journal du serveur.
+ */
 export function errorText(error: unknown): string {
-  const e = error as { code?: string; details?: Record<string, unknown> };
-  const code = e?.code ?? "unknown";
-  const key = `error.${code}` as TextKey;
-  if (key in fr) {
-    return t(key, {
-      seconds: Number(e.details?.retryAfterSeconds ?? 0),
-      message: String(e.details?.message ?? ""),
-    });
+  const e = error as { code?: unknown; details?: Record<string, unknown>; name?: string; message?: string };
+  let code: string;
+  let cause = "";
+  if (typeof e?.code === "string" && e.details) {
+    code = e.code; // réponse du serveur (ApiError)
+    cause = typeof e.details.cause === "string" ? e.details.cause : "";
+  } else if (e?.name === "TypeError" && /fetch|network|load failed/i.test(String(e.message ?? ""))) {
+    code = "network"; // pas de réponse du tout
+  } else {
+    code = "client"; // erreur dans la page elle-même
+    cause = String(e?.message ?? e ?? "").slice(0, 120);
   }
-  return t("error.unknown", { code });
+  const key = `error.${code}` as TextKey;
+  const text =
+    key in fr
+      ? t(key, { seconds: Number(e?.details?.retryAfterSeconds ?? 0), message: String(e?.details?.message ?? "") })
+      : t("error.unknown");
+  const ref = typeof e?.details?.ref === "string" ? e.details.ref : "";
+  const parts = [t("error.codeLine", { code })];
+  if (cause) parts.push(t("error.causeLine", { cause }));
+  if (ref) parts.push(t("error.refLine", { ref }));
+  return `${text} (${parts.join(" · ")})`;
 }
 
 /** "17/12/2026 à 03:00" ; "17/12/2026 at 03:00" */

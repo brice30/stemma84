@@ -256,7 +256,8 @@ function countSnapshots(backupDir: string): number {
   const dir = path.join(backupDir, "snapshots");
   if (!existsSync(dir)) return 0;
   try {
-    return readdirSync(dir).filter((f) => !f.startsWith(".")).length;
+    // Seuls les dossiers de sauvegarde (datés) : pas ceux du NAS (@eaDir, #recycle…).
+    return readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}T/.test(f)).length;
   } catch {
     return 0;
   }

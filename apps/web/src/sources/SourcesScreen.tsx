@@ -15,6 +15,7 @@ import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
 import { SourceImages, Viewer, type SourceImage } from "./SourceImages.tsx";
 import { readSourceFlags } from "./flags.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 const FILTERS = ["all", "noTranscription", "noImage", "noCallNumber", "unused", "private"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -100,6 +101,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
         <label className="people-search">
           <IconSearch size={18} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("sources.search")} aria-label={t("sources.search")} />
+          <HelpButton topic="sources" />
         </label>
         <select className="sources-filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={t("sources.filter")}>
           {FILTERS.map((f) => (
@@ -263,7 +265,9 @@ function SourceView({
           <IconBook2 size={24} />
         </span>
         <div className="record-identity">
-          <h1>{source.title}</h1>
+          <h1>
+            {source.title} <HelpButton topic="source" />
+          </h1>
           {source.isPrivate && (
             <span className="hint inline-flag">
               <IconLock size={14} /> {t("source.private")}

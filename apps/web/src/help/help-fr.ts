@@ -1,0 +1,392 @@
+/**
+ * Textes de l'aide intégrée (bouton « ? »), en français. Mise en forme : voir
+ * HelpButton.tsx. L'anglais est dans help-en.ts ; la vérification des types
+ * échoue s'il y manque un texte.
+ */
+export const helpFr = {
+  "help.open": "Aide : {title}",
+  "help.close": "Fermer",
+
+  // ---------------------------------------------------------------------------
+  "help.dashboard.title": "Le tableau de bord",
+  "help.dashboard.body": `L'accueil résume votre arbre : combien de personnes, d'ancêtres, de sources, ce qui reste à faire, et des graphiques pour voir d'où vient votre famille.
+
+## Lire le tableau de bord
+- Chaque **tuile** donne un chiffre clé (individus, ancêtres, sources, lieux, médias, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
+- Les **tableaux** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
+- La tuile **Ancêtres** compte les ancêtres de l'**individu principal** (vous, en général). Le bouton **Changer d'individu principal…** permet de le choisir.
+
+## Limiter à une période
+1. En haut à droite, tapez la première et la dernière année (par exemple 1700 et 1850).
+2. Les chiffres datés (événements, naissances et décès, mariages, origine des ancêtres) ne comptent plus que cette période.
+3. La croix efface la période.
+
+## Personnaliser la page
+1. Cliquez sur **Personnaliser**.
+2. Les flèches déplacent un bloc, la croix le retire.
+3. La liste **Ajouter un bloc** remet un bloc retiré ; **Disposition par défaut** revient à l'ordre d'origine.
+4. Cliquez sur **Terminé**. La disposition est gardée sur cet appareil.`,
+
+  // ---------------------------------------------------------------------------
+  "help.people.title": "Les individus",
+  "help.people.body": `La liste de toutes les personnes de l'arbre, rangées par nom de famille.
+
+## Trouver une personne
+- Tapez un nom ou un prénom dans la zone de recherche, en haut : la liste se réduit pendant la frappe (les accents ne comptent pas).
+- La **barre A à Z** saute directement aux noms qui commencent par cette lettre.
+- Les barres colorées à droite d'un nom montrent si la fiche est complète ; une pastille verte ✓ signale une fiche marquée **terminée**, une pastille orange le nombre de recherches et de corrections en attente.
+
+## Ouvrir et créer une fiche
+- Un clic sur un nom ouvre sa **fiche** à côté de la liste.
+- **+ Nouvelle personne** (au-dessus de la liste) : tapez prénoms, nom et sexe, puis **Créer la fiche**. La fiche s'ouvre, prête à être complétée.
+- Les noms sont mis en forme tout seuls : nom en majuscules, prénoms avec une majuscule (« jean dupont » devient « Jean DUPONT »).
+
+Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques **Parents** et **Unions** (voir l'aide de la fiche).`,
+
+  // ---------------------------------------------------------------------------
+  "help.person.title": "La fiche d'une personne",
+  "help.person.body": `La fiche s'ouvre **en lecture** : à gauche la vie de la personne (événements, sources, notes), à droite sa famille (parents, frères et sœurs, unions et enfants).
+
+## Lire
+- Un clic sur un événement le **déplie** : date complète, lieu, détails, sources citées. Un second clic le replie.
+- Le **point** devant un événement dit s'il est complet (plein), à compléter (orange : le survol dit ce qui manque) ou vide.
+- Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
+
+## Modifier
+1. Cliquez sur **Modifier**, en haut à droite : les commandes de saisie apparaissent.
+2. Le crayon ✎ à côté du nom modifie l'identité (c'est aussi là qu'on supprime la fiche) ; à côté d'un événement ou d'une note, il les modifie.
+3. **+ Ajouter un événement**, **+ Ajouter une note**, **+ Ajouter une profession** sont sous chaque rubrique.
+4. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
+5. Cliquez sur **Terminer** pour revenir en lecture.
+
+## Ajouter de la famille
+1. En mode Modifier, dans **Parents** : **Ajouter le père**, **Ajouter la mère**, **Ajouter un frère ou une sœur**.
+2. Dans **Unions** : **Ajouter un conjoint**, puis sous l'union **Ajouter un enfant**.
+3. Choisissez **Nouvelle personne** (on la crée) ou **Personne de l'arbre** (on la cherche par son nom).
+4. L'icône ⛓ barrée retire un lien sans supprimer la personne.
+
+## Citer une source
+1. Sous un événement, **+ Citer une source**.
+2. **Nouvelle source** : le titre est proposé (« Acte de naissance - DUPONT Jean ») ; complétez le dépôt d'archives, la cote, la vue et le lien.
+3. Ou **Source de l'arbre** : un même acte prouve souvent plusieurs faits (un mariage donne aussi les parents).
+4. Précisez le type de preuve et la fiabilité, puis enregistrez.
+
+Le champ **Images de l'acte** du formulaire d'un événement crée la source et y range les photos de l'acte en une seule fois.`,
+
+  // ---------------------------------------------------------------------------
+  "help.tree.title": "L'arbre",
+  "help.tree.body": `L'arbre montre la famille autour de la personne au centre. La barre de vues, en haut, change la façon de la voir ; le choix est retenu.
+
+## Les vues
+- **Ascendants** : les ancêtres au-dessus (de 1 à 15 générations), frères et sœurs à gauche, conjoints et enfants à droite.
+- **Sablier** : ancêtres au-dessus, descendance en dessous.
+- **Descendants** : enfants, petits-enfants… avec tous leurs conjoints.
+- **Compact** : toute la descendance d'un ancêtre d'un coup, avec le lien de parenté de chacun ; la liste **Depuis** choisit l'ancêtre de départ.
+- **Éventail** : les ancêtres en cercle, idéal pour 10 générations et plus ; l'ouverture se règle (180°, 240°, 360°).
+- **Parenté** : le lien entre la personne au centre et une autre (« cousin issu de germain »), avec le schéma depuis l'ancêtre commun.
+- **Frise** : la vie de la personne dans l'ordre, avec son âge et les événements de ses proches.
+
+## Se déplacer
+- **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; le troisième bouton montre tout.
+- **Un clic** sur une carte centre l'arbre sur elle et ouvre sa fiche à côté ; **un double-clic** ouvre la fiche en grand, en mode Modifier.
+- **Individu principal** recentre l'arbre sur vous ; **Définir comme individu principal** fait de la personne au centre le point de départ (Sosa 1).
+
+## Ajouter des proches
+- Les cases **« + » en pointillés** sont les parents inconnus : un clic pour les créer ou les choisir dans l'arbre.
+- Le petit **+** rond au coin d'une carte propose Père, Mère, Conjoint, Enfant, Frère ou sœur.
+- Les boutons **Ajouter un enfant** et **Ajouter un conjoint** sont au-dessus de l'arbre ; la liste **Union** choisit le couple qui reçoit l'enfant.`,
+
+  // ---------------------------------------------------------------------------
+  "help.sources.title": "Les sources",
+  "help.sources.body": `Toutes les sources de l'arbre : actes, registres, recensements, documents. Une source citée prouve un événement ou un fait.
+
+## Trouver une source
+- La zone de recherche porte sur le titre, la cote et le dépôt d'archives.
+- La liste sous la recherche filtre : **sans transcription**, **sans image**, **sans cote**, **non citées**, **privées**.
+- Sur chaque ligne, **T** signale une source transcrite et **M** une source avec images (repères réglables dans Réglages → Affichage).
+
+## Créer une source
+- Le plus simple : depuis la fiche d'une personne, **+ Citer une source** sous l'événement ; le titre et le type sont proposés.
+- Ou ici : **+ Nouvelle source**, pour une source à citer plus tard.
+
+## Le titre des sources
+Les titres suivent la forme « Acte de naissance - DUPONT Jean Pierre » et se mettent à jour tout seuls quand on corrige un nom. Pour garder un titre à soi, décochez **Titre automatique** dans le formulaire de la source.`,
+
+  // ---------------------------------------------------------------------------
+  "help.source.title": "La fiche d'une source",
+  "help.source.body": `Tout ce que l'on sait d'une source : ses références, ses images, sa transcription, et qui la cite.
+
+## Ajouter les images de l'acte
+1. Remplissez d'abord le dépôt, la cote et la vue (crayon ✎) : ils servent à nommer le fichier.
+2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP ou PDF, 30 Mo au plus).
+3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
+
+Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.
+
+## Transcrire l'acte
+1. Cliquez sur **Transcrire** : l'image s'affiche en grand, la zone de texte à côté.
+2. Zoomez avec **−** et **+**, déplacez l'image en la faisant glisser.
+3. Les boutons **[illisible]**, **[?]**, **[sic]**, **[…]** insèrent ces signes à l'endroit du curseur.
+4. **Ctrl+S** ou **Enregistrer** enregistre.
+
+## Citée par
+La liste des événements et des personnes qui citent la source, avec un lien vers chaque fiche. Supprimer une source retire aussi toutes ses citations.`,
+
+  // ---------------------------------------------------------------------------
+  "help.media.title": "Les médias",
+  "help.media.body": `Toutes les images de l'arbre en vignettes : les images d'actes (rangées dans leur source) et les portraits.
+
+## Parcourir
+- Les boutons **Tout**, **Actes** et **Portraits** filtrent ; la recherche porte sur les noms, le titre de la source et le nom du fichier.
+- Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
+- Un clic sur l'image l'agrandit ; les flèches passent à la suivante, Échap ferme.
+
+## Rattacher un dossier d'images déjà nommées
+Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_0071_naissance_DUPONT_Jean.jpg ») :
+1. Cliquez sur **Rattacher un dossier**, puis **Choisir le dossier…**. Rien n'est envoyé à ce stade : seuls les noms des fichiers sont lus.
+2. Stemma84 lit dans chaque nom le département, la cote, la vue, le type d'acte et la personne, et propose la source qui correspond (ou une source à créer).
+3. Vérifiez le tableau : décochez ce qui ne convient pas, choisissez quand plusieurs sources sont possibles.
+4. Cliquez sur **Rattacher les … fichiers cochés** : les fichiers sont envoyés un par un et rangés.`,
+
+  // ---------------------------------------------------------------------------
+  "help.places.title": "Les lieux et la carte",
+  "help.places.body": `À gauche, la liste des lieux de l'arbre ; à droite, la carte.
+
+## Explorer la carte
+- **Afficher** : tout l'arbre, les ancêtres ou les descendants d'une personne, ou le **parcours** d'une personne (ses lieux reliés dans l'ordre des dates).
+- **Événements** et **Années** limitent ce qui est montré.
+- **Points** ou **Densité** : les points se regroupent quand on dézoome ; la densité colore les zones les plus présentes.
+- **Fond de carte** : OpenStreetMap, plan IGN, carte de l'état-major (1820-1866) ou de Cassini (XVIIIe siècle), pratiques pour retrouver un hameau disparu.
+- Un clic sur un point ou un lieu de la liste ouvre sa fiche : tout ce qui s'y est passé, avec un lien vers chaque personne.
+
+## Placer les lieux sur la carte
+1. **Placer les communes connues** donne d'un coup leurs coordonnées aux communes françaises reconnues sans ambiguïté.
+2. Pour les autres (homonymes, lieux-dits, étranger) : ouvrez le lieu, **Modifier**, puis **Cliquer sur la carte** à l'endroit voulu.
+3. **Ajouter un lieu** : cherchez la commune dans le catalogue (communes actuelles et disparues), ou saisissez-la à la main.
+
+Les fonds de carte viennent d'Internet : ces services voient la zone affichée, jamais les noms de l'arbre.`,
+
+  // ---------------------------------------------------------------------------
+  "help.research.title": "Les recherches à faire",
+  "help.research.body": `Un tableau, comme un tableur, des actes à trouver aux archives : quoi chercher, où, et où vous en êtes.
+
+## Préparer la liste
+1. Cliquez sur **Actualiser** : Stemma84 propose une recherche « à faire » pour chaque acte de l'arbre qui n'a **aucune source** (naissance, mariage, décès, recensement…). Le nombre est annoncé avant de créer.
+2. Ou **+ Nouvelle recherche** pour en ajouter une à la main : personne, acte, commune, registre, vue estimée, lien vers les archives en ligne.
+
+## Travailler
+- Un clic sur le **titre d'une colonne** trie le tableau (un second clic inverse l'ordre).
+- Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent ; les listes filtrent par acte et par département.
+- Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne entière.
+- Le nom de la personne ouvre sa fiche.
+
+## Plusieurs lignes d'un coup
+1. Cochez les lignes (la case du titre coche toutes celles qui sont affichées, par exemple après un filtre par département).
+2. Dans la barre qui apparaît sous le tableau, donnez-leur le même statut ou la même priorité, ou supprimez-les.
+
+Une recherche ne disparaît jamais toute seule : quand l'acte est trouvé, passez-la à « Trouvé » et citez la source sur la fiche.`,
+
+  // ---------------------------------------------------------------------------
+  "help.corrections.title": "Les corrections",
+  "help.corrections.body": `La liste des erreurs et des doutes déjà dans l'arbre, à vérifier puis à corriger.
+
+## Noter une correction
+- **+ Nouvelle correction** : la personne, ce qui est en cause, le problème, la correction proposée et la référence qui l'appuie.
+- Ou depuis **Contrôle des données** (bouton en haut) : chaque problème trouvé se note ici d'un clic, avec son explication.
+
+## Suivre
+1. Le statut va de **À corriger** à **En cours**, puis **Corrigée** ou **Sans suite** ; il se change directement dans le tableau.
+2. Corrigez la fiche (le nom de la personne l'ouvre), puis notez comment vous avez vérifié et passez la correction à « Corrigée ».
+3. Tri, filtres et cases à cocher fonctionnent comme dans les recherches.
+
+Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
+
+  // ---------------------------------------------------------------------------
+  "help.proposals.title": "Les propositions de l'IA",
+  "help.proposals.body": `Quand un assistant comme Claude est branché sur Stemma84, il ne modifie jamais l'arbre lui-même : il **propose**, et vous décidez ici.
+
+## Décider
+1. Lisez la proposition : ce qu'elle fait, **pourquoi** (l'acte, la cote, la vue, le raisonnement), et le détail des champs.
+2. **Accepter** l'applique avec votre compte, exactement comme une saisie à la main (mêmes contrôles, inscrite au journal).
+3. **Refuser** l'écarte ; elle reste visible dans les propositions déjà traitées, et l'assistant le voit.
+4. Si Stemma84 refuse la saisie (une date illisible, par exemple), la proposition passe **à revoir** avec la raison : corrigez puis réessayez, ou refusez-la.
+
+Le nombre de propositions en attente s'affiche à côté du menu. Pour brancher Claude, voir **Réglages → Accès de l'IA** et son « ? ».`,
+
+  // ---------------------------------------------------------------------------
+  "help.checks.title": "Le contrôle des données",
+  "help.checks.body": `Stemma84 relit tout l'arbre à chaque ouverture de cet écran et liste ce qui semble faux, chaque fois avec **pourquoi** c'est un problème. Rien n'est modifié automatiquement : il signale, vous décidez.
+
+## Les onglets
+- **Doublons** : même personne saisie deux fois, couple ou événement en double.
+- **Liens de famille** : personnes ou branches isolées, parents de même sexe, liens impossibles.
+- **Dates incohérentes** : décès avant la naissance, parent trop jeune, enfant né après la mort de sa mère…
+- **Rubriques** : fiche sans nom, sexe inconnu, date illisible, événement vide.
+- **Ignorés** : les problèmes que vous avez jugés normaux.
+
+Chaque point est une **erreur** (impossible), **à vérifier** (improbable) ou une **remarque** (cachée tant qu'on ne coche pas « Montrer aussi les simples remarques »).
+
+## Pour chaque problème
+1. Cliquez sur le nom pour ouvrir la fiche et corriger ; le problème disparaît au prochain **Actualiser**.
+2. Ou **Noter dans les corrections**, pour vous en occuper plus tard.
+3. Ou **C'est normal, ignorer** (un vrai remariage, un enfant posthume…) : une confirmation est demandée, et **Annuler** le remet aussitôt si vous vous êtes trompé.
+4. Dans l'onglet **Ignorés**, **Ne plus ignorer** remet un problème dans la liste.`,
+
+  // ---------------------------------------------------------------------------
+  "help.gedcom.title": "Import et export GEDCOM",
+  "help.gedcom.body": `Le GEDCOM est le format d'échange de tous les logiciels de généalogie (Heredis, Geneatique, Gramps…).
+
+## Importer un fichier
+1. Dans votre ancien logiciel, exportez l'arbre en GEDCOM (fichier .ged).
+2. Ici, choisissez le fichier. Une sauvegarde de l'arbre actuel est faite d'abord.
+3. Le compte rendu dit ce qui a été importé et signale ce qui n'a pas pu être lu.
+
+Ce que Heredis ajoute (coordonnées GPS des précisions de lieu, étiquettes, recherches…) est aussi repris.
+
+## Exporter l'arbre
+1. Dans le cadre « Exporter l'arbre », cochez la case **Sans les individus, événements, sources et notes marqués privés** si le fichier est destiné à quelqu'un d'autre.
+2. Cliquez sur **Télécharger le fichier GEDCOM**.
+
+Le fichier ne contient pas les images (seulement leur nom). Pour tout garder, utilisez les sauvegardes (Réglages → Sauvegardes).`,
+
+  // ---------------------------------------------------------------------------
+  "help.calendar.title": "Le calendrier républicain",
+  "help.calendar.body": `Convertit les dates entre le calendrier républicain (1792-1805) et le calendrier grégorien.
+
+1. Tapez une date dans le champ **Date grégorienne** (« 3 décembre 1793 ») ou **Date républicaine** (« 13 frimaire an II »).
+2. L'équivalent s'affiche aussitôt dans l'autre calendrier.
+
+Dans les fiches, vous pouvez taper directement une date républicaine : elle est enregistrée telle quelle et affichée avec son équivalent grégorien.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.backups.title": "Les sauvegardes",
+  "help.settings.backups.body": `Stemma84 sauvegarde l'arbre et les médias **chaque nuit**, et avant chaque opération risquée (import, restauration, mise à jour). Les plus anciennes sauvegardes sont effacées automatiquement (7 quotidiennes, 4 hebdomadaires, 12 mensuelles).
+
+## Sauvegarder maintenant
+Cliquez sur **Sauvegarder maintenant** avant une grosse modification.
+
+## Revenir en arrière
+1. Dans la liste, repérez la sauvegarde voulue (date, nombre de personnes).
+2. **Vérifier** relit la sauvegarde sans rien changer.
+3. **Restaurer** remet l'arbre dans cet état. L'état actuel est d'abord sauvegardé : une restauration peut toujours être annulée.
+4. Après une restauration, on se reconnecte avec les comptes et mots de passe de la sauvegarde.
+
+## Garder une copie ailleurs
+1. **Télécharger une sauvegarde complète** donne une archive avec la base et toutes les images, à garder sur une clé USB ou un disque.
+2. Donnez un mot de passe pour la chiffrer (indispensable sur un cloud). Sans ce mot de passe, l'archive est illisible : notez-le.
+
+## Changer de serveur ou de NAS
+1. Sur l'ancien serveur, téléchargez une sauvegarde complète.
+2. Sur le nouveau, **Importer une archive** : le fichier est envoyé et vérifié, sans rien changer.
+3. Puis **Restaurer** cette archive dans la liste.
+
+Si une sauvegarde échoue, un bandeau rouge s'affiche en haut de l'application. Un message d'erreur se termine par son code : notez-le pour le dépannage.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.accounts.title": "Comptes et partage",
+  "help.settings.accounts.body": `Pour faire participer ou consulter votre famille, sans jamais donner votre propre mot de passe.
+
+## Donner un compte à quelqu'un
+1. **Ajouter un compte** : nom affiché, identifiant, et le rôle :
+- **éditeur** : saisit et modifie l'arbre, et voit tout ;
+- **lecteur** : consulte, sans les personnes vivantes ni ce qui est marqué privé.
+2. Stemma84 affiche un **mot de passe provisoire**, montré une seule fois : transmettez-le à la personne.
+3. Elle se connecte avec, puis choisit son propre mot de passe.
+4. Si elle l'oublie : **Nouveau mot de passe** en donne un autre.
+
+## Partager par un lien, sans compte
+1. **Créer un lien** : pour qui (« Cousins de la branche maternelle ») et pour combien de temps (7 jours, 30 jours, un an, sans limite).
+2. Copiez l'adresse affichée et envoyez-la (courriel, message).
+3. En l'ouvrant, on consulte l'arbre comme un lecteur.
+4. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
+
+## Ce que voit un lecteur
+Les personnes décédées, leurs événements, sources, images et notes. Les **personnes vivantes** n'apparaissent nulle part : est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). Pour cacher aussi une personne décédée, une source ou un événement, cochez **Privé**.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.tokens.title": "Brancher Claude (accès de l'IA)",
+  "help.settings.tokens.body": `Vous pouvez demander à Claude, l'assistant d'Anthropic, de lire votre arbre et de vous proposer des ajouts (« voici la transcription de l'acte : propose les événements »). Il passe par le **serveur MCP** de Stemma84, avec un **jeton** : une clé d'accès que vous créez ici et pouvez retirer à tout moment. Stemma84 n'a besoin d'aucun abonnement ni clé d'API.
+
+## Ce qu'il faut
+- L'application **Claude** pour Windows ou Mac (claude.ai/download), connectée à votre compte.
+- Que l'ordinateur où tourne Claude puisse ouvrir l'adresse de Stemma84 (testez-la dans son navigateur).
+- Pour l'onglet Discussion de Claude : **Node.js** installé sur cet ordinateur (nodejs.org, version « LTS », installation avec les choix par défaut).
+
+## Les étapes
+1. Ici, tapez un **nom** pour le jeton (« Claude sur le PC du bureau ») et choisissez **lecture seule** ou **lecture et propositions**.
+2. Cliquez sur **Créer un jeton**.
+3. Plus bas, le cadre **Brancher Claude** affiche alors le texte de configuration **déjà rempli** avec l'adresse et le jeton. Choisissez l'onglet qui correspond à votre usage de Claude et suivez ses étapes numérotées.
+4. Le jeton n'est montré qu'une fois : faites la configuration tout de suite. Si vous le perdez, retirez-le et créez-en un autre.
+
+## Sécurité
+- Un jeton ne modifie jamais rien directement : ses propositions attendent votre accord dans **Suivi → Propositions de l'IA**.
+- Il n'atteint que l'arbre : ni les comptes, ni les sauvegardes, ni les réglages.
+- Ce que Claude lit (personnes vivantes comprises) part dans la conversation, chez Anthropic.
+- **Retirer** coupe l'accès aussitôt. Créez un jeton par ordinateur, pour pouvoir en retirer un seul.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.display.title": "L'affichage",
+  "help.settings.display.body": `Des réglages de confort, propres à **cet appareil** (le téléphone et l'ordinateur peuvent être réglés différemment).
+
+- **Langue** : français ou anglais. Seule l'interface change ; les noms, lieux, sources et notes restent tels qu'ils ont été saisis.
+- **Repères des sources** : les signes qui marquent, dans la liste des sources, une source transcrite (T) et une source avec images (M). Lettres, émojis (📝 🖼️) ou les signes de votre choix.
+- **Sigles des dates** : les signes devant les dates dans l'arbre : sigles généalogiques (* naissance, ⚭ union, † décès), lettres (N, M, D), émojis, ou les vôtres.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.security.title": "La sécurité du compte",
+  "help.settings.security.body": `## Changer de mot de passe
+1. Tapez le mot de passe actuel, puis le nouveau deux fois (12 caractères au moins ; une phrase de quelques mots est plus sûre et plus facile à retenir).
+2. Enregistrez. Les autres appareils sont déconnectés.
+
+## Activer la double authentification
+En plus du mot de passe, un code à 6 chiffres donné par une application de votre téléphone. Indispensable si Stemma84 est accessible depuis Internet.
+1. Installez sur le téléphone une application d'authentification (Google Authenticator, Microsoft Authenticator, ou celle de votre gestionnaire de mots de passe).
+2. Cliquez sur **Activer la double authentification**, puis scannez le QR code avec cette application.
+3. Tapez le code à 6 chiffres qu'elle affiche, puis **Confirmer**.
+4. **Notez les codes de secours** et rangez-les à l'abri : ils servent si vous perdez le téléphone.
+
+À chaque connexion, Stemma84 demandera ensuite le code du moment.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.devices.title": "Les appareils connectés",
+  "help.settings.devices.body": `La liste des appareils et navigateurs connectés à votre compte, avec leur dernière activité.
+
+- Vous ne reconnaissez pas un appareil, ou vous avez perdu un téléphone : **Déconnecter** ferme sa session à distance.
+- Par prudence, changez aussi votre mot de passe (onglet Sécurité) : tous les autres appareils sont alors déconnectés.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.activity.title": "Le journal d'activité",
+  "help.settings.activity.body": `Tout ce qui touche à la sécurité, dans l'ordre : connexions (y compris par lien de partage), échecs de connexion, comptes, liens et jetons créés ou retirés, sauvegardes et restaurations, exports.
+
+- Plusieurs échecs de connexion d'affilée depuis une adresse inconnue : quelqu'un essaie des mots de passe. Stemma84 le ralentit déjà ; activez la double authentification si ce n'est pas fait.
+- Une sauvegarde en échec y figure avec son message ; le message d'erreur se termine par un code utile au dépannage.`,
+
+  // ---------------------------------------------------------------------------
+  // Réglages → Accès de l'IA : le mode d'emploi rempli avec l'adresse et le jeton.
+  "mcp.title": "Brancher Claude, étape par étape",
+  "mcp.intro": "Adresse du serveur MCP de Stemma84 : `{url}`. Avant de commencer, ouvrez cette adresse (sans `/api/mcp`) dans le navigateur de l'ordinateur où tourne Claude : Stemma84 doit s'afficher.",
+  "mcp.filled": "Les textes ci-dessous contiennent le jeton que vous venez de créer : copiez-les maintenant, le jeton ne sera plus montré.",
+  "mcp.placeholder": "Créez d'abord un jeton ci-dessus : les textes ci-dessous seront remplis avec. Sinon, remplacez {placeholder} par votre jeton.",
+  "mcp.tab.chat": "Claude, onglet Discussion",
+  "mcp.tab.code": "Claude, onglet Code",
+  "mcp.chat.before": `1. Vérifiez que **Node.js** est installé : touche Windows, tapez « PowerShell », Entrée, puis tapez \`node -v\` et Entrée. Un numéro comme « v24.11.0 » doit s'afficher. Sinon, installez Node.js depuis nodejs.org (version LTS, choix par défaut), puis redémarrez l'ordinateur.
+2. Ouvrez l'application **Claude**. Allez dans les **Paramètres** (en bas à gauche, cliquez sur votre nom, puis Paramètres ; ou Ctrl+virgule), onglet **Développeur**, bouton **Modifier la configuration**.
+3. Un dossier s'ouvre, avec le fichier \`claude_desktop_config.json\`. Clic droit dessus, **Ouvrir avec**, **Bloc-notes**.
+4. Cliquez sur **Copier** ci-dessous. Dans le Bloc-notes, effacez tout (Ctrl+A puis Suppr) et collez (Ctrl+V). Si le fichier contenait déjà d'autres serveurs dans « mcpServers », ne collez que le bloc « stemma84 » à côté des autres.`,
+  "mcp.chat.after": `5. Enregistrez (Ctrl+S) et fermez le Bloc-notes.
+6. **Quittez complètement Claude** : clic droit sur son icône près de l'horloge, en bas à droite, puis **Quitter** (fermer la fenêtre ne suffit pas). Relancez-le.
+7. Vérifiez : dans **Paramètres → Développeur**, « stemma84 » apparaît avec l'état « running ». Dans une nouvelle discussion, demandez « Avec Stemma84, fais-moi un résumé de mon arbre ». Claude demande la permission d'utiliser l'outil : acceptez.`,
+  "mcp.code.before": `1. Choisissez le dossier où vous ouvrez vos sessions Code pour la généalogie (par exemple Documents\\Genealogie), ou créez-le.
+2. Ouvrez le **Bloc-notes**. Cliquez sur **Copier** ci-dessous et collez le texte (Ctrl+V).`,
+  "mcp.code.after": `3. **Fichier → Enregistrer sous**, dans ce dossier. En bas, Type : **Tous les fichiers**, et nom : \`.mcp.json\` (avec le point au début). Enregistrez.
+4. Dans Claude, onglet **Code**, ouvrez une nouvelle session sur ce dossier.
+5. Claude signale le serveur « stemma84 » trouvé dans .mcp.json et demande si vous lui faites confiance : acceptez.
+6. Vérifiez : demandez « Avec Stemma84, fais-moi un résumé de mon arbre ».
+
+Le jeton est écrit en clair dans ce fichier : ne mettez pas ce dossier sur un dépôt public ni dans un partage.`,
+  "mcp.trouble": `## Si ça ne marche pas
+- **« stemma84 » n'apparaît pas** dans Paramètres → Développeur : le texte collé est mal formé. Recopiez-le en entier avec le bouton Copier.
+- **État « failed » ou erreur de connexion** : l'ordinateur n'arrive pas à joindre l'adresse. Ouvrez-la dans son navigateur ; hors de la maison, il faut l'adresse publique (https://…), pas l'adresse du réseau local.
+- **Erreur 401** : le jeton est faux ou a été retiré. Créez-en un nouveau et remplacez-le dans la configuration.
+- **Node.js introuvable** (onglet Discussion) : installez-le, puis redémarrez l'ordinateur.`,
+} as const;

@@ -32,6 +32,7 @@ import { Portrait } from "./Portrait.tsx";
 import { EventForm, IdentityForm, NoteForm, RelativeForm, type Relation, LabelsEditor, KIND_OF_EVENT } from "./editing.tsx";
 import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
 import { suggestSourceTitle } from "@stemma84/core";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface PersonRef {
   id: string;
@@ -402,6 +403,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           <h1>
             {main.given} <span className="surname">{main.surname || t("people.unknownName")}</span> <PendingBadge pending={record.pending} large />
             {editing?.kind !== "identity" && editButton(() => setEditing({ kind: "identity" }), t("record.editIdentity"))}
+            <HelpButton topic="person" />
           </h1>
           <div className="hint">
             {[yearText(record.years), record.title, record.occupations.join(", ")].filter(Boolean).join(" · ")}

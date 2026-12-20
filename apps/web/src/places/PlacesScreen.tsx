@@ -21,6 +21,7 @@ import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import { BASES, CATEGORY_COLORS, PlaceMap, type Base, type Category, type JourneyStep, type MapPoint } from "./PlaceMap.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Place {
   id: string;
@@ -255,7 +256,9 @@ export function PlacesScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOp
   return (
     <div className="card places-screen">
       <div className="places-head">
-        <h1>{t("nav.places")}</h1>
+        <h1>
+          {t("nav.places")} <HelpButton topic="places" />
+        </h1>
         <span className="hint">{data ? t("places.summary", { count: data.places.length, unplaced }) : t("common.loading")}</span>
         {canEdit && (
           <span className="places-actions">

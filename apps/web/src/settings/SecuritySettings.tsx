@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import qrcode from "qrcode-generator";
 import { api, type User } from "../api.ts";
-import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
+import { errorText, formatDateTime, t, type TextKey, hasText } from "../i18n.ts";
 
 export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
   const [current, setCurrent] = useState("");
@@ -199,7 +199,7 @@ export function ActivitySettings() {
           <tr key={i} className={e.action.endsWith("failed") ? "row-warning" : ""}>
             <td>{formatDateTime(e.at)}</td>
             <td>{e.username ?? ""}</td>
-            <td>{t(`activity.${e.action}` as TextKey)}</td>
+            <td>{hasText(`activity.${e.action}`) ? t(`activity.${e.action}` as TextKey) : e.action}</td>
             <td>{e.ip ?? ""}</td>
             <td>
               <small>{e.detail ? JSON.stringify(e.detail) : ""}</small>

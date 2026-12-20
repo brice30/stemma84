@@ -7,6 +7,7 @@ import { BackupSettings } from "./BackupSettings.tsx";
 import { TokensSettings } from "./TokensSettings.tsx";
 import { DisplaySettings } from "./DisplaySettings.tsx";
 import { ActivitySettings, DevicesSettings, SecuritySettings } from "./SecuritySettings.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 export type SettingsTab = "backups" | "accounts" | "tokens" | "security" | "devices" | "activity" | "display";
 
@@ -21,7 +22,9 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
   const [tab, setTab] = useState<SettingsTab>(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]!);
   return (
     <>
-      <h1>{t("settings.title")}</h1>
+      <h1>
+        {t("settings.title")} <HelpButton key={tab} topic={`settings.${tab}`} />
+      </h1>
       <div className="tabs" role="tablist">
         {tabs.map((name) => (
           <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>

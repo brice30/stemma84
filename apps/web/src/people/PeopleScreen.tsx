@@ -10,6 +10,7 @@ import { CompleteMark, Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
 import { PersonRecord } from "./PersonRecord.tsx";
 import { NewPersonForm } from "./editing.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 /** Letter a person is filed under: first letter of the surname, without accent ("É" goes with "E"). */
@@ -131,6 +132,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
         <label className="people-search">
           <IconSearch size={18} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("people.search")} aria-label={t("people.search")} />
+          <HelpButton topic="people" />
         </label>
         <nav className="alphabet" aria-label={t("people.alphabet")}>
           {LETTERS.map((letter) => {

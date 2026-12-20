@@ -27,7 +27,7 @@ import { createWriteStream, readdirSync, rmSync, statSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
 import type { FastifyPluginAsync } from "fastify";
-import { ArchiveError, type BackupManifest, type BackupService } from "../backup/service.ts";
+import { ArchiveError, type BackupManifest, type BackupService, BackupDeleteError } from "../backup/service.ts";
 import { archiveFileName, decryptFile, encryptStream, isEncryptedArchive, tarStream } from "../backup/archive.ts";
 import { requireRole } from "../auth/guard.ts";
 import { randomToken } from "../security/crypto.ts";
@@ -161,7 +161,13 @@ export const backupRoutes =
     });
 
     app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
-      if (!(await backups.delete(request.params.id))) return reply.code(404).send({ error: "not_found" });
+      try {
+        if (!(await backups.delete(request.params.id))) return reply.code(404).send({ error: "not_found" });
+      } catch (error) {
+        if (!(error instanceof BackupDeleteError)) throw error;
+        // Le plus souvent, des droits du NAS sur le dossier des sauvegardes.
+        return reply.code(500).send({ error: "backup_delete_failed", message: `${error.code} : ${error.message}` });
+      }
       return { ok: true };
     });
 

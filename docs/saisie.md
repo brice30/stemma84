@@ -267,7 +267,7 @@ Les points sont marqués **erreur** (impossible), **à vérifier** (improbable) 
 
 - les noms ouvrent les fiches ;
 - **Noter dans les corrections** crée une correction avec le problème et son explication, pour s'en occuper plus tard ;
-- **C'est normal, ignorer** le cache pour de bon (un vrai remariage, un enfant né posthume…). Le nombre de points ignorés est rappelé en bas, avec **Tout remontrer**.
+- **C'est normal, ignorer** (après confirmation) le retire de la liste (un vrai remariage, un enfant né posthume…). Juste après, **Annuler** le remet en place si on s'est trompé. Les points ignorés se retrouvent dans l'onglet **Ignorés** : **Ne plus ignorer** remet un point dans la liste, **Tout remontrer** les remet tous. Un point ignoré disparaît de cet onglet une fois le problème corrigé dans l'arbre.
 
 Rien n'est modifié automatiquement : le contrôle signale, vous décidez.
 

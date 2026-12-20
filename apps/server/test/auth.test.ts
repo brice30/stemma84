@@ -1,6 +1,6 @@
 // End-to-end tests of signing in, through HTTP requests on a temporary server.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { browser, testServer } from "./helpers.ts";
 import { SERVER_VERSION } from "../src/routes/health.ts";
@@ -35,7 +35,8 @@ describe("first start", () => {
     // Conteneur recréé sans son dossier de données : les sauvegardes sont là, la base est vide.
     const snapshots = path.join(t.config.backupDir, "snapshots");
     mkdirSync(snapshots, { recursive: true });
-    writeFileSync(path.join(snapshots, "stemma84-sauvegarde.tar"), "x");
+    mkdirSync(path.join(snapshots, "2026-12-01T03-00-00Z-ab12"));
+    mkdirSync(path.join(snapshots, "@eaDir")); // dossier du NAS : pas une sauvegarde
     expect((await b.request("GET", "/api/auth/status")).json).toMatchObject({ setupRequired: true, existingBackups: 1 });
     await b.request("POST", "/api/auth/setup", OWNER);
     expect((await browser(t.app).request("GET", "/api/auth/status")).json).toMatchObject({ setupRequired: false, existingBackups: 0, version: SERVER_VERSION });

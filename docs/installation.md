@@ -147,6 +147,19 @@ Un mot de passe provisoire s'affiche ; il faudra le changer à la connexion suiv
 
 Pour changer le port vu de l'extérieur du conteneur, modifiez seulement la partie gauche de `ports` dans `docker-compose.yml` (par exemple `"9000:8484"`).
 
+## En cas d'erreur
+
+Chaque message d'erreur se termine par son **code**, par exemple « (Code : backup_delete_failed) ». Une erreur imprévue du serveur donne aussi sa **cause** et une **référence** : « (Code : internal · cause : EACCES · référence : 3fa2c91b) ».
+
+- **La référence** se retrouve dans le journal du serveur, sur la ligne qui commence par `[3fa2c91b]`, avec le détail complet. Sur Synology : Container Manager → **Conteneur** → `stemma84` → **Journal**.
+- **Les causes les plus courantes** : `EACCES` ou `EPERM` (le conteneur n'a pas le droit d'écrire ou d'effacer dans un dossier : voir [Droits des dossiers](#droits-des-dossiers)), `ENOSPC` (disque plein), `ENOENT` (dossier absent ou non relié).
+- **Code `network`** : le serveur n'a pas répondu (connexion coupée, conteneur arrêté ou en train de redémarrer).
+- **Code `client`** : erreur dans la page elle-même ; recharger la page suffit en général.
+
+Pour signaler un problème, recopiez le message avec son code et, s'il y en a une, la ligne du journal qui porte la référence.
+
+Les dossiers que le NAS ajoute de lui-même dans le dossier des sauvegardes (`@eaDir` de l'indexation Synology, `#recycle`…) sont laissés tels quels : Stemma84 ne touche qu'à ses propres fichiers.
+
 ## Pour développer
 
 Node.js 24 ou plus récent :

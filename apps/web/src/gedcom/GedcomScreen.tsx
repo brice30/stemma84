@@ -7,6 +7,7 @@ import { useState, type DragEvent } from "react";
 import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Report {
   sourceSoftware: string | null;
@@ -77,7 +78,9 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
   return (
     <div className="stack" style={{ maxWidth: 860 }}>
       <div>
-        <h1>{t("gedcom.title")}</h1>
+        <h1>
+          {t("gedcom.title")} <HelpButton topic="gedcom" />
+        </h1>
         <p className="hint">{t("gedcom.intro")}</p>
       </div>
 

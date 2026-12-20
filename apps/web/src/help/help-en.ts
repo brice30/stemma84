@@ -1,0 +1,367 @@
+/** Built-in help texts (the "?" button), in English. Same keys as help-fr.ts. */
+import type { helpFr } from "./help-fr.ts";
+
+export const helpEn: Record<keyof typeof helpFr, string> = {
+  "help.open": "Help: {title}",
+  "help.close": "Close",
+
+  "help.dashboard.title": "The dashboard",
+  "help.dashboard.body": `The home page sums up your tree: how many people, ancestors and sources, what is left to do, and charts showing where your family comes from.
+
+## Reading the dashboard
+- Each **tile** gives a key figure (people, ancestors, sources, places, media, research, corrections, backup). The **Details** link opens the matching screen.
+- The **charts** (births and deaths per quarter century, ancestors per generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
+- The **Ancestors** tile counts the ancestors of the **main person** (usually you), who can be changed from that tile.
+
+## Limiting to a period
+1. At the top right, type the first and last year (for example 1700 and 1850).
+2. Dated figures (events, births and deaths, marriages, origin of the ancestors) then only count that period.
+3. The cross clears the period.
+
+## Arranging the page
+1. Click **Customise**.
+2. The arrows move a block, the cross removes it.
+3. **Add a block** puts back a removed block; **Default layout** restores the original order.
+4. Click **Done**. The layout is kept on this device.`,
+
+  "help.people.title": "People",
+  "help.people.body": `The list of everyone in the tree, sorted by surname.
+
+## Finding someone
+- Type a surname or given name in the search box at the top: the list narrows as you type (accents do not matter).
+- The **A to Z bar** jumps to the surnames starting with that letter.
+- The coloured bars next to a name show how complete the record is; a green ✓ marks a record flagged **finished**, an orange badge the number of pending research tasks and corrections.
+
+## Opening and creating a record
+- Click a name to open the **record** next to the list.
+- **+ New person** (above the list): type the given names, surname and sex, then create the record. It opens, ready to be completed.
+- Names are formatted automatically: surname in capitals, given names capitalised.
+
+To link the person to their family, open the record and use the **Parents** and **Unions** sections (see the record's help).`,
+
+  "help.person.title": "A person's record",
+  "help.person.body": `The record opens **read-only**: the person's life on the left (events, sources, notes), their family on the right (parents, siblings, unions and children).
+
+## Reading
+- Click an event to **unfold** it: full date, place, details, cited sources. Click again to fold it.
+- The **dot** before an event shows whether it is complete (filled), to complete (orange: hover to see what is missing) or empty.
+- Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
+
+## Editing
+1. Click **Edit**, at the top right: the editing controls appear.
+2. The pencil ✎ next to the name edits the identity (that is also where the record is deleted); next to an event or a note, it edits them.
+3. **+ Add an event**, **+ Add a note**, **+ Add an occupation** are under each section.
+4. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
+5. Click **Done** to go back to reading.
+
+## Adding family
+1. In edit mode, under **Parents**: add the father, the mother, a brother or sister.
+2. Under **Unions**: add a spouse, then a child under the union.
+3. Choose **New person** (created on the spot) or **Person in the tree** (searched by name).
+4. The crossed-out ⛓ icon removes a link without deleting the person.
+
+## Citing a source
+1. Under an event, **+ Cite a source**.
+2. **New source**: the title is suggested ("Birth record - DUPONT Jean"); fill in the archive, the reference, the image number and the link.
+3. Or **Source in the tree**: one record often proves several facts (a marriage also names the parents).
+4. Set the kind of evidence and the reliability, then save.
+
+The **Record images** field of an event form creates the source and stores the photos of the record in one go.`,
+
+  "help.tree.title": "The tree",
+  "help.tree.body": `The tree shows the family around the person in the centre. The view bar at the top changes how it is drawn; the choice is remembered.
+
+## Views
+- **Ancestors**: ancestors above (1 to 15 generations), siblings on the left, spouses and children on the right.
+- **Hourglass**: ancestors above, descendants below.
+- **Descendants**: children, grandchildren… with all their spouses.
+- **Compact**: all the descendants of one ancestor at once, with everyone's relationship; **From** picks the starting ancestor.
+- **Fan**: ancestors in a circle, best for 10 generations and more; the opening can be set (180°, 240°, 360°).
+- **Relationship**: how the person in the centre is related to someone else, drawn from the common ancestor.
+- **Timeline**: the person's life in order, with their age and their relatives' events.
+
+## Moving around
+- **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; the third button shows everything.
+- **One click** on a card centres the tree on it and opens its record alongside; **a double click** opens the record full size, in edit mode.
+- **Main person** recentres the tree on you; the person in the centre can also be set as the main person (Sosa 1).
+
+## Adding relatives
+- The **dotted "+" boxes** are unknown parents: click to create them or pick them from the tree.
+- The small round **+** in a card's corner offers Father, Mother, Spouse, Child, Brother or sister.
+- The **Add a child** and **Add a spouse** buttons are above the tree; the **Union** list picks the couple the child is added to.`,
+
+  "help.sources.title": "Sources",
+  "help.sources.body": `All the sources of the tree: records, registers, censuses, documents. A cited source proves an event or a fact.
+
+## Finding a source
+- The search box looks in the title, the reference and the archive.
+- The list under the search filters: **not transcribed**, **without image**, **without reference**, **not cited**, **private**.
+- On each line, **T** marks a transcribed source and **M** a source with images (markers set in Settings → Display).
+
+## Creating a source
+- The easiest way: from a person's record, **+ Cite a source** under the event; the title and type are suggested.
+- Or here: **+ New source**, for a source to cite later.
+
+## Source titles
+Titles follow the pattern "Birth record - DUPONT Jean Pierre" and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.`,
+
+  "help.source.title": "A source's record",
+  "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.
+
+## Adding images of the record
+1. First fill in the archive, reference and image number (pencil ✎): they are used to name the file.
+2. Click **Add images** and choose the photos or scans (JPEG, PNG, WebP or PDF, 30 MB at most).
+3. The files are copied, renamed and stored automatically in the media folder.
+
+Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, the arrows change image, Esc closes.
+
+## Transcribing the record
+1. Click **Transcribe**: the image is shown large, the text box next to it.
+2. Zoom with **−** and **+**, move the image by dragging it.
+3. The **[illegible]**, **[?]**, **[sic]**, **[…]** buttons insert these marks at the cursor.
+4. **Ctrl+S** or **Save** saves.
+
+## Cited by
+The events and people citing the source, each with a link to the record. Deleting a source also removes all its citations.`,
+
+  "help.media.title": "Media",
+  "help.media.body": `All the images of the tree as thumbnails: record images (stored in their source) and portraits.
+
+## Browsing
+- **All**, **Records** and **Portraits** filter; the search looks in names, source titles and file names.
+- Under each thumbnail, the title opens the source and the names open the records.
+- Click an image to enlarge it; the arrows go to the next one, Esc closes.
+
+## Attaching a folder of well-named images
+If you already have a folder of record images named like "AD30_5E1234_0071_birth_DUPONT_Jean.jpg":
+1. Click **Attach a folder**, then choose the folder. Nothing is sent at this point: only the file names are read.
+2. Stemma84 reads the département, reference, image number, record type and person from each name, and suggests the matching source (or one to create).
+3. Check the table: untick what does not fit, choose when several sources are possible.
+4. Click **Attach the … ticked files**: the files are sent one by one and stored.`,
+
+  "help.places.title": "Places and the map",
+  "help.places.body": `On the left, the places of the tree; on the right, the map.
+
+## Exploring the map
+- **Show**: the whole tree, a person's ancestors or descendants, or a person's **journey** (their places linked in date order).
+- **Events** and **Years** limit what is shown.
+- **Points** or **Density**: points group together when zooming out; density colours the busiest areas.
+- **Base map**: OpenStreetMap, IGN map, État-major map (1820-1866) or Cassini map (18th century), handy to find a vanished hamlet.
+- Clicking a point or a place in the list opens its card: everything that happened there, with a link to each person.
+
+## Putting places on the map
+1. **Place the known communes** gives their coordinates at once to the French communes recognised without ambiguity.
+2. For the others (same names, hamlets, abroad): open the place, edit it, then click on the map at the right spot.
+3. **Add a place**: search the commune in the catalogue (current and former communes), or type it by hand.
+
+Base maps come from the Internet: those services see the area shown, never the names in the tree.`,
+
+  "help.research.title": "Research to do",
+  "help.research.body": `A spreadsheet-like table of the records to find in the archives: what to look for, where, and how far you are.
+
+## Building the list
+1. Click **Refresh**: Stemma84 suggests a "to do" task for each record in the tree that has **no source** (birth, marriage, death, census…). The number is announced before anything is created.
+2. Or **+ New research** to add one by hand: person, record, commune, register, estimated image, link to the online archives.
+
+## Working
+- Click a **column title** to sort (click again to reverse).
+- The **status badges** (To do, In progress, Found, Not found) filter; the lists filter by record type and département.
+- The **status is changed right in the table**; the pencil opens the whole line.
+- The person's name opens their record.
+
+## Several lines at once
+1. Tick the lines (the header box ticks all the lines shown, for example after filtering on a département).
+2. In the bar that appears under the table, give them the same status or priority, or delete them.
+
+A research task never disappears by itself: once the record is found, set it to "Found" and cite the source on the record.`,
+
+  "help.corrections.title": "Corrections",
+  "help.corrections.body": `The errors and doubts already in the tree, to check and then fix.
+
+## Noting a correction
+- **+ New correction**: the person, what is involved, the problem, the suggested fix and the reference supporting it.
+- Or from **Data check** (button at the top): each problem found is noted here in one click, with its explanation.
+
+## Following up
+1. The status goes from **To fix** to **In progress**, then **Fixed** or **Dropped**; it is changed right in the table.
+2. Fix the record (the person's name opens it), note how you checked, and set the correction to "Fixed".
+3. Sorting, filters and tick boxes work as in Research.
+
+Open corrections count in the orange badge of the record.`,
+
+  "help.proposals.title": "AI proposals",
+  "help.proposals.body": `When an assistant such as Claude is connected to Stemma84, it never changes the tree itself: it **proposes**, and you decide here.
+
+## Deciding
+1. Read the proposal: what it does, **why** (the record, reference, image, reasoning), and the details of the fields.
+2. **Accept** applies it with your account, exactly like typing it yourself (same checks, logged).
+3. **Reject** discards it; it stays visible among the processed proposals, and the assistant sees it.
+4. If Stemma84 refuses the change (an unreadable date, for example), the proposal is marked **to review** with the reason: fix and retry, or reject it.
+
+The number of pending proposals is shown next to the menu. To connect Claude, see **Settings → AI access** and its "?".`,
+
+  "help.checks.title": "Data check",
+  "help.checks.body": `Stemma84 re-reads the whole tree each time this screen opens and lists what looks wrong, each time with **why** it is a problem. Nothing is changed automatically: it reports, you decide.
+
+## Tabs
+- **Duplicates**: the same person entered twice, duplicate couple or event.
+- **Family links**: isolated people or branches, same-sex parents, impossible links.
+- **Inconsistent dates**: death before birth, parent too young, child born after the mother's death…
+- **Fields**: record without a name, unknown sex, unreadable date, empty event.
+- **Ignored**: the problems you judged normal.
+
+Each item is an **error** (impossible), **to check** (unlikely) or a **remark** (hidden unless "Also show simple remarks" is ticked).
+
+## For each problem
+1. Click the name to open the record and fix it; the problem goes away at the next **Refresh**.
+2. Or **Note in corrections**, to deal with it later.
+3. Or **It's normal, ignore** (a real remarriage, a posthumous child…): you are asked to confirm, and **Undo** puts it back at once if you made a mistake.
+4. In the **Ignored** tab, **Stop ignoring** puts a problem back in the list.`,
+
+  "help.gedcom.title": "GEDCOM import and export",
+  "help.gedcom.body": `GEDCOM is the exchange format of all genealogy software (Heredis, Geneatique, Gramps…).
+
+## Importing a file
+1. In your previous software, export the tree as GEDCOM (.ged file).
+2. Here, choose the file. The current tree is backed up first.
+3. The report says what was imported and flags what could not be read.
+
+What Heredis adds (GPS coordinates of place details, tags, research…) is read too.
+
+## Exporting the tree
+1. In "Export the tree", tick **Without the people, events, sources and notes marked private** if the file is for someone else.
+2. Click **Download the GEDCOM file**.
+
+The file does not contain the images (only their names). To keep everything, use backups (Settings → Backups).`,
+
+  "help.calendar.title": "The Republican calendar",
+  "help.calendar.body": `Converts dates between the French Republican calendar (1792-1805) and the Gregorian calendar.
+
+1. Type a date in **Gregorian date** ("3 December 1793") or **Republican date** ("13 Frimaire Year II").
+2. The equivalent appears at once in the other calendar.
+
+In records, you can type a Republican date directly: it is stored as such and shown with its Gregorian equivalent.`,
+
+  "help.settings.backups.title": "Backups",
+  "help.settings.backups.body": `Stemma84 backs up the tree and the media **every night**, and before every risky operation (import, restore, update). The oldest backups are deleted automatically (7 daily, 4 weekly, 12 monthly).
+
+## Backing up now
+Click **Back up now** before a big change.
+
+## Going back
+1. In the list, find the backup you want (date, number of people).
+2. **Check** re-reads the backup without changing anything.
+3. **Restore** puts the tree back in that state. The current state is backed up first: a restore can always be undone.
+4. After a restore, you sign in with the accounts and passwords of the backup.
+
+## Keeping a copy elsewhere
+1. **Download a full backup** gives an archive with the database and all the images, to keep on a USB stick or a disk.
+2. Give a password to encrypt it (essential on a cloud). Without that password the archive cannot be read: write it down.
+
+## Moving to another server or NAS
+1. On the old server, download a full backup.
+2. On the new one, **Import an archive**: the file is sent and checked, without changing anything.
+3. Then **Restore** that archive from the list.
+
+If a backup fails, a red banner appears at the top of the application. An error message ends with its code: note it for troubleshooting.`,
+
+  "help.settings.accounts.title": "Accounts and sharing",
+  "help.settings.accounts.body": `To let your family take part or browse, without ever giving out your own password.
+
+## Giving someone an account
+1. **Add an account**: display name, username, and the role:
+- **editor**: enters and edits the tree, and sees everything;
+- **reader**: browses, without living people or anything marked private.
+2. Stemma84 shows a **temporary password**, displayed only once: pass it on to the person.
+3. They sign in with it, then choose their own password.
+4. If they forget it, a new temporary password can be given from the same list.
+
+## Sharing with a link, without an account
+1. Create a link: who it is for ("Cousins on mother's side") and for how long (7 days, 30 days, a year, no limit).
+2. Copy the address shown and send it (email, message).
+3. Opening it, one browses the tree as a reader.
+4. Anyone with the address can open it: **Suspend** or delete the link when it is no longer needed.
+
+## What a reader sees
+Deceased people, their events, sources, images and notes. **Living people** appear nowhere: a person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). To also hide a deceased person, a source or an event, tick **Private**.`,
+
+  "help.settings.tokens.title": "Connecting Claude (AI access)",
+  "help.settings.tokens.body": `You can ask Claude, Anthropic's assistant, to read your tree and suggest additions ("here is the transcription of the record: suggest the events"). It goes through Stemma84's **MCP server**, with a **token**: an access key you create here and can remove at any time. Stemma84 needs no subscription or API key.
+
+## What you need
+- The **Claude** app for Windows or Mac (claude.ai/download), signed in to your account.
+- The computer running Claude must be able to open Stemma84's address (try it in its browser).
+- For Claude's Chat tab: **Node.js** installed on that computer (nodejs.org, "LTS" version, default choices).
+
+## Steps
+1. Here, type a **name** for the token ("Claude on the office PC") and choose **read only** or **read and propose**.
+2. Click **Create a token**.
+3. Further down, the **Connect Claude** box then shows the configuration text **already filled in** with the address and the token. Pick the tab matching how you use Claude and follow its numbered steps.
+4. The token is shown only once: do the configuration right away. If you lose it, remove it and create another one.
+
+## Security
+- A token never changes anything directly: its proposals wait for your approval in **Follow-up → AI proposals**.
+- It only reaches the tree: not accounts, backups or settings.
+- What Claude reads (living people included) goes into the conversation, to Anthropic.
+- **Remove** cuts access at once. Create one token per computer, so you can remove just one.`,
+
+  "help.settings.display.title": "Display",
+  "help.settings.display.body": `Comfort settings, specific to **this device** (phone and computer can be set differently).
+
+- **Language**: French or English. Only the interface changes; names, places, sources and notes stay as they were entered.
+- **Source markers**: the signs marking, in the source list, a transcribed source (T) and a source with images (M). Letters, emojis (📝 🖼️) or signs of your choice.
+- **Date symbols**: the signs before dates in the tree: genealogical symbols (* birth, ⚭ union, † death), letters, emojis, or your own.`,
+
+  "help.settings.security.title": "Account security",
+  "help.settings.security.body": `## Changing your password
+1. Type the current password, then the new one twice (at least 12 characters; a phrase of a few words is safer and easier to remember).
+2. Save. Other devices are signed out.
+
+## Turning on two-factor authentication
+On top of the password, a 6-digit code given by an app on your phone. Essential if Stemma84 can be reached from the Internet.
+1. Install an authenticator app on the phone (Google Authenticator, Microsoft Authenticator, or your password manager's).
+2. Click **Turn on two-factor authentication**, then scan the QR code with that app.
+3. Type the 6-digit code it shows, then **Confirm**.
+4. **Write down the recovery codes** and keep them safe: they are used if you lose the phone.
+
+From then on, Stemma84 asks for the current code at each sign-in.`,
+
+  "help.settings.devices.title": "Connected devices",
+  "help.settings.devices.body": `The devices and browsers signed in to your account, with their last activity.
+
+- You do not recognise a device, or lost a phone: **Sign out** closes its session remotely.
+- To be safe, also change your password (Security tab): all other devices are then signed out.`,
+
+  "help.settings.activity.title": "Activity log",
+  "help.settings.activity.body": `Everything security-related, in order: sign-ins (share links included), failed sign-ins, accounts, links and tokens created or removed, backups and restores, exports.
+
+- Several failed sign-ins in a row from an unknown address: someone is trying passwords. Stemma84 already slows them down; turn on two-factor authentication if not done yet.
+- A failed backup is listed with its message; the error message ends with a code useful for troubleshooting.`,
+
+  "mcp.title": "Connecting Claude, step by step",
+  "mcp.intro": "Address of Stemma84's MCP server: `{url}`. Before starting, open this address (without `/api/mcp`) in the browser of the computer running Claude: Stemma84 must appear.",
+  "mcp.filled": "The texts below contain the token you just created: copy them now, the token will not be shown again.",
+  "mcp.placeholder": "First create a token above: the texts below will be filled in with it. Otherwise, replace {placeholder} with your token.",
+  "mcp.tab.chat": "Claude, Chat tab",
+  "mcp.tab.code": "Claude, Code tab",
+  "mcp.chat.before": `1. Check that **Node.js** is installed: Windows key, type "PowerShell", Enter, then type \`node -v\` and Enter. A number such as "v24.11.0" must appear. Otherwise install Node.js from nodejs.org (LTS version, default choices), then restart the computer.
+2. Open the **Claude** app. Go to **Settings** (bottom left, click your name, then Settings; or Ctrl+comma), **Developer** tab, **Edit Config** button.
+3. A folder opens, with the file \`claude_desktop_config.json\`. Right-click it, **Open with**, **Notepad**.
+4. Click **Copy** below. In Notepad, erase everything (Ctrl+A then Delete) and paste (Ctrl+V). If the file already listed other servers under "mcpServers", only paste the "stemma84" block next to them.`,
+  "mcp.chat.after": `5. Save (Ctrl+S) and close Notepad.
+6. **Quit Claude completely**: right-click its icon near the clock, bottom right, then **Quit** (closing the window is not enough). Start it again.
+7. Check: in **Settings → Developer**, "stemma84" is listed as "running". In a new chat, ask "With Stemma84, give me a summary of my tree". Claude asks permission to use the tool: allow it.`,
+  "mcp.code.before": `1. Choose the folder where you open your genealogy Code sessions (for example Documents\\Genealogy), or create it.
+2. Open **Notepad**. Click **Copy** below and paste the text (Ctrl+V).`,
+  "mcp.code.after": `3. **File → Save as**, in that folder. At the bottom, Save as type: **All files**, and name: \`.mcp.json\` (with the leading dot). Save.
+4. In Claude, **Code** tab, open a new session on that folder.
+5. Claude reports the "stemma84" server found in .mcp.json and asks whether you trust it: accept.
+6. Check: ask "With Stemma84, give me a summary of my tree".
+
+The token is written in plain text in that file: do not put this folder in a public repository or a shared folder.`,
+  "mcp.trouble": `## If it does not work
+- **"stemma84" is not listed** in Settings → Developer: the pasted text is malformed. Copy it again in full with the Copy button.
+- **"failed" status or connection error**: the computer cannot reach the address. Open it in its browser; away from home, you need the public address (https://…), not the local network one.
+- **Error 401**: the token is wrong or was removed. Create a new one and replace it in the configuration.
+- **Node.js not found** (Chat tab): install it, then restart the computer.`,
+};

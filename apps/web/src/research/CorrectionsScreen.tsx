@@ -15,6 +15,7 @@ import { BulkBar } from "./BulkBar.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { eventLabel, People, STATUSES, StatusFilter } from "./ResearchScreen.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Correction {
   id: string;
@@ -106,7 +107,9 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   return (
     <div className="card tracking">
       <div className="tracking-head">
-        <h1>{t("nav.corrections")}</h1>
+        <h1>
+          {t("nav.corrections")} <HelpButton topic="corrections" />
+        </h1>
         <span className="hint">{t("corrections.count", { shown: shown.length, total: list.length })}</span>
         {canEdit && (
           <span className="tracking-actions">

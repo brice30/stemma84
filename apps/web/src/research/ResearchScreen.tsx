@@ -17,6 +17,7 @@ import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { BulkBar } from "./BulkBar.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 export const STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
 const EVENT_TYPES = ["BIRT", "BAPM", "MARR", "MARB", "MARC", "DIV", "DEAT", "BURI", "CENS", "MILI", "WILL", "PROB", "RESI", "OCCU", "EVEN"];
@@ -206,7 +207,9 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   return (
     <div className="card tracking">
       <div className="tracking-head">
-        <h1>{t("nav.research")}</h1>
+        <h1>
+          {t("nav.research")} <HelpButton topic="research" />
+        </h1>
         <span className="hint">{t("research.count", { shown: shown.length, total: tasks.length })}</span>
         {canEdit && (
           <span className="tracking-actions">

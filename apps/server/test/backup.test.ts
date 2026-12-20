@@ -59,7 +59,30 @@ describe("backups", () => {
     expect(blobs).toHaveLength(2); // not duplicated by the second backup
   });
 
-  it("notices a damaged backup", async () => {
+  it("deletes old backups even when the NAS has put its own files in the backup folder", async () => {
+    addPerson("p1");
+    addMedia("actes/acte-1.jpg", "image fictive 1");
+    const first = await t.backups.backup("manual", "test");
+    const store = path.join(t.config.backupDir, "media");
+    // Dossiers d'indexation d'un Synology, fichier d'un explorateur : pas à Stemma84.
+    const prefix = readdirSync(store).find((f) => /^[0-9a-f]{2}$/.test(f))!;
+    mkdirSync(path.join(store, "@eaDir", "x"), { recursive: true });
+    writeFileSync(path.join(store, "@eaDir", "x", "SYNO@.fileindexdb"), "nas");
+    mkdirSync(path.join(store, prefix, "@eaDir"), { recursive: true });
+    writeFileSync(path.join(store, "Thumbs.db"), "nas");
+    mkdirSync(path.join(t.config.backupDir, "snapshots", "@eaDir"), { recursive: true });
+
+    expect(await t.backups.delete(first.id)).toBe(true);
+    expect(readdirSync(path.join(store, prefix)).filter((f) => f !== "@eaDir")).toEqual([]); // copie inutile partie
+    expect(existsSync(path.join(store, "@eaDir", "x", "SYNO@.fileindexdb"))).toBe(true); // fichiers du NAS intacts
+    expect(existsSync(path.join(store, prefix, "@eaDir"))).toBe(true);
+    expect(existsSync(path.join(store, "Thumbs.db"))).toBe(true);
+    // Les sauvegardes suivantes se font normalement.
+    const next = await t.backups.backup("daily", "test");
+    expect(await t.backups.verify(next.id)).toEqual({ ok: true, problems: [] });
+  });
+
+    it("notices a damaged backup", async () => {
     addMedia("autres/photo.jpg", "image fictive");
     const b = await t.backups.backup("manual", "test");
     writeFileSync(t.backups.blobPath(b.media[0]!.sha256), "abîmé");

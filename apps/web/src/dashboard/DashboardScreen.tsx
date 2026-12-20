@@ -41,6 +41,7 @@ import { api } from "../api.ts";
 import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Ranked {
   name: string;
@@ -200,7 +201,9 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
   return (
     <div className="dashboard">
       <div className="dashboard-head">
-        <h1>{t("dashboard.title")}</h1>
+        <h1>
+          {t("dashboard.title")} <HelpButton topic="dashboard" />
+        </h1>
         <span className="hint">
           {t("dashboard.progress", { started: dateText(data.progress.startedAt), last: dateText(data.progress.lastChangeAt) })}
         </span>

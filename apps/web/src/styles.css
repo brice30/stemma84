@@ -1039,3 +1039,25 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .panels > .dash-block.wide { grid-column: 1 / -1; }
 .dash-block.arranging > section { outline: 2px dashed var(--border); outline-offset: 2px; }
 .dash-block-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: var(--surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
+
+/* Aide intégrée : bouton « ? » à côté des titres, et sa fenêtre. */
+.help-button {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; margin-left: 6px;
+  border-radius: 50%; border: 1px solid var(--border); background: var(--surface, #fff); color: var(--text-muted);
+  font-size: 0.8rem; font-weight: 700; line-height: 1; vertical-align: 3px; cursor: pointer; flex: none;
+}
+.help-button:hover, .help-button:focus-visible { color: var(--accent, #0f766e); border-color: var(--accent, #0f766e); }
+.help-dialog { background: var(--surface); color: var(--text); border: 0; border-radius: 12px; padding: 0; width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 48px); box-shadow: 0 20px 50px rgb(0 0 0 / 0.25); }
+.help-dialog::backdrop { background: rgb(15 23 42 / 0.4); }
+.help-content { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 8px; border-bottom: 1px solid var(--border); }
+.help-head h2 { margin: 0; font-size: 1.15rem; }
+.help-body { padding: 8px 20px; overflow-y: auto; line-height: 1.5; font-weight: 400; font-size: 0.95rem; }
+.help-body h3, .mcp-guide h3 { font-size: 1rem; margin: 14px 0 4px; }
+.help-body ul, .help-body ol, .mcp-steps ol, .mcp-guide ul { padding-left: 22px; margin: 4px 0 8px; }
+.help-body li, .mcp-steps li, .mcp-guide li { margin: 3px 0; }
+.help-content > .form-buttons { padding: 8px 20px 16px; justify-content: flex-end; }
+.mcp-guide { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+.mcp-guide .tabs { margin: 8px 0; }
+.copy-block { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; align-items: flex-start; }
+.copy-block pre { margin: 0; width: 100%; box-sizing: border-box; overflow-x: auto; padding: 10px 12px; background: var(--surface-muted, #f1f5f9); border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem; white-space: pre; }

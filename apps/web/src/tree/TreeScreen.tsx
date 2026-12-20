@@ -26,6 +26,7 @@ import { KinshipView } from "./KinshipView.tsx";
 import { BOX_H, BOX_W, compactRelations, layoutCompact, lifeText, type CompactData } from "./compact.ts";
 import { TimelineView } from "./TimelineView.tsx";
 import { PersonRecord } from "../people/PersonRecord.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 const UP_KEY = "stemma84.tree.up";
 const MODE_KEY = "stemma84.tree.mode";
@@ -348,6 +349,7 @@ export function TreeScreen({
           <h1>
             {nameOf(root)}
             {tree.mainId === root.id && <span className="chip tree-main-chip">{t("tree.isMain")}</span>}
+            <HelpButton topic="tree" />
           </h1>
           {choosing ? (
             <PersonPicker

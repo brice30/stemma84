@@ -7,11 +7,12 @@
  * le bouton Actualiser) : la liste suit toujours les dernières modifications.
  * Un problème peut être noté dans les Corrections, ou ignoré s'il est normal.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconAlertOctagon, IconAlertTriangle, IconCheck, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t, type TextKey, yearText } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 type Category = "duplicates" | "links" | "dates" | "data";
 type Severity = "error" | "warning" | "info";
@@ -28,6 +29,7 @@ interface Finding {
 }
 interface Result {
   findings: Finding[];
+  ignoredFindings: Finding[];
   people: Record<string, { surname: string; given: string; years: string }>;
   ignored: number;
 }
@@ -80,6 +82,16 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
   const [limit, setLimit] = useState(PAGE);
   const [noted, setNoted] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState("");
+  const [showIgnored, setShowIgnored] = useState(false);
+  /** Dernier problème ignoré, que le lien « Annuler » remontre. */
+  const [lastIgnored, setLastIgnored] = useState<Finding | null>(null);
+  /**
+   * Après « Ignorer », la ligne disparaît et la suivante remonte sous le pointeur :
+   * un double clic ignorerait aussi celle-là. Les boutons restent donc inactifs un instant.
+   */
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -109,9 +121,30 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
     return p ? `${p.surname} ${p.given}`.trim() || t("people.unknownName") : t("people.unknownName");
   };
   const ignore = async (f: Finding) => {
+    if (settling) return;
+    if (!confirm(t("checks.confirmIgnore", { title: checkTitle(f) }))) return;
+    setSettling(true);
     try {
       await api("POST", "/api/checks/ignore", { key: f.key });
-      setResult((r) => (r ? { ...r, findings: r.findings.filter((x) => x.key !== f.key), ignored: r.ignored + 1 } : r));
+      setResult((r) =>
+        r ? { ...r, findings: r.findings.filter((x) => x.key !== f.key), ignoredFindings: [...r.ignoredFindings, f], ignored: r.ignored + 1 } : r,
+      );
+      setLastIgnored(f);
+      setMessage("");
+    } catch (e) {
+      alert(errorText(e));
+    } finally {
+      settleTimer.current = window.setTimeout(() => setSettling(false), 700);
+    }
+  };
+  const unignore = async (f: Finding) => {
+    try {
+      await api("POST", "/api/checks/unignore", { key: f.key });
+      setResult((r) =>
+        r ? { ...r, findings: [...r.findings, f], ignoredFindings: r.ignoredFindings.filter((x) => x.key !== f.key), ignored: Math.max(0, r.ignored - 1) } : r,
+      );
+      if (lastIgnored?.key === f.key) setLastIgnored(null);
+      if ((result?.ignoredFindings.length ?? 0) <= 1) setShowIgnored(false);
     } catch (e) {
       alert(errorText(e));
     }
@@ -132,14 +165,22 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
   };
   const showAgain = async () => {
     await api("DELETE", "/api/checks/ignore");
+    setLastIgnored(null);
+    setShowIgnored(false);
     load();
   };
+  const ignoredList = (result.ignoredFindings ?? [])
+    .slice()
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.code.localeCompare(b.code));
+  // Le dernier problème ignoré remis dans la liste : l'onglet disparaît, on revient à la liste.
+  const inIgnored = showIgnored && ignoredList.length > 0;
+  const list = inIgnored ? ignoredList : visible;
 
   return (
     <div className="checks">
       <div className="tracking-head">
         <h1>
-          <IconShieldCheck size={22} aria-hidden="true" /> {t("nav.checks")}
+          <IconShieldCheck size={22} aria-hidden="true" /> {t("nav.checks")} <HelpButton topic="checks" />
         </h1>
         <span className="tracking-actions">
           <button className="secondary" onClick={load} disabled={loading}>
@@ -154,10 +195,15 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
 
       <div className="checks-tabs" role="tablist" aria-label={t("checks.categories")}>
         {(["all", ...CATEGORIES] as const).map((c) => (
-          <button key={c} role="tab" aria-selected={category === c} className={category === c ? "active" : ""} onClick={() => { setCategory(c); setLimit(PAGE); }}>
+          <button key={c} role="tab" aria-selected={!inIgnored && category === c} className={!inIgnored && category === c ? "active" : ""} onClick={() => { setCategory(c); setShowIgnored(false); setLimit(PAGE); }}>
             {t(`checks.category.${c}`)} <span className="count">{count(c)}</span>
           </button>
         ))}
+        {ignoredList.length > 0 && (
+          <button role="tab" aria-selected={inIgnored} className={inIgnored ? "active" : ""} onClick={() => { setShowIgnored(true); setLimit(PAGE); }}>
+            <IconEyeOff size={14} aria-hidden="true" /> {t("checks.category.ignored")} <span className="count">{ignoredList.length}</span>
+          </button>
+        )}
         <label className="checkbox checks-info-toggle">
           <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} />
           {t("checks.showInfo", { count: infoCount })}
@@ -168,15 +214,24 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
           {message}
         </p>
       )}
+      {lastIgnored && !inIgnored && (
+        <p className="hint" role="status">
+          {t("checks.ignoredOne", { title: checkTitle(lastIgnored) })}{" "}
+          <button className="link" onClick={() => void unignore(lastIgnored)}>
+            <IconArrowBackUp size={14} aria-hidden="true" /> {t("checks.undo")}
+          </button>
+        </p>
+      )}
+      {inIgnored && <p className="hint">{t("checks.ignoredIntro")}</p>}
 
-      {visible.length === 0 ? (
+      {list.length === 0 ? (
         <div className="card empty">
           <IconCheck className="icon" size={36} />
           <p>{t("checks.none")}</p>
         </div>
       ) : (
         <ul className="check-list">
-          {visible.slice(0, limit).map((f) => (
+          {list.slice(0, limit).map((f) => (
             <li key={f.key} className={`card check-item severity-${f.severity}`}>
               <SeverityIcon severity={f.severity} />
               <div className="check-body">
@@ -194,12 +249,19 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
                 </div>
                 <p className="check-why">{checkWhy(f)}</p>
               </div>
-              {canEdit && (
+              {canEdit && inIgnored && (
+                <div className="check-actions">
+                  <button className="secondary" onClick={() => void unignore(f)}>
+                    <IconEye size={15} /> {t("checks.unignore")}
+                  </button>
+                </div>
+              )}
+              {canEdit && !inIgnored && (
                 <div className="check-actions">
                   <button className="secondary" onClick={() => void note(f)} disabled={noted.has(f.key)} title={t("checks.noteHint")}>
                     <IconListCheck size={15} /> {noted.has(f.key) ? t("checks.noted") : t("checks.note")}
                   </button>
-                  <button className="secondary" onClick={() => void ignore(f)} title={t("checks.ignoreHint")}>
+                  <button className="secondary" onClick={() => void ignore(f)} disabled={settling} title={t("checks.ignoreHint")}>
                     <IconEyeOff size={15} /> {t("checks.ignore")}
                   </button>
                 </div>
@@ -208,12 +270,12 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
           ))}
         </ul>
       )}
-      {visible.length > limit && (
+      {list.length > limit && (
         <button className="secondary" onClick={() => setLimit((l) => l + PAGE)}>
-          {t("checks.more", { n: visible.length - limit })}
+          {t("checks.more", { n: list.length - limit })}
         </button>
       )}
-      {result.ignored > 0 && (
+      {inIgnored && (
         <p className="hint">
           {t("checks.ignoredCount", { n: result.ignored })}{" "}
           {canEdit && (

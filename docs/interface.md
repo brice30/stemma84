@@ -122,3 +122,7 @@ Deux affichages, au choix :
 - La date et le lieu du mariage sur le trait qui relie le couple.
 
 Les deux affichages suivent le thème clair ou sombre du système.
+
+## L'aide intégrée
+
+Chaque écran a, à côté de son titre, un petit bouton **?** qui ouvre l'aide de la page : à quoi elle sert et, étape par étape, comment faire. Dans les réglages, l'aide suit l'onglet ouvert. La fiche d'une personne et celle d'une source ont la leur. Les textes sont dans `apps/web/src/help/help-fr.ts` (et `help-en.ts` pour l'anglais : la vérification des types échoue s'il y manque un texte).

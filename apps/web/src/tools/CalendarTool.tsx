@@ -16,6 +16,7 @@ import {
   toRepublican,
 } from "@stemma84/core";
 import { getLocale, t } from "../i18n.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 /** Gregorian date typed in the date field (YYYY-MM-DD) to its republican equivalent. */
 function fromGregorianInput(value: string): string {
@@ -53,7 +54,9 @@ export function CalendarTool() {
           <IconCalendarEvent size={24} />
         </span>
         <div>
-          <h1>{t("tools.calendar.title")}</h1>
+          <h1>
+            {t("tools.calendar.title")} <HelpButton topic="calendar" />
+          </h1>
           <p className="hint">{t("tools.calendar.intro")}</p>
         </div>
       </div>

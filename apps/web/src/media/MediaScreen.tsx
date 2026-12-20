@@ -10,6 +10,7 @@ import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, Ic
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { FolderImport } from "./FolderImport.tsx";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface MediaItem {
   id: string;
@@ -73,7 +74,9 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
   return (
     <div className="card media-screen">
       <div className="tracking-head">
-        <h1>{t("nav.media")}</h1>
+        <h1>
+          {t("nav.media")} <HelpButton topic="media" />
+        </h1>
         <span className="hint">{t("media.count", { shown: shown.length, total: items.length })}</span>
         {canEdit && !importing && (
           <span className="tracking-actions">

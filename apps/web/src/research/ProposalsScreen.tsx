@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { IconCheck, IconRobot, IconUser, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
+import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Proposal {
   id: string;
@@ -136,7 +137,9 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
 
   return (
     <>
-      <h1>{t("nav.proposals")}</h1>
+      <h1>
+        {t("nav.proposals")} <HelpButton topic="proposals" />
+      </h1>
       <p className="hint">{t("proposals.intro")}</p>
       {open.length === 0 ? <p className="card empty">{t("proposals.none")}</p> : <ul className="proposal-list">{open.map(card)}</ul>}
       {done.length > 0 && (

@@ -20,7 +20,7 @@ const event = async (owner: object, type: string, date: string) => (await b.requ
 const relative = async (id: string, relation: string, newPerson: object) =>
   (await b.request("POST", `/api/persons/${id}/relatives`, { relation, newPerson })).json as { personId: string; familyId: string };
 type Finding = { key: string; code: string; personIds: string[]; values: Record<string, unknown> };
-const findings = async () => (await b.request("GET", "/api/checks")).json as { findings: Finding[]; ignored: number };
+const findings = async () => (await b.request("GET", "/api/checks")).json as { findings: Finding[]; ignoredFindings: Finding[]; ignored: number };
 const codes = async () => (await findings()).findings.map((f) => f.code).sort();
 
 describe("contrôle des données", () => {
@@ -69,6 +69,15 @@ describe("contrôle des données", () => {
     const after = await findings();
     expect(after.ignored).toBe(1);
     expect(after.findings.some((f) => f.code === "possible_duplicate")).toBe(false);
+    // Le problème ignoré reste consultable, et peut être remis dans la liste seul.
+    expect(after.ignoredFindings.map((f) => f.key)).toEqual([duplicate.key]);
+    expect((await b.request("POST", "/api/checks/unignore", { key: duplicate.key })).status).toBe(200);
+    const back = await findings();
+    expect(back.ignored).toBe(0);
+    expect(back.ignoredFindings).toEqual([]);
+    expect(back.findings.some((f) => f.key === duplicate.key)).toBe(true);
+    expect((await b.request("POST", "/api/checks/unignore", {})).status).toBe(400);
+    await b.request("POST", "/api/checks/ignore", { key: duplicate.key });
     await b.request("DELETE", "/api/checks/ignore");
     expect((await findings()).ignored).toBe(0);
   });
