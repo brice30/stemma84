@@ -248,7 +248,8 @@ function ImportArchive({ onImported }: { onImported: () => void }) {
         <form className="form" onSubmit={send}>
           <label>
             {t("backup.import.file")}
-            <input type="file" accept=".tar,.chiffre,application/x-tar" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={progress !== null} />
+            {/* Pas de filtre « accept » : iOS ne connaît pas l'extension .chiffre et grise le fichier. Le serveur vérifie l'archive. */}
+            <input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={progress !== null} />
           </label>
           {progress !== null && (
             <p role="status">

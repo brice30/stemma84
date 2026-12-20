@@ -98,7 +98,9 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
           <div>
             <strong>{busy === "reading" && file ? t("gedcom.reading", { name: file.name }) : t("gedcom.drop")}</strong>
           </div>
-          <input type="file" accept=".ged,.gedcom,text/plain" onChange={(e) => void choose(e.target.files?.[0])} />
+          {/* Pas de filtre « accept » : sur iPad et iPhone, iOS ne connaît pas l'extension .ged et grise alors
+              tous les fichiers GEDCOM. Le serveur vérifie le contenu et refuse ce qui n'est pas un GEDCOM. */}
+          <input type="file" onChange={(e) => void choose(e.target.files?.[0])} />
         </label>
       )}
 
