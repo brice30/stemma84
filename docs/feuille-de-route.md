@@ -21,7 +21,7 @@
 
 Puis :
 
-- [x] **Import GEDCOM** : lecture 5.5.1 et des balises Heredis (état des recherches, preuve directe ou indirecte, recherches à faire, statut d'union), dates républicaines converties, lieux regroupés, rapport avant import, sauvegarde juste avant, balises inconnues conservées pour l'export.
+- [x] **Import GEDCOM** : lecture 5.5.1 et des balises Heredis (état des recherches, preuve directe ou indirecte, notes de recherche gardées en notes, statut d'union), dates républicaines converties, lieux regroupés, rapport avant import, sauvegarde juste avant, balises inconnues conservées pour l'export.
 - [x] **Contrôle des données** (menu Outils) : doublons probables, personnes et branches isolées, sexe inconnu, naissances, décès et mariages multiples, parents de même sexe, dates impossibles entre personnes, dates illisibles et événements vides ; chaque point expliqué, à noter dans les corrections ou à ignorer.
 - [x] **Export GEDCOM** : tout l'arbre en GEDCOM 5.5.1 UTF-8 (lieux, sources et dépôts, citations avec fiabilité et type de preuve, recherches en cours, filiation, balises Heredis), avec ou sans les données privées ; ce que GEDCOM ne prévoit pas (étiquettes, fiche terminée, Sosa, type et vue des sources) est écrit dans une balise `_STEMMA` relue à l'import ; les balises gardées à l'import sont remises à leur place ; un fichier exporté se réimporte à l'identique.
 - [x] **Liste des individus** avec recherche et jauge ; interface « clair et moderne ».

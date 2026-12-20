@@ -328,6 +328,13 @@ Puis :
 3. Plus bas, le cadre **Brancher Claude** affiche alors le texte de configuration **déjà rempli** avec l'adresse et le jeton. Choisissez l'onglet qui correspond à votre usage de Claude et suivez ses étapes numérotées.
 4. Le jeton n'est montré qu'une fois : faites la configuration tout de suite. Si vous le perdez, retirez-le et créez-en un autre.
 
+## Recherches et corrections proposées
+Demandez « Propose-moi des recherches et des corrections ». Claude part des pistes que Stemma84 repère, les vérifie dans les actes, puis propose :
+- des **recherches** : un acte manquant, ou un parent ou un enfant nommé dans un acte mais absent de l'arbre ;
+- des **corrections** : une source sans image de l'acte, un lien manquant, une faute de saisie.
+
+Vos notes, notes de recherche comprises, restent des notes : Claude s'en sert comme pistes sans les transformer.
+
 ## Sécurité
 - Un jeton ne modifie jamais rien directement : ses propositions attendent votre accord dans **Suivi → Propositions de l'IA**.
 - Il n'atteint que l'arbre : ni les comptes, ni les sauvegardes, ni les réglages.

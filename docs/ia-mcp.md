@@ -116,6 +116,16 @@ Si vous avez installé Claude Code en ligne de commande, `claude mcp add --trans
 - « Quels ancêtres n'ont pas d'acte de naissance sourcé sur les 6 premières générations ? »
 - « Voici la transcription de l'acte de décès (cote, vue) : propose les événements à ajouter. »
 - « Relis le contrôle des données et propose des corrections. »
+- « Propose-moi des recherches et des corrections. »
+
+### Les recherches et corrections que Claude propose
+
+L'outil **find_leads** donne à Claude les pistes que Stemma84 repère lui-même. Claude les vérifie dans les actes, puis propose :
+
+- des **recherches** : ce que vous devez chercher aux archives à partir de ce que l'arbre contient déjà. Ce peut être un acte manquant (naissance, mariage, décès… sans source), ou un parent ou un enfant nommé dans un acte transcrit mais absent de l'arbre ;
+- des **corrections** : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date ou lieu différent de l'acte), une incohérence du contrôle des données.
+
+Chaque proposition arrive dans l'écran **Propositions** ; une fois acceptée, elle devient une ligne de l'écran Recherches ou Corrections. Vos propres notes, notes de recherche comprises, restent des notes : Claude peut s'en servir comme pistes, mais il ne les transforme pas en recherches ou en corrections à votre place.
 
 ## 4. Accepter ou refuser les propositions
 

@@ -34,6 +34,11 @@ export interface ServerOptions {
 const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial français : actes d'état civil et registres paroissiaux, dates du calendrier républicain possibles).
 - Commencez par search_persons pour trouver une personne et son identifiant, puis get_person pour sa fiche complète (événements, sources citées, parents, unions, enfants).
 - Les sources (actes) ont une transcription, une cote et une vue : get_source. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections.
+- Pour proposer des recherches et des corrections, partez de find_leads, puis vérifiez dans les actes (get_source, get_person) :
+  · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
+  · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
+  Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
+- Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
 
@@ -273,6 +278,18 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       annotations: readOnly,
     },
     async ({ status }) => call("GET", "/api/research", undefined, (list: Record<string, unknown>[]) => (status ? list.filter((r) => r.status === status) : list)),
+  );
+
+  server.registerTool(
+    "find_leads",
+    {
+      title: "Pistes de recherches et de corrections",
+      description:
+        "Ce que Stemma84 repère pour vous aider à proposer recherches et corrections. research : actes sans source ni recherche (unsourcedActs), personnes sans parents dont un acte transcrit est cité, à lire pour y trouver les parents (withoutParents), couples sans enfant (couplesWithoutChildren). corrections : sources sans image de l'acte (sourcesWithoutImage), sources liées à personne (sourcesNotCited). Chaque liste donne son total et au plus 200 lignes. Ce sont des pistes : vérifiez dans les actes avant de proposer.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => call("GET", "/api/research/leads"),
   );
 
   server.registerTool(

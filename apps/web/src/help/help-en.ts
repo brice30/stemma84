@@ -309,6 +309,13 @@ Then:
 3. Further down, the **Connect Claude** box then shows the configuration text **already filled in** with the address and the token. Pick the tab matching how you use Claude and follow its numbered steps.
 4. The token is shown only once: do the configuration right away. If you lose it, remove it and create another one.
 
+## Suggested research and corrections
+Ask “Suggest research and corrections”. Claude starts from the leads Stemma84 spots, checks them in the records, then suggests:
+- **research**: a missing record, or a parent or child named in a record but missing from the tree;
+- **corrections**: a source without an image of the record, a missing link, a typing error.
+
+Your notes, research notes included, stay notes: Claude uses them as leads without turning them into anything else.
+
 ## Security
 - A token never changes anything directly: its proposals wait for your approval in **Follow-up → AI proposals**.
 - It only reaches the tree: not accounts, backups or settings.

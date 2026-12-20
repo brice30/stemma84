@@ -212,14 +212,14 @@ Ni l'une ni l'autre ne disparaît toute seule : quand c'est fait, on passe son s
 
 L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente à 5 « un jour »), numéro Sosa, personne, acte, date attendue, commune, département, registre et vue estimée, statut. Le formulaire ajoute la fiabilité du registre, un repère, un lien vers les archives en ligne, ce qu'il faudra comparer sur l'acte, la cote trouvée et des notes.
 
-- La colonne **Acte ou objet** dit ce que l'on cherche : l'acte, suivi du début de la note. Les recherches importées de Heredis n'ont pas d'acte : c'est alors le début de leur note qui s'affiche, et la note entière au survol.
+- La colonne **Acte ou objet** dit ce que l'on cherche : l'acte, suivi du début de la note. Une recherche sans acte montre le début de sa note, et la note entière au survol.
 - Un **clic sur le titre d'une colonne** trie le tableau ; un second clic inverse l'ordre.
 - Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent les lignes ; par défaut, seules les recherches à faire et en cours sont montrées. Deux listes filtrent par acte et par département, et la zone de recherche cherche dans les noms, communes, registres et notes.
 - Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne pour la modifier ou la supprimer. Le nom de la personne ouvre sa fiche.
 - **Plusieurs lignes d'un coup** : cocher les lignes voulues (la case du titre coche toutes les lignes affichées, par exemple après un filtre par département). Une barre apparaît sous le tableau pour leur donner le même **statut** ou la même **priorité**, ou pour les **supprimer**. Seules les lignes cochées *et affichées* sont modifiées : une ligne cachée par un filtre n'est pas touchée.
 - **Actualiser** relit la liste et prépare d'un coup une recherche « à faire » pour chaque acte (naissance, baptême, mariage, décès, inhumation, recensement, matricule, testament…) qui n'a **aucune source**, **aucune recherche** du même acte pour la même personne ou le même couple, et dont les recherches ne sont pas marquées **terminées**. La date, la commune et le département de l'événement sont repris. Le nombre est annoncé avant de créer ; relancer plus tard ne crée que ce qui manque.
 
-Les recherches importées d'un GEDCOM Heredis apparaissent ici avec l'origine « Import GEDCOM ».
+Les recherches notées dans Heredis **restent des notes** : à l'import, elles deviennent des notes de recherche de la personne ou du couple (le nom de l'acte en titre quand elles étaient posées sur un acte), jamais des lignes de cet écran. Seules les recherches exportées par Stemma84 lui-même reviennent ici quand on réimporte son fichier. Les nouvelles recherches viennent du bouton **Actualiser** et des propositions de l'IA (voir [ia-mcp.md](ia-mcp.md)).
 
 ### Les corrections
 
@@ -341,7 +341,7 @@ Tout cela est réécrit à l'export, sous les balises de Heredis.
 
 ## Exporter en GEDCOM
 
-**Outils → Import / export GEDCOM**, cadre « Exporter l'arbre » : le bouton **Télécharger le fichier GEDCOM** donne un fichier `stemma84-AAAA-MM-JJ.ged` (GEDCOM 5.5.1, UTF-8) avec tout l'arbre : individus et leurs noms, couples et enfants (avec la filiation), événements avec date, lieu, cause, âge et notes, lieux avec coordonnées, sources, dépôts et cotes, citations avec fiabilité et preuve directe ou indirecte, recherches encore ouvertes et état de recherche des événements (comme Heredis).
+**Outils → Import / export GEDCOM**, cadre « Exporter l'arbre » : le bouton **Télécharger le fichier GEDCOM** donne un fichier `stemma84-AAAA-MM-JJ.ged` (GEDCOM 5.5.1, UTF-8) avec tout l'arbre : individus et leurs noms, couples et enfants (avec la filiation), événements avec date, lieu, cause, âge et notes, lieux avec coordonnées, sources, dépôts et cotes, citations avec fiabilité et preuve directe ou indirecte, recherches encore ouvertes, notes de recherche (en `_RECH`, comme Heredis) et état de recherche des événements.
 
 - **Sans les données privées** : la case à cocher retire les individus, événements, sources et notes marqués privés ; utile pour partager le fichier.
 - **Les images** ne sont pas dans le fichier : il cite seulement leur nom dans le dossier des médias. Pour tout garder, utilisez les sauvegardes (Réglages, Sauvegardes).

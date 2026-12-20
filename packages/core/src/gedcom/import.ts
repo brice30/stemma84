@@ -9,7 +9,9 @@
  * Heredis specifics handled (proprietary tags, starting with "_"):
  *   _FNA                state of the research on an event (YES, IN_PROGRESS, NO)
  *   _QUAL._EVID         direct (D) or indirect (I) evidence of a citation
- *   _RECH               research to do, on a person or on an event
+ *   _RECH               research notes, on a person or on an event: they stay
+ *                       notes (kind "research"); only a _RECH written by
+ *                       Stemma84's export (_STEMMA TASK) becomes a research task
  *   _UST                status of a union (MARRIED, COMMON_LAW...)
  *   _FIL                filiation (LEGITIMATE_CHILD, RELATIONSHIP_UNKNOW...)
  *   _CREA               creation date of a record
@@ -26,6 +28,7 @@
 import { dateSortKey, parseGedcomDate } from "../dates.ts";
 import { child, childValue, parseGedcom, pointer, toGedcomText, type GedcomNode } from "./parse.ts";
 import { STEMMA_LABELS } from "./export.ts";
+import { DOCUMENT_WORDS } from "../source-title.ts";
 
 export type Row = Record<string, string | number | null>;
 
@@ -280,7 +283,12 @@ function sourceRow(ctx: Context, id: string, title: string, node: GedcomNode): R
   };
 }
 
-/** A research to do (_RECH), on a person, a couple or an event. */
+/**
+ * A _RECH, on a person, a couple or an event. Heredis's research notes stay
+ * notes of kind "research": they are the user's own notes, never turned into
+ * research tasks. Only a task exported by Stemma84 (marked _STEMMA TASK)
+ * comes back as a task.
+ */
 function research(ctx: Context, rech: GedcomNode, owner: { person_id?: string; family_id?: string; event_type?: string }): void {
   const lines = [
     ["Projet", childValue(rech, "_PROJ")],
@@ -290,6 +298,30 @@ function research(ctx: Context, rech: GedcomNode, owner: { person_id?: string; f
     .filter(([, v]) => v)
     .map(([k, v]) => `${k} : ${v}`);
   const note = notesOf(ctx, rech);
+  if (childValue(rech, "_STEMMA") !== "TASK") {
+    // Note de recherche : la date, le lieu et le site notés dans Heredis restent lisibles dans le texte.
+    const where = [
+      ["Date", childValue(rech, "DATE")],
+      ["Lieu", childValue(rech, "PLAC")],
+      ["Site", childValue(rech, "WWW")],
+    ]
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k} : ${v}`);
+    const text = [...lines, ...where, note].filter(Boolean).join("\n");
+    if (!text) return;
+    ctx.rows.notes.push({
+      id: uuid(),
+      kind: "research",
+      person_id: owner.person_id ?? null,
+      family_id: owner.family_id ?? null,
+      // Une note posée sur un acte garde le nom de l'acte en titre.
+      title: owner.event_type ? (DOCUMENT_WORDS[owner.event_type] ?? owner.event_type) : null,
+      text,
+      is_private: 0,
+      ...meta(ctx),
+    });
+    return;
+  }
   ctx.rows.research_tasks.push({
     id: uuid(),
     priority: 3,

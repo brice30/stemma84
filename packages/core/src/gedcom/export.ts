@@ -275,10 +275,19 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     }
   };
   const putNotes = (list: Row[] | undefined, level: number) => {
-    for (const n of list ?? []) w.add(level, "NOTE", [n.title, n.text].filter(Boolean).map(s).join("\n"));
+    for (const n of list ?? []) {
+      const text = [n.title, n.text].filter(Boolean).map(s).join("\n");
+      // Les notes de recherche repartent en _RECH, comme Heredis les écrit ; l'import en refait des notes.
+      if (n.kind === "research") {
+        w.add(level, "_RECH");
+        w.add(level + 1, "NOTE", text);
+      } else w.add(level, "NOTE", text);
+    }
   };
   const putResearch = (r: Row, level: number) => {
     w.add(level, "_RECH");
+    // Marque d'une tâche de recherche de Stemma84 : sans elle, l'import lit une simple note.
+    w.add(level + 1, "_STEMMA", "TASK");
     if (r.expected_date) w.add(level + 1, "DATE", s(r.expected_date));
     if (r.where_to_search) w.add(level + 1, "PLAC", s(r.where_to_search));
     if (r.url) w.add(level + 1, "WWW", s(r.url));

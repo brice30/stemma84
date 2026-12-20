@@ -10,6 +10,9 @@
  *   POST   /api/research/generate     {dryRun?} crée une recherche pour chaque acte sans source
  *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
  *                                     une -> {count}                                       (éditeurs)
+ *   GET    /api/research/leads        pistes de recherches et de corrections pour l'assistant IA
+ *                                     (actes sans source, personnes sans parents, couples sans
+ *                                     enfant, sources sans image ou liées à rien), voir leads()
  *   GET    /api/corrections           toutes les corrections
  *   POST   /api/corrections           nouvelle correction {problem, personId | familyId | eventId, ...} -> {id}
  *   PATCH  /api/corrections/:id
@@ -139,6 +142,84 @@ function unsourcedActs(db: DatabaseSync): Row[] {
     .all(...types) as Row[];
 }
 
+/** Au plus autant de pistes par liste : l'assistant demande la suite en corrigeant les premières. */
+const LEADS_MAX = 200;
+
+/**
+ * Pistes pour l'assistant IA (outil MCP find_leads) : ce qu'il peut proposer de
+ * chercher ou de corriger. Rien n'est créé ici ; l'assistant lit, vérifie dans
+ * les actes et fait ses propositions, que l'utilisateur accepte ou non.
+ *   - research.unsourcedActs : actes sans source ni recherche (comme « Actualiser ») ;
+ *   - research.withoutParents : personnes sans parents dont un acte transcrit est
+ *     cité : les parents y sont souvent nommés ;
+ *   - research.couplesWithoutChildren : couples sans enfant : un enfant peut être
+ *     nommé dans un acte de l'arbre (parrain, témoin, déclarant…) ;
+ *   - corrections.sourcesWithoutImage : sources sans image de l'acte ;
+ *   - corrections.sourcesNotCited : sources liées à aucune personne ni aucun acte.
+ * Chaque liste donne son total et au plus LEADS_MAX lignes.
+ */
+function leads(db: DatabaseSync) {
+  const cut = <T>(list: T[]) => ({ total: list.length, items: list.slice(0, LEADS_MAX) });
+  const acts = unsourcedActs(db).map((e) => ({
+    eventId: String(e.id),
+    act: DOCUMENT_WORDS[String(e.type)] ?? String(e.type),
+    people: subject(db, str(e.person_id), str(e.family_id)).people,
+    date: longDate(str(e.date_gedcom)) ?? str(e.date_gedcom),
+    place: [str(e.place_name), str(e.place_detail)].filter(Boolean).join(", ") || null,
+  }));
+  // Sources transcrites citées pour une personne (sur elle ou sur un de ses événements).
+  const transcribedOf = db.prepare(
+    `SELECT DISTINCT s.id, s.title FROM sources s JOIN citations c ON c.source_id = s.id AND c.deleted_at IS NULL
+       LEFT JOIN events e ON e.id = c.event_id AND e.deleted_at IS NULL
+     WHERE s.deleted_at IS NULL AND COALESCE(s.transcription, '') <> '' AND (c.person_id = ? OR e.person_id = ?)
+     LIMIT 5`,
+  );
+  const withoutParents = (
+    db
+      .prepare(
+        `SELECT p.id FROM persons p
+         WHERE p.deleted_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM family_children fc JOIN families f ON f.id = fc.family_id AND f.deleted_at IS NULL
+                           WHERE fc.child_id = p.id AND fc.deleted_at IS NULL)
+         ORDER BY p.sosa IS NULL, p.sosa`,
+      )
+      .all() as Row[]
+  )
+    .map((p) => ({ id: String(p.id), sources: transcribedOf.all(String(p.id), String(p.id)) as Row[] }))
+    .filter((p) => p.sources.length > 0)
+    .map((p) => ({ personId: p.id, name: personName(db, p.id), sourcesToRead: p.sources.map((s) => ({ id: String(s.id), title: String(s.title) })) }));
+  const childless = (
+    db
+      .prepare(
+        `SELECT f.id FROM families f
+         WHERE f.deleted_at IS NULL AND f.partner1_id IS NOT NULL AND f.partner2_id IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM family_children fc WHERE fc.family_id = f.id AND fc.deleted_at IS NULL)
+         ORDER BY f.created_at`,
+      )
+      .all() as Row[]
+  ).map((f) => ({ familyId: String(f.id), people: subject(db, null, String(f.id)).people }));
+  const sourceRows = db
+    .prepare(
+      `SELECT s.id, s.title, s.call_number, s.view, s.url,
+              (SELECT COUNT(*) FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL) AS citations,
+              (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images
+       FROM sources s WHERE s.deleted_at IS NULL ORDER BY s.title COLLATE NOCASE`,
+    )
+    .all() as Row[];
+  const source = (s: Row) => ({ sourceId: String(s.id), title: String(s.title), callNumber: str(s.call_number), view: str(s.view), url: str(s.url) });
+  return {
+    research: {
+      unsourcedActs: cut(acts),
+      withoutParents: cut(withoutParents),
+      couplesWithoutChildren: cut(childless),
+    },
+    corrections: {
+      sourcesWithoutImage: cut(sourceRows.filter((s) => Number(s.images) === 0 && Number(s.citations) > 0).map(source)),
+      sourcesNotCited: cut(sourceRows.filter((s) => Number(s.citations) === 0).map(source)),
+    },
+  };
+}
+
 type WithId = { Params: { id: string } };
 
 /** Au plus autant de lignes modifiées d'un coup (un tableau entier, jamais plus). */
@@ -218,6 +299,8 @@ export const researchRoutes =
         };
       });
     });
+
+    app.get("/leads", async () => leads(store.db));
 
     app.post("/", async (request, reply) =>
       edit(store, request, reply, (db, body) => {

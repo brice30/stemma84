@@ -60,7 +60,11 @@ describe("GEDCOM import", () => {
   });
 
   it("keeps research notes and unknown tags", () => {
-    expect(rows.research_tasks[0]!.notes).toContain("tables décennales");
+    // Les recherches notées dans Heredis restent des notes : jamais des tâches.
+    expect(rows.research_tasks).toEqual([]);
+    const note = rows.notes.find((n) => String(n.text).includes("tables décennales"))!;
+    expect(note).toMatchObject({ kind: "research", title: null });
+    expect(note.person_id).toBeTruthy();
     expect(report.keptAsFound).toMatchObject({ "REPO.ADDR": 1 }); // address of the archives, kept for export
     const families = rows.families.map((f) => f.kind);
     expect(families).toEqual(["married", "married"]);
@@ -97,8 +101,18 @@ describe("GEDCOM export", () => {
     expect(key(again.rows.places, ["name", "postal_code", "department_name", "country", "latitude", "longitude"])).toEqual(
       key(first.rows.places, ["name", "postal_code", "department_name", "country", "latitude", "longitude"]),
     );
-    expect(key(again.rows.research_tasks, ["event_type", "notes"])).toEqual(key(first.rows.research_tasks, ["event_type", "notes"]));
+    expect(key(again.rows.notes, ["kind", "text"])).toEqual(key(first.rows.notes, ["kind", "text"]));
     expect(key(again.rows.gedcom_extras, ["owner_table", "gedcom"])).toEqual(key(first.rows.gedcom_extras, ["owner_table", "gedcom"]));
+  });
+
+  it("brings Stemma84's research tasks back as tasks, and research notes back as notes", () => {
+    const { rows } = importGedcom(fixture, { now: "2026-12-19T10:00:00.000Z" });
+    const personId = rows.persons[0]!.id;
+    rows.research_tasks.push({ id: "t1", priority: 3, person_id: personId, family_id: null, event_type: null, expected_date: "vers 1850", where_to_search: "Exempleville", url: null, notes: "Chercher le décès", status: "todo", deleted_at: null } as never);
+    const back = importGedcom(exportGedcom(rows).text).rows;
+    expect(back.research_tasks).toHaveLength(1);
+    expect(back.research_tasks[0]).toMatchObject({ expected_date: "vers 1850", where_to_search: "Exempleville", notes: "Chercher le décès" });
+    expect(back.notes.filter((n) => n.kind === "research")).toHaveLength(rows.notes.filter((n) => n.kind === "research").length);
   });
 
   it("keeps what GEDCOM has no tag for, and can leave out private data", () => {

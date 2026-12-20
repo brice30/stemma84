@@ -67,6 +67,6 @@ L'iPad travaille connecté au serveur dans un premier temps.
 ## Import GEDCOM
 
 - Les balises comprises sont converties dans le modèle.
-- Les balises non comprises (propres à Heredis : `_FNA`, `_RECH`, `_CREA`…) sont conservées telles quelles dans la table `gedcom_extras` et réécrites à l'export.
+- Les balises propres à Heredis connues sont lues (`_FNA` état des recherches, `_RECH` notes de recherche, `_CREA`…) ; les balises non comprises sont conservées telles quelles dans la table `gedcom_extras` et réécrites à l'export.
 - L'export (`packages/core/src/gedcom/export.ts`) écrit du GEDCOM 5.5.1 en UTF-8. Ce que GEDCOM ne prévoit pas (étiquettes de la fiche, fiche terminée, Sosa ; type, vue, numéro d'acte, nature et classement d'une source) va dans une balise `_STEMMA`, relue par l'import et ignorée par les autres logiciels. Les images sont citées par leur chemin dans le dossier des médias (`OBJE.FILE`). Les balises de Heredis lues à l'import (`_CLS`, `_ULS`, `_ETI`, `PLAC._SUBMAP`, `EMAIL`) sont réécrites telles quelles. Un test vérifie qu'un fichier importé, exporté puis réimporté donne le même arbre.
 - Le GEDCOM de Heredis ne contient pas les liens vers les médias : l'import proposera de rattacher les fichiers d'un dossier en lisant leurs noms (dépôt, cote, vue, type d'acte, nom), puis l'utilisateur valide.

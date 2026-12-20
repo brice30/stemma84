@@ -67,10 +67,11 @@ describe("GEDCOM import", () => {
     expect(record.unions[0].partner).toMatchObject({ given: "Marie Rose" });
     expect(record.unions[0].events[0]).toMatchObject({ type: "MARR", dateText: "4 février 1851" });
     expect(record.unions[0].children.map((c: { given: string }) => c.given)).toEqual(["Louis", "Claire"]);
-    expect(record.research).toHaveLength(1);
-    // The research to do shows as a badge, on the record and in the list.
-    expect(record.pending).toEqual({ research: 1, corrections: 0 });
-    expect((persons as unknown as { given: string; pending: unknown }[]).find((p) => p.given === "Jean Pierre")!.pending).toEqual({ research: 1, corrections: 0 });
+    // La recherche notée dans le fichier reste une note de recherche, pas une tâche.
+    expect(record.research).toEqual([]);
+    expect(record.notes).toEqual([expect.objectContaining({ kind: "research", text: expect.stringContaining("tables décennales") })]);
+    expect(record.pending).toEqual({ research: 0, corrections: 0 });
+    expect((persons as unknown as { given: string; pending: unknown }[]).find((p) => p.given === "Jean Pierre")!.pending).toEqual({ research: 0, corrections: 0 });
     expect((persons as unknown as { given: string; pending: unknown }[]).find((p) => p.given === "Louis")!.pending).toEqual({ research: 0, corrections: 0 });
 
     const pierre = persons.find((p) => p.given === "Pierre")!;

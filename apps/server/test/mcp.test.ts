@@ -69,6 +69,24 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
+  it("donne les pistes de recherches et de corrections", async () => {
+    const { jean, marie } = await family();
+    const acte = (await owner.request("POST", "/api/sources", { title: "Acte de naissance - FICTIF Jean", kind: "civil", transcription: "Fils de Pierre Fictif et d'Anne Exemple" })).json.id as string;
+    expect((await owner.request("POST", "/api/citations", { personId: jean, sourceId: acte })).status).toBe(200);
+    const seule = (await owner.request("POST", "/api/sources", { title: "Recensement fictif", kind: "census" })).json.id as string;
+    await owner.request("POST", `/api/persons/${jean}/relatives`, { relation: "partner", personId: marie, kind: "married" });
+
+    const client = await connect(await token("read"));
+    const leads = JSON.parse(textOf(await client.callTool({ name: "find_leads", arguments: {} })));
+    expect(leads.research.withoutParents.items).toEqual([
+      expect.objectContaining({ personId: jean, sourcesToRead: [{ id: acte, title: "Acte de naissance - FICTIF Jean" }] }),
+    ]);
+    expect(leads.research.couplesWithoutChildren.total).toBe(1);
+    expect(leads.corrections.sourcesWithoutImage.items.map((s: { sourceId: string }) => s.sourceId)).toEqual([acte]);
+    expect(leads.corrections.sourcesNotCited.items.map((s: { sourceId: string }) => s.sourceId)).toEqual([seule]);
+    await client.close();
+  });
+
   it("refuse sans jeton, avec un jeton retiré, ou avec une session du navigateur", async () => {
     expect((await t.app.inject({ method: "POST", url: "/api/mcp", headers: { "content-type": "application/json" }, payload: "{}" })).statusCode).toBe(401);
     expect((await owner.request("POST", "/api/mcp", {})).json.error).toBe("token_required");
