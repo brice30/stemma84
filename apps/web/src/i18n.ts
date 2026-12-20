@@ -1221,7 +1221,10 @@ function initialLocale(): Locale {
   } catch {
     // Navigateur sans stockage local : langue du navigateur.
   }
-  const browser = typeof navigator === "undefined" ? "fr" : (navigator.language ?? "fr").toLowerCase();
+  // Hors navigateur (tests), Node expose aussi `navigator`, avec la langue du système :
+  // on reste alors en français, quelle que soit la machine.
+  const inBrowser = typeof document !== "undefined" && typeof navigator !== "undefined";
+  const browser = inBrowser ? (navigator.language ?? "fr").toLowerCase() : "fr";
   return browser.startsWith("fr") || !browser.startsWith("en") ? "fr" : "en";
 }
 

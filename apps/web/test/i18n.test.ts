@@ -1,6 +1,6 @@
 // Textes de l'interface : l'anglais couvre tout le français, avec les mêmes
 // emplacements {…} ; noms de parenté en anglais. Pas de navigateur ici.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../src/i18n-en.ts";
 import { hasText, setLocale, t, yearText, type TextKey } from "../src/i18n.ts";
 import { kinshipName, article } from "../src/tree/kinshipName.ts";
@@ -8,6 +8,20 @@ import { kinshipName, article } from "../src/tree/kinshipName.ts";
 afterEach(() => setLocale("fr"));
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(",");
+
+describe("language outside a browser", () => {
+  it("stays in French when Node reports an English system (tests on GitHub)", async () => {
+    vi.stubGlobal("navigator", { language: "en-US" });
+    vi.resetModules();
+    try {
+      const fresh = await import("../src/i18n.ts");
+      expect(fresh.getLocale()).toBe("fr");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+});
 
 describe("interface texts", () => {
   it("has every text in English, with the same placeholders", () => {
