@@ -2,10 +2,18 @@
  * Holds the open database. Routes read `store.db` on every request instead of
  * keeping their own reference, so that a restore can swap the database file
  * while the server keeps running.
+ *
+ * Pendant une requête d'un lecteur, `store.db` est la copie expurgée de la base
+ * (voir privacy/reader-view.ts et auth/guard.ts) : les routes n'ont rien à faire
+ * pour ne pas lui montrer les personnes vivantes.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { rmSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "./database.ts";
+
+/** Base à utiliser pendant la requête en cours, quand ce n'est pas la vraie (lecteurs). */
+export const requestDatabase = new AsyncLocalStorage<DatabaseSync>();
 
 export class Store {
   #db: DatabaseSync;
@@ -17,6 +25,11 @@ export class Store {
   }
 
   get db(): DatabaseSync {
+    return requestDatabase.getStore() ?? this.#db;
+  }
+
+  /** La vraie base, même pendant une requête de lecteur (comptes, sessions). */
+  get realDb(): DatabaseSync {
     return this.#db;
   }
 

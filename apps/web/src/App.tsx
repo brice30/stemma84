@@ -18,6 +18,7 @@ import {
   IconLogout,
   IconMapPin,
   IconPhoto,
+  IconRobot,
   IconSettings,
   IconSitemap,
   IconTool,
@@ -42,6 +43,8 @@ import { TreeScreen } from "./tree/TreeScreen.tsx";
 import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
+import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
+import { api } from "./api.ts";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -60,6 +63,7 @@ const NAV: NavEntry[] = [
     children: [
       { key: "nav.research", icon: IconZoomQuestion },
       { key: "nav.corrections", icon: IconChecklist },
+      { key: "nav.proposals", icon: IconRobot },
     ],
   },
   {
@@ -146,6 +150,14 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   }, []);
   const stalePage = serverVersion !== "" && serverVersion !== __APP_VERSION__;
 
+  // Propositions de l'IA en attente : nombre affiché dans le menu, relu à chaque changement d'écran.
+  const [pendingProposals, setPendingProposals] = useState(0);
+  const [proposalsDecided, setProposalsDecided] = useState(0);
+  useEffect(() => {
+    if (!canEdit) return;
+    api<unknown[]>("GET", "/api/proposals?status=pending").then((l) => setPendingProposals(l.length), () => setPendingProposals(0));
+  }, [canEdit, current, proposalsDecided]);
+
   const openSettings = (tab?: SettingsTab) => go({ screen: "nav.settings", settingsTab: tab });
 
   function screen() {
@@ -194,6 +206,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             <PlacesScreen key={treeVersion} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} />
           </Suspense>
         );
+      case "nav.proposals":
+        return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onDecided={() => setProposalsDecided((n) => n + 1)} />;
       case "nav.corrections":
         return <CorrectionsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenChecks={() => openScreen("nav.checks")} />;
       default:
@@ -235,8 +249,9 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           <span className={`server server-${server}`}>
             {t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}
           </span>
-          <span className="user-chip" title={user.displayName}>
-            <IconUserCircle size={18} /> <span className="topbar-label">{user.displayName}</span>
+          {/* Un lien de partage n'affiche pas le libellé choisi par le propriétaire (« pour qui »). */}
+          <span className="user-chip" title={user.kind === "link" ? t("links.visitor") : user.displayName}>
+            <IconUserCircle size={18} /> <span className="topbar-label">{user.kind === "link" ? t("links.visitor") : user.displayName}</span>
           </span>
           <button className="link" onClick={signOut} title={t("auth.logout")} aria-label={t("auth.logout")}>
             <IconLogout size={18} style={{ verticalAlign: -4 }} /> <span className="topbar-label">{t("auth.logout")}</span>
@@ -251,11 +266,18 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
               <span className="nav-group-title">
                 <Icon size={19} stroke={1.75} className="icon" aria-hidden="true" /> {t(key)}
               </span>
-              {children.map(({ key: child, icon: ChildIcon }) => (
-                <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
-                  <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}
-                </button>
-              ))}
+              {children
+                .filter(({ key: child }) => child !== "nav.proposals" || canEdit)
+                .map(({ key: child, icon: ChildIcon }) => (
+                  <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
+                    <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}
+                    {child === "nav.proposals" && pendingProposals > 0 && (
+                      <span className="nav-count" aria-label={t("proposals.pendingCount", { count: pendingProposals })}>
+                        {pendingProposals}
+                      </span>
+                    )}
+                  </button>
+                ))}
             </div>
           ) : (
             <button key={key} className={key === current ? "active" : ""} onClick={() => openScreen(key)} aria-current={key === current ? "page" : undefined}>

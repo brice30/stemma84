@@ -45,6 +45,14 @@ export function browser(app: Awaited<ReturnType<typeof testServer>>["app"]) {
       if (json && typeof json === "object" && "csrfToken" in json && json.csrfToken) csrf = json.csrfToken as string;
       return { status: response.statusCode, json, response };
     },
+    /** Envoie un fichier brut (application/octet-stream), comme l'import d'une archive. */
+    async upload(url: string, data: Buffer) {
+      const headers: Record<string, string> = { "content-type": "application/octet-stream" };
+      if (cookie) headers.cookie = cookie;
+      if (csrf) headers["x-csrf-token"] = csrf;
+      const response = await app.inject({ method: "POST", url, headers, payload: data });
+      return { status: response.statusCode, json: response.headers["content-type"]?.toString().includes("json") ? response.json() : null };
+    },
     forgetCsrf() {
       csrf = "";
     },

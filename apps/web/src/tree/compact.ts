@@ -10,6 +10,7 @@
  * déplace et zoome le dessin d'un bloc, comme les autres vues.
  */
 import { kinshipName, ofThe } from "./kinshipName.ts";
+import { t, yearText } from "../i18n.ts";
 
 export interface CompactPerson {
   id: string;
@@ -211,7 +212,7 @@ export function compactRelations(data: CompactData): Record<string, string> {
   for (const [partner, of] of spouses) {
     if (up.has(partner) || out[partner]) continue; // un descendant marié à un autre descendant garde son lien de sang
     const sex = data.people[partner]?.sex;
-    const word = sex === "F" ? "épouse" : sex === "M" ? "époux" : "conjoint";
+    const word = sex === "F" ? t("kin.wife") : sex === "M" ? t("kin.husband") : t("kin.spouse");
     const k = of[0]!;
     if (k === ref) out[partner] = word;
     else if (out[k]) out[partner] = `${word} ${ofThe(out[k]!, data.people[k]?.sex ?? "U")}`;
@@ -222,7 +223,7 @@ export function compactRelations(data: CompactData): Record<string, string> {
 /** « 1825–1890 (65 ans) » ; « vers » quand l'âge est approché. */
 export function lifeText(p: CompactPerson, years: (n: number) => string): string {
   if (!p.birthYear && !p.deathYear) return "";
-  const span = `${p.birthYear ?? "?"}–${p.deathYear ?? ""}`;
+  const span = `${yearText(p.birthYear) ?? "?"}–${yearText(p.deathYear) ?? ""}`;
   return p.ageAtDeath !== null ? `${span} (${p.ageApprox ? "~" : ""}${years(p.ageAtDeath)})` : span;
 }
 

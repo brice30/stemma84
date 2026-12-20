@@ -1,16 +1,23 @@
-/** Settings: backups and activity for the owner, security and devices for everyone. */
+/** Settings: backups, accounts and activity for the owner, security and devices for everyone (a share link: display only). */
 import { useState } from "react";
 import type { User } from "../api.ts";
 import { t, type TextKey } from "../i18n.ts";
+import { AccountsSettings } from "./AccountsSettings.tsx";
 import { BackupSettings } from "./BackupSettings.tsx";
+import { TokensSettings } from "./TokensSettings.tsx";
 import { DisplaySettings } from "./DisplaySettings.tsx";
 import { ActivitySettings, DevicesSettings, SecuritySettings } from "./SecuritySettings.tsx";
 
-export type SettingsTab = "backups" | "security" | "devices" | "activity" | "display";
+export type SettingsTab = "backups" | "accounts" | "tokens" | "security" | "devices" | "activity" | "display";
 
 export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User; initialTab?: SettingsTab; onUserChanged: () => void }) {
   const owner = user.role === "owner";
-  const tabs: SettingsTab[] = owner ? ["backups", "display", "security", "devices", "activity"] : ["display", "security", "devices"];
+  // Un lien de partage n'a ni mot de passe ni appareils à gérer.
+  const tabs: SettingsTab[] = owner
+    ? ["backups", "accounts", "tokens", "display", "security", "devices", "activity"]
+    : user.kind === "link"
+      ? ["display"]
+      : ["display", "security", "devices"];
   const [tab, setTab] = useState<SettingsTab>(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]!);
   return (
     <>
@@ -23,6 +30,8 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
         ))}
       </div>
       {tab === "backups" && <BackupSettings />}
+      {tab === "accounts" && <AccountsSettings />}
+      {tab === "tokens" && <TokensSettings />}
       {tab === "display" && <DisplaySettings />}
       {tab === "security" && <SecuritySettings user={user} onChanged={onUserChanged} />}
       {tab === "devices" && <DevicesSettings />}

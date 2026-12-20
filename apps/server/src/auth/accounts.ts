@@ -13,6 +13,8 @@ export interface User {
   username: string;
   displayName: string;
   role: Role;
+  /** « account » : compte avec mot de passe ; « link » : lien de partage (lecture seule). */
+  kind: "account" | "link";
   totpEnabled: boolean;
   mustChangePassword: boolean;
 }
@@ -31,6 +33,7 @@ function toUserRow(row: Record<string, unknown>): UserRow {
     username: String(row.username),
     displayName: String(row.display_name),
     role: row.role as Role,
+    kind: row.kind === "link" ? "link" : "account",
     totpEnabled: row.totp_enabled === 1,
     mustChangePassword: row.must_change_password === 1,
     passwordHash: String(row.password_hash),
@@ -47,6 +50,7 @@ export function publicUser(u: UserRow): User {
     username: u.username,
     displayName: u.displayName,
     role: u.role,
+    kind: u.kind,
     totpEnabled: u.totpEnabled,
     mustChangePassword: u.mustChangePassword,
   };
@@ -58,14 +62,108 @@ export function countUsers(db: DatabaseSync): number {
 
 export function findUserByName(db: DatabaseSync, username: string): UserRow | null {
   const row = db
-    .prepare("SELECT * FROM users WHERE lower(username) = lower(?) AND disabled_at IS NULL")
+    .prepare("SELECT * FROM users WHERE lower(username) = lower(?) AND disabled_at IS NULL AND kind = 'account'")
     .get(username.trim());
   return row ? toUserRow(row) : null;
 }
 
 export function findUserById(db: DatabaseSync, id: string): UserRow | null {
-  const row = db.prepare("SELECT * FROM users WHERE id = ? AND disabled_at IS NULL").get(id);
+  const row = db
+    .prepare("SELECT * FROM users WHERE id = ? AND disabled_at IS NULL AND (link_expires_at IS NULL OR link_expires_at > ?)")
+    .get(id, new Date().toISOString());
   return row ? toUserRow(row) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Comptes gérés par le propriétaire, et liens de partage
+// ---------------------------------------------------------------------------
+
+export interface AccountSummary {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  kind: "account" | "link";
+  createdAt: string;
+  disabled: boolean;
+  expiresAt: string | null;
+  expired: boolean;
+  lastSeenAt: string | null;
+  totpEnabled: boolean;
+  mustChangePassword: boolean;
+}
+
+export function listAccounts(db: DatabaseSync): AccountSummary[] {
+  const now = new Date().toISOString();
+  return (
+    db
+      .prepare(
+        `SELECT u.*, (SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_seen
+         FROM users u ORDER BY u.kind, u.role = 'owner' DESC, lower(u.display_name)`,
+      )
+      .all() as Record<string, unknown>[]
+  ).map((r) => ({
+    id: String(r.id),
+    username: String(r.username),
+    displayName: String(r.display_name),
+    role: r.role as Role,
+    kind: r.kind === "link" ? "link" : "account",
+    createdAt: String(r.created_at),
+    disabled: r.disabled_at !== null,
+    expiresAt: (r.link_expires_at as string | null) ?? null,
+    expired: r.link_expires_at !== null && String(r.link_expires_at) <= now,
+    lastSeenAt: (r.last_seen as string | null) ?? null,
+    totpEnabled: r.totp_enabled === 1,
+    mustChangePassword: r.must_change_password === 1,
+  }));
+}
+
+/** Mot de passe provisoire lisible (sans 0/O, 1/l/I), à changer à la première connexion. */
+export function temporaryPassword(): string {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  const group = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join("");
+  return [group(), group(), group(), group()].join("-");
+}
+
+/** Crée un lien de partage (compte lecteur sans mot de passe) ; renvoie le jeton, montré une seule fois. */
+export async function createShareLink(db: DatabaseSync, input: { label: string; expiresAt: string | null }): Promise<{ id: string; token: string }> {
+  const token = randomToken();
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO users (id, username, display_name, password_hash, role, kind, link_token_hash, link_expires_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'reader', 'link', ?, ?, ?, ?)`,
+  ).run(id, `lien-${id.slice(0, 8)}`, input.label.trim(), await hashPassword(randomToken()), sha256(token), input.expiresAt, now, now);
+  return { id, token };
+}
+
+/** Le compte d'un lien de partage valide (actif, pas expiré), d'après le jeton reçu. */
+export function findShareLink(db: DatabaseSync, token: string): UserRow | null {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
+  const row = db
+    .prepare(
+      `SELECT * FROM users WHERE kind = 'link' AND link_token_hash = ? AND disabled_at IS NULL
+         AND (link_expires_at IS NULL OR link_expires_at > ?)`,
+    )
+    .get(sha256(token), new Date().toISOString());
+  return row ? toUserRow(row) : null;
+}
+
+export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean }): void {
+  const now = new Date().toISOString();
+  if (changes.role) db.prepare("UPDATE users SET role = ?, updated_at = ? WHERE id = ?").run(changes.role, now, id);
+  if (changes.displayName) db.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?").run(changes.displayName.trim(), now, id);
+  if (changes.disabled !== undefined) {
+    db.prepare("UPDATE users SET disabled_at = ?, updated_at = ? WHERE id = ?").run(changes.disabled ? now : null, now, id);
+    if (changes.disabled) db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
+  }
+}
+
+/** Efface un compte ou un lien, avec ses sessions et ses jetons (le journal d'activité garde son nom). */
+export function deleteAccount(db: DatabaseSync, id: string): void {
+  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
+  db.prepare("DELETE FROM api_tokens WHERE user_id = ?").run(id);
+  db.prepare("DELETE FROM users WHERE id = ?").run(id);
 }
 
 /** Sign-in names: letters, digits, dot, dash, underscore; 3 to 40 characters. */

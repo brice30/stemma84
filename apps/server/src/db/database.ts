@@ -28,6 +28,11 @@ export function openDatabase(file: string): DatabaseSync {
   return db;
 }
 
+/** Names of the migrations this version of the server knows. */
+export function knownMigrations(): string[] {
+  return readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+}
+
 /** Applies the migrations not yet recorded in the schema_migrations table. */
 export function migrate(db: DatabaseSync): string[] {
   db.exec(

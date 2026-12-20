@@ -7,6 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
 COPY apps/server/package.json apps/server/
+COPY apps/mcp/package.json apps/mcp/
 COPY apps/web/package.json apps/web/
 RUN npm ci
 COPY . .
@@ -34,6 +35,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./
 COPY --from=build /app/packages/core ./packages/core
 COPY --from=build /app/apps/server ./apps/server
+# Outils MCP pour l'IA, publiés par le serveur à l'adresse /api/mcp.
+COPY --from=build /app/apps/mcp ./apps/mcp
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 
 # The database and the media files live in /data, backups in /backups

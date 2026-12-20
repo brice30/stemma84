@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { IconArrowDown, IconArrowRight } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, t } from "../i18n.ts";
+import { errorText, t, yearText } from "../i18n.ts";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import type { TreePerson } from "./layout.ts";
@@ -32,9 +32,9 @@ function KinCard({ person, onOpen, highlight }: { person: TreePerson | undefined
   return (
     <button type="button" className={`kin-card sex-${person.sex}${highlight ? " highlight" : ""}`} onClick={() => onOpen(person.id)} title={t("tree.kinOpen")}>
       <strong>{nameOf(person)}</strong>
-      {(person.birthYear || person.deathYear) && (
+      {(yearText(person.birthYear) || yearText(person.deathYear)) && (
         <span className="hint">
-          {person.birthYear ?? ""}–{person.deathYear ?? ""}
+          {yearText(person.birthYear) ?? ""}–{yearText(person.deathYear) ?? ""}
         </span>
       )}
     </button>

@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, hasText, t } from "../i18n.ts";
+import { dateText, errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { BulkBar } from "./BulkBar.tsx";
@@ -162,7 +162,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
     { key: "sosa", label: t("research.sosa"), sort: (r) => r.sosa, render: (r) => r.sosa ?? "", className: "narrow center" },
     { key: "who", label: t("research.who"), sort: (r) => r.people.map((p) => p.name).join(" "), render: (r) => <People people={r.people} onOpenPerson={onOpenPerson} /> },
     { key: "event", label: t("research.event"), sort: (r) => subjectOf(r), render: (r) => <span title={r.notes ?? undefined}>{subjectOf(r)}</span>, className: "subject" },
-    { key: "date", label: t("research.expectedDate"), sort: (r) => r.expectedDateSort, render: (r) => r.expectedDateText ?? "" },
+    { key: "date", label: t("research.expectedDate"), sort: (r) => r.expectedDateSort, render: (r) => (r.expectedDate ? dateText(r.expectedDate, false) : r.expectedDateText) ?? "" },
     { key: "where", label: t("research.whereToSearch"), sort: (r) => r.whereToSearch, render: (r) => r.whereToSearch ?? "" },
     { key: "dep", label: t("research.department"), sort: (r) => r.departmentCode, render: (r) => r.departmentCode ?? "", className: "narrow center" },
     { key: "register", label: t("research.register"), sort: (r) => r.register, render: (r) => [r.register, r.estimatedView && t("research.viewShort", { view: r.estimatedView })].filter(Boolean).join(" · ") },

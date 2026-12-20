@@ -25,6 +25,8 @@ export interface GedcomNode {
 export interface ParseProblem {
   line: number;
   message: string;
+  /** The same problem as a code, for the interface. */
+  code: "unreadable_line" | "bad_level";
 }
 
 export interface ParsedGedcom {
@@ -44,7 +46,7 @@ export function parseGedcom(text: string): ParsedGedcom {
     if (raw.trim() === "") return;
     const match = LINE.exec(raw);
     if (!match) {
-      problems.push({ line: index + 1, message: "Ligne illisible, ignorée" });
+      problems.push({ line: index + 1, message: "Ligne illisible, ignorée", code: "unreadable_line" });
       return;
     }
     const level = Number(match[1]);
@@ -53,7 +55,7 @@ export function parseGedcom(text: string): ParsedGedcom {
     const value = match[4] ?? "";
     const parent = level > 0 ? stack[level - 1] : undefined;
     if (level > 0 && !parent) {
-      problems.push({ line: index + 1, message: "Niveau incohérent, ligne ignorée" });
+      problems.push({ line: index + 1, message: "Niveau incohérent, ligne ignorée", code: "bad_level" });
       return;
     }
     if (parent && (tag === "CONT" || tag === "CONC")) {

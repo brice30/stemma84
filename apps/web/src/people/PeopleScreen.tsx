@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { IconPlus, IconSearch, IconUsers, IconUpload } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, t } from "../i18n.ts";
+import { errorText, t, yearText } from "../i18n.ts";
 import { CompleteMark, Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
 import { PersonRecord } from "./PersonRecord.tsx";
 import { NewPersonForm } from "./editing.tsx";
@@ -33,7 +33,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 
 function years(p: PersonListItem): string {
   if (!p.birthYear && !p.deathYear) return "";
-  return p.deathYear ? `${p.birthYear ?? "?"} – ${p.deathYear}` : `${p.birthYear} –`;
+  return yearText(p.deathYear) ? `${yearText(p.birthYear) ?? "?"} – ${yearText(p.deathYear)}` : `${yearText(p.birthYear)} –`;
 }
 
 interface Props {

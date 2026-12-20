@@ -1,13 +1,30 @@
 /**
- * Interface texts. Every text shown to the user goes through `t()`, so that an
- * English translation can be added later by filling the `en` table.
- * Keys are grouped by screen. `{name}` placeholders are filled by t(key, values).
+ * Interface texts. Every text shown to the user goes through `t()`.
+ * French is the reference table below; English is in i18n-en.ts (a missing
+ * English text falls back to French). Keys are grouped by screen.
+ * `{name}` placeholders are filled by t(key, values).
+ *
+ * La langue est choisie par appareil (Réglages → Affichage, ou l'écran de
+ * connexion), retenue dans le navigateur ; à défaut, celle du navigateur.
+ * Les données de l'arbre (noms, lieux, titres de sources, notes) ne sont
+ * jamais traduites.
  */
+import { dateForInput as coreDateForInput, longDate, type DateLanguage } from "@stemma84/core";
+import { en } from "./i18n-en.ts";
+
 const fr = {
   "app.version": "version {version}",
   "app.versionTitle": "Stemma84, version {version} installée sur le serveur",
   "app.reload": "Version {version} installée : cliquez pour recharger la page",
   "app.title": "Stemma84",
+  "common.dateTime": "{date} à {time}",
+  "kin.wife": "épouse",
+  "kin.husband": "époux",
+  "kin.spouse": "conjoint",
+  "language.label": "Langue",
+  "language.hint": "Langue de l'interface sur cet appareil. Les données de l'arbre (noms, lieux, sources, notes) restent telles que vous les avez saisies. Les dates s'affichent dans cette langue et se tapent dans l'une ou l'autre.",
+  "language.fr": "Français",
+  "language.en": "English",
   "nav.home": "Accueil",
   "nav.people": "Individus",
   "nav.tree": "Arbre",
@@ -16,6 +33,7 @@ const fr = {
   "nav.places": "Lieux",
   "nav.research": "Recherches",
   "nav.corrections": "Corrections",
+  "nav.proposals": "Propositions de l'IA",
   "nav.gedcom": "Import / export GEDCOM",
   "nav.tools": "Outils",
   "nav.followUp": "Suivi",
@@ -834,6 +852,15 @@ const fr = {
   "gedcom.count.notes": "Notes",
   "gedcom.count.research_tasks": "Recherches à faire",
   "gedcom.warnings": "{count} remarque(s)",
+  "gedcom.notice.unreadable_line": "Ligne {line} : ligne illisible, ignorée.",
+  "gedcom.notice.bad_level": "Ligne {line} : niveau incohérent, ligne ignorée.",
+  "gedcom.notice.unknown_source": "Ligne {line} : source inconnue {ref}, citation ignorée.",
+  "gedcom.notice.unreadable_date": "Ligne {line} : date « {date} » non comprise, gardée telle quelle.",
+  "gedcom.notice.no_name": "Ligne {line} : personne sans nom.",
+  "gedcom.notice.missing_person": "Ligne {line} : personne {ref} introuvable.",
+  "gedcom.notice.missing_child": "Ligne {line} : enfant {ref} introuvable.",
+  "gedcom.notice.charset": "Le fichier annonce le jeu de caractères {charset} : les accents peuvent être abîmés. Réexportez-le en UTF-8.",
+  "gedcom.notice.unsupported_record": "Ligne {line} : enregistrement {tag} non pris en charge, ignoré.",
   "gedcom.noWarnings": "Aucun problème trouvé dans le fichier.",
   "gedcom.kept": "Données propres à votre logiciel gardées telles quelles pour un futur export : {count}.",
   "gedcom.replaceWarning": "Votre arbre contient déjà {count} individus. L'import les remplacera tous (une sauvegarde est faite avant : on peut revenir en arrière depuis Réglages, Sauvegardes).",
@@ -941,6 +968,98 @@ const fr = {
   "settings.devices": "Appareils connectés",
   "settings.activity": "Journal d'activité",
   "settings.display": "Affichage",
+  "settings.accounts": "Comptes et partage",
+  "settings.tokens": "Accès de l'IA",
+  "proposals.intro": "Les modifications proposées par un assistant (Claude…) branché sur Stemma84. Rien n'est changé dans l'arbre tant que vous ne les acceptez pas. Vérifiez la raison donnée et la source avant d'accepter.",
+  "proposals.none": "Aucune proposition en attente.",
+  "proposals.status.pending": "en attente",
+  "proposals.status.accepted": "acceptée",
+  "proposals.status.rejected": "refusée",
+  "proposals.status.failed": "à revoir",
+  "proposals.by": "Proposé par « {name} » le {date}",
+  "proposals.unknownToken": "jeton supprimé",
+  "proposals.decided": "décidé par {name} le {date}",
+  "proposals.details": "Détail de la modification",
+  "proposals.operation": "Opération",
+  "proposals.failedBecause": "Stemma84 n'a pas pu l'appliquer :",
+  "proposals.accept": "Accepter",
+  "proposals.retry": "Réessayer",
+  "proposals.reject": "Refuser",
+  "proposals.openPerson": "Ouvrir la fiche",
+  "proposals.showDone": "Voir les propositions déjà traitées ({count})",
+  "proposals.hideDone": "Masquer les propositions traitées",
+  "proposals.pendingCount": "{count} proposition(s) en attente",
+  "proposals.op.create_person": "Nouvelle personne",
+  "proposals.op.update_person": "Modifier une personne",
+  "proposals.op.add_relative": "Ajouter un parent, un conjoint, un enfant",
+  "proposals.op.create_event": "Nouvel événement",
+  "proposals.op.update_event": "Modifier un événement",
+  "proposals.op.create_note": "Nouvelle note",
+  "proposals.op.update_note": "Modifier une note",
+  "proposals.op.create_source": "Nouvelle source",
+  "proposals.op.update_source": "Modifier une source",
+  "proposals.op.cite_source": "Citer une source",
+  "proposals.op.create_research": "Nouvelle recherche",
+  "proposals.op.update_research": "Modifier une recherche",
+  "proposals.op.create_correction": "Nouvelle correction",
+  "tokens.scope": "Ce que le jeton permet",
+  "tokens.scope.read": "lecture seule",
+  "tokens.scope.propose": "lecture et propositions",
+  "tokens.scope.read.hint": "l'assistant lit l'arbre, ses sources et ses recherches",
+  "tokens.scope.propose.hint": "il peut aussi proposer des modifications, que vous acceptez ou refusez dans Suivi → Propositions de l'IA",
+  "tokens.howTo": "Pour brancher Claude, donnez-lui l'adresse du serveur MCP et le jeton (mode d'emploi : docs/ia-mcp.md) :",
+  "tokens.title": "Jetons d'accès pour l'IA",
+  "tokens.hint": "Un jeton permet à un assistant comme Claude de travailler sur votre arbre en votre nom, sans votre mot de passe, par le serveur MCP de Stemma84. Il ne modifie jamais rien directement et n'atteint que l'arbre (ni les comptes, ni les sauvegardes, ni les réglages de sécurité). Créez un jeton par appareil ou par usage, et retirez-le quand il ne sert plus.",
+  "tokens.name": "Nom du jeton",
+  "tokens.nameExample": "Claude sur le PC du bureau",
+  "tokens.created": "Créé le",
+  "tokens.lastUsed": "Dernière utilisation",
+  "tokens.create": "Créer un jeton",
+  "tokens.createdLabel": "Voici le jeton, à copier dans la configuration de l'assistant :",
+  "tokens.revoke": "Retirer",
+  "tokens.revokeConfirm": "Retirer le jeton « {name} » ? Ce qui l'utilise ne pourra plus lire l'arbre.",
+  "tokens.revokedOn": "retiré le {date}",
+  "accounts.title": "Comptes",
+  "accounts.hint": "Donnez un compte à chaque personne qui travaille sur l'arbre avec vous (éditeur) ou qui le consulte (lecteur). Un lecteur ne voit ni les personnes vivantes ni ce qui est marqué privé.",
+  "accounts.name": "Personne",
+  "accounts.role": "Rôle",
+  "accounts.lastSeen": "Dernière visite",
+  "accounts.add": "Ajouter un compte",
+  "accounts.create": "Créer le compte",
+  "accounts.displayName": "Nom affiché",
+  "accounts.disabled": "désactivé",
+  "accounts.waiting": "première connexion à faire",
+  "accounts.disable": "Désactiver",
+  "accounts.enable": "Réactiver",
+  "accounts.reset": "Nouveau mot de passe",
+  "accounts.resetConfirm": "Donner un nouveau mot de passe provisoire à {name} ? L'ancien ne marchera plus et ses appareils seront déconnectés.",
+  "accounts.deleteConfirm": "Supprimer le compte de {name} ? Ses appareils seront déconnectés ; le journal d'activité garde la trace de ses connexions.",
+  "accounts.tempPassword": "Mot de passe provisoire de « {name} », à lui transmettre (il le changera à sa première connexion) :",
+  "accounts.onlyOnce": "Notez-le maintenant : il ne sera plus affiché.",
+  "accounts.copy": "Copier",
+  "accounts.copied": "Copié",
+  "accounts.done": "C'est noté",
+  "role.owner": "Propriétaire",
+  "role.editor": "Éditeur",
+  "role.reader": "Lecteur",
+  "role.editor.hint": "saisit et modifie l'arbre, voit tout",
+  "role.reader.hint": "consulte l'arbre, sans les personnes vivantes ni les données privées",
+  "links.title": "Liens de partage",
+  "links.hint": "Un lien permet de consulter l'arbre sans compte ni mot de passe, comme un lecteur : sans les personnes vivantes ni les données privées. Toute personne qui a le lien peut l'ouvrir : retirez-le quand il ne sert plus.",
+  "links.label": "Pour qui",
+  "links.labelExample": "Cousins de la branche maternelle",
+  "links.validity": "Valable",
+  "links.days": "{n} jours",
+  "links.noLimit": "jusqu'à ce que je le retire",
+  "links.until": "jusqu'au {date}",
+  "links.expired": "expiré",
+  "links.suspend": "Suspendre",
+  "links.add": "Créer un lien",
+  "links.create": "Créer le lien",
+  "links.created": "Voici le lien à envoyer :",
+  "links.deleteConfirm": "Supprimer le lien « {name} » ? Les personnes qui l'ont ne pourront plus ouvrir l'arbre.",
+  "links.opening": "Ouverture du lien…",
+  "links.visitor": "Consultation par lien de partage",
   "display.symbols": "Sigles de l'arbre",
   "display.symbolsHint": "Le signe écrit devant les dates de naissance, d'union et de décès dans l'arbre. Choisissez un modèle ou tapez le vôtre (un émoji convient). Le choix vaut pour cet appareil.",
   "display.presets": "Modèles de sigles",
@@ -974,6 +1093,17 @@ const fr = {
   "backup.kind.manual": "à la demande",
   "backup.kind.before-operation": "avant une opération",
   "backup.kind.before-restore": "avant restauration",
+  "backup.kind.imported": "archive importée",
+  "backup.import": "Importer une archive",
+  "backup.import.intro": "Une archive téléchargée plus tôt, depuis ce serveur ou un autre (changement de NAS). Elle est vérifiée puis ajoutée à la liste ci-dessus, sans rien changer à l'arbre : choisissez ensuite « Restaurer » sur sa ligne.",
+  "backup.import.file": "Fichier de l'archive (.tar ou .tar.chiffre)",
+  "backup.import.submit": "Envoyer et vérifier",
+  "backup.import.sending": "Envoi : {percent} %",
+  "backup.import.checking": "Vérification de l'archive…",
+  "backup.import.password": "Mot de passe de l'archive chiffrée",
+  "backup.import.decrypt": "Déchiffrer et vérifier",
+  "backup.import.done": "Archive ajoutée à la liste ({reason}, {persons} personnes). Pour remettre l'arbre dans cet état, choisissez « Restaurer » sur sa ligne.",
+  "backup.import.accountsWarning": "Cette archive apporte ses propres comptes : après la restauration, vous serez déconnecté et devrez vous connecter avec l'identifiant et le mot de passe qui étaient valables quand elle a été faite.",
   "backup.contents": "{persons} personnes, {media} médias, {size}",
   "backup.verify": "Vérifier",
   "backup.verify.ok": "Sauvegarde vérifiée : tout se relit correctement.",
@@ -990,6 +1120,10 @@ const fr = {
   "backup.download.submit": "Préparer le téléchargement",
   "backup.download.preparing": "Préparation de l'archive…",
   "backup.warnings": "{count} avertissement(s)",
+  "backup.reason.downloaded": "archive téléchargée",
+  "backup.reason.archiveOf": "archive du {date}",
+  "backup.reason.gedcomImport": "avant l'import GEDCOM {file}",
+  "backup.reason.beforeRestore": "avant la restauration de la sauvegarde du {date}",
 
   // Security
   "security.password.title": "Changer de mot de passe",
@@ -1016,6 +1150,15 @@ const fr = {
   "activity.login_failed": "Échec de connexion",
   "activity.logout": "Déconnexion",
   "activity.account_created": "Compte créé",
+  "activity.account_changed": "Compte modifié",
+  "activity.account_deleted": "Compte supprimé",
+  "activity.password_reset": "Nouveau mot de passe provisoire",
+  "activity.link_created": "Lien de partage créé",
+  "activity.token_created": "Jeton d'accès créé",
+  "activity.token_revoked": "Jeton d'accès retiré",
+  "activity.proposal_accepted": "Proposition de l'IA acceptée",
+  "activity.proposal_failed": "Proposition de l'IA non appliquée",
+  "activity.backup_imported": "Archive importée",
   "activity.password_changed": "Mot de passe changé",
   "activity.password_reset_from_server": "Mot de passe réinitialisé sur le serveur",
   "activity.session_closed": "Appareil déconnecté",
@@ -1042,23 +1185,89 @@ const fr = {
   "error.restore_failed": "La restauration a échoué : {message}",
   "error.link_expired": "Le lien a expiré : préparez à nouveau le téléchargement.",
   "error.unknown": "Une erreur est survenue ({code}).",
+  "error.not_backup_archive": "Ce fichier n'est pas une archive de sauvegarde Stemma84.",
+  "error.archive_damaged": "L'archive est abîmée : {message}",
+  "error.archive_too_recent": "Cette archive vient d'une version plus récente de Stemma84 : mettez d'abord ce serveur à jour.",
+  "error.archive_password_required": "Cette archive est chiffrée : tapez son mot de passe.",
+  "error.archive_wrong_password": "Mot de passe incorrect, ou archive abîmée.",
+  "error.upload_failed": "L'envoi du fichier a échoué. Vérifiez la connexion et réessayez.",
+  "error.upload_expired": "L'envoi a expiré : envoyez le fichier à nouveau.",
+  "error.already_decided": "Cette proposition a déjà été traitée.",
+  "error.token_required": "Le serveur MCP demande un jeton d'accès (Réglages → Accès de l'IA).",
+  "error.token_not_allowed": "Un jeton d'accès ne permet pas cette action.",
+  "error.read_only_token": "Ce jeton d'accès est en lecture seule.",
+  "error.invalid_link": "Ce lien de partage n'est plus valable : demandez-en un nouveau à la personne qui vous l'a envoyé.",
+  "error.username_taken": "Cet identifiant est déjà pris.",
+  "error.invalid_role": "Rôle impossible.",
+  "error.owner_locked": "Le compte propriétaire ne se modifie pas ici.",
+  "error.label_required": "Indiquez pour qui est ce lien.",
 } as const;
 
 export type TextKey = keyof typeof fr;
 
-const en: Partial<Record<TextKey, string>> = {
-  "nav.home": "Home",
-  "nav.people": "People",
-  "nav.tree": "Tree",
-};
-
 const tables = { fr, en } as const;
 export type Locale = keyof typeof tables;
+export const LOCALES: Locale[] = ["fr", "en"];
 
-let current: Locale = "fr";
+const LANGUAGE_KEY = "stemma84.language";
 
+/** Langue retenue sur cet appareil, sinon celle du navigateur (le français pour une langue que Stemma84 ne parle pas encore… sauf l'anglais). */
+function initialLocale(): Locale {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (saved === "fr" || saved === "en") return saved;
+  } catch {
+    // Navigateur sans stockage local : langue du navigateur.
+  }
+  const browser = typeof navigator === "undefined" ? "fr" : (navigator.language ?? "fr").toLowerCase();
+  return browser.startsWith("fr") || !browser.startsWith("en") ? "fr" : "en";
+}
+
+let current: Locale = initialLocale();
+if (typeof document !== "undefined") document.documentElement.lang = current;
+
+export function getLocale(): Locale {
+  return current;
+}
+
+/** Change de langue sur cet appareil et recharge la page (les textes sont lus au premier affichage). */
+export function chooseLocale(locale: Locale): void {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, locale);
+  } catch {
+    // Pas de stockage : le choix ne vaut que pour cette page.
+  }
+  current = locale;
+  location.reload();
+}
+
+/** Pour les tests : change la langue sans recharger. */
 export function setLocale(locale: Locale): void {
   current = locale;
+}
+
+/** Étiquette de langue pour les formats de nombres et de dates du navigateur. */
+export function localeTag(): string {
+  return current === "en" ? "en-GB" : "fr-FR";
+}
+
+/** Date GEDCOM écrite en toutes lettres dans la langue choisie. */
+export function dateText(gedcom: string | null | undefined, equivalent = true): string | null {
+  return longDate(gedcom, equivalent, current as DateLanguage);
+}
+
+/**
+ * Années courtes calculées par le serveur (« v. 1890 », « av. 1802 », « ap. 1802 »,
+ * seules ou dans « 1825 – v. 1890 ») : en anglais « c. », « bef. », « aft. ».
+ */
+export function yearText<T extends string | null | undefined>(years: T): T {
+  if (!years || current !== "en") return years;
+  return years.replace(/\bv\. /g, "c. ").replace(/\bav\. /g, "bef. ").replace(/\bap\. /g, "aft. ") as T;
+}
+
+/** Date GEDCOM à mettre dans un champ de saisie, dans la langue choisie. */
+export function dateForInput(gedcom: string | null | undefined): string {
+  return coreDateForInput(gedcom, current as DateLanguage);
 }
 
 /** Text for `key` in the current language, falling back to French. */
@@ -1086,21 +1295,26 @@ export function errorText(error: unknown): string {
   return t("error.unknown", { code });
 }
 
-/** "17/12/2026 à 03:00" */
+/** "17/12/2026 à 03:00" ; "17/12/2026 at 03:00" */
 export function formatDateTime(iso: string | null): string {
   if (!iso) return t("common.never");
   const d = new Date(iso);
-  return `${d.toLocaleDateString("fr-FR")} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+  return t("common.dateTime", { date: d.toLocaleDateString(localeTag()), time: d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" }) });
 }
 
-/** "1,2 Go" */
+/** Nombre écrit à la façon de la langue : « 1 234 » / « 1,234 ». */
+export function formatNumber(n: number): string {
+  return n.toLocaleString(localeTag());
+}
+
+/** "1,2 Go" ; "1.2 GB" */
 export function formatBytes(bytes: number): string {
-  const units = ["octets", "Ko", "Mo", "Go", "To"];
+  const units = current === "en" ? ["bytes", "KB", "MB", "GB", "TB"] : ["octets", "Ko", "Mo", "Go", "To"];
   let value = bytes;
   let unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit++;
   }
-  return `${value.toLocaleString("fr-FR", { maximumFractionDigits: unit ? 1 : 0 })} ${units[unit]}`;
+  return `${value.toLocaleString(localeTag(), { maximumFractionDigits: unit ? 1 : 0 })} ${units[unit]}`;
 }

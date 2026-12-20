@@ -1,5 +1,5 @@
 /**
- * Réglages → Affichage : sigles de l'arbre devant les dates (naissance, union,
+ * Réglages → Affichage : langue de l'interface (voir LanguageChoice.tsx), sigles de l'arbre devant les dates (naissance, union,
  * décès). Trois modèles (sigles généalogiques, lettres, émojis) ou ses propres
  * signes, émojis compris. Puis les repères de la liste des sources (transcrite,
  * images), lettres T et M ou émojis. Retenu sur cet appareil.
@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { t } from "../i18n.ts";
 import { readSymbols, saveSymbols, SYMBOL_PRESETS, type TreeSymbols } from "../tree/symbols.ts";
+import { LanguageSettings } from "./LanguageChoice.tsx";
 import { readSourceFlags, saveSourceFlags, SOURCE_FLAG_PRESETS, type SourceFlags } from "../sources/flags.ts";
 
 const KINDS = ["birth", "union", "death"] as const;
@@ -14,6 +15,7 @@ const KINDS = ["birth", "union", "death"] as const;
 export function DisplaySettings() {
   return (
     <>
+      <LanguageSettings />
       <TreeSymbolSettings />
       <SourceFlagSettings />
     </>

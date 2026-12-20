@@ -17,6 +17,10 @@
  *
  * Operations run one at a time (a queue), so a nightly backup never overlaps
  * a manual one or a restore.
+ *
+ * Une archive téléchargée (voir archive.ts) peut être réimportée : elle devient
+ * une sauvegarde de la liste, de type « imported », vérifiée empreinte par
+ * empreinte, que l'on restaure ensuite comme les autres.
  */
 import { createHash, randomBytes } from "node:crypto";
 import {
@@ -36,8 +40,19 @@ import { DatabaseSync } from "node:sqlite";
 import type { ServerConfig, BackupRetention } from "../config.ts";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
+import { knownMigrations } from "../db/database.ts";
+import { extractEntry, readTarIndex } from "./archive.ts";
 
-export type BackupKind = "daily" | "manual" | "before-operation" | "before-restore";
+export type BackupKind = "daily" | "manual" | "before-operation" | "before-restore" | "imported";
+
+/** Archive refusée à l'import ; `code` est traduit par l'application. */
+export class ArchiveError extends Error {
+  readonly code: "not_backup_archive" | "archive_damaged" | "archive_too_recent";
+  constructor(code: ArchiveError["code"], message: string = code) {
+    super(message);
+    this.code = code;
+  }
+}
 
 export interface BackupMediaEntry {
   /** Path inside the media folder, forward slashes. */
@@ -174,6 +189,13 @@ export class BackupService {
   /** Where the media file with this fingerprint is kept in the backups. */
   blobPath(sha256: string): string {
     return path.join(this.#blobsDir, sha256.slice(0, 2), sha256);
+  }
+
+  /** Dossier des archives envoyées depuis l'application, le temps de les importer. */
+  incomingDir(): string {
+    const dir = path.join(this.#config.backupDir, "incoming");
+    mkdirSync(dir, { recursive: true });
+    return dir;
   }
 
   /** Folder of one backup; refuses ids that are not ours. */
@@ -372,7 +394,7 @@ export class BackupService {
   #prune(): void {
     const all = this.list();
     const keep = selectToKeep(all.filter((m) => m.kind === "daily"), this.#config.backupRetention);
-    for (const m of all.filter((m) => m.kind === "manual")) keep.add(m.id);
+    for (const m of all.filter((m) => m.kind === "manual" || m.kind === "imported")) keep.add(m.id);
     for (const m of all.filter((m) => m.kind === "before-operation" || m.kind === "before-restore").slice(0, KEEP_OPERATION_BACKUPS)) {
       keep.add(m.id);
     }
@@ -398,6 +420,135 @@ export class BackupService {
       rmSync(dir, { recursive: true, force: true });
       this.#collectBlobs();
       return true;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Importing a downloaded archive
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Turns a downloaded archive (TAR file, already decrypted) into a backup of
+   * the list. Every file is checked against the fingerprints of the archive's
+   * manifest; the database must be readable and not come from a newer version
+   * of Stemma84. Nothing of the current tree is changed: the owner restores
+   * the imported backup afterwards, like any other.
+   */
+  importArchive(tarFile: string, by?: { userId: string; username: string }): Promise<BackupManifest> {
+    return this.#enqueue(async () => {
+      let entries;
+      try {
+        entries = await readTarIndex(tarFile);
+      } catch {
+        throw new ArchiveError("not_backup_archive");
+      }
+      const manifestEntry = entries.find(
+        (e) => /(^|\/)manifest\.json$/.test(e.name) && entries.some((d) => d.name === e.name.replace(/manifest\.json$/, "stemma84.db")),
+      );
+      if (!manifestEntry || manifestEntry.size > 64 * 1024 * 1024) throw new ArchiveError("not_backup_archive");
+      const root = manifestEntry.name.slice(0, -"manifest.json".length);
+      const byName = new Map(entries.map((e) => [e.name, e]));
+
+      const createdAt = new Date();
+      const id = `${createdAt.toISOString().slice(0, 19).replace(/:/g, "-")}Z-${randomBytes(2).toString("hex")}`;
+      const finalDir = this.snapshotDir(id);
+      const workDir = `${finalDir}.partial`;
+      mkdirSync(workDir, { recursive: true });
+      try {
+        const manifestFile = path.join(workDir, "archive-manifest.json");
+        await extractEntry(tarFile, manifestEntry, manifestFile);
+        let original: BackupManifest;
+        try {
+          original = JSON.parse(readFileSync(manifestFile, "utf8")) as BackupManifest;
+        } catch {
+          throw new ArchiveError("not_backup_archive");
+        }
+        rmSync(manifestFile);
+        if (original?.format !== 1 || typeof original.database?.sha256 !== "string" || !Array.isArray(original.media)) {
+          throw new ArchiveError("not_backup_archive");
+        }
+
+        // La base : empreinte, lecture complète, version.
+        const dbCopy = path.join(workDir, "stemma84.db");
+        await extractEntry(tarFile, byName.get(`${root}stemma84.db`)!, dbCopy);
+        const database = await hashFile(dbCopy);
+        if (database.sha256 !== original.database.sha256) throw new ArchiveError("archive_damaged", "Base de données modifiée ou abîmée");
+        let counts: BackupManifest["counts"];
+        let migrations: string[];
+        const copy = new DatabaseSync(dbCopy, { readOnly: true });
+        try {
+          const check = String(copy.prepare("PRAGMA integrity_check").get()?.integrity_check);
+          if (check !== "ok") throw new ArchiveError("archive_damaged", `Base de données abîmée : ${check}`);
+          migrations = copy.prepare("SELECT name FROM schema_migrations ORDER BY name").all().map((r) => String(r.name));
+          const known = new Set(knownMigrations());
+          if (migrations.some((m) => !known.has(m))) throw new ArchiveError("archive_too_recent");
+          const count = (table: string) =>
+            Number(copy.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE deleted_at IS NULL`).get()?.n ?? 0);
+          counts = { persons: count("persons"), families: count("families"), sources: count("sources"), media: count("media") };
+        } catch (error) {
+          if (error instanceof ArchiveError) throw error;
+          throw new ArchiveError("archive_damaged", (error as Error).message);
+        } finally {
+          copy.close();
+        }
+
+        // Les médias : chacun vérifié, rangé par son empreinte.
+        const warnings: string[] = [];
+        const media: BackupMediaEntry[] = [];
+        for (const item of original.media) {
+          if (typeof item?.path !== "string" || typeof item.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(item.sha256)) continue;
+          try {
+            insideFolder(workDir, item.path); // refuse les chemins qui sortent du dossier
+          } catch {
+            warnings.push(`Chemin refusé : ${item.path}`);
+            continue;
+          }
+          const entry = byName.get(`${root}media/${item.path}`);
+          if (!entry) {
+            warnings.push(`Fichier absent de l'archive : ${item.path}`);
+            continue;
+          }
+          const target = this.blobPath(item.sha256);
+          if (!existsSync(target)) {
+            mkdirSync(path.dirname(target), { recursive: true });
+            const temp = `${target}.tmp`;
+            await extractEntry(tarFile, entry, temp);
+            if ((await hashFile(temp)).sha256 !== item.sha256) {
+              rmSync(temp, { force: true });
+              warnings.push(`Fichier abîmé dans l'archive : ${item.path}`);
+              continue;
+            }
+            renameSync(temp, target);
+          }
+          media.push({ path: item.path, sha256: item.sha256, size: entry.size });
+        }
+
+        const manifest: BackupManifest = {
+          format: 1,
+          id,
+          createdAt: createdAt.toISOString(),
+          kind: "imported",
+          // « archive du 20/12/2026 » : la date où elle a été faite, à la française.
+          reason: `archive du ${String(original.createdAt ?? "").slice(0, 10).split("-").reverse().join("/")}`,
+          database: { file: "stemma84.db", ...database, migrations },
+          counts,
+          media,
+          warnings,
+        };
+        writeFileSync(path.join(workDir, "manifest.json"), JSON.stringify(manifest, null, 2));
+        renameSync(workDir, finalDir);
+        audit(this.#store.realDb, {
+          action: "backup_imported",
+          userId: by?.userId,
+          username: by?.username,
+          detail: { id, originalDate: original.createdAt, persons: counts.persons, media: media.length, warnings: warnings.length },
+        });
+        this.#log(`Archive imported as backup ${id}`);
+        return manifest;
+      } catch (error) {
+        rmSync(workDir, { recursive: true, force: true });
+        throw error;
+      }
     });
   }
 

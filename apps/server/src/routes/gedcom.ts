@@ -68,7 +68,7 @@ export const gedcomRoutes =
     app.get<{ Querystring: { private?: string } }>("/export", async (request, reply) => {
       const withoutPrivate = request.query.private === "without";
       const result = exportGedcom(readTreeForExport(store.db), { version: SERVER_VERSION, withoutPrivate });
-      audit(store.db, {
+      audit(store.realDb, {
         action: "gedcom_export",
         userId: request.user!.id,
         username: request.user!.username,
@@ -96,7 +96,7 @@ export const gedcomRoutes =
         // Titres standard pour les sources importées (l'ancien titre est gardé).
         transaction(store.db, () => refreshSourceTitles(store.db));
       });
-      audit(store.db, {
+      audit(store.realDb, {
         action: "gedcom_import",
         ...by,
         ip: request.ip,

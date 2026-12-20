@@ -4,7 +4,7 @@
 
 Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les sources : chaque acte est sourcé, transcrit, rattaché à ses images, et les recherches restant à faire sont suivies comme dans un tableur.
 
-*English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. The interface is in French for now; an English translation is planned. See [English summary](#english-summary).*
+*English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. The interface is available in French and English. See [English summary](#english-summary).*
 
 > **État du projet : en construction.** Les fondations, les sauvegardes et la connexion sécurisée sont en place ; les écrans de généalogie arrivent. Rien n'est encore utilisable au quotidien.
 

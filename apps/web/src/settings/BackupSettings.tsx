@@ -1,9 +1,11 @@
 /**
  * Backups screen (owner): state of the automatic backup, "back up now",
- * list with verify / restore / delete, and the downloadable archive.
+ * list with verify / restore / delete, the downloadable archive, and the
+ * import of an archive downloaded earlier (it joins the list, then is restored
+ * like any other backup).
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api } from "../api.ts";
+import { api, uploadFile } from "../api.ts";
 import { errorText, formatBytes, formatDateTime, t, type TextKey } from "../i18n.ts";
 
 export interface BackupStatus {
@@ -17,7 +19,7 @@ export interface BackupStatus {
 interface BackupSummary {
   id: string;
   createdAt: string;
-  kind: "daily" | "manual" | "before-operation" | "before-restore";
+  kind: "daily" | "manual" | "before-operation" | "before-restore" | "imported";
   reason: string;
   counts: { persons: number; media: number };
   mediaBytes: number;
@@ -26,6 +28,19 @@ interface BackupSummary {
 }
 
 /** Red banner shown at the top of every screen to the owner when backups fail. */
+/**
+ * Raison d'une sauvegarde, dans la langue choisie. Le serveur écrit en français
+ * les raisons qu'il donne lui-même ; celles tapées par l'utilisateur restent telles quelles.
+ */
+function reasonText(reason: string): string {
+  let m: RegExpExecArray | null;
+  if (reason === "archive téléchargée") return t("backup.reason.downloaded");
+  if ((m = /^archive du (\d{2}\/\d{2}\/\d{4})$/.exec(reason))) return t("backup.reason.archiveOf", { date: m[1]! });
+  if ((m = /^Avant import GEDCOM ?(.*)$/.exec(reason))) return t("backup.reason.gedcomImport", { file: m[1]! }).trim();
+  if ((m = /^avant restauration de la sauvegarde du (.+)$/.exec(reason))) return t("backup.reason.beforeRestore", { date: formatDateTime(m[1]!) });
+  return reason;
+}
+
 export function BackupAlert({ onOpen }: { onOpen: () => void }) {
   const [status, setStatus] = useState<BackupStatus | null>(null);
   useEffect(() => {
@@ -93,7 +108,9 @@ export function BackupSettings() {
   };
 
   const restore = (b: BackupSummary) => {
-    if (!confirm(t("backup.restore.confirm", { date: formatDateTime(b.createdAt) }))) return;
+    const question = t("backup.restore.confirm", { date: formatDateTime(b.createdAt) });
+    // Une archive venue d'ailleurs apporte ses propres comptes et mots de passe.
+    if (!confirm(b.kind === "imported" ? `${question}\n\n${t("backup.import.accountsWarning")}` : question)) return;
     void run(b.id, async () => {
       await api("POST", `/api/backups/${b.id}/restore`, {});
       return t("backup.restore.done");
@@ -135,7 +152,7 @@ export function BackupSettings() {
           <li key={b.id}>
             <span>
               <strong>{formatDateTime(b.createdAt)}</strong> · {t(`backup.kind.${b.kind}` as TextKey)}
-              {b.reason && b.kind !== "daily" ? ` · ${b.reason}` : ""}
+              {b.reason && b.kind !== "daily" ? ` · ${reasonText(b.reason)}` : ""}
               <br />
               <small>
                 {t("backup.contents", {
@@ -163,6 +180,104 @@ export function BackupSettings() {
 
       <h2>{t("backup.download")}</h2>
       <DownloadArchive />
+
+      <h2>{t("backup.import")}</h2>
+      <ImportArchive onImported={load} />
+    </div>
+  );
+}
+
+/** Envoi d'une archive (.tar ou .tar.chiffre), mot de passe si elle est chiffrée, puis import dans la liste. */
+function ImportArchive({ onImported }: { onImported: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [upload, setUpload] = useState<{ uploadId: string; encrypted: boolean } | null>(null);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const importNow = async (sent: { uploadId: string }, pass: string) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await api<{ imported: BackupSummary }>("POST", `/api/backups/upload/${sent.uploadId}/import`, { password: pass });
+      setUpload(null);
+      setFile(null);
+      setPassword("");
+      const warnings = r.imported.warnings.length > 0 ? ` ${t("backup.warnings", { count: r.imported.warnings.length })}.` : "";
+      setMessage({ ok: true, text: t("backup.import.done", { reason: reasonText(r.imported.reason), persons: r.imported.counts.persons }) + warnings });
+      onImported();
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      // Mauvais mot de passe : l'envoi est gardé, on peut réessayer.
+      if (code !== "archive_wrong_password" && code !== "archive_password_required") setUpload(null);
+      setMessage({ ok: false, text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!file) return;
+    setMessage(null);
+    setProgress(0);
+    try {
+      const sent = await uploadFile<{ uploadId: string; encrypted: boolean }>("/api/backups/upload", file, setProgress);
+      setProgress(null);
+      setUpload(sent);
+      if (!sent.encrypted) await importNow(sent, "");
+    } catch (e) {
+      setProgress(null);
+      setMessage({ ok: false, text: errorText(e) });
+    }
+  };
+
+  const cancel = async () => {
+    if (upload) await api("DELETE", `/api/backups/upload/${upload.uploadId}`).catch(() => {});
+    setUpload(null);
+    setFile(null);
+    setPassword("");
+    setMessage(null);
+  };
+
+  return (
+    <div className="form">
+      <p>{t("backup.import.intro")}</p>
+      {!upload ? (
+        <form className="form" onSubmit={send}>
+          <label>
+            {t("backup.import.file")}
+            <input type="file" accept=".tar,.chiffre,application/x-tar" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={progress !== null} />
+          </label>
+          {progress !== null && (
+            <p role="status">
+              <progress value={progress} max={1} /> {t("backup.import.sending", { percent: Math.round(progress * 100) })}
+            </p>
+          )}
+          <button className="primary" disabled={!file || progress !== null || busy}>
+            {busy ? t("backup.import.checking") : t("backup.import.submit")}
+          </button>
+        </form>
+      ) : (
+        upload.encrypted && (
+          <form className="form" onSubmit={(e) => (e.preventDefault(), void importNow(upload, password))}>
+            <label>
+              {t("backup.import.password")}
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" required autoFocus />
+            </label>
+            <div className="form-buttons">
+              <button className="primary" disabled={busy || !password}>
+                {busy ? t("backup.import.checking") : t("backup.import.decrypt")}
+              </button>
+              <button type="button" className="secondary" onClick={() => void cancel()} disabled={busy}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </form>
+        )
+      )}
+      {message && <p className={message.ok ? "success" : "error"}>{message.text}</p>}
     </div>
   );
 }

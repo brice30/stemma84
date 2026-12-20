@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError, type SignedIn } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
+import { LanguageLinks } from "../settings/LanguageChoice.tsx";
 
 export function SetupScreen({ onDone }: { onDone: (result: SignedIn) => void }) {
   const [username, setUsername] = useState("");
@@ -52,11 +53,12 @@ export function SetupScreen({ onDone }: { onDone: (result: SignedIn) => void }) 
           {t("auth.setup.submit")}
         </button>
       </form>
+      <LanguageLinks />
     </div>
   );
 }
 
-export function LoginScreen({ onDone }: { onDone: (result: SignedIn) => void }) {
+export function LoginScreen({ onDone, notice }: { onDone: (result: SignedIn) => void; notice?: string | null }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -84,6 +86,11 @@ export function LoginScreen({ onDone }: { onDone: (result: SignedIn) => void }) 
       <form className="auth-card" onSubmit={submit}>
         <h1>{t("app.title")}</h1>
         <h2>{t("auth.login.title")}</h2>
+        {notice && (
+          <p className="notice warn" role="alert">
+            {notice}
+          </p>
+        )}
         <label>
           {t("auth.username")}
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
@@ -107,6 +114,7 @@ export function LoginScreen({ onDone }: { onDone: (result: SignedIn) => void }) 
           {t("auth.login.submit")}
         </button>
       </form>
+      <LanguageLinks />
     </div>
   );
 }

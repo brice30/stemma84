@@ -38,7 +38,7 @@ import {
 } from "@tabler/icons-react";
 import type { Role } from "../api.ts";
 import { api } from "../api.ts";
-import { errorText, hasText, t, type TextKey } from "../i18n.ts";
+import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 
@@ -102,9 +102,9 @@ function arrange<T extends string>(all: readonly T[], layout: Layout): T[] {
 
 export type DashboardTarget = "nav.people" | "nav.tree" | "nav.sources" | "nav.media" | "nav.places" | "nav.research" | "nav.corrections" | "nav.settings";
 
-const nf = new Intl.NumberFormat("fr-FR");
+const nf = new Intl.NumberFormat(localeTag());
 const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
-const dateText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "—");
+const dateText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(localeTag(), { day: "numeric", month: "long", year: "numeric" }) : "—");
 const eventLabel = (type: string) => {
   const key = `event.${type}`;
   return hasText(key) ? t(key) : type;

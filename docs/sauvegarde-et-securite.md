@@ -2,7 +2,7 @@
 
 Un arbre représente des années de recherches : il ne doit jamais pouvoir être perdu, et il contient des données sur des personnes vivantes, qui ne doivent être vues que par ceux à qui on les montre.
 
-> **État** : sauvegardes et connexion sont en place (version 0.1.0). Avant d'ouvrir le serveur sur Internet, déclarer le reverse proxy (`STEMMA_TRUST_PROXY`) : la double authentification devient alors obligatoire pour le propriétaire. Restent à venir : comptes éditeur et lecteur, liens de partage, jetons pour l'IA (interface), et la restauration d'une archive depuis l'interface.
+> **État** : sauvegardes et connexion sont en place (version 0.1.0). Avant d'ouvrir le serveur sur Internet, déclarer le reverse proxy (`STEMMA_TRUST_PROXY`) : la double authentification devient alors obligatoire pour le propriétaire. Comptes éditeur et lecteur et liens de partage, avec le retrait des personnes vivantes par le serveur, sont en place depuis la phase 3. La restauration d'une archive depuis l'interface et l'écran des jetons pour l'IA ont suivi. Le serveur MCP qui utilise ces jetons est en place (voir [ia-mcp.md](ia-mcp.md)).
 
 ## Sauvegardes
 
@@ -25,7 +25,10 @@ Un arbre représente des années de recherches : il ne doit jamais pouvoir être
 
 - Depuis l'application (propriétaire seulement) : liste des sauvegardes avec date, taille et nombre de personnes, puis « Restaurer ».
 - Avant de restaurer, l'état actuel est lui-même sauvegardé : une restauration peut toujours être annulée.
-- Une archive téléchargée peut être restaurée sur une autre installation (changement de NAS, passage sur un serveur loué) : serveur arrêté, remplacer `stemma84.db` et le dossier `media` par ceux de l'archive (mode d'emploi dans l'archive). La restauration d'une archive depuis l'interface viendra plus tard.
+- **Une archive téléchargée** (sur ce serveur ou un autre : changement de NAS, passage sur un serveur loué) se restaure depuis l'application : **Réglages → Sauvegardes → Importer une archive**. Le fichier est envoyé (barre de progression, sans limite de taille côté Stemma84), déchiffré si besoin avec son mot de passe, puis **vérifié** : chaque fichier doit correspondre à l'empreinte notée dans l'archive, la base doit se relire entièrement et ne pas venir d'une version plus récente de Stemma84. L'archive apparaît alors dans la liste (« archive importée ») **sans rien changer à l'arbre** ; on la restaure ensuite avec « Restaurer », comme les autres, ce qui sauvegarde d'abord l'état actuel. Les archives importées sont gardées comme les sauvegardes à la demande.
+- **Attention aux comptes** : une archive contient aussi les comptes et mots de passe du moment où elle a été faite. Après la restauration, on se reconnecte avec ceux-là (l'application le rappelle avant de restaurer).
+- Derrière un reverse proxy, une grosse archive peut dépasser la taille d'envoi qu'il autorise (`client_max_body_size` de Nginx, par exemple) : il faut alors l'augmenter, ou restaurer à la main : serveur arrêté, remplacer `stemma84.db` et le dossier `media` par ceux de l'archive (mode d'emploi dans l'archive).
+- Les envois non importés sont effacés au bout de deux heures (dossier `incoming` des sauvegardes).
 - Les médias absents de la sauvegarde restaurée ne sont jamais effacés : ils sont déplacés dans un dossier `media-retires-<date>`.
 - **Test de restauration** : un bouton vérifie qu'une sauvegarde se relit entièrement sans rien remplacer.
 
@@ -41,7 +44,8 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 - **Rôles** : propriétaire (tout, y compris réglages, comptes, sauvegardes), éditeur (saisie), lecteur (consultation).
 - **Mots de passe** : 12 caractères minimum, jamais stockés en clair (empreinte `scrypt` avec sel), comparés en temps constant.
 - **Double authentification (TOTP)** avec une application comme Google Authenticator ou celle intégrée au gestionnaire de mots de passe ; fortement recommandée, et exigée pour le propriétaire dès que le serveur est accessible depuis Internet. Des codes de secours sont fournis à l'activation.
-- **Mot de passe oublié** : pas d'envoi par courriel (pas de serveur de messagerie à configurer) ; le propriétaire réinitialise le compte d'un membre, et le propriétaire lui-même le fait par une commande sur le serveur (voir [installation.md](installation.md)).
+- **Comptes des autres personnes** : le propriétaire les crée dans **Réglages → Comptes et partage**, avec le rôle éditeur ou lecteur. Le serveur donne un **mot de passe provisoire**, montré une seule fois, que la personne doit changer à sa première connexion. Le propriétaire peut changer le rôle, désactiver le compte (ses appareils sont aussitôt déconnectés), le réactiver ou le supprimer. Il n'y a qu'un propriétaire, qui ne peut pas être modifié depuis cet écran.
+- **Mot de passe oublié** : pas d'envoi par courriel (pas de serveur de messagerie à configurer) ; le propriétaire donne au membre un nouveau mot de passe provisoire (bouton « Nouveau mot de passe »), et le propriétaire lui-même le fait par une commande sur le serveur (voir [installation.md](installation.md)).
 - **Changer de mot de passe** déconnecte les autres appareils.
 
 ### Connexion
@@ -52,13 +56,18 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 
 ### Partage avec la famille
 
-- Par **compte lecteur**, ou par **lien de partage** en lecture seule, avec date d'expiration, révocable à tout moment.
-- Les **personnes vivantes** (pas de décès, nées il y a moins de 100 ans) et les **fiches, sources, médias et notes privés** sont retirés **par le serveur** avant d'envoyer quoi que ce soit au lecteur : ils ne sont pas simplement cachés par l'affichage.
+- Par **compte lecteur**, ou par **lien de partage** en lecture seule : une adresse à envoyer, sans compte ni mot de passe, valable 7 jours, 30 jours, un an ou jusqu'à ce qu'on la retire ; on peut la suspendre ou la supprimer à tout moment. Le lien contient un jeton aléatoire de 256 bits, placé après le `#` de l'adresse : il n'est jamais envoyé dans les journaux des serveurs web ni des proxys, et l'application l'efface de la barre d'adresse dès qu'elle l'a lu. Le serveur n'en garde que l'empreinte : un lien perdu ne se retrouve pas, on en crée un autre. Chaque lien est un compte lecteur sans mot de passe : ses ouvertures sont au journal d'activité, avec sa dernière visite.
+- Un lecteur ne peut **rien modifier**, ni exporter l'arbre en GEDCOM, ni voir les sauvegardes.
+- Les **personnes vivantes** et les **fiches, sources, médias, événements et notes privés** sont retirés **par le serveur** avant d'envoyer quoi que ce soit au lecteur : ils ne sont pas simplement cachés par l'affichage. Est tenue pour vivante une personne dont on n'a **aucun indice de décès** : ni décès, inhumation ou crémation (même sans date), ni naissance ou baptême d'il y a 100 ans ou plus, ni mariage (ou autre événement de couple) d'il y a 80 ans ou plus, ni enfant né il y a 80 ans ou plus. Une personne sans aucune date est donc tenue pour vivante : dans le doute, on cache.
+- **Comment** : pour un lecteur, le serveur répond depuis une **copie de la base en mémoire** d'où tout cela a été effacé ([privacy/reader-view.ts](../apps/server/src/privacy/reader-view.ts)) : les personnes cachées avec leurs noms, événements, notes, photos, citations, recherches et corrections ; la date et le lieu des unions où l'un des conjoints est caché (l'autre conjoint et les enfants visibles restent) ; les sources qui ne servaient qu'à des personnes cachées (leur titre porte le nom de la personne) et leurs images ; les lieux qui ne servent plus à rien de visible ; les dictionnaires de saisie ; tout ce qui a été supprimé ; l'historique des modifications, les comptes et les sessions. Toutes les routes de lecture passent par cette copie, y compris celles des images : un écran ajouté plus tard ne peut pas, par oubli, montrer une personne vivante. La copie est refaite dès que l'arbre a changé (et au 1er janvier, quand des personnes atteignent 100 ans).
 
 ### Accès de l'IA (MCP)
 
-- Par **jeton personnel**, créé par le propriétaire, révocable, avec une portée : lecture seule, ou lecture et propositions de modification.
-- Les jetons sont stockés sous forme d'empreinte et ne sont montrés qu'une fois, à leur création.
+- Par **jeton personnel**, créé par le propriétaire dans **Réglages → Accès de l'IA**, retirable à tout moment ; la liste montre la dernière utilisation de chacun.
+- Le jeton s'envoie dans l'en-tête `Authorization: Bearer stemma84_…` au serveur MCP (`/api/mcp`). Il agit au nom du propriétaire, mais **sur l'arbre seulement** : il ne peut atteindre ni les comptes, ni les sauvegardes, ni les autres jetons, ni les réglages de sécurité (refus `token_not_allowed`), même s'il était volé.
+- **Deux portées** : « lecture seule », ou « lecture et propositions ». Aucun jeton ne modifie l'arbre directement (refus `read_only_token`) : une proposition attend dans Suivi → Propositions de l'IA que le propriétaire ou un éditeur l'accepte ; elle est alors appliquée avec son compte, avec les contrôles habituels. Les propositions ne peuvent ni supprimer, ni toucher autre chose que la saisie courante de l'arbre.
+- Ce que l'assistant lit part dans la conversation, chez son éditeur (Anthropic pour Claude), personnes vivantes comprises : voir [ia-mcp.md](ia-mcp.md).
+- Les jetons sont stockés sous forme d'empreinte et ne sont montrés qu'une fois, à leur création. Leur création et leur retrait sont au journal d'activité.
 
 ### Le serveur
 
@@ -66,7 +75,7 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 - **Écoute** sur `127.0.0.1` par défaut hors Docker : rien n'est exposé sans le décider.
 - **En-têtes de sécurité** : politique de contenu (CSP), interdiction d'affichage dans un cadre, HSTS derrière HTTPS. Seules exceptions : les images des fonds de carte, chargées depuis `tile.openstreetmap.org` et `data.geopf.fr` (IGN) ; ces services voient la zone de carte affichée, jamais les données de l'arbre.
 - **Envois de fichiers** : taille limitée, type vérifié sur le contenu et pas seulement sur l'extension, noms nettoyés ; aucun chemin fourni par le navigateur n'est utilisé tel quel (pas de sortie du dossier des médias).
-- **Journal d'activité** : connexions, échecs, création de comptes et de jetons, sauvegardes, restaurations, et toutes les modifications (table `change_log`), consultable par le propriétaire.
+- **Journal d'activité** : connexions (y compris par lien de partage), échecs, création, modification et suppression de comptes, de liens et de jetons, sauvegardes, restaurations, et toutes les modifications (table `change_log`), consultable par le propriétaire.
 - **Dépendances** : `npm audit` à chaque version ; aucune version n'est annoncée prête si une faille connue reste ouverte.
 - **Le conteneur** tourne avec un utilisateur sans privilèges (déjà le cas).
 

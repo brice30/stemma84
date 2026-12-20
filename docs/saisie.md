@@ -227,6 +227,10 @@ L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, 
 
 Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
 
+### Les propositions de l'IA
+
+Quand un assistant comme Claude est branché sur Stemma84 (voir [ia-mcp.md](ia-mcp.md)), les modifications qu'il propose arrivent dans **Suivi → Propositions de l'IA**, avec le nombre en attente à côté du menu. Chacune dit ce qu'elle fait et pourquoi (l'acte, la cote, la vue) : **Accepter** l'applique comme une saisie à la main, **Refuser** l'écarte. Rien ne change dans l'arbre avant votre accord.
+
 ## Les menus et la navigation
 
 Le menu de gauche regroupe les écrans : **Suivi** (Recherches, Corrections) et **Outils** (Contrôle des données, Import / export GEDCOM, Calendrier républicain). Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
@@ -291,6 +295,14 @@ Une date républicaine est enregistrée telle quelle, dans son calendrier, et af
 
 Les dates sont enregistrées au format GEDCOM (`ABT 1890`, `@#DFRENCH R@ 13 FRIM 2`) : on peut aussi les taper directement sous cette forme.
 
+Les dates se tapent aussi en anglais, quelle que soit la langue choisie : `March 12, 1825`, `12th March 1825`, `about 1890`, `c. 1890`, `before 1802`, `after 1802`, `between 1790 and 1795`, `from 1820 to 1830`, `13 Frimaire Year II`. En anglais, elles s'affichent de la même façon (« 12 March 1825 », « about 1890 »).
+
+## La langue de l'interface
+
+Stemma84 parle français et anglais. La langue se choisit dans **Réglages → Affichage**, ou par les liens « Français · English » sous l'écran de connexion ; elle est retenue sur l'appareil. Sans choix, Stemma84 prend la langue du navigateur : un cousin anglophone qui ouvre un lien de partage arrive directement en anglais.
+
+Seule l'interface change : les noms, les lieux, les titres de sources, les notes et les transcriptions restent tels qu'ils ont été saisis. Les liens de parenté sont nommés à l'anglaise (« second cousin once removed »).
+
 ## Les lieux
 
 Le champ **Lieu** propose les lieux déjà présents dans l'arbre. Un nom qui n'y figure pas crée un nouveau lieu (« Nouveau lieu : il sera ajouté à l'arbre »). Le même nom tapé deux fois donne le même lieu. La **précision du lieu** (hameau, rue, maison) reste propre à l'événement.
@@ -335,3 +347,17 @@ Tout cela est réécrit à l'export, sous les balises de Heredis.
 - **Les images** ne sont pas dans le fichier : il cite seulement leur nom dans le dossier des médias. Pour tout garder, utilisez les sauvegardes (Réglages, Sauvegardes).
 - **Ce que GEDCOM ne prévoit pas** (étiquettes de la fiche, fiche terminée, numéro Sosa, type d'acte et vue d'une source) est écrit dans une balise propre à Stemma84 : les autres logiciels l'ignorent, et Stemma84 la relit si vous réimportez le fichier.
 - Seul le propriétaire peut exporter ; chaque export est noté dans le journal.
+
+## Partager l'arbre avec la famille
+
+**Réglages → Comptes et partage** (propriétaire seulement).
+
+- **Ajouter un compte** : nom affiché, identifiant, et le rôle :
+  - **éditeur** : saisit et modifie l'arbre, et voit tout ;
+  - **lecteur** : consulte l'arbre, sans les personnes vivantes ni ce qui est marqué privé.
+
+  Stemma84 affiche un **mot de passe provisoire** : transmettez-le à la personne (il n'est montré qu'une fois). Elle le change à sa première connexion. Si elle l'oublie, le bouton **Nouveau mot de passe** en donne un autre.
+- **Créer un lien** : indiquez pour qui (« Cousins de la branche maternelle »), et pour combien de temps (7 jours, 30 jours, un an, ou jusqu'à ce que vous le retiriez). Copiez l'adresse affichée et envoyez-la : en l'ouvrant, on consulte l'arbre comme un lecteur, sans compte ni mot de passe. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
+- **Ce que voit un lecteur** : les personnes décédées, leurs événements, sources, images et notes, sauf ce qui est marqué privé. Les personnes vivantes n'apparaissent nulle part (liste, arbre, tableau de bord, carte, sources). Est tenue pour vivante une personne sans aucun indice de décès : ni décès ou inhumation, ni naissance d'il y a 100 ans ou plus, ni mariage ou enfant né il y a 80 ans ou plus. **Pour montrer une personne âgée dont la mort n'est pas notée**, ajoutez-lui un décès, même sans date.
+- Pour cacher aux lecteurs une personne décédée, un événement ou une source, cochez **Privé** (étiquette de la fiche, case de l'événement ou de la source). Les images d'une source privée sont cachées avec elle.
+- Désactiver ou supprimer un compte ou un lien déconnecte aussitôt les appareils qui l'utilisent. Les connexions sont au **Journal d'activité**.

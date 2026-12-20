@@ -27,14 +27,13 @@ import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { BIRTH, DEATH, UNION } from "../persons/record.ts";
 import { readPreferences } from "./preferences.ts";
+import { livingPersonIds } from "../privacy/living.ts";
 import { couple, parentFamily } from "./tree.ts";
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => Number(v ?? 0);
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const DAY = 24 * 3600_000;
-/** Au-delà de cet âge sans décès connu, une personne n'est plus comptée comme vivante. */
-const LIVING_MAX_AGE = 110;
 /** Actes comptés pour « non sourcés » : naissance, baptême, mariage, décès, inhumation. */
 const ACTS = ["BIRT", "CHR", "BAPM", "MARR", "DEAT", "BURI"];
 
@@ -78,18 +77,6 @@ function top(db: DatabaseSync, sql: string, limit = 10): { name: string; count: 
   return (db.prepare(`${sql} LIMIT ${limit}`).all() as Row[]).map((r) => ({ name: String(r.name), count: num(r.count) }));
 }
 
-/** Personnes vivantes : sans décès ni inhumation, nées il y a moins de 110 ans (ou sans date de naissance, par prudence). */
-function livingIds(db: DatabaseSync, now: Date): Set<string> {
-  const limit = `${now.getFullYear() - LIVING_MAX_AGE}`;
-  const rows = db
-    .prepare(
-      `SELECT p.id FROM persons p WHERE p.deleted_at IS NULL
-         AND NOT EXISTS (SELECT 1 FROM events e WHERE e.person_id = p.id AND e.deleted_at IS NULL AND e.type IN (${inList(DEATH)}))
-         AND NOT EXISTS (SELECT 1 FROM events e WHERE e.person_id = p.id AND e.deleted_at IS NULL AND e.type IN (${inList(BIRTH)}) AND e.date_sort IS NOT NULL AND e.date_sort < ?)`,
-    )
-    .all(...DEATH, ...BIRTH, limit) as Row[];
-  return new Set(rows.map((r) => String(r.id)));
-}
 
 /**
  * Ascendants génération par génération : `found` compte chaque place de
@@ -133,7 +120,7 @@ export const dashboardRoutes =
       const role = request.user?.role ?? "reader";
       const canSeeLiving = role === "owner" || role === "editor";
       const monthAgo = new Date(now.getTime() - 30 * DAY).toISOString();
-      const living = livingIds(db, now);
+      const living = livingPersonIds(db, now);
 
       // --- Synthèse -----------------------------------------------------------
       const people = db

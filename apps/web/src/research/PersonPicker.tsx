@@ -4,12 +4,12 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api.ts";
-import { t } from "../i18n.ts";
+import { t, yearText } from "../i18n.ts";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 export const fullName = (p: { surname: string; given: string }) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ");
-const years = (p: PersonListItem) => (p.birthYear || p.deathYear ? ` (${p.birthYear ?? ""}–${p.deathYear ?? ""})` : "");
+const years = (p: PersonListItem) => (yearText(p.birthYear) || yearText(p.deathYear) ? ` (${yearText(p.birthYear) ?? ""}–${yearText(p.deathYear) ?? ""})` : "");
 
 export function PersonPicker({ value, onChange }: { value: PersonListItem | null; onChange: (p: PersonListItem | null) => void }) {
   const [people, setPeople] = useState<PersonListItem[]>([]);

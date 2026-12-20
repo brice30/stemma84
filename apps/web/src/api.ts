@@ -32,6 +32,32 @@ export function onSignedOut(listener: () => void): () => void {
   return () => signedOutListeners.delete(listener);
 }
 
+/**
+ * Envoie un gros fichier tel quel (application/octet-stream), avec la
+ * progression : fetch ne la donne pas pour un envoi, XMLHttpRequest si.
+ */
+export function uploadFile<T>(url: string, file: Blob, onProgress: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", url);
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    if (csrfToken) request.setRequestHeader("X-CSRF-Token", csrfToken);
+    request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    request.onerror = () => reject(new ApiError(0, "upload_failed"));
+    request.onload = () => {
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = JSON.parse(request.responseText) as Record<string, unknown>;
+      } catch {
+        data = null;
+      }
+      if (request.status >= 200 && request.status < 300) resolve(data as T);
+      else reject(new ApiError(request.status, String(data?.error ?? `http_${request.status}`), data ?? {}));
+    };
+    request.send(file);
+  });
+}
+
 export async function api<T = unknown>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -60,6 +86,8 @@ export interface User {
   username: string;
   displayName: string;
   role: Role;
+  /** « link » : consultation par lien de partage. */
+  kind: "account" | "link";
   totpEnabled: boolean;
   mustChangePassword: boolean;
 }

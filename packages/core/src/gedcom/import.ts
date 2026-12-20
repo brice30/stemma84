@@ -29,12 +29,26 @@ import { STEMMA_LABELS } from "./export.ts";
 
 export type Row = Record<string, string | number | null>;
 
+/** One import problem: `code` names the text, `values` fill it (line number, tag…). */
+export interface ImportNotice {
+  code: "unreadable_line" | "bad_level" | "unknown_source" | "unreadable_date" | "no_name" | "missing_person" | "missing_child" | "charset" | "unsupported_record";
+  values: Record<string, string | number>;
+}
+
+/** Ajoute un problème au rapport, en phrase française et en code. */
+function warn(ctx: { report: ImportReport }, code: ImportNotice["code"], values: ImportNotice["values"], text: string): void {
+  ctx.report.warnings.push(text);
+  ctx.report.notices.push({ code, values });
+}
+
 export interface ImportReport {
   /** Software that produced the file ("Heredis PC"), if stated. */
   sourceSoftware: string | null;
   counts: Record<string, number>;
   /** Problems worth showing to the user, in French. */
   warnings: string[];
+  /** The same problems as codes and values, so the interface can word them in its language. */
+  notices: ImportNotice[];
   /** Tags kept as found, with how often they appear ("INDI._CLS": 4). */
   keptAsFound: Record<string, number>;
   /** Dates that could not be read (kept as written, but not sorted). */
@@ -209,7 +223,7 @@ function citation(ctx: Context, sour: GedcomNode, owner: { event_id?: string; pe
   if (!sourceId) {
     // Source written in place ("2 SOUR Registre de ..."): becomes a source of its own.
     if (pointer(sour.value) || sour.value.trim() === "") {
-      ctx.report.warnings.push(`Ligne ${sour.line} : source inconnue ${sour.value}, citation ignorée.`);
+      warn(ctx, "unknown_source", { line: sour.line, ref: sour.value }, `Ligne ${sour.line} : source inconnue ${sour.value}, citation ignorée.`);
       return;
     }
     sourceId = uuid();
@@ -306,7 +320,7 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   const date = child(node, "DATE");
   if (date && date.value && !parseGedcomDate(date.value)) {
     ctx.report.unreadableDates++;
-    ctx.report.warnings.push(`Ligne ${date.line} : date « ${date.value} » non comprise, gardée telle quelle.`);
+    warn(ctx, "unreadable_date", { line: date.line, date: date.value }, `Ligne ${date.line} : date « ${date.value} » non comprise, gardée telle quelle.`);
   }
   const plac = place(ctx, child(node, "PLAC"));
   // Coordonnées de la précision du lieu (hameau, rue), écrites par Heredis sous PLAC._SUBMAP.
@@ -407,7 +421,7 @@ function person(ctx: Context, node: GedcomNode): void {
     ...meta(ctx, node),
   });
   names.forEach((n, i) => ctx.rows.person_names.push(nameRow(ctx, id, n, i)));
-  if (names.length === 0) ctx.report.warnings.push(`Ligne ${node.line} : personne sans nom.`);
+  if (names.length === 0) warn(ctx, "no_name", { line: node.line }, `Ligne ${node.line} : personne sans nom.`);
 
   for (const c of node.children) {
     if (PERSON_EVENTS.has(c.tag)) event(ctx, c, { person_id: id }, "INDI");
@@ -428,7 +442,7 @@ function family(ctx: Context, node: GedcomNode, filiation: Map<string, string>):
   const id = ctx.familyIds.get(node.xref!)!;
   const partner = (tag: string) => {
     const ref = pointer(childValue(node, tag));
-    if (ref && !ctx.personIds.has(ref)) ctx.report.warnings.push(`Ligne ${node.line} : personne @${ref}@ introuvable.`);
+    if (ref && !ctx.personIds.has(ref)) warn(ctx, "missing_person", { line: node.line, ref: `@${ref}@` }, `Ligne ${node.line} : personne @${ref}@ introuvable.`);
     return ref ? (ctx.personIds.get(ref) ?? null) : null;
   };
   const status = childValue(node, "_UST");
@@ -446,7 +460,7 @@ function family(ctx: Context, node: GedcomNode, filiation: Map<string, string>):
       const ref = pointer(c.value);
       const childId = ref ? ctx.personIds.get(ref) : undefined;
       if (!childId) {
-        ctx.report.warnings.push(`Ligne ${c.line} : enfant ${c.value} introuvable.`);
+        warn(ctx, "missing_child", { line: c.line, ref: c.value }, `Ligne ${c.line} : enfant ${c.value} introuvable.`);
         return;
       }
       ctx.rows.family_children.push({
@@ -516,6 +530,7 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
       sourceSoftware: childValue(child(head, "SOUR"), "NAME") ?? childValue(head, "SOUR") ?? null,
       counts: {},
       warnings: parsed.problems.map((p) => `Ligne ${p.line} : ${p.message}.`),
+      notices: parsed.problems.map((p) => ({ code: p.code, values: { line: p.line } })),
       keptAsFound: {},
       unreadableDates: 0,
     },
@@ -529,7 +544,7 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
   };
   const charset = childValue(head, "CHAR");
   if (charset && !/^UTF-?8$/i.test(charset)) {
-    ctx.report.warnings.push(`Le fichier annonce le jeu de caractères ${charset} : les accents peuvent être abîmés. Réexportez-le en UTF-8.`);
+    warn(ctx, "charset", { charset }, `Le fichier annonce le jeu de caractères ${charset} : les accents peuvent être abîmés. Réexportez-le en UTF-8.`);
   }
 
   // Identifiers first, so that records can point to records further down.
@@ -586,7 +601,7 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
   }
   const known = new Set(["HEAD", "TRLR", "INDI", "FAM", "SOUR", "REPO", "NOTE", "SUBM"]);
   for (const r of parsed.records.filter((r) => !known.has(r.tag))) {
-    ctx.report.warnings.push(`Ligne ${r.line} : enregistrement ${r.tag} non pris en charge, ignoré.`);
+    warn(ctx, "unsupported_record", { line: r.line, tag: r.tag }, `Ligne ${r.line} : enregistrement ${r.tag} non pris en charge, ignoré.`);
   }
 
   for (const t of IMPORT_TABLES) ctx.report.counts[t] = rows[t].length;

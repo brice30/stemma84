@@ -1,0 +1,155 @@
+// Serveur MCP (/api/mcp) et propositions de l'IA, avec le client MCP officiel.
+// Arbre fictif.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let owner: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  owner = browser(t.app);
+  await owner.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+/** Un client MCP branché sur le serveur de test (sans réseau : les requêtes passent par app.inject). */
+async function connect(token: string) {
+  const fetchLike = async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url));
+    const headers: Record<string, string> = {};
+    new Headers(init?.headers).forEach((value, key) => (headers[key] = value));
+    const response = await t.app.inject({ method: (init?.method ?? "GET") as "POST", url: u.pathname + u.search, headers, payload: init?.body as string | undefined });
+    const out = new Headers();
+    for (const [k, v] of Object.entries(response.headers)) if (v !== undefined) out.set(k, String(v));
+    return new Response(response.statusCode === 202 || response.statusCode === 204 ? null : response.body, { status: response.statusCode, headers: out });
+  };
+  const transport = new StreamableHTTPClientTransport(new URL("http://stemma84.test/api/mcp"), {
+    fetch: fetchLike as typeof fetch,
+    requestInit: { headers: { authorization: `Bearer ${token}` } },
+  });
+  const client = new Client({ name: "essai", version: "1.0.0" });
+  await client.connect(transport);
+  return client;
+}
+
+const token = async (scope: "read" | "propose") => (await owner.request("POST", "/api/tokens", { name: `Essai ${scope}`, scope })).json.token as string;
+const textOf = (result: unknown) => ((result as { content: unknown }).content as { type: string; text: string }[])[0]!.text;
+
+async function family() {
+  const jean = (await owner.request("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+  await owner.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "12 mars 1825" });
+  const marie = (await owner.request("POST", "/api/persons", { given: "Marie", surname: "Exemple", sex: "F" })).json.id as string;
+  return { jean, marie };
+}
+
+describe("serveur MCP", () => {
+  it("lit l'arbre avec un jeton en lecture seule, sans outil de proposition", async () => {
+    const { jean } = await family();
+    const client = await connect(await token("read"));
+    const tools = (await client.listTools()).tools.map((x) => x.name);
+    expect(tools).toContain("search_persons");
+    expect(tools).toContain("get_source");
+    expect(tools).not.toContain("propose_change");
+
+    const found = JSON.parse(textOf(await client.callTool({ name: "search_persons", arguments: { query: "fictif jean" } })));
+    expect(found.persons).toEqual([expect.objectContaining({ id: jean, name: "FICTIF Jean", birth: "1825" })]);
+    const record = textOf(await client.callTool({ name: "get_person", arguments: { id: jean } }));
+    expect(record).toContain("1825");
+    const missing = await client.callTool({ name: "get_person", arguments: { id: "inconnu" } });
+    expect(missing.isError).toBe(true);
+    for (const name of ["tree_overview", "check_data", "list_research", "list_corrections", "list_sources", "list_places", "list_proposals"]) {
+      expect((await client.callTool({ name, arguments: {} })).isError, name).toBeFalsy();
+    }
+    await client.close();
+  });
+
+  it("refuse sans jeton, avec un jeton retiré, ou avec une session du navigateur", async () => {
+    expect((await t.app.inject({ method: "POST", url: "/api/mcp", headers: { "content-type": "application/json" }, payload: "{}" })).statusCode).toBe(401);
+    expect((await owner.request("POST", "/api/mcp", {})).json.error).toBe("token_required");
+    const created = (await owner.request("POST", "/api/tokens", { name: "Retiré", scope: "read" })).json as { id: string; token: string };
+    await owner.request("DELETE", `/api/tokens/${created.id}`);
+    await expect(connect(created.token)).rejects.toThrow();
+  });
+
+  it("propose une modification, que le propriétaire accepte ; rien ne change avant", async () => {
+    const { jean } = await family();
+    const client = await connect(await token("propose"));
+    expect((await client.listTools()).tools.map((x) => x.name)).toContain("propose_change");
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: {
+        operation: "create_event",
+        fields: { personId: jean, type: "DEAT", date: "3 mai 1871", placeName: "Villefictive" },
+        summary: "Ajouter le décès de Jean FICTIF le 3 mai 1871",
+        reason: "Acte de décès fictif, cote 4 E 000, vue 12",
+      },
+    });
+    expect(answer.isError).toBeFalsy();
+    const before = (await owner.request("GET", `/api/persons/${jean}`)).json;
+    expect(JSON.stringify(before)).not.toContain("1871");
+
+    const list = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; summary: string; tokenName: string }[];
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ tokenName: "Essai propose", summary: "Ajouter le décès de Jean FICTIF le 3 mai 1871" });
+    expect((await owner.request("POST", `/api/proposals/${list[0]!.id}/accept`, {})).status).toBe(200);
+    const after = (await owner.request("GET", `/api/persons/${jean}`)).json;
+    expect(JSON.stringify(after)).toContain("1871");
+    expect((await owner.request("POST", `/api/proposals/${list[0]!.id}/accept`, {})).status).toBe(409);
+
+    // L'IA voit le sort de sa proposition.
+    const seen = JSON.parse(textOf(await client.callTool({ name: "list_proposals", arguments: {} })));
+    expect(seen[0].status).toBe("accepted");
+    await client.close();
+  });
+
+  it("une proposition refusée par l'API reste à corriger ; une proposition se refuse", async () => {
+    const { jean, marie } = await family();
+    const client = await connect(await token("propose"));
+    // Date illisible : l'API la refusera à l'acceptation.
+    await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "update_person", targetId: marie, fields: { occupation: "Tisserande" }, summary: "Métier de Marie", reason: "Recensement fictif" },
+    });
+    await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "create_event", fields: { personId: jean, type: "BURI", date: "n'importe quoi" }, summary: "Inhumation", reason: "Essai" },
+    });
+    const missingTarget = await client.callTool({ name: "propose_change", arguments: { operation: "update_person", fields: {}, summary: "Sans cible", reason: "Essai" } });
+    expect(missingTarget.isError).toBe(true);
+    const [burial, job] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[];
+    expect(burial!.operation).toBe("create_event");
+    const failed = await owner.request("POST", `/api/proposals/${burial!.id}/accept`, {});
+    expect(failed.json.error).toBe("date_unreadable");
+    expect(((await owner.request("GET", "/api/proposals?status=failed")).json as unknown[]).length).toBe(1);
+    expect((await owner.request("POST", `/api/proposals/${job!.id}/reject`, {})).status).toBe(200);
+    expect(JSON.stringify((await owner.request("GET", `/api/persons/${marie}`)).json)).not.toContain("Tisserande");
+    await client.close();
+  });
+
+  it("un jeton ne peut ni écrire directement, ni proposer hors des opérations prévues", async () => {
+    const { jean } = await family();
+    const propose = await token("propose");
+    const read = await token("read");
+    const call = (tk: string, method: "POST" | "PATCH" | "DELETE", url: string, payload: unknown) =>
+      t.app.inject({ method, url, headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" }, payload: JSON.stringify(payload) });
+    expect((await call(propose, "PATCH", `/api/persons/${jean}`, { sex: "F" })).statusCode).toBe(403);
+    expect((await call(propose, "DELETE", `/api/persons/${jean}`, {})).statusCode).toBe(403);
+    expect((await call(read, "POST", "/api/proposals", {})).statusCode).toBe(403);
+    const bad = (path: string, method = "POST", operation = "create_event") =>
+      call(propose, "POST", "/api/proposals", { operation, method, path, body: {}, summary: "Essai", reason: "Essai" });
+    expect((await bad("/api/backups/restore")).statusCode).toBe(400);
+    expect((await bad("/api/accounts", "POST", "create_person")).statusCode).toBe(400);
+    expect((await bad(`/api/persons/${jean}`, "DELETE", "update_person")).statusCode).toBe(400);
+    expect((await bad(`/api/persons/${jean}/../../accounts`, "PATCH", "update_person")).statusCode).toBe(400);
+    expect((await bad("/api/events")).statusCode).toBe(200);
+    // Les propositions ne s'acceptent pas avec un jeton.
+    const id = ((await owner.request("GET", "/api/proposals")).json as { id: string }[])[0]!.id;
+    expect((await call(propose, "POST", `/api/proposals/${id}/accept`, {})).statusCode).toBe(403);
+  });
+});

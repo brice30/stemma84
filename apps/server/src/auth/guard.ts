@@ -10,10 +10,16 @@
  *    send them on the user's behalf.
  * 4. An owner who must enable two-factor authentication, or a user who must
  *    change their password, can only reach the /api/auth routes until done.
+ * 5. Un lecteur (compte « lecteur » ou lien de partage) est servi depuis une
+ *    copie de la base sans les personnes vivantes ni les données privées
+ *    (privacy/reader-view.ts), sauf pour /api/auth (son propre compte).
+ *    Il ne peut rien modifier.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
 import type { ServerConfig } from "../config.ts";
-import type { Store } from "../db/store.ts";
+import { requestDatabase, type Store } from "../db/store.ts";
+import { readerDatabase } from "../privacy/reader-view.ts";
 import { sameSecret } from "../security/crypto.ts";
 import {
   findApiToken,
@@ -26,6 +32,20 @@ import {
   type User,
 } from "./accounts.ts";
 
+/** Seules routes qui reçoivent un fichier brut plutôt que du JSON (le jeton CSRF reste exigé). */
+const RAW_UPLOADS = new Set(["POST /api/backups/upload"]);
+const isOctetStream = (request: FastifyRequest) =>
+  (request.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase() === "application/octet-stream";
+
+/** Les seules requêtes non-lecture permises à un jeton, selon sa portée. */
+const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
+  read: new Set(["POST /api/mcp"]),
+  propose: new Set(["POST /api/mcp", "POST /api/proposals"]),
+};
+
+/** Ce qu'un jeton d'accès ne peut jamais atteindre. */
+const TOKEN_FORBIDDEN = ["/api/auth/", "/api/accounts", "/api/tokens", "/api/backups"];
+
 export const SESSION_COOKIE = "stemma84_session";
 
 declare module "fastify" {
@@ -36,11 +56,15 @@ declare module "fastify" {
     session?: Session;
     /** Scope of the access token, when signed in with one. */
     tokenScope?: "read" | "propose";
+    /** Identifiant du jeton d'accès utilisé. */
+    tokenId?: string;
+    /** Copie expurgée de la base, pour un lecteur. */
+    readerDb?: DatabaseSync;
   }
 }
 
 /** Routes reachable without being signed in. */
-const PUBLIC_ROUTES = new Set(["GET /api/health", "GET /api/auth/status", "POST /api/auth/setup", "POST /api/auth/login"]);
+const PUBLIC_ROUTES = new Set(["GET /api/health", "GET /api/auth/status", "POST /api/auth/setup", "POST /api/auth/login", "POST /api/auth/link"]);
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -64,7 +88,7 @@ export function pendingObligation(user: User, config: ServerConfig): "change_pas
 
 /** Identifies the request (cookie or token). Does not refuse anything. */
 export function identify(request: FastifyRequest, store: Store, config: ServerConfig): void {
-  const db = store.db;
+  const db = store.realDb;
   const bearer = /^Bearer\s+(.+)$/i.exec(request.headers.authorization ?? "")?.[1];
   if (bearer) {
     const token = findApiToken(db, bearer);
@@ -72,6 +96,7 @@ export function identify(request: FastifyRequest, store: Store, config: ServerCo
     if (token && user) {
       request.user = publicUser(user);
       request.tokenScope = token.scope;
+      request.tokenId = token.id;
     }
     return;
   }
@@ -93,7 +118,7 @@ export function registerGuard(app: FastifyInstance, store: Store, config: Server
     identify(request, store, config);
 
     const unsafe = !SAFE_METHODS.has(request.method);
-    if (unsafe && hasBody(request) && !isJson(request)) {
+    if (unsafe && hasBody(request) && !isJson(request) && !(RAW_UPLOADS.has(`${request.method} ${path}`) && isOctetStream(request))) {
       return reply.code(415).send({ error: "json_required" });
     }
     if (PUBLIC_ROUTES.has(`${request.method} ${path}`)) return;
@@ -106,13 +131,29 @@ export function registerGuard(app: FastifyInstance, store: Store, config: Server
         return reply.code(403).send({ error: "csrf" });
       }
     }
-    if (request.tokenScope === "read" && unsafe) {
+    // Un jeton ne modifie rien : il parle au serveur MCP, et une portée « propose »
+    // peut en plus enregistrer des propositions, que l'utilisateur valide ensuite.
+    if (request.tokenScope && unsafe && !TOKEN_WRITES[request.tokenScope].has(`${request.method} ${path}`)) {
       return reply.code(403).send({ error: "read_only_token" });
+    }
+    // Un jeton (IA) ne sert qu'à l'arbre : ni comptes, ni sauvegardes, ni jetons, ni sécurité.
+    if (request.tokenScope && TOKEN_FORBIDDEN.some((prefix) => path.startsWith(prefix)) && path !== "/api/auth/status") {
+      return reply.code(403).send({ error: "token_not_allowed" });
     }
     const obligation = pendingObligation(request.user, config);
     if (obligation && !path.startsWith("/api/auth/")) {
       return reply.code(403).send({ error: obligation });
     }
+    if (request.user.role === "reader" && !path.startsWith("/api/auth/")) {
+      if (unsafe) return reply.code(403).send({ error: "forbidden" });
+      request.readerDb = readerDatabase(store.realDb);
+    }
+  });
+  // Le reste de la requête (route comprise) voit la copie : `done` est appelé
+  // à l'intérieur du contexte, qui suit alors toute la suite de la requête.
+  app.addHook("onRequest", (request, _reply, done) => {
+    if (request.readerDb) requestDatabase.run(request.readerDb, done);
+    else done();
   });
 }
 

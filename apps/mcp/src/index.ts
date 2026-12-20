@@ -1,0 +1,353 @@
+/**
+ * Outils MCP de Stemma84 : ce qu'un assistant comme Claude peut faire avec l'arbre.
+ *
+ * Ce paquet ne touche jamais la base : chaque outil appelle l'API HTTP de
+ * Stemma84 (fonction `api` fournie par l'appelant), avec le jeton d'accès de
+ * l'utilisateur. Les règles de l'API s'appliquent donc telles quelles : droits,
+ * personnes vivantes cachées aux lecteurs, jeton limité à l'arbre…
+ *
+ * Deux familles d'outils :
+ *   - lecture (tout jeton) : chercher et lire les personnes, l'ascendance, les
+ *     liens de parenté, les sources et leurs transcriptions, les lieux, les
+ *     recherches et corrections, le contrôle des données, le tableau de bord ;
+ *   - propositions (jeton « lecture et propositions ») : `propose_change`
+ *     enregistre une modification à valider ; rien ne change dans l'arbre tant
+ *     que l'utilisateur ne l'a pas acceptée dans Stemma84 (écran Propositions).
+ *
+ * Le serveur Stemma84 publie ces outils à l'adresse /api/mcp (voir
+ * apps/server/src/routes/mcp.ts et docs/ia-mcp.md).
+ */
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+
+/** Appel de l'API HTTP de Stemma84 avec le jeton de l'utilisateur. */
+export type ApiCaller = (method: "GET" | "POST", path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
+
+export interface ServerOptions {
+  /** Version de Stemma84, montrée à l'assistant. */
+  version: string;
+  /** Le jeton permet-il de proposer des modifications ? */
+  canPropose: boolean;
+}
+
+/** Ce que l'assistant lit en se connectant : à quoi sert ce serveur et comment s'en servir. */
+const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial français : actes d'état civil et registres paroissiaux, dates du calendrier républicain possibles).
+- Commencez par search_persons pour trouver une personne et son identifiant, puis get_person pour sa fiche complète (événements, sources citées, parents, unions, enfants).
+- Les sources (actes) ont une transcription, une cote et une vue : get_source. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections.
+- Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
+- Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
+
+/** Texte sans accents ni majuscules, pour chercher. */
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+
+const text = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 1) }] });
+const failure = (message: string) => ({ isError: true, content: [{ type: "text" as const, text: message }] });
+
+/** Opérations que l'assistant peut proposer, et l'appel de l'API qui les appliquera une fois acceptées. */
+export const OPERATIONS = {
+  create_person: { method: "POST", path: () => "/api/persons", target: false, fields: "given, surname, sex (M, F ou U)" },
+  update_person: {
+    method: "PATCH",
+    path: (id: string) => `/api/persons/${id}`,
+    target: true,
+    fields: "given, surname, nickname, sex, occupation, title, isPrivate, isComplete, tags",
+  },
+  add_relative: {
+    method: "POST",
+    path: (id: string) => `/api/persons/${id}/relatives`,
+    target: true,
+    fields:
+      "relation (father, mother, partner, child, sibling), puis personId (quelqu'un de l'arbre) ou newPerson {given, surname, sex} ; familyId (couple déjà existant, pour un enfant), kind (married, unmarried, unknown), childRelation (biological, adopted, foster, legitimated, unknown)",
+  },
+  create_event: {
+    method: "POST",
+    path: () => "/api/events",
+    target: false,
+    fields:
+      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDetail (hameau, rue), details, notes, label",
+  },
+  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDetail, details, notes, label, researchState" },
+  create_note: { method: "POST", path: () => "/api/notes", target: false, fields: "personId ou familyId, title, text" },
+  update_note: { method: "PATCH", path: (id: string) => `/api/notes/${id}`, target: true, fields: "title, text" },
+  create_source: {
+    method: "POST",
+    path: () => "/api/sources",
+    target: false,
+    fields: "title, kind (civil, parish, military, notarial, census, press, other), callNumber (cote), view (vue), recordNumber, url, documentDate, transcription, notes",
+  },
+  update_source: {
+    method: "PATCH",
+    path: (id: string) => `/api/sources/${id}`,
+    target: true,
+    fields: "title, callNumber, view, recordNumber, url, documentDate, transcription, notes, certainty (0 à 3)",
+  },
+  cite_source: {
+    method: "POST",
+    path: () => "/api/citations",
+    target: false,
+    fields: "eventId (ou personId, familyId), sourceId (source existante) ou newSource {title, kind, callNumber, view}, quality (0 à 3), evidence (direct, indirect, negative, unknown), note",
+  },
+  create_research: {
+    method: "POST",
+    path: () => "/api/research",
+    target: false,
+    fields: "personId ou familyId, eventType, expectedDate, departmentCode, whereToSearch, register, estimatedView, url, priority (1 à 5), notes",
+  },
+  update_research: { method: "PATCH", path: (id: string) => `/api/research/${id}`, target: true, fields: "status (todo, in_progress, found, not_found), foundCallNumber, notes, priority" },
+  create_correction: {
+    method: "POST",
+    path: () => "/api/corrections",
+    target: false,
+    fields: "personId, familyId ou eventId, problem (obligatoire), proposedFix, reference, subject",
+  },
+} as const;
+export type Operation = keyof typeof OPERATIONS;
+
+/** Crée le serveur MCP (un par requête : il ne garde rien entre deux appels). */
+export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): McpServer {
+  const server = new McpServer({ name: "stemma84", title: "Stemma84 (généalogie)", version: options.version }, { instructions: INSTRUCTIONS });
+
+  /** Appelle l'API et met en forme la réponse, ou l'erreur. */
+  const call = async (method: "GET" | "POST", path: string, body?: unknown, shape: (data: any) => unknown = (d) => d) => {
+    const { status, data } = await api(method, path, body);
+    if (status >= 400) {
+      const code = (data as { error?: string } | null)?.error ?? `http_${status}`;
+      return failure(`Stemma84 a refusé la demande (${status}, ${code}).`);
+    }
+    return text(shape(data));
+  };
+  const q = (params: Record<string, string | number | undefined>) =>
+    Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+      .join("&");
+  const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
+
+  server.registerTool(
+    "search_persons",
+    {
+      title: "Chercher des personnes",
+      description: "Cherche dans l'arbre par nom et/ou prénom (sans tenir compte des accents). Sans texte, renvoie les premières personnes de la liste. Donne l'identifiant, le nom, le sexe, les années de naissance et de décès et le numéro Sosa.",
+      inputSchema: { query: z.string().optional().describe("Nom, prénom, ou les deux (« dupont jean »)"), limit: z.number().int().min(1).max(200).optional() },
+      annotations: readOnly,
+    },
+    async ({ query, limit }) =>
+      call("GET", "/api/persons", undefined, (list: Record<string, unknown>[]) => {
+        const words = fold(query ?? "").split(/\s+/).filter(Boolean);
+        const found = list.filter((p) => {
+          const name = fold(`${p.surname ?? ""} ${p.given ?? ""}`);
+          return words.every((w) => name.includes(w));
+        });
+        return {
+          total: found.length,
+          persons: found.slice(0, limit ?? 50).map((p) => ({
+            id: p.id,
+            name: `${p.surname ?? ""} ${p.given ?? ""}`.trim(),
+            sex: p.sex,
+            birth: p.birthYear ?? null,
+            death: p.deathYear ?? null,
+            sosa: p.sosa ?? null,
+          })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    "get_person",
+    {
+      title: "Fiche d'une personne",
+      description: "Fiche complète : noms, sexe, métier, événements (dates, lieux, sources citées), parents, frères et sœurs, unions et enfants, notes, recherches en cours.",
+      inputSchema: { id: z.string().describe("Identifiant de la personne (search_persons)") },
+      annotations: readOnly,
+    },
+    async ({ id }) => call("GET", `/api/persons/${encodeURIComponent(id)}`),
+  );
+
+  server.registerTool(
+    "get_ancestors",
+    {
+      title: "Ascendance",
+      description: "Les ancêtres d'une personne sur plusieurs générations (arbre en cartes), avec naissance, mariage et décès.",
+      inputSchema: { id: z.string(), generations: z.number().int().min(1).max(15).optional().describe("Nombre de générations (4 par défaut)") },
+      annotations: readOnly,
+    },
+    async ({ id, generations }) => call("GET", `/api/tree?${q({ id, up: generations ?? 4 })}`),
+  );
+
+  server.registerTool(
+    "get_descendants",
+    {
+      title: "Descendance",
+      description: "L'arbre de descendance d'une personne (vue compacte) : enfants, petits-enfants…, avec l'âge au décès et le lien de parenté.",
+      inputSchema: { id: z.string() },
+      annotations: readOnly,
+    },
+    async ({ id }) => call("GET", `/api/tree/compact?${q({ ref: id, top: id })}`),
+  );
+
+  server.registerTool(
+    "get_kinship",
+    {
+      title: "Lien de parenté",
+      description: "Le lien de parenté entre deux personnes (« cousin issu de germain »…), avec l'ancêtre commun.",
+      inputSchema: { a: z.string(), b: z.string() },
+      annotations: readOnly,
+    },
+    async ({ a, b }) => call("GET", `/api/tree/kinship?${q({ a, b })}`),
+  );
+
+  server.registerTool(
+    "get_timeline",
+    {
+      title: "Chronologie d'une vie",
+      description: "Les événements de la vie d'une personne et de ses proches, dans l'ordre.",
+      inputSchema: { id: z.string() },
+      annotations: readOnly,
+    },
+    async ({ id }) => call("GET", `/api/tree/timeline?${q({ id })}`),
+  );
+
+  server.registerTool(
+    "list_sources",
+    {
+      title: "Sources",
+      description: "Les sources (actes) de l'arbre, avec la cote, le dépôt d'archives, le nombre de citations et d'images, et si elles sont transcrites. Filtre facultatif sur le titre ou la cote.",
+      inputSchema: { query: z.string().optional(), limit: z.number().int().min(1).max(500).optional() },
+      annotations: readOnly,
+    },
+    async ({ query, limit }) =>
+      call("GET", "/api/sources", undefined, (list: Record<string, unknown>[]) => {
+        const words = fold(query ?? "").split(/\s+/).filter(Boolean);
+        const found = list.filter((s) => words.every((w) => fold(`${s.title ?? ""} ${s.callNumber ?? ""}`).includes(w)));
+        return { total: found.length, sources: found.slice(0, limit ?? 100) };
+      }),
+  );
+
+  server.registerTool(
+    "get_source",
+    {
+      title: "Une source",
+      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, et ce qui la cite (événements, personnes).",
+      inputSchema: { id: z.string() },
+      annotations: readOnly,
+    },
+    async ({ id }) => call("GET", `/api/sources/${encodeURIComponent(id)}`),
+  );
+
+  server.registerTool(
+    "list_places",
+    {
+      title: "Lieux",
+      description: "Les lieux de l'arbre (communes, avec département et coordonnées quand elles sont connues).",
+      inputSchema: { query: z.string().optional() },
+      annotations: readOnly,
+    },
+    async ({ query }) =>
+      call("GET", "/api/places", undefined, (list: Record<string, unknown>[]) => {
+        const words = fold(query ?? "").split(/\s+/).filter(Boolean);
+        return list.filter((p) => words.every((w) => fold(JSON.stringify(p)).includes(w))).slice(0, 200);
+      }),
+  );
+
+  server.registerTool(
+    "get_place_events",
+    {
+      title: "Ce qui s'est passé en un lieu",
+      description: "Les événements d'un lieu (naissances, mariages, décès…) avec les personnes concernées.",
+      inputSchema: { id: z.string() },
+      annotations: readOnly,
+    },
+    async ({ id }) => call("GET", `/api/places/${encodeURIComponent(id)}/events`),
+  );
+
+  server.registerTool(
+    "list_research",
+    {
+      title: "Recherches à faire",
+      description: "Les actes à trouver aux archives : personne, acte, date attendue, commune, registre, vue estimée, priorité, statut.",
+      inputSchema: { status: z.enum(["todo", "in_progress", "found", "not_found"]).optional() },
+      annotations: readOnly,
+    },
+    async ({ status }) => call("GET", "/api/research", undefined, (list: Record<string, unknown>[]) => (status ? list.filter((r) => r.status === status) : list)),
+  );
+
+  server.registerTool(
+    "list_corrections",
+    {
+      title: "Corrections à apporter",
+      description: "Les erreurs repérées dans l'arbre et ce qu'il faudrait corriger, avec leur statut.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => call("GET", "/api/corrections"),
+  );
+
+  server.registerTool(
+    "check_data",
+    {
+      title: "Contrôle des données",
+      description: "Les incohérences trouvées par Stemma84 : doublons probables, dates impossibles entre personnes, sexe inconnu, branches isolées… chacune expliquée.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => call("GET", "/api/checks"),
+  );
+
+  server.registerTool(
+    "tree_overview",
+    {
+      title: "Vue d'ensemble de l'arbre",
+      description: "Le tableau de bord : nombre de personnes, d'ancêtres, d'événements, de sources et de lieux ; répartitions par période et par génération ; noms, prénoms, métiers et communes les plus fréquents.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => call("GET", "/api/dashboard"),
+  );
+
+  server.registerTool(
+    "list_proposals",
+    {
+      title: "Propositions déjà faites",
+      description: "Les propositions de modification déjà envoyées et leur sort (en attente, acceptée, refusée), pour ne pas proposer deux fois la même chose.",
+      inputSchema: { status: z.enum(["pending", "accepted", "rejected", "failed"]).optional() },
+      annotations: readOnly,
+    },
+    async ({ status }) => call("GET", `/api/proposals?${q({ status })}`),
+  );
+
+  if (options.canPropose) {
+    const operations = Object.keys(OPERATIONS) as [Operation, ...Operation[]];
+    const help = operations.map((op) => `- ${op}${OPERATIONS[op].target ? " (targetId obligatoire)" : ""} : ${OPERATIONS[op].fields}`).join("\n");
+    server.registerTool(
+      "propose_change",
+      {
+        title: "Proposer une modification",
+        description: `Enregistre une modification de l'arbre que l'utilisateur acceptera ou refusera dans Stemma84 (écran Propositions). Rien ne change avant son accord. Une proposition = une opération. Opérations et champs de \`fields\` :\n${help}`,
+        inputSchema: {
+          operation: z.enum(operations),
+          targetId: z.string().optional().describe("Identifiant de ce qui est modifié (personne, événement, source…), pour les opérations qui en ont besoin"),
+          fields: z.record(z.string(), z.unknown()).describe("Les champs de l'opération, voir la description"),
+          summary: z.string().min(3).max(300).describe("Ce que fait la modification, en une phrase lisible (« Ajouter le décès de Jean DUPONT le 3 mai 1871 à Nîmes »)"),
+          reason: z.string().min(3).max(4000).describe("Pourquoi : l'acte ou le document qui le justifie (cote, vue), le raisonnement"),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      },
+      async ({ operation, targetId, fields, summary, reason }) => {
+        const op = OPERATIONS[operation];
+        if (op.target && !targetId) return failure(`L'opération ${operation} demande targetId.`);
+        const path = op.path(encodeURIComponent(targetId ?? ""));
+        return call("POST", "/api/proposals", { operation, method: op.method, path, body: fields, summary, reason }, (p: { id: string }) => ({
+          proposal: p.id,
+          status: "pending",
+          message: "Proposition enregistrée : elle s'appliquera quand l'utilisateur l'aura acceptée dans Stemma84.",
+        }));
+      },
+    );
+  }
+
+  return server;
+}

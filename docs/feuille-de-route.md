@@ -52,8 +52,8 @@ Puis :
 
 ## Phase 3 : partage, hors ligne et IA
 
-- Comptes éditeur et lecteur, liens de partage, masquage des personnes vivantes par le serveur.
-- Restauration d'une archive téléchargée depuis l'interface ; écran des jetons d'accès pour l'IA.
-- Synchronisation et application Windows hors ligne.
-- Serveur MCP pour travailler avec Claude.
-- Interface en anglais.
+- [x] **Comptes éditeur et lecteur, liens de partage, masquage des personnes vivantes par le serveur** : écran Réglages → Comptes et partage, mots de passe provisoires, liens à durée choisie ; le lecteur est servi depuis une copie de la base sans les vivants ni le privé. Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
+- [x] **Restauration d'une archive téléchargée depuis l'interface** (envoi, déchiffrement, vérification, puis « Restaurer ») ; **écran des jetons d'accès pour l'IA** (lecture seule, limités à l'arbre).
+- [ ] Synchronisation et application Windows hors ligne.
+- [x] **Serveur MCP pour travailler avec Claude** : publié par le serveur à `/api/mcp`, lecture de l'arbre, des sources et des recherches, propositions de modification acceptées ou refusées dans Suivi → Propositions de l'IA. Voir [ia-mcp.md](ia-mcp.md).
+- [x] **Interface en anglais** : langue choisie par appareil (Réglages → Affichage, écran de connexion), dates et liens de parenté en anglais, dates tapées dans les deux langues.

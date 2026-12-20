@@ -18,6 +18,9 @@
  *
  *   "STEMMA84-ENC-1\n" | salt (16 bytes) | IV (12 bytes) | encrypted TAR | tag (16 bytes)
  *
+ * Stemma84 can read such an archive back (Réglages → Sauvegardes → « Importer
+ * une archive ») : see readTarIndex below and BackupService.importArchive.
+ *
  * It is decrypted by Stemma84, or with `npm run decrypt-backup -w @stemma84/server`.
  * The tag at the end proves the file was not altered and the password is right.
  */
@@ -41,7 +44,10 @@ Ce dossier contient une sauvegarde complète :
 - media/ : les images et documents, sous leur nom habituel ;
 - manifest.json : la liste des fichiers avec leur empreinte SHA-256.
 
-Pour la restaurer sur un serveur Stemma84 arrêté :
+Le plus simple : dans Stemma84, Réglages → Sauvegardes → « Importer une
+archive », puis « Restaurer » sur sa ligne.
+
+À la main, sur un serveur Stemma84 arrêté :
 1. remplacer le fichier stemma84.db du dossier de données par celui-ci ;
 2. remplacer le dossier media du dossier de données par celui-ci ;
 3. redémarrer le serveur.
@@ -204,3 +210,107 @@ export function archiveFileName(manifest: BackupManifest, encrypted: boolean): s
   return `stemma84-sauvegarde-${manifest.createdAt.slice(0, 10)}.tar${encrypted ? ".chiffre" : ""}`;
 }
 
+
+// ---------------------------------------------------------------------------
+// TAR reading (to import an archive back)
+// ---------------------------------------------------------------------------
+
+export interface TarEntry {
+  /** Path inside the archive, forward slashes. */
+  name: string;
+  /** Where the content starts in the file, in bytes. */
+  offset: number;
+  size: number;
+}
+
+/** Reads a number field: octal text, or binary (base-256) for very large files. */
+function tarNumber(field: Buffer): number {
+  if (field[0]! & 0x80) {
+    let value = 0;
+    for (let i = 1; i < field.length; i++) value = value * 256 + field[i]!;
+    return value;
+  }
+  const text = field.toString("ascii").replace(/\0.*$/s, "").trim();
+  return text ? parseInt(text, 8) : 0;
+}
+
+function tarText(field: Buffer): string {
+  const end = field.indexOf(0);
+  return field.subarray(0, end === -1 ? field.length : end).toString("utf8");
+}
+
+/**
+ * Lists the files of a TAR file without reading their content: ustar names
+ * (with prefix), PAX extended headers (long names, sizes over 8 GB) and GNU
+ * long names. Folders, links and other special entries are skipped.
+ * Throws when the file is not a TAR archive.
+ */
+export async function readTarIndex(file: string): Promise<TarEntry[]> {
+  const handle = await open(file, "r");
+  try {
+    const { size: total } = await handle.stat();
+    const entries: TarEntry[] = [];
+    const header = Buffer.alloc(512);
+    let position = 0;
+    let longName: string | null = null;
+    let paxPath: string | null = null;
+    let paxSize: number | null = null;
+    while (position + 512 <= total) {
+      await handle.read(header, 0, 512, position);
+      if (header.every((b) => b === 0)) break; // end of archive
+      if (header.toString("ascii", 257, 262) !== "ustar") throw new Error("not_tar");
+      // Checksum: sum of the header with the checksum field read as spaces.
+      let sum = 0;
+      for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : header[i]!;
+      if (sum !== tarNumber(header.subarray(148, 156))) throw new Error("not_tar");
+      const type = String.fromCharCode(header[156] || 48);
+      let size = tarNumber(header.subarray(124, 136));
+      const start = position + 512;
+      if (type === "x" || type === "L") {
+        const data = Buffer.alloc(size);
+        await handle.read(data, 0, size, start);
+        if (type === "L") longName = tarText(data);
+        else {
+          for (const line of data.toString("utf8").split("\n")) {
+            const match = /^\d+ ([^=]+)=(.*)$/s.exec(line);
+            if (match?.[1] === "path") paxPath = match[2]!;
+            if (match?.[1] === "size") paxSize = Number(match[2]);
+          }
+        }
+      } else {
+        if (paxSize !== null) size = paxSize;
+        const prefix = tarText(header.subarray(345, 500));
+        const name = paxPath ?? longName ?? (prefix ? `${prefix}/${tarText(header.subarray(0, 100))}` : tarText(header.subarray(0, 100)));
+        if (type === "0" || type === "7") entries.push({ name: name.replace(/\\/g, "/").replace(/^\.\//, ""), offset: start, size });
+        longName = paxPath = null;
+        paxSize = null;
+      }
+      position = start + size + ((512 - (size % 512)) % 512);
+    }
+    if (position + 512 > total && entries.length === 0) throw new Error("not_tar");
+    return entries;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Copies one file of the archive to `target`. */
+export async function extractEntry(file: string, entry: TarEntry, target: string): Promise<void> {
+  if (entry.size === 0) {
+    await pipeline(Readable.from([]), createWriteStream(target));
+    return;
+  }
+  await pipeline(createReadStream(file, { start: entry.offset, end: entry.offset + entry.size - 1 }), createWriteStream(target));
+}
+
+/** Does this file start like an encrypted Stemma84 archive? */
+export async function isEncryptedArchive(file: string): Promise<boolean> {
+  const handle = await open(file, "r");
+  try {
+    const head = Buffer.alloc(ENCRYPTION_MAGIC.length);
+    await handle.read(head, 0, head.length, 0);
+    return head.equals(ENCRYPTION_MAGIC);
+  } finally {
+    await handle.close();
+  }
+}

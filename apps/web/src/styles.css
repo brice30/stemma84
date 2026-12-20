@@ -422,7 +422,7 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 
 /* --- Sign-in and settings ---------------------------------------------------- */
 .centered { text-align: center; margin-top: 20vh; }
-.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.auth-page { min-height: 100vh; display: grid; place-items: center; align-content: center; padding: 16px; }
 .auth-card, .form { display: flex; flex-direction: column; gap: 12px; max-width: 420px; width: 100%; }
 .auth-card {
   padding: 28px; background: var(--surface); border: 1px solid var(--border);
@@ -905,6 +905,35 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .place-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
 .place-events li { display: flex; gap: 8px; align-items: baseline; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Choix de la langue sous les écrans de connexion */
+.language-links { margin-top: 12px; font-size: 0.9rem; color: var(--muted); text-align: center; }
+
+/* Suivi → Propositions de l'IA */
+.nav-count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 0.75rem; font-weight: 600; text-align: center; }
+.proposal-list { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 12px; }
+.proposal-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+.proposal-reason { margin: 6px 0; white-space: pre-wrap; }
+.proposal-status { font-size: 0.8rem; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); white-space: nowrap; }
+.proposal-status.status-failed { background: var(--warn-soft); }
+.proposal-status.status-rejected { color: var(--muted); }
+.proposal .hint svg { vertical-align: -2px; }
+.proposal details { margin: 6px 0 10px; font-size: 0.9rem; }
+.proposal-fields th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 8px; width: 30%; }
+.proposal-fields td { word-break: break-word; }
+.proposal .form-buttons button svg { vertical-align: -3px; }
+
+/* Réglages → Comptes et partage */
+.accounts-table { margin-bottom: 12px; }
+.accounts-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 8px; }
+.accounts-table .row-actions { justify-content: flex-end; }
+.row-muted td { color: var(--muted); }
+.role-choice { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.role-choice legend { margin-bottom: 4px; }
+.role-choice .radio, .form .role-choice label.radio { display: flex; flex-direction: row; gap: 8px; align-items: baseline; }
+.form .role-choice label.radio input { width: auto; flex: none; }
+.one-time { margin: 8px 0 12px; }
+.one-time p { margin: 0 0 6px; }
+.one-time code { word-break: break-all; }
 .place-form .form-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .place-form input { width: 100%; min-width: 0; box-sizing: border-box; }
 .place-form .gps-field input { width: auto; }

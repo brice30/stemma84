@@ -15,14 +15,14 @@ import {
   republicanText,
   toRepublican,
 } from "@stemma84/core";
-import { t } from "../i18n.ts";
+import { getLocale, t } from "../i18n.ts";
 
 /** Gregorian date typed in the date field (YYYY-MM-DD) to its republican equivalent. */
 function fromGregorianInput(value: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return "";
   const republican = toRepublican(dayNumber(Number(m[1]), Number(m[2]), Number(m[3])));
-  return republican ? republicanText(republican) : t("tools.calendar.outside");
+  return republican ? republicanText(republican, getLocale()) : t("tools.calendar.outside");
 }
 
 /** Republican date typed in words to its Gregorian equivalent (a range when the day is not given). */
@@ -31,18 +31,18 @@ function fromRepublicanInput(value: string): string {
   const gedcom = parseRepublicanText(value);
   const parsed = gedcom ? parseGedcomDate(gedcom) : null;
   if (!parsed || parsed.earliest === null || parsed.latest === null) return t("tools.calendar.unreadable");
-  const first = gregorianText(calendarDay(parsed.earliest));
+  const first = gregorianText(calendarDay(parsed.earliest), getLocale());
   if (parsed.earliest === parsed.latest) {
     // Written out again, so that "13 frimaire an 2" reads "13 frimaire an II".
     const r = toRepublican(parsed.earliest);
-    return r && fromRepublican(r) === parsed.earliest ? `${republicanText(r)} = ${first}` : first;
+    return r && fromRepublican(r) === parsed.earliest ? `${republicanText(r, getLocale())} = ${first}` : first;
   }
-  return `${first} → ${gregorianText(calendarDay(parsed.latest))}`;
+  return `${first} → ${gregorianText(calendarDay(parsed.latest), getLocale())}`;
 }
 
 export function CalendarTool() {
   const [gregorian, setGregorian] = useState("1793-12-03");
-  const [republican, setRepublican] = useState("13 frimaire an II");
+  const [republican, setRepublican] = useState(getLocale() === "en" ? "13 Frimaire Year II" : "13 frimaire an II");
   const gregorianResult = fromGregorianInput(gregorian);
   const republicanResult = fromRepublicanInput(republican);
 

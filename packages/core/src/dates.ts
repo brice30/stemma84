@@ -225,14 +225,32 @@ export function shortYear(input: string | null | undefined): string | null {
 }
 
 // ---------------------------------------------------------------------------
-// Dates written out in full, for the person record (French only for now).
+// Dates written out in full, for the person record, in French or English.
 // ---------------------------------------------------------------------------
 
+/** Language of dates written out: French (default) or English. */
+export type DateLanguage = "fr" | "en";
+
 const MONTH_NAMES = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const ENGLISH_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const FRENCH_MONTH_NAMES = [
   "vendémiaire", "brumaire", "frimaire", "nivôse", "pluviôse", "ventôse",
   "germinal", "floréal", "prairial", "messidor", "thermidor", "fructidor", "jours complémentaires",
 ];
+/** In English, the republican months keep their French names, capitalised. */
+const ENGLISH_REPUBLICAN_MONTHS = [...FRENCH_MONTH_NAMES.slice(0, 12).map((m) => m[0]!.toUpperCase() + m.slice(1)), "complementary days"];
+
+const monthName = (month: number, lang: DateLanguage) => (lang === "en" ? ENGLISH_MONTH_NAMES : MONTH_NAMES)[month - 1]!;
+const republicanMonthName = (month: number, lang: DateLanguage) => (lang === "en" ? ENGLISH_REPUBLICAN_MONTHS : FRENCH_MONTH_NAMES)[month - 1]!;
+/** "1er" in French for the first of the month; the bare number otherwise. */
+const dayText = (n: number, lang: DateLanguage) => (n === 1 && lang === "fr" ? "1er" : String(n));
+const yearWord = (lang: DateLanguage) => (lang === "en" ? "Year" : "an");
+
+/** Qualifiers of a date written out: "vers 1890" / "about 1890". */
+const QUALIFIERS: Record<DateLanguage, Record<string, string>> = {
+  fr: { between: "entre $1 et $2", fromTo: "de $1 à $2", from: "depuis $1", to: "jusqu'à $1", abt: "vers $1", est: "estimé $1", cal: "calculé $1", bef: "avant $1", aft: "après $1", julian: " (julien)" },
+  en: { between: "between $1 and $2", fromTo: "from $1 to $2", from: "from $1", to: "until $1", abt: "about $1", est: "estimated $1", cal: "calculated $1", bef: "before $1", aft: "after $1", julian: " (Julian)" },
+};
 
 /** Roman numerals for the republican years (I to XIV, a few more for safety). */
 function roman(n: number): string {
@@ -242,14 +260,13 @@ function roman(n: number): string {
   return out;
 }
 
-function gregorianDay(day: number): string {
+function gregorianDay(day: number, lang: DateLanguage): string {
   const d = new Date(day * 86400000);
-  const n = d.getUTCDate();
-  return `${n === 1 ? "1er" : n} ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${dayText(d.getUTCDate(), lang)} ${monthName(d.getUTCMonth() + 1, lang)} ${d.getUTCFullYear()}`;
 }
 
 /** One date without qualifier: "12 mars 1825", "13 frimaire an II (3 décembre 1793)". */
-function longSimple(text: string, calendar: ParsedDate["calendar"], equivalent = true): string {
+function longSimple(text: string, calendar: ParsedDate["calendar"], equivalent: boolean, lang: DateLanguage): string {
   const parts = text.trim().split(/\s+/);
   if (calendar === "french") {
     const s = parseFrench(text);
@@ -258,24 +275,27 @@ function longSimple(text: string, calendar: ParsedDate["calendar"], equivalent =
     const day = parts.length >= 3 ? Number.parseInt(parts[0]!, 10) : null;
     if (!s || !Number.isFinite(year)) return text;
     const written =
-      month && day ? republicanText({ year, month, day }) : [month ? FRENCH_MONTH_NAMES[month - 1] : null, `an ${roman(year)}`].filter(Boolean).join(" ");
-    return s.precision === "day" && equivalent ? `${written} (${gregorianDay(s.start)})` : written;
+      month && day
+        ? republicanText({ year, month, day }, lang)
+        : [month ? republicanMonthName(month, lang) : null, `${yearWord(lang)} ${roman(year)}`].filter(Boolean).join(" ");
+    return s.precision === "day" && equivalent ? `${written} (${gregorianDay(s.start, lang)})` : written;
   }
   const out = parts.map((p) => {
     const month = MONTHS[p.toUpperCase()];
-    if (month) return MONTH_NAMES[month - 1]!;
+    if (month) return monthName(month, lang);
     return p;
   });
-  if (out.length === 3 && out[0] === "1") out[0] = "1er";
-  return out.join(" ") + (calendar === "julian" ? " (julien)" : "");
+  if (out.length === 3 && out[0] === "1" && lang === "fr") out[0] = "1er";
+  return out.join(" ") + (calendar === "julian" ? QUALIFIERS[lang].julian! : "");
 }
 
 /**
  * Date written out in full, as shown on the person record: "12 mars 1825",
  * "vers 1890", "avant 1802", "entre 1790 et 1795", "13 frimaire an II
  * (3 décembre 1793)". A date that cannot be read is returned as written.
+ * In English: "12 March 1825", "about 1890", "13 Frimaire Year II (3 December 1793)".
  */
-export function longDate(input: string | null | undefined, equivalent = true): string | null {
+export function longDate(input: string | null | undefined, equivalent = true, lang: DateLanguage = "fr"): string | null {
   if (!input || !input.trim()) return null;
   if (!parseGedcomDate(input)) return input.trim();
   let text = input.trim().toUpperCase();
@@ -288,21 +308,23 @@ export function longDate(input: string | null | undefined, equivalent = true): s
     text = text.split(escape[0]).join(" ").replace(/\s+/g, " ").trim();
   }
   if (calendar === "other") return input.trim();
-  const simple = (s: string) => longSimple(s, calendar, equivalent);
+  const simple = (s: string) => longSimple(s, calendar, equivalent, lang);
+  const q = QUALIFIERS[lang];
+  const fill = (pattern: string, ...dates: string[]) => pattern.replace(/\$(\d)/g, (_, i: string) => simple(dates[Number(i) - 1]!));
   let m: RegExpExecArray | null;
-  if ((m = /^BET (.+) AND (.+)$/.exec(text))) return `entre ${simple(m[1]!)} et ${simple(m[2]!)}`;
-  if ((m = /^FROM (.+) TO (.+)$/.exec(text))) return `de ${simple(m[1]!)} à ${simple(m[2]!)}`;
-  if ((m = /^FROM (.+)$/.exec(text))) return `depuis ${simple(m[1]!)}`;
-  if ((m = /^TO (.+)$/.exec(text))) return `jusqu'à ${simple(m[1]!)}`;
-  if ((m = /^ABT (.+)$/.exec(text))) return `vers ${simple(m[1]!)}`;
-  if ((m = /^EST (.+)$/.exec(text))) return `estimé ${simple(m[1]!)}`;
-  if ((m = /^CAL (.+)$/.exec(text))) return `calculé ${simple(m[1]!)}`;
-  if ((m = /^BEF (.+)$/.exec(text))) return `avant ${simple(m[1]!)}`;
-  if ((m = /^AFT (.+)$/.exec(text))) return `après ${simple(m[1]!)}`;
+  if ((m = /^BET (.+) AND (.+)$/.exec(text))) return fill(q.between!, m[1]!, m[2]!);
+  if ((m = /^FROM (.+) TO (.+)$/.exec(text))) return fill(q.fromTo!, m[1]!, m[2]!);
+  if ((m = /^FROM (.+)$/.exec(text))) return fill(q.from!, m[1]!);
+  if ((m = /^TO (.+)$/.exec(text))) return fill(q.to!, m[1]!);
+  if ((m = /^ABT (.+)$/.exec(text))) return fill(q.abt!, m[1]!);
+  if ((m = /^EST (.+)$/.exec(text))) return fill(q.est!, m[1]!);
+  if ((m = /^CAL (.+)$/.exec(text))) return fill(q.cal!, m[1]!);
+  if ((m = /^BEF (.+)$/.exec(text))) return fill(q.bef!, m[1]!);
+  if ((m = /^AFT (.+)$/.exec(text))) return fill(q.aft!, m[1]!);
   const parsed = parseGedcomDate(input);
   if (equivalent && calendar === "gregorian" && parsed?.precision === "day" && parsed.earliest !== null) {
     const republican = toRepublican(parsed.earliest);
-    if (republican) return `${simple(text)} (${republicanText(republican)})`;
+    if (republican) return `${simple(text)} (${republicanText(republican, lang)})`;
   }
   return simple(text);
 }
@@ -352,14 +374,14 @@ export function calendarDay(day: number): CalendarDay {
 }
 
 /** "13 frimaire an II", "5e jour complémentaire an III". */
-export function republicanText(date: RepublicanDate): string {
+export function republicanText(date: RepublicanDate, lang: DateLanguage = "fr"): string {
   if (date.month === 13) return `${date.day === 1 ? "1er" : `${date.day}e`} jour complémentaire an ${roman(date.year)}`;
-  return `${date.day === 1 ? "1er" : date.day} ${FRENCH_MONTH_NAMES[date.month - 1]} an ${roman(date.year)}`;
+  return `${dayText(date.day, lang)} ${republicanMonthName(date.month, lang)} ${yearWord(lang)} ${roman(date.year)}`;
 }
 
 /** "3 décembre 1793". */
-export function gregorianText(date: CalendarDay): string {
-  return `${date.day === 1 ? "1er" : date.day} ${MONTH_NAMES[date.month - 1]} ${date.year}`;
+export function gregorianText(date: CalendarDay, lang: DateLanguage = "fr"): string {
+  return `${dayText(date.day, lang)} ${monthName(date.month, lang)} ${date.year}`;
 }
 
 const foldText = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -385,7 +407,12 @@ const GEDCOM_FRENCH_MONTHS = Object.keys(FRENCH_MONTHS);
  * III", with or without accents. Null when the text is not such a date.
  */
 export function parseRepublicanText(input: string): string | null {
-  const text = foldText(input).replace(/\s+/g, " ");
+  // L'anglais revient au français : « 13 Frimaire Year II », « 2nd complementary day Year III ».
+  const text = foldText(input)
+    .replace(/\s+/g, " ")
+    .replace(/\byear\b/, "an")
+    .replace(/\bcomplementary days?\b/, "jour complementaire")
+    .replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/, "$1");
   const m = /^(?:(1er|\d{1,2})(?:e|eme)? )?(?:([a-z]+(?: complementaire)?|sans-?culottides?) )?an ([ivx]+|\d{1,2})$/.exec(text);
   if (!m) return null;
   const year = /^\d+$/.test(m[3]!) ? Number(m[3]) : readRoman(m[3]!);
@@ -422,6 +449,10 @@ const MONTH_WORDS: Record<string, string> = {
   octobre: "OCT", oct: "OCT",
   novembre: "NOV", nov: "NOV",
   decembre: "DEC", dec: "DEC",
+  // Anglais (les abréviations communes, « mar », « sep »… , sont déjà là).
+  january: "JAN", february: "FEB", feb: "FEB", march: "MAR", april: "APR", apr: "APR", may: "MAY",
+  june: "JUN", jun: "JUN", july: "JUL", jul: "JUL", august: "AUG", aug: "AUG", september: "SEP",
+  october: "OCT", november: "NOV", december: "DEC",
 };
 const GEDCOM_MONTHS = Object.keys(MONTHS);
 
@@ -429,7 +460,7 @@ const GEDCOM_MONTHS = Object.keys(MONTHS);
 function simpleInput(text: string, order: "day_month_year" | "month_day_year"): string | null {
   const t = foldText(text).replace(/\./g, " ").replace(/\s+/g, " ").trim();
   if (!t) return null;
-  if (/\ban\b/.test(t)) return parseRepublicanText(t);
+  if (/\b(?:an|year)\b/.test(t)) return parseRepublicanText(t);
   // Numbers only: 12/03/1825, 12-03-1825, 03/1825, 1825-03-12.
   let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(t);
   if (m) return checked(Number(m[3]), Number(m[2]), Number(m[1]));
@@ -442,13 +473,19 @@ function simpleInput(text: string, order: "day_month_year" | "month_day_year"): 
   if (m) return checked(null, Number(m[1]), Number(m[2]));
   m = /^(\d{3,4})$/.exec(t);
   if (m) return m[1]!;
-  // Words: 12 mars 1825, 1er mars 1825, mars 1825.
-  m = /^(?:(1er|\d{1,2}) )?([a-z]+) (\d{3,4})$/.exec(t);
+  // Words: 12 mars 1825, 1er mars 1825, mars 1825 ; en anglais : 12th March 1825, March 12, 1825.
+  const words = t.replace(/,/g, " ").replace(/\s+/g, " ").replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, "$1");
+  m = /^(?:(1er|\d{1,2}) )?([a-z]+) (\d{3,4})$/.exec(words);
   if (m) {
     const month = MONTH_WORDS[m[2]!];
     if (!month) return null;
     const day = m[1] ? (m[1] === "1er" ? 1 : Number(m[1])) : null;
     return checked(day, GEDCOM_MONTHS.indexOf(month) + 1, Number(m[3]));
+  }
+  m = /^([a-z]+) (\d{1,2}) (\d{3,4})$/.exec(words);
+  if (m) {
+    const month = MONTH_WORDS[m[1]!];
+    return month ? checked(Number(m[2]), GEDCOM_MONTHS.indexOf(month) + 1, Number(m[3])) : null;
   }
   return null;
 }
@@ -476,16 +513,17 @@ export function parseDateInput(input: string, order: "day_month_year" | "month_d
   const one = (s: string) => simpleInput(s, order);
   const join = (prefix: string, ...dates: (string | null)[]) => (dates.every(Boolean) ? prefix.replace(/\$(\d)/g, (_, i: string) => dates[Number(i) - 1]!) : null);
   let m: RegExpExecArray | null;
-  if ((m = /^entre (.+) et (.+)$/.exec(t))) return join("BET $1 AND $2", one(m[1]!), one(m[2]!));
-  if ((m = /^(?:de|du) (.+) (?:a|au) (.+)$/.exec(t))) return join("FROM $1 TO $2", one(m[1]!), one(m[2]!));
-  if ((m = /^depuis (.+)$/.exec(t))) return join("FROM $1", one(m[1]!));
-  if ((m = /^jusqu'?(?:a|au) (.+)$/.exec(t))) return join("TO $1", one(m[1]!));
+  // Français ou anglais : « entre 1790 et 1795 » / « between 1790 and 1795 »…
+  if ((m = /^(?:entre|between|bet) (.+) (?:et|and) (.+)$/.exec(t))) return join("BET $1 AND $2", one(m[1]!), one(m[2]!));
+  if ((m = /^(?:de|du|from) (.+) (?:a|au|to) (.+)$/.exec(t))) return join("FROM $1 TO $2", one(m[1]!), one(m[2]!));
+  if ((m = /^(?:depuis|from|since) (.+)$/.exec(t))) return join("FROM $1", one(m[1]!));
+  if ((m = /^(?:jusqu'?(?:a|au)|until|till|to) (.+)$/.exec(t))) return join("TO $1", one(m[1]!));
   // A qualifier is a whole word, followed by a dot or a space: "avril" is not "av.".
-  if ((m = /^(?:(?:vers|environ|env|v|ca)(?:\.\s*|\s+)|~\s*)(.+)$/.exec(t))) return join("ABT $1", one(m[1]!));
-  if ((m = /^(?:estime|est)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("EST $1", one(m[1]!));
-  if ((m = /^(?:calcule|cal)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("CAL $1", one(m[1]!));
-  if ((m = /^(?:avant|av)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("BEF $1", one(m[1]!));
-  if ((m = /^(?:apres|ap)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("AFT $1", one(m[1]!));
+  if ((m = /^(?:(?:vers|environ|env|v|ca|circa|about|abt|c)(?:\.\s*|\s+)|~\s*)(.+)$/.exec(t))) return join("ABT $1", one(m[1]!));
+  if ((m = /^(?:estime|estimated|est)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("EST $1", one(m[1]!));
+  if ((m = /^(?:calcule|calculated|cal)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("CAL $1", one(m[1]!));
+  if ((m = /^(?:avant|av|before|bef)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("BEF $1", one(m[1]!));
+  if ((m = /^(?:apres|ap|after|aft)(?:\.\s*|\s+)(.+)$/.exec(t))) return join("AFT $1", one(m[1]!));
   return one(t);
 }
 
@@ -494,8 +532,8 @@ export function parseDateInput(input: string, order: "day_month_year" | "month_d
  * in its own calendar, without the equivalent ("13 frimaire an II"), so that
  * parseDateInput reads it back the same. Julian and other calendars stay in GEDCOM.
  */
-export function dateForInput(gedcom: string | null | undefined): string {
+export function dateForInput(gedcom: string | null | undefined, lang: DateLanguage = "fr"): string {
   if (!gedcom) return "";
-  const written = longDate(gedcom, false) ?? "";
+  const written = longDate(gedcom, false, lang) ?? "";
   return parseDateInput(written) === gedcom.trim().replace(/\s+/g, " ") ? written : gedcom.trim();
 }

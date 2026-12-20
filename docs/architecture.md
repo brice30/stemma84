@@ -19,7 +19,7 @@
 - **Un seul code serveur.** Il tourne dans Docker sur le serveur, et le même code tourne à l'intérieur de l'application Windows, sur une copie locale des données. C'est ce qui rend le travail hors ligne possible sans écrire deux applications.
 - **Un seul port.** En production, le serveur délivre aussi l'interface web : le reverse proxy n'a qu'une adresse à servir (port 8484 par défaut, réglable).
 - **L'interface web** est la même partout : navigateur, iPad (installable comme une application), application Windows.
-- **Le serveur MCP** est un petit programme qui traduit les demandes de l'IA en appels à l'API HTTP. Il n'accède jamais directement à la base.
+- **Le serveur MCP** traduit les demandes de l'IA en appels à l'API HTTP. Il n'accède jamais directement à la base. Ses outils sont dans `apps/mcp` ; le serveur Stemma84 les publie lui-même à l'adresse `/api/mcp`, protégée par un jeton d'accès : rien à installer à part. Les modifications de l'IA ne sont que des propositions, appliquées quand l'utilisateur les accepte. Voir [ia-mcp.md](ia-mcp.md).
 
 ## Composants
 
@@ -27,9 +27,9 @@
 |---|---|---|
 | `packages/core` | Modèle de données, règles métier pures (nommage des médias, lecture et écriture GEDCOM, calculs Sosa, contrôles de cohérence). Aucun accès disque ni réseau, donc facile à tester. | TypeScript |
 | `apps/server` | API HTTP, base de données, stockage des médias, comptes et droits, synchronisation. | Node.js 24, Fastify, SQLite intégré à Node (`node:sqlite`) |
-| `apps/web` | Interface utilisateur. | React, Vite |
+| `apps/web` | Interface utilisateur, en français et en anglais (`i18n.ts`, `i18n-en.ts` : la vérification des types échoue si un texte n'est pas traduit). | React, Vite |
 | `apps/desktop` *(phase 3)* | Application Windows : embarque le serveur et l'interface, fonctionne hors ligne. | Electron |
-| `apps/mcp` *(phase 3)* | Serveur MCP pour l'IA. | SDK MCP officiel |
+| `apps/mcp` | Outils MCP pour l'IA (lecture de l'arbre, propositions), publiés par le serveur à `/api/mcp`. | SDK MCP officiel |
 
 Les raisons de ces choix sont dans [decisions/0001-choix-techniques.md](decisions/0001-choix-techniques.md).
 
@@ -49,7 +49,7 @@ Sauvegarder ce dossier suffit à tout sauvegarder.
 
 - **Propriétaire** : tout.
 - **Éditeur** : modifie l'arbre, ne gère pas les comptes.
-- **Lecteur** (famille) : consulte uniquement. Les personnes vivantes et celles marquées « privées » sont masquées. Est considérée comme vivante une personne sans décès connu née il y a moins de 100 ans.
+- **Lecteur** (famille), par compte ou par lien de partage : consulte uniquement. Les personnes vivantes et tout ce qui est marqué « privé » sont retirés par le serveur, qui lui répond depuis une copie expurgée de la base (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md), « Partage avec la famille », pour la règle qui décide qui est vivant).
 
 ## Synchronisation (travail hors ligne)
 

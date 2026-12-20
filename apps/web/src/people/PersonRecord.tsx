@@ -25,13 +25,13 @@ import {
   IconZoomQuestion,
 } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, hasText, t } from "../i18n.ts";
+import { dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { Portrait } from "./Portrait.tsx";
 import { EventForm, IdentityForm, NoteForm, RelativeForm, type Relation, LabelsEditor, KIND_OF_EVENT } from "./editing.tsx";
 import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
-import { longDate, suggestSourceTitle } from "@stemma84/core";
+import { suggestSourceTitle } from "@stemma84/core";
 
 interface PersonRef {
   id: string;
@@ -404,7 +404,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             {editing?.kind !== "identity" && editButton(() => setEditing({ kind: "identity" }), t("record.editIdentity"))}
           </h1>
           <div className="hint">
-            {[record.years, record.title, record.occupations.join(", ")].filter(Boolean).join(" · ")}
+            {[yearText(record.years), record.title, record.occupations.join(", ")].filter(Boolean).join(" · ")}
             {record.isPrivate && (
               <span className="inline-flag">
                 <IconLock size={14} /> {t("people.private")}
@@ -456,7 +456,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             {record.research.map((r) => (
               <li key={r.id}>
                 <span className={`chip task-${r.status}`}>{t(`record.task.${r.status}` as "record.task.todo")}</span>{" "}
-                {[r.eventType && eventName(r.eventType, null), r.expectedDate, r.whereToSearch].filter(Boolean).join(" · ")}
+                {[r.eventType && eventName(r.eventType, null), r.expectedDate && dateText(r.expectedDate, false), r.whereToSearch].filter(Boolean).join(" · ")}
                 {r.notes && <p className="pre">{r.notes}</p>}
                 {r.url && <ExternalLink url={r.url} />}
               </li>
@@ -602,7 +602,7 @@ function PersonLink({ person, onOpen, hideSurname }: { person: PersonRef; onOpen
           </>
         )}
       </button>
-      {person.years && <span className="years">{"\u00a0"}({person.years})</span>}
+      {yearText(person.years) && <span className="years">{"\u00a0"}({yearText(person.years)})</span>}
     </>
   );
 }
@@ -636,7 +636,8 @@ function EventRow({
 }) {
   const detailId = useId();
   const name = eventName(e.type, e.label);
-  const shortDate = e.date ? longDate(e.date, false) : e.dateText;
+  const shortDate = e.date ? dateText(e.date, false) : e.dateText;
+  const fullDate = e.date ? dateText(e.date) : e.dateText;
   const gapKeys = (e.gaps ?? []).map((g) => `record.gap.${g}`).filter(hasText);
   const stateText =
     e.state === "entered" && gapKeys.length > 0
@@ -653,7 +654,7 @@ function EventRow({
         <span className="visually-hidden">{stateText}, </span>
         <strong className="event-type">{name}</strong>
         {shortDate && (
-          <span className="event-date" title={e.dateText ?? undefined}>
+          <span className="event-date" title={fullDate ?? undefined}>
             {shortDate}
           </span>
         )}
@@ -692,9 +693,9 @@ function EventRow({
         <div className="event-detail" id={detailId}>
           <div className="event-detail-head">
             <div className="event-facts">
-              {e.dateText && (
+              {fullDate && (
                 <span>
-                  <IconCalendarEvent size={14} aria-hidden="true" /> {e.dateText}
+                  <IconCalendarEvent size={14} aria-hidden="true" /> {fullDate}
                   {e.time ? ` · ${e.time}` : ""}
                 </span>
               )}

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
-import { errorText, hasText, t } from "../i18n.ts";
+import { dateText, errorText, hasText, t } from "../i18n.ts";
 import type { TreePerson } from "./layout.ts";
 
 interface Item {
@@ -14,6 +14,8 @@ interface Item {
   type: string;
   label: string | null;
   dateText: string | null;
+  /** Date GEDCOM, pour l'écrire dans la langue choisie. */
+  date?: string | null;
   sort: string | null;
   place: string | null;
   personId: string;
@@ -66,7 +68,7 @@ export function TimelineView({ personId, onOpen }: { personId: string; onOpen: (
         const years = item.sort ? age(birth, item.sort) : null;
         return (
           <li key={item.id} className={`timeline-item rel-${item.relation}`}>
-            <span className="timeline-date">{item.dateText ?? t("tree.timelineNoDate")}</span>
+            <span className="timeline-date">{(item.date ? dateText(item.date, false) : item.dateText) ?? t("tree.timelineNoDate")}</span>
             <span className="timeline-age">{years !== null && item.sort !== birth ? t("tree.timelineAge", { n: years }) : ""}</span>
             <span className="timeline-dot" aria-hidden="true" />
             <span className="timeline-text">

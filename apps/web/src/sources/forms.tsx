@@ -5,9 +5,9 @@
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { IconCheck, IconX } from "@tabler/icons-react";
-import { dateForInput, longDate, parseDateInput } from "@stemma84/core";
+import { parseDateInput } from "@stemma84/core";
 import { api } from "../api.ts";
-import { t } from "../i18n.ts";
+import { dateForInput, dateText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 
 export interface Repository {
@@ -201,7 +201,7 @@ export function SourceFields({
       </Field>
       <Field
         label={t("source.documentDate")}
-        hint={value.documentDate.trim() === "" ? undefined : date === null ? <span className="error">{t("edit.dateUnreadable")}</span> : <span className="date-preview">→ {longDate(date)}</span>}
+        hint={value.documentDate.trim() === "" ? undefined : date === null ? <span className="error">{t("edit.dateUnreadable")}</span> : <span className="date-preview">→ {dateText(date)}</span>}
       >
         <input value={value.documentDate} onChange={(e) => set({ documentDate: e.target.value })} aria-invalid={date === null} />
       </Field>

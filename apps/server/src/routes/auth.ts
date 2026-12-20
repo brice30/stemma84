@@ -4,6 +4,7 @@
  *   GET  /status           who is signed in, and whether the first account must be created
  *   POST /setup            creates the owner account (only while there is no account)
  *   POST /login            signs in (password, then the 6-digit code if 2FA is on)
+ *   POST /link             ouvre une session de lecture avec le jeton d'un lien de partage
  *   POST /logout
  *   POST /password         changes one's password (signs out the other devices)
  *   GET  /sessions         devices signed in to one's account
@@ -31,6 +32,7 @@ import {
   enableTotp,
   findUserById,
   findUserByName,
+  findShareLink,
   listSessions,
   lockedFor,
   publicUser,
@@ -152,6 +154,22 @@ export const authRoutes =
       }
       clearFailures(store.db, keys);
       return signIn(request, reply, user, remember);
+    });
+
+    app.post("/link", async (request, reply) => {
+      const keys = [`ip:${request.ip}`];
+      const wait = lockedFor(store.db, keys);
+      if (wait > 0) {
+        return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
+      }
+      const user = findShareLink(store.db, field(request, "token").trim());
+      if (!user) {
+        recordFailure(store.db, keys);
+        audit(store.db, { action: "login_failed", username: "(lien)", ip: request.ip, detail: { reason: "invalid_link" } });
+        return reply.code(401).send({ error: "invalid_link" });
+      }
+      // Session courte (la fenêtre du navigateur) : rouvrir le lien suffit pour revenir.
+      return signIn(request, reply, user, false);
     });
 
     app.post("/logout", async (request, reply) => {

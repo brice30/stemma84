@@ -8,14 +8,27 @@
  *   DELETE /:id              deletes a backup
  *   POST   /archive          prepares a downloadable archive, optionally with a password
  *   GET    /archive/:token   downloads it (link valid 10 minutes, once)
+ *   POST   /upload           envoi d'une archive téléchargée (corps brut, application/octet-stream)
+ *                            -> { uploadId, encrypted, size }
+ *   POST   /upload/:id/import  { password? } : déchiffre si besoin, vérifie et ajoute
+ *                            l'archive à la liste des sauvegardes (type « imported »),
+ *                            sans rien changer à l'arbre ; on la restaure ensuite.
+ *   DELETE /upload/:id       abandonne un envoi
+ *
+ * L'envoi et l'import sont séparés pour que le mot de passe d'une archive
+ * chiffrée voyage dans un corps JSON, jamais dans une adresse ou un en-tête.
+ * Les envois non importés sont effacés au bout de deux heures.
  *
  * The download is in two steps so that the browser can save a large archive
  * straight to disk, while the password travels in a POST body, never in a URL.
  */
 import path from "node:path";
+import { createWriteStream, readdirSync, rmSync, statSync } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import type { Readable } from "node:stream";
 import type { FastifyPluginAsync } from "fastify";
-import type { BackupManifest, BackupService } from "../backup/service.ts";
-import { archiveFileName, encryptStream, tarStream } from "../backup/archive.ts";
+import { ArchiveError, type BackupManifest, type BackupService } from "../backup/service.ts";
+import { archiveFileName, decryptFile, encryptStream, isEncryptedArchive, tarStream } from "../backup/archive.ts";
 import { requireRole } from "../auth/guard.ts";
 import { randomToken } from "../security/crypto.ts";
 
@@ -52,6 +65,80 @@ export const backupRoutes =
     });
 
     app.get("/", async () => ({ status: backups.status(), backups: backups.list().map(summary) }));
+
+    // --- Archive envoyée depuis l'application -------------------------------
+    // Le corps n'est pas lu en mémoire : il est écrit tel quel sur le disque.
+    app.addContentTypeParser("application/octet-stream", (_request, payload, done) => done(null, payload));
+    const UPLOAD_ID = /^[A-Za-z0-9_-]{20,100}$/;
+    const uploadFile = (id: string) => path.join(backups.incomingDir(), `${id}.upload`);
+    const forgetOldUploads = () => {
+      const dir = backups.incomingDir();
+      for (const name of readdirSync(dir)) {
+        const file = path.join(dir, name);
+        if (Date.now() - statSync(file).mtimeMs > 2 * 3600_000) rmSync(file, { force: true });
+      }
+    };
+
+    app.post("/upload", async (request, reply) => {
+      if (!(request.body && typeof (request.body as Readable).pipe === "function")) return reply.code(415).send({ error: "invalid" });
+      forgetOldUploads();
+      const uploadId = randomToken();
+      const file = uploadFile(uploadId);
+      try {
+        await pipeline(request.body as Readable, createWriteStream(file));
+      } catch {
+        rmSync(file, { force: true });
+        return reply.code(400).send({ error: "upload_failed" });
+      }
+      const { size } = statSync(file);
+      if (size < 1024) {
+        rmSync(file, { force: true });
+        return reply.code(422).send({ error: "not_backup_archive" });
+      }
+      return { uploadId, encrypted: await isEncryptedArchive(file), size };
+    });
+
+    app.post<{ Params: { id: string } }>("/upload/:id/import", async (request, reply) => {
+      if (!UPLOAD_ID.test(request.params.id)) return reply.code(404).send({ error: "not_found" });
+      const file = uploadFile(request.params.id);
+      let size: number;
+      try {
+        size = statSync(file).size;
+      } catch {
+        return reply.code(404).send({ error: "upload_expired" });
+      }
+      const raw = (request.body as { password?: unknown } | undefined)?.password;
+      const password = typeof raw === "string" ? raw : "";
+      let tar = file;
+      if (await isEncryptedArchive(file)) {
+        if (!password) return reply.code(400).send({ error: "archive_password_required" });
+        tar = `${file}.tar`;
+        try {
+          await decryptFile(file, tar, password);
+        } catch {
+          return reply.code(400).send({ error: "archive_wrong_password" });
+        }
+      }
+      try {
+        const manifest = await backups.importArchive(tar, by(request));
+        rmSync(file, { force: true });
+        return { imported: summary(manifest), size };
+      } catch (error) {
+        if (error instanceof ArchiveError) {
+          rmSync(file, { force: true });
+          return reply.code(422).send({ error: error.code, message: error.message });
+        }
+        throw error;
+      } finally {
+        if (tar !== file) rmSync(tar, { force: true });
+      }
+    });
+
+    app.delete<{ Params: { id: string } }>("/upload/:id", async (request, reply) => {
+      if (!UPLOAD_ID.test(request.params.id)) return reply.code(404).send({ error: "not_found" });
+      rmSync(uploadFile(request.params.id), { force: true });
+      return { ok: true };
+    });
 
     app.post("/", async (request) => {
       const reason = String((request.body as { reason?: unknown } | undefined)?.reason ?? "").trim().slice(0, 200);

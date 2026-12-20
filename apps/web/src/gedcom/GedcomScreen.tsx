@@ -6,12 +6,14 @@
 import { useState, type DragEvent } from "react";
 import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, t, type TextKey } from "../i18n.ts";
+import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
 
 interface Report {
   sourceSoftware: string | null;
   counts: Record<string, number>;
   warnings: string[];
+  /** Les mêmes remarques en codes, pour les écrire dans la langue choisie. */
+  notices?: { code: string; values: Record<string, string | number> }[];
   keptAsFound: Record<string, number>;
   unreadableDates: number;
 }
@@ -109,7 +111,7 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
             {COUNTS.map((key) => (
               <div className="stat" key={key}>
                 <span>{t(`gedcom.count.${key}` as TextKey)}</span>
-                <strong>{(report.counts[key] ?? 0).toLocaleString("fr-FR")}</strong>
+                <strong>{(report.counts[key] ?? 0).toLocaleString(localeTag())}</strong>
               </div>
             ))}
           </div>
@@ -121,9 +123,11 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
                 <IconAlertTriangle size={16} style={{ verticalAlign: -3 }} /> {t("gedcom.warnings", { count: report.warnings.length })}
               </summary>
               <ul className="warnings">
-                {report.warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
-                ))}
+                {report.warnings.map((w, i) => {
+                  const notice = report.notices?.[i];
+                  const key = notice ? `gedcom.notice.${notice.code}` : "";
+                  return <li key={i}>{notice && hasText(key) ? t(key, notice.values) : w}</li>;
+                })}
               </ul>
             </details>
           )}
@@ -146,7 +150,7 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
       {done && report && (
         <div className="card stack" style={{ width: "100%" }}>
           <p className="success">
-            <IconCircleCheck size={18} style={{ verticalAlign: -4 }} /> {t("gedcom.done", { count: (report.counts.persons ?? 0).toLocaleString("fr-FR") })}
+            <IconCircleCheck size={18} style={{ verticalAlign: -4 }} /> {t("gedcom.done", { count: (report.counts.persons ?? 0).toLocaleString(localeTag()) })}
           </p>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="primary" onClick={onDone}>{t("gedcom.see")}</button>

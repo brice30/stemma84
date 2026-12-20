@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconAlertOctagon, IconAlertTriangle, IconCheck, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, hasText, t, type TextKey } from "../i18n.ts";
+import { errorText, hasText, t, type TextKey, yearText } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
 
 type Category = "duplicates" | "links" | "dates" | "data";
@@ -185,7 +185,7 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
                   {f.personIds.map((id) => (
                     <button key={id} className="link" onClick={() => onOpenPerson(id)}>
                       {name(id)}
-                      {result.people[id]?.years && <span className="years"> ({result.people[id]!.years})</span>}
+                      {result.people[id]?.years && <span className="years"> ({yearText(result.people[id]!.years)})</span>}
                     </button>
                   ))}
                   {f.code === "isolated_branch" && Number(f.values.count) > f.personIds.length && (

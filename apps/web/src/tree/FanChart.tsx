@@ -8,11 +8,11 @@
  * sont les parents inconnus : un clic ouvre le formulaire d'ajout.
  */
 import type { KeyboardEvent } from "react";
-import { t } from "../i18n.ts";
+import { t, yearText } from "../i18n.ts";
 import { arcPath, polar, RADIAL_FROM, type FanLayout, type FanSector } from "./fan.ts";
 import type { TreePerson } from "./layout.ts";
 
-const years = (p: TreePerson) => (p.birthYear || p.deathYear ? `${p.birthYear ?? ""}–${p.deathYear ?? ""}` : "");
+const years = (p: TreePerson) => (yearText(p.birthYear) || yearText(p.deathYear) ? `${yearText(p.birthYear) ?? ""}–${yearText(p.deathYear) ?? ""}` : "");
 /** Coupe un texte au nombre de caractères qui tiennent, avec des points de suspension. */
 const fit = (text: string, max: number) => (max < 2 ? "" : text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1))}…`);
 /** Largeur moyenne d'un caractère, en fraction de la taille de police. */

@@ -21,6 +21,10 @@ import { mediaRoutes, portraitRoutes, sourceImageRoutes } from "./routes/media.t
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { accountRoutes } from "./routes/accounts.ts";
+import { tokenRoutes } from "./routes/tokens.ts";
+import { mcpRoutes } from "./routes/mcp.ts";
+import { proposalRoutes } from "./routes/proposals.ts";
 import { backupRoutes } from "./routes/backups.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
@@ -52,6 +56,10 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   // Every API route lives under /api, so that the web app can use all other paths.
   await app.register(healthRoutes(store), { prefix: "/api" });
   await app.register(authRoutes(store, config), { prefix: "/api/auth" });
+  await app.register(accountRoutes(store), { prefix: "/api/accounts" });
+  await app.register(tokenRoutes(store), { prefix: "/api/tokens" });
+  await app.register(mcpRoutes, { prefix: "/api/mcp" });
+  await app.register(proposalRoutes(store), { prefix: "/api/proposals" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
   await app.register(gedcomRoutes(store, backups), { prefix: "/api/gedcom" });

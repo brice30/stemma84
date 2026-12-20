@@ -5,11 +5,11 @@
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { IconCheck, IconTrash, IconX } from "@tabler/icons-react";
-import { dateForInput, longDate, parseDateInput, suggestSourceTitle } from "@stemma84/core";
+import { parseDateInput, suggestSourceTitle } from "@stemma84/core";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
 import { api } from "../api.ts";
-import { errorText, hasText, t } from "../i18n.ts";
+import { dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 
 export interface Place {
   id: string;
@@ -306,7 +306,7 @@ export function EventForm({
   });
 
   const gedcom = parseDateInput(v.date);
-  const preview = v.date.trim() === "" ? null : gedcom === null ? null : longDate(gedcom);
+  const preview = v.date.trim() === "" ? null : gedcom === null ? null : dateText(gedcom);
   const chosen = places.find((p) => p.short === v.place.trim());
   const typeList = types.includes(v.type) ? types : [v.type, ...types];
 
@@ -576,7 +576,7 @@ export function RelativeForm({
       .filter((p) => fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q))
       .slice(0, 8);
   })();
-  const label = (p: ListedPerson) => `${p.given} ${p.surname}`.trim() + (p.birthYear || p.deathYear ? ` (${p.birthYear ?? "?"} – ${p.deathYear ?? ""})` : "");
+  const label = (p: ListedPerson) => `${p.given} ${p.surname}`.trim() + (yearText(p.birthYear) || yearText(p.deathYear) ? ` (${yearText(p.birthYear) ?? "?"} – ${yearText(p.deathYear) ?? ""})` : "");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -626,7 +626,7 @@ export function RelativeForm({
                 {matches.map((p) => (
                   <button key={p.id} type="button" className={`person-link sex-${p.sex}`} onClick={() => setChosen(p)}>
                     {p.given} <strong>{p.surname}</strong>
-                    {(p.birthYear || p.deathYear) && <span className="years"> {p.birthYear ?? "?"} – {p.deathYear ?? ""}</span>}
+                    {(yearText(p.birthYear) || yearText(p.deathYear)) && <span className="years"> {yearText(p.birthYear) ?? "?"} – {yearText(p.deathYear) ?? ""}</span>}
                   </button>
                 ))}
               </div>

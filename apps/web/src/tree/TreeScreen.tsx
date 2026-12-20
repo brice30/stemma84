@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { IconSitemap, IconStarFilled, IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, t } from "../i18n.ts";
+import { errorText, t, yearText } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { portraitUrl } from "../people/Portrait.tsx";
@@ -140,7 +140,7 @@ export function TreeScreen({
   const compactLayout = useMemo(
     () =>
       mode === "compact" && compact
-        ? layoutCompact(compact, (u) => [u.marriageYear, u.marriagePlace].filter(Boolean).join(" · "))
+        ? layoutCompact(compact, (u) => [yearText(u.marriageYear), u.marriagePlace].filter(Boolean).join(" · "))
         : null,
     [mode, compact],
   );
@@ -693,7 +693,7 @@ function PersonCard({
       style={{ left: card.x, top: card.y, width: card.w, height: card.h }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      title={`${nameOf(person)}${person.birthYear || person.deathYear ? ` (${person.birthYear ?? ""}–${person.deathYear ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t("tree.cardHint")}`}
+      title={`${nameOf(person)}${yearText(person.birthYear) || yearText(person.deathYear) ? ` (${yearText(person.birthYear) ?? ""}–${yearText(person.deathYear) ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t("tree.cardHint")}`}
       aria-current={card.central ? "true" : undefined}
     >
       {card.size === "full" &&
@@ -707,9 +707,9 @@ function PersonCard({
       <span className="tree-card-text">
         <strong className="surname">{person.surname.toUpperCase() || t("people.unknownName")}</strong>
         <span className="given">{person.given}</span>
-        {card.size === "compact" && (person.birthYear || person.deathYear) && (
+        {card.size === "compact" && (yearText(person.birthYear) || yearText(person.deathYear)) && (
           <span className="date">
-            {person.birthYear ?? ""}–{person.deathYear ?? ""}
+            {yearText(person.birthYear) ?? ""}–{yearText(person.deathYear) ?? ""}
           </span>
         )}
         {card.size === "full" && person.birth && (
