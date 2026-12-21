@@ -1,0 +1,201 @@
+/**
+ * Dossier d'import, sous /api/media/import : des images d'actes copiées par
+ * l'utilisateur sur le serveur (dossier « import » à côté des médias, voir
+ * docs/ia-mcp.md), que l'assistant IA propose de rattacher aux sources.
+ *
+ *   GET  /api/media/import?offset=&limit=
+ *                       les fichiers du dossier, avec leur chemin, leur taille,
+ *                       leur date et ce que Stemma84 lit dans leur nom
+ *                       (sources/media-match.ts) ; « proposed » quand une
+ *                       proposition de rattachement attend déjà (propriétaire,
+ *                       éditeurs, jetons)
+ *   GET  /api/media/import/file?path=
+ *                       le fichier lui-même, pour le voir avant d'accepter
+ *                       (propriétaire, éditeurs)
+ *   POST /api/media/import/attach
+ *                       {file, sourceId | eventId, view?, callNumber?, title?}
+ *                       range le fichier dans une source existante, ou dans une
+ *                       source créée et citée sur l'événement (propriétaire,
+ *                       éditeurs ; c'est l'opération attach_media des
+ *                       propositions de l'IA, appliquée quand on l'accepte)
+ *
+ * Contrôles du rattachement : le fichier doit encore être dans le dossier, être
+ * une image JPEG, PNG, WebP ou un PDF, et ne pas être déjà dans l'arbre (même
+ * contenu). Une fois rangé dans les médias, il est retiré du dossier d'import ;
+ * si le serveur n'a pas le droit de l'effacer, il y reste (importFileKept) et
+ * la liste le montre « déjà dans l'arbre ».
+ */
+import { createHash } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import path from "node:path";
+import type { FastifyPluginAsync } from "fastify";
+import { DOCUMENT_WORDS } from "@stemma84/core";
+import type { Store } from "../db/store.ts";
+import { requireRole } from "../auth/guard.ts";
+import { insideFolder } from "../backup/service.ts";
+import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
+import { insertRow, exists } from "../tree/write.ts";
+import { edit, Invalid, text } from "./edit.ts";
+import { createSource } from "./sources.ts";
+import { documentType, MAX_SOURCE_IMAGE_BYTES, storeSourceImage } from "./media.ts";
+
+/** Fichiers pris en compte : images et PDF. */
+const DOCUMENT_FILE = /\.(jpe?g|png|webp|pdf)$/i;
+/** Dossiers ignorés : vignettes et corbeille de Synology, fichiers cachés. */
+const SKIPPED = new Set(["@eaDir", "#recycle", "#snapshot", "@Recycle"]);
+/** Nombre de fichiers lus au plus dans le dossier. */
+const MAX_FILES = 20000;
+
+export interface ImportFile {
+  /** Chemin dans le dossier d'import, avec des « / » (« AD30/5E3048_0020.jpg »). */
+  path: string;
+  size: number;
+  modifiedAt: string;
+}
+
+/** Les fichiers du dossier d'import, triés par chemin. */
+export function listImportFiles(importDir: string): ImportFile[] {
+  const found: ImportFile[] = [];
+  const walk = (folder: string, prefix: string) => {
+    let entries;
+    try {
+      entries = readdirSync(folder, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (found.length >= MAX_FILES) return;
+      if (entry.name.startsWith(".") || SKIPPED.has(entry.name)) continue;
+      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) walk(full, relative);
+      else if (entry.isFile() && DOCUMENT_FILE.test(entry.name)) {
+        const info = statSync(full);
+        found.push({ path: relative, size: info.size, modifiedAt: info.mtime.toISOString() });
+      }
+    }
+  };
+  walk(importDir, "");
+  return found.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** Chemin complet d'un fichier du dossier d'import, ou erreur s'il sort du dossier. */
+function importPath(importDir: string, relative: unknown): string {
+  const value = text(relative, 500);
+  if (!value || path.isAbsolute(value)) throw new Invalid("invalid");
+  try {
+    return insideFolder(importDir, value);
+  } catch {
+    throw new Invalid("invalid");
+  }
+}
+
+/** Crée le dossier d'import, ouvert en écriture : l'utilisateur y copie ses fichiers depuis le NAS. */
+export function prepareImportDir(importDir: string): void {
+  if (existsSync(importDir)) return;
+  mkdirSync(importDir, { recursive: true });
+  try {
+    chmodSync(importDir, 0o777);
+  } catch {
+    // Sans importance : sous Windows, ou si le dossier appartient à quelqu'un d'autre.
+  }
+}
+
+export const mediaImportRoutes =
+  (store: Store, mediaDir: string, importDir: string): FastifyPluginAsync =>
+  async (app) => {
+    prepareImportDir(importDir);
+
+    app.get<{ Querystring: { offset?: string; limit?: string } }>("/", async (request, reply) => {
+      if (!request.tokenScope && !requireRole(request, reply, "owner", "editor")) return;
+      if (request.user?.role === "reader") return reply.code(403).send({ error: "forbidden" });
+      const offset = Math.max(0, Number(request.query.offset ?? 0) || 0);
+      const limit = Math.min(500, Math.max(1, Number(request.query.limit ?? 200) || 200));
+      const files = listImportFiles(importDir);
+      const page = files.slice(offset, offset + limit);
+      const matches = page.length ? matchMediaFiles(store.db, page) : [];
+      // Fichiers pour lesquels une proposition de rattachement attend déjà une décision.
+      const proposed = new Set(
+        (store.realDb.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[]).map(
+          (r) => String((JSON.parse(r.body) as { file?: unknown }).file ?? ""),
+        ),
+      );
+      return {
+        folder: "import",
+        total: files.length,
+        offset,
+        files: page.map((f, i) => ({ ...f, proposed: proposed.has(f.path), match: matches[i] })),
+      };
+    });
+
+    app.get<{ Querystring: { path?: string } }>("/file", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      let file: string;
+      try {
+        file = importPath(importDir, request.query.path);
+      } catch {
+        return reply.code(400).send({ error: "invalid" });
+      }
+      if (!existsSync(file) || !statSync(file).isFile()) return reply.code(404).send({ error: "import_file_missing" });
+      const data = readFileSync(file);
+      const type = documentType(data);
+      if (!type) return reply.code(422).send({ error: "not_document" });
+      return reply.header("Content-Type", type.mime).header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").send(data);
+    });
+
+    app.post("/attach", async (request, reply) => {
+      let imported = "";
+      const outcome = await edit(store, request, reply, (db, body, prefs) => {
+        const file = importPath(importDir, body.file);
+        if (!existsSync(file) || !statSync(file).isFile()) throw new Invalid("import_file_missing");
+        if (statSync(file).size > MAX_SOURCE_IMAGE_BYTES) throw new Invalid("too_large");
+        const data = readFileSync(file);
+        const type = documentType(data);
+        if (!type) throw new Invalid("not_document");
+        // Pas de doublon : le même contenu, rangé ailleurs dans l'arbre, suffit à refuser.
+        const sha256 = createHash("sha256").update(data).digest("hex");
+        if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256)) throw new Invalid("already_in_tree");
+
+        const view = text(body.view, 50);
+        let sourceId = text(body.sourceId, 100);
+        const eventId = text(body.eventId, 100);
+        if ((sourceId ? 1 : 0) + (eventId ? 1 : 0) !== 1) throw new Invalid("invalid");
+        let created = false;
+        if (sourceId) {
+          if (!exists(db, "sources", sourceId)) throw new Invalid("not_found");
+        } else {
+          const event = db.prepare("SELECT type FROM events WHERE id = ? AND deleted_at IS NULL").get(eventId!);
+          if (!event) throw new Invalid("not_found");
+          const type = String(event.type);
+          // Titre provisoire : sans titre donné, il est recalculé d'après l'événement cité (sources/titles.ts).
+          const title = text(body.title, 300);
+          sourceId = createSource(
+            db,
+            {
+              title: title ?? DOCUMENT_WORDS[type] ?? "Document",
+              titleAuto: !title,
+              kind: KIND_OF[type] ?? "civil",
+              ...(body.callNumber !== undefined ? { callNumber: body.callNumber } : {}),
+              ...(view ? { view } : {}),
+            },
+            prefs,
+          );
+          insertRow(db, "citations", { source_id: sourceId, event_id: eventId, quality: 3, evidence: prefs.entry.citation.evidence });
+          created = true;
+        }
+        const stored = storeSourceImage(db, mediaDir, sourceId, data, type, path.basename(file), view);
+        imported = file;
+        return { ...stored, sourceId, sourceCreated: created };
+      });
+      // Rangé dans les médias : le fichier quitte le dossier d'import (une fois l'enregistrement validé).
+      if (imported && outcome && typeof outcome === "object" && "mediaId" in outcome) {
+        try {
+          unlinkSync(imported);
+          return outcome;
+        } catch {
+          return { ...outcome, importFileKept: true };
+        }
+      }
+      return outcome;
+    });
+  };

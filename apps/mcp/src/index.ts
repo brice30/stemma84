@@ -9,7 +9,8 @@
  * Deux familles d'outils :
  *   - lecture (tout jeton) : chercher et lire les personnes, l'ascendance, les
  *     liens de parenté, les sources et leurs transcriptions, les lieux, les
- *     recherches et corrections, le contrôle des données, le tableau de bord ;
+ *     recherches et corrections, le contrôle des données, le tableau de bord,
+ *     les fichiers du dossier d'import (images d'actes à rattacher) ;
  *   - propositions (jeton « lecture et propositions ») : `propose_change`
  *     enregistre une modification à valider ; rien ne change dans l'arbre tant
  *     que l'utilisateur ne l'a pas acceptée dans Stemma84 (écran Propositions).
@@ -38,6 +39,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
   Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
+- Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
@@ -108,6 +110,13 @@ export const OPERATIONS = {
     path: () => "/api/corrections",
     target: false,
     fields: "personId, familyId ou eventId, problem (obligatoire), proposedFix, reference, subject",
+  },
+  attach_media: {
+    method: "POST",
+    path: () => "/api/media/import/attach",
+    target: false,
+    fields:
+      "file (chemin donné par list_import_files), puis sourceId (source existante) ou eventId (événement sans source : une source est créée et citée) ; view (vue), callNumber (cote) et title, facultatifs, pour une source créée",
   },
 } as const;
 export type Operation = keyof typeof OPERATIONS;
@@ -290,6 +299,18 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       annotations: readOnly,
     },
     async () => call("GET", "/api/research/leads"),
+  );
+
+  server.registerTool(
+    "list_import_files",
+    {
+      title: "Fichiers du dossier d'import",
+      description:
+        "Les images d'actes (JPEG, PNG, WebP, PDF) que l'utilisateur a copiées dans le dossier d'import du serveur, à rattacher aux sources : chemin, taille, date, proposed (une proposition attend déjà) et match, ce que Stemma84 lit dans le nom du fichier. match.status : source (sourceId trouvé), event (eventId sans source), ambiguous (candidates), none (rien), known (déjà dans l'arbre). Par pages de 200 au plus : offset et limit.",
+      inputSchema: { offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() },
+      annotations: readOnly,
+    },
+    async ({ offset, limit }) => call("GET", `/api/media/import?${q({ offset, limit })}`),
   );
 
   server.registerTool(

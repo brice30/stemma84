@@ -1,5 +1,7 @@
 // Serveur MCP (/api/mcp) et propositions de l'IA, avec le client MCP officiel.
 // Arbre fictif.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -123,6 +125,41 @@ describe("serveur MCP", () => {
     // L'IA voit le sort de sa proposition.
     const seen = JSON.parse(textOf(await client.callTool({ name: "list_proposals", arguments: {} })));
     expect(seen[0].status).toBe("accepted");
+    await client.close();
+  });
+
+  it("liste le dossier d'import et propose de rattacher une image, rangée quand on accepte", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    mkdirSync(path.join(t.config.importDir, "AD30"), { recursive: true });
+    const file = path.join(t.config.importDir, "AD30", "naissance_FICTIF_Jean.png");
+    writeFileSync(file, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+
+    const client = await connect(await token("propose"));
+    const listed = JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} })));
+    expect(listed.total).toBe(1);
+    expect(listed.files[0]).toMatchObject({ path: "AD30/naissance_FICTIF_Jean.png", proposed: false, match: { status: "event", eventId: birth } });
+
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: {
+        operation: "attach_media",
+        fields: { file: "AD30/naissance_FICTIF_Jean.png", eventId: birth },
+        summary: "Rattacher l'acte de naissance de Jean FICTIF",
+        reason: "Fichier naissance_FICTIF_Jean.png : nom et type d'acte de la personne, naissance sans source",
+      },
+    });
+    expect(answer.isError).toBeFalsy();
+    const again = JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} })));
+    expect(again.files[0].proposed).toBe(true);
+    expect(existsSync(file)).toBe(true);
+
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    const accepted = await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {});
+    expect(accepted.status).toBe(200);
+    expect(accepted.json.result.sourceCreated).toBe(true);
+    expect(existsSync(file)).toBe(false);
+    expect(JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} }))).total).toBe(0);
     await client.close();
   });
 

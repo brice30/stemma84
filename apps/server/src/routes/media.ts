@@ -87,6 +87,47 @@ export function sourceImagePath(db: DatabaseSync, sourceId: string, view: string
   }).relativePath;
 }
 
+/**
+ * Range l'image (ou le PDF) d'un acte dans une source : nommée selon
+ * docs/nommage-des-medias.md, copiée dans le dossier des médias (sauf si un
+ * fichier identique y est déjà), puis inscrite comme image de la source.
+ * Refuse une image déjà rattachée à cette source (already_attached).
+ */
+export function storeSourceImage(
+  db: DatabaseSync,
+  mediaDir: string,
+  sourceId: string,
+  data: Buffer,
+  type: { mime: string; ext: string },
+  fileName: string,
+  view: string | null,
+): { mediaId: string; path: string } {
+  const sha256 = createHash("sha256").update(data).digest("hex");
+  if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND source_id = ? AND deleted_at IS NULL").get(sha256, sourceId)) throw new Invalid("already_attached");
+
+  // Un fichier identique déjà présent (autre source, photo) n'est pas copié une seconde fois.
+  const known = db.prepare("SELECT path FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256);
+  let relative = known ? String(known.path) : "";
+  if (!relative || !existsSync(insideFolder(mediaDir, relative))) {
+    relative = withUniqueSuffix(sourceImagePath(db, sourceId, view, type.ext), (p) => existsSync(insideFolder(mediaDir, p)));
+    const target = insideFolder(mediaDir, relative);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, data, { flag: "wx" });
+  }
+  const last = db.prepare("SELECT MAX(position) AS p FROM media WHERE source_id = ? AND deleted_at IS NULL").get(sourceId);
+  const mediaId = insertRow(db, "media", {
+    path: relative,
+    original_name: fileName.slice(0, 200),
+    mime_type: type.mime,
+    sha256,
+    size_bytes: data.length,
+    source_id: sourceId,
+    view,
+    position: last?.p === null || last?.p === undefined ? 0 : Number(last.p) + 1,
+  });
+  return { mediaId, path: relative };
+}
+
 type WithId = { Params: { id: string } };
 
 export const portraitRoutes =
@@ -163,30 +204,8 @@ export const sourceImageRoutes =
         const type = documentType(data);
         if (!type) throw new Invalid("not_document");
         const view = typeof body.view === "string" && body.view.trim() ? body.view.trim().slice(0, 50) : null;
-        const sha256 = createHash("sha256").update(data).digest("hex");
-        if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND source_id = ? AND deleted_at IS NULL").get(sha256, sourceId)) throw new Invalid("already_attached");
-
-        // Un fichier identique déjà présent (autre source, photo) n'est pas copié une seconde fois.
-        const known = db.prepare("SELECT path FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256);
-        let relative = known ? String(known.path) : "";
-        if (!relative || !existsSync(insideFolder(mediaDir, relative))) {
-          relative = withUniqueSuffix(sourceImagePath(db, sourceId, view, type.ext), (p) => existsSync(insideFolder(mediaDir, p)));
-          const target = insideFolder(mediaDir, relative);
-          mkdirSync(path.dirname(target), { recursive: true });
-          writeFileSync(target, data, { flag: "wx" });
-        }
-        const last = db.prepare("SELECT MAX(position) AS p FROM media WHERE source_id = ? AND deleted_at IS NULL").get(sourceId);
-        const mediaId = insertRow(db, "media", {
-          path: relative,
-          original_name: typeof body.fileName === "string" ? body.fileName.slice(0, 200) : "",
-          mime_type: type.mime,
-          sha256,
-          size_bytes: data.length,
-          source_id: sourceId,
-          view,
-          position: last?.p === null || last?.p === undefined ? 0 : Number(last.p) + 1,
-        });
-        return { mediaId, path: relative };
+        const fileName = typeof body.fileName === "string" ? body.fileName : "";
+        return storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view);
       }),
     );
 

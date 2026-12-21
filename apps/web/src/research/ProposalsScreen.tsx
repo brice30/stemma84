@@ -1,6 +1,13 @@
 /**
  * Suivi → Propositions de l'IA : les modifications proposées par un assistant
- * (serveur MCP), à accepter ou refuser une par une.
+ * (serveur MCP), à accepter ou refuser une par une, ou plusieurs à la fois :
+ * on coche des propositions (ou « Tout cocher ») puis « Accepter la sélection ».
+ * Elles sont appliquées l'une après l'autre ; celles qui échouent passent
+ * « à revoir » sans arrêter les autres.
+ *
+ * Une image du dossier d'import à rattacher (attach_media) peut être vue avant
+ * d'accepter : l'aperçu n'est chargé qu'à la demande, pour ne pas lire des
+ * centaines de fichiers d'un coup.
  *
  * Chaque proposition montre ce qu'elle fait (phrase de l'IA), pourquoi (l'acte
  * ou le raisonnement), qui l'a faite (nom du jeton) et le détail des champs.
@@ -9,7 +16,7 @@
  * avec l'erreur, et peut être réessayée ou refusée.
  */
 import { useCallback, useEffect, useState } from "react";
-import { IconCheck, IconRobot, IconUser, IconX } from "@tabler/icons-react";
+import { IconCheck, IconPhoto, IconRobot, IconUser, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -48,11 +55,41 @@ function show(value: unknown): string {
   return String(value);
 }
 
+/** Aperçu d'un fichier du dossier d'import, chargé quand on le demande. */
+function ImportPreview({ file }: { file: string }) {
+  const [shown, setShown] = useState(false);
+  const url = `/api/media/import/file?path=${encodeURIComponent(file)}`;
+  if (/\.pdf$/i.test(file)) {
+    return (
+      <p>
+        <a href={url} target="_blank" rel="noreferrer">
+          <IconPhoto size={16} /> {t("proposals.openFile")}
+        </a>
+      </p>
+    );
+  }
+  return shown ? (
+    <a href={url} target="_blank" rel="noreferrer" className="proposal-preview">
+      <img src={url} alt={file} />
+    </a>
+  ) : (
+    <p>
+      <button className="link" onClick={() => setShown(true)}>
+        <IconPhoto size={16} /> {t("proposals.showImage")}
+      </button>
+    </p>
+  );
+}
+
 export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit: boolean; onOpenPerson: (id: string) => void; onDecided?: () => void }) {
   const [list, setList] = useState<Proposal[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** Décision groupée en cours : combien sont faites sur combien. */
+  const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
+  const [batchResult, setBatchResult] = useState<{ ok: number; failed: number; action: "accept" | "reject" } | null>(null);
   const load = useCallback(() => {
     api<Proposal[]>("GET", "/api/proposals").then(setList, () => setList([]));
   }, []);
@@ -72,8 +109,41 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
     }
   };
 
+  /** Accepte ou refuse les propositions cochées, l'une après l'autre. */
+  const decideSelected = async (action: "accept" | "reject") => {
+    const ids = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed")).map((p) => p.id);
+    if (ids.length === 0) return;
+    setBatchResult(null);
+    let failed = 0;
+    setProgress({ done: 0, total: ids.length, failed: 0 });
+    for (const [i, id] of ids.entries()) {
+      try {
+        await api("POST", `/api/proposals/${id}/${action}`, {});
+      } catch (e) {
+        failed++;
+        setErrors((all) => ({ ...all, [id]: errorText(e) }));
+      }
+      setProgress({ done: i + 1, total: ids.length, failed });
+    }
+    setProgress(null);
+    setSelected(new Set());
+    setBatchResult({ ok: ids.length - failed, failed, action });
+    load();
+    onDecided?.();
+  };
+
   if (!list) return <p>{t("common.loading")}</p>;
   const open = list.filter((p) => p.status === "pending" || p.status === "failed");
+  const working = busy !== null || progress !== null;
+  const allChecked = open.length > 0 && open.every((p) => selected.has(p.id));
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const count = open.filter((p) => selected.has(p.id)).length;
   const done = list.filter((p) => p.status === "accepted" || p.status === "rejected");
 
   const card = (p: Proposal) => {
@@ -83,7 +153,14 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
     return (
       <li key={p.id} className={`card proposal proposal-${p.status}`}>
         <div className="proposal-head">
-          <strong>{p.summary}</strong>
+          {canEdit && (p.status === "pending" || failed) ? (
+            <label className="proposal-pick">
+              <input type="checkbox" checked={selected.has(p.id)} disabled={working} onChange={() => toggle(p.id)} />
+              <strong>{p.summary}</strong>
+            </label>
+          ) : (
+            <strong>{p.summary}</strong>
+          )}
           <span className={`proposal-status status-${p.status}`}>{t(`proposals.status.${p.status}` as TextKey)}</span>
         </div>
         <p className="proposal-reason">{p.reason}</p>
@@ -91,6 +168,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           <IconRobot size={14} /> {t("proposals.by", { name: p.tokenName ?? t("proposals.unknownToken"), date: formatDateTime(p.createdAt) })}
           {p.decidedAt && <> · {t("proposals.decided", { name: p.decidedBy ?? "", date: formatDateTime(p.decidedAt) })}</>}
         </p>
+        {p.operation === "attach_media" && typeof p.body.file === "string" && (p.status === "pending" || failed) && <ImportPreview file={p.body.file} />}
         <details>
           <summary>{t("proposals.details")}</summary>
           <table className="table proposal-fields">
@@ -117,10 +195,10 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         <div className="form-buttons">
           {canEdit && (p.status === "pending" || failed) && (
             <>
-              <button className="primary" disabled={busy !== null} onClick={() => void decide(p, "accept")}>
+              <button className="primary" disabled={working} onClick={() => void decide(p, "accept")}>
                 <IconCheck size={16} /> {failed ? t("proposals.retry") : t("proposals.accept")}
               </button>
-              <button className="secondary" disabled={busy !== null} onClick={() => void decide(p, "reject")}>
+              <button className="secondary" disabled={working} onClick={() => void decide(p, "reject")}>
                 <IconX size={16} /> {t("proposals.reject")}
               </button>
             </>
@@ -141,6 +219,32 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         {t("nav.proposals")} <HelpButton topic="proposals" />
       </h1>
       <p className="hint">{t("proposals.intro")}</p>
+      {canEdit && open.length > 1 && (
+        <div className="proposal-bar card">
+          <label>
+            <input
+              type="checkbox"
+              checked={allChecked}
+              disabled={working}
+              onChange={() => setSelected(allChecked ? new Set() : new Set(open.map((p) => p.id)))}
+            />{" "}
+            {t("proposals.checkAll", { count: open.length })}
+          </label>
+          <button className="primary" disabled={working || count === 0} onClick={() => void decideSelected("accept")}>
+            <IconCheck size={16} /> {t("proposals.acceptSelected", { count })}
+          </button>
+          <button className="secondary" disabled={working || count === 0} onClick={() => void decideSelected("reject")}>
+            <IconX size={16} /> {t("proposals.rejectSelected", { count })}
+          </button>
+          {progress && <span className="hint">{t("proposals.progress", { done: progress.done, total: progress.total })}</span>}
+        </div>
+      )}
+      {batchResult && (
+        <p className={batchResult.failed ? "error" : "hint"}>
+          {t(batchResult.action === "accept" ? "proposals.batchAccepted" : "proposals.batchRejected", { count: batchResult.ok })}
+          {batchResult.failed > 0 && <> {t("proposals.batchFailed", { count: batchResult.failed })}</>}
+        </p>
+      )}
       {open.length === 0 ? <p className="card empty">{t("proposals.none")}</p> : <ul className="proposal-list">{open.map(card)}</ul>}
       {done.length > 0 && (
         <>

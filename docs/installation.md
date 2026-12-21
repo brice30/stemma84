@@ -113,6 +113,8 @@ Ces conteneurs renommés apparaissaient surtout sur Synology avec un projet : c'
 
 Le serveur tourne dans le conteneur avec un utilisateur sans privilèges (`node`, numéro 1000). Au démarrage, le conteneur donne automatiquement à cet utilisateur les dossiers de données et de sauvegardes, même créés par Docker ou par DSM.
 
+Le dossier **`import`** du dossier de données (`docker/stemma84/data/import` sur un Synology) reçoit les images d'actes que vous voulez faire rattacher par Claude ([ia-mcp.md](ia-mcp.md)). Le conteneur le crée au démarrage, ouvert en écriture, pour que vous puissiez y copier des fichiers depuis File Station ou le partage réseau.
+
 ## Réglages
 
 | Variable | Rôle | Défaut |

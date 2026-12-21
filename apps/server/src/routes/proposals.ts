@@ -10,7 +10,8 @@
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
- * recherche, une correction ; jamais de suppression). L'acceptation rejoue
+ * recherche, une correction, rattacher une image du dossier d'import ; jamais
+ * de suppression). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la
  * modification est versionnée et inscrite au journal comme les autres.
@@ -70,7 +71,7 @@ export const proposalRoutes =
       const json = JSON.stringify(body);
       if (json.length > 200_000) return reply.code(400).send({ error: "too_large" });
       const pending = Number(db().prepare("SELECT COUNT(*) AS n FROM proposals WHERE status = 'pending'").get()?.n ?? 0);
-      if (pending >= 500) return reply.code(429).send({ error: "too_many_proposals" });
+      if (pending >= 2000) return reply.code(429).send({ error: "too_many_proposals" });
       const token = request.tokenId ? db().prepare("SELECT name FROM api_tokens WHERE id = ?").get(request.tokenId) : undefined;
       const id = randomUUID();
       db()
@@ -87,7 +88,7 @@ export const proposalRoutes =
       const status = request.query.status;
       if (status && !STATUSES.includes(status)) return reply.code(400).send({ error: "invalid" });
       const rows = db()
-        .prepare(`SELECT * FROM proposals ${status ? "WHERE status = ?" : ""} ORDER BY status <> 'pending', created_at DESC LIMIT 1000`)
+        .prepare(`SELECT * FROM proposals ${status ? "WHERE status = ?" : ""} ORDER BY status <> 'pending', created_at DESC LIMIT 3000`)
         .all(...(status ? [status] : []));
       return rows.map(row);
     });

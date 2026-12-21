@@ -83,7 +83,7 @@ function sourceValues(db: DatabaseSync, body: Body, prefs: Preferences): Values 
   return v;
 }
 
-function createSource(db: DatabaseSync, body: Body, prefs: Preferences): string {
+export function createSource(db: DatabaseSync, body: Body, prefs: Preferences): string {
   const v = sourceValues(db, body, prefs);
   if (!v.title) throw new Invalid("title_required");
   return insertRow(db, "sources", v);

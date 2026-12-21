@@ -56,4 +56,5 @@ Puis :
 - [x] **Restauration d'une archive téléchargée depuis l'interface** (envoi, déchiffrement, vérification, puis « Restaurer ») ; **écran des jetons d'accès pour l'IA** (lecture seule, limités à l'arbre).
 - [ ] Synchronisation et application Windows hors ligne.
 - [x] **Serveur MCP pour travailler avec Claude** : publié par le serveur à `/api/mcp`, lecture de l'arbre, des sources et des recherches, propositions de modification acceptées ou refusées dans Suivi → Propositions de l'IA. Voir [ia-mcp.md](ia-mcp.md).
+- [x] **Images d'actes rattachées par Claude** : dossier `import` sur le serveur, outil `list_import_files` et opération `attach_media`, acceptation de plusieurs propositions à la fois. Les coupures de presse viendront plus tard. Voir [ia-mcp.md](ia-mcp.md).
 - [x] **Interface en anglais** : langue choisie par appareil (Réglages → Affichage, écran de connexion), dates et liens de parenté en anglais, dates tapées dans les deux langues.

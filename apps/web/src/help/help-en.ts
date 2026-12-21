@@ -198,6 +198,12 @@ Open corrections count in the orange badge of the record.`,
 3. **Reject** discards it; it stays visible among the processed proposals, and the assistant sees it.
 4. If Stemma84 refuses the change (an unreadable date, for example), the proposal is marked **to review** with the reason: fix and retry, or reject it.
 
+## Several at once
+Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others.
+
+## Images from the import folder
+Copy your record images into the **import** folder of the data folder on the server (for example docker/stemma84/data/import on a Synology), then ask Claude to attach them. For each image, it proposes the source to store it in, or the event whose source will be created. **Show the image** displays the file before you decide. Once accepted, the image is stored with the media and removed from the import folder. If the file has disappeared or an identical image is already in the tree, nothing is added.
+
 The number of pending proposals is shown next to the menu. To connect Claude, see **Settings → AI access** and its "?".`,
 
   "help.checks.title": "Data check",

@@ -19,6 +19,7 @@ import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
 import { mediaRoutes, portraitRoutes, sourceImageRoutes } from "./routes/media.ts";
+import { mediaImportRoutes } from "./routes/media-import.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -102,6 +103,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(placeRoutes(store), { prefix: "/api/places" });
   await app.register(placeMapRoutes(store), { prefix: "/api/places" });
   await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
+  await app.register(mediaImportRoutes(store, config.mediaDir, config.importDir), { prefix: "/api/media/import" });
   await app.register(mediaRoutes(store, config.mediaDir), { prefix: "/api/media" });
   await app.register(sourceImageRoutes(store, config.mediaDir), { prefix: "/api/sources" });
   await app.register(researchRoutes(store), { prefix: "/api/research" });

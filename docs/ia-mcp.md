@@ -117,6 +117,7 @@ Si vous avez installé Claude Code en ligne de commande, `claude mcp add --trans
 - « Voici la transcription de l'acte de décès (cote, vue) : propose les événements à ajouter. »
 - « Relis le contrôle des données et propose des corrections. »
 - « Propose-moi des recherches et des corrections. »
+- « Rattache les images du dossier d'import à leurs sources. »
 
 ### Les recherches et corrections que Claude propose
 
@@ -127,6 +128,22 @@ L'outil **find_leads** donne à Claude les pistes que Stemma84 repère lui-même
 
 Chaque proposition arrive dans l'écran **Propositions** ; une fois acceptée, elle devient une ligne de l'écran Recherches ou Corrections. Vos propres notes, notes de recherche comprises, restent des notes : Claude peut s'en servir comme pistes, mais il ne les transforme pas en recherches ou en corrections à votre place.
 
+### Rattacher des images d'actes
+
+Pour un grand nombre d'images d'actes (téléchargées aux archives, scannées), il n'est pas nécessaire de les envoyer une par une :
+
+1. Copiez-les dans le dossier **`import`** du dossier de données, par exemple `docker/stemma84/data/import` sur un Synology (File Station, Synology Drive ou le partage réseau). Les sous-dossiers sont permis. Stemma84 crée ce dossier au démarrage.
+2. Demandez à Claude : « Rattache les images du dossier d'import à leurs sources. »
+3. Claude lit la liste des fichiers (outil **list_import_files**) avec ce que Stemma84 comprend de chaque nom : la cote et la vue, ou la personne et le type d'acte, comme **Rattacher un dossier** dans l'écran Médias ([nommage-des-medias.md](nommage-des-medias.md)). Il vérifie dans l'arbre, puis propose pour chaque fichier l'opération **attach_media** :
+   - vers une **source existante**, quand une seule correspond ;
+   - vers un **événement sans source** : la source sera créée, citée sur l'événement, et l'image y sera rangée.
+   Quand plusieurs sources sont possibles sans moyen de choisir, il vous le dit au lieu de proposer.
+4. Dans **Propositions de l'IA**, **Voir l'image** montre le fichier avant de décider. En acceptant, l'image est rangée et renommée dans les médias comme les autres ([nommage-des-medias.md](nommage-des-medias.md)), puis retirée du dossier d'import.
+
+Contrôles à l'acceptation : si le fichier n'est plus dans le dossier, ou si une image identique (même contenu, quel que soit son nom) est déjà dans l'arbre, la proposition passe « à revoir » et rien n'est ajouté. Le dossier d'import n'est pas sauvegardé : gardez vos originaux tant qu'ils n'ont pas été rattachés.
+
+Pour l'instant, seules les images d'actes sont concernées : Claude laisse de côté les coupures de presse et les photos de famille.
+
 ## 4. Accepter ou refuser les propositions
 
 **Suivi → Propositions de l'IA** (le menu affiche le nombre de propositions en attente). Chaque proposition dit **ce qu'elle fait**, **pourquoi** (l'acte, la cote, la vue, le raisonnement), quel jeton l'a faite, et le détail des champs.
@@ -134,8 +151,9 @@ Chaque proposition arrive dans l'écran **Propositions** ; une fois acceptée, e
 - **Accepter** applique la modification avec votre compte, exactement comme une saisie à la main : mêmes contrôles (une date illisible est refusée), modification versionnée et inscrite au journal.
 - Si Stemma84 refuse la saisie, la proposition passe **« à revoir »** avec la raison : vous pouvez la réessayer (après avoir corrigé la fiche) ou la refuser.
 - **Refuser** l'écarte ; elle reste visible dans « propositions déjà traitées ». L'assistant voit le sort de ses propositions et évite de les refaire.
+- **Plusieurs à la fois** : cochez des propositions (ou **Tout cocher**), puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles que Stemma84 refuse passent « à revoir » sans arrêter les autres.
 
-Le propriétaire et les éditeurs peuvent accepter ou refuser. Les propositions ne suppriment jamais rien : seules les opérations de saisie courantes sont possibles (créer ou modifier une personne, un événement, une note, une source, une citation, une recherche, une correction, ajouter un parent, un conjoint ou un enfant).
+Le propriétaire et les éditeurs peuvent accepter ou refuser. Les propositions ne suppriment jamais rien : seules les opérations de saisie courantes sont possibles (créer ou modifier une personne, un événement, une note, une source, une citation, une recherche, une correction, ajouter un parent, un conjoint ou un enfant, rattacher une image du dossier d'import).
 
 ## Ce qui part chez Anthropic
 
@@ -145,5 +163,6 @@ Ce que Claude lit dans votre arbre (fiches, sources, transcriptions) fait partie
 
 - Les outils sont dans [apps/mcp](../apps/mcp/src/index.ts) (paquet `@stemma84/mcp`, SDK MCP officiel). Ils n'accèdent jamais à la base : chaque outil appelle l'API HTTP avec le jeton de l'utilisateur.
 - Le serveur les publie à `POST /api/mcp` ([routes/mcp.ts](../apps/server/src/routes/mcp.ts)), transport « Streamable HTTP » sans session, réponses JSON. Les appels internes passent par la même API (`app.inject`), donc par les mêmes contrôles que le navigateur.
+- Le dossier d'import (`<données>/import`) est lu par `GET /api/media/import` et rangé par `POST /api/media/import/attach`, l'opération `attach_media` ([routes/media-import.ts](../apps/server/src/routes/media-import.ts)).
 - Un jeton ne peut faire que des lectures, plus `POST /api/mcp` ; un jeton « propositions » peut en plus `POST /api/proposals` ([auth/guard.ts](../apps/server/src/auth/guard.ts)).
 - Une proposition est un appel de l'API mis en attente (table `proposals`, migration 011). Le serveur vérifie que la méthode et le chemin correspondent exactement à l'une des opérations prévues (`OPERATIONS` du paquet MCP), puis l'acceptation rejoue l'appel avec la session de la personne qui accepte ([routes/proposals.ts](../apps/server/src/routes/proposals.ts)).

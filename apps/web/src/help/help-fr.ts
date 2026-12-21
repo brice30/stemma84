@@ -211,6 +211,12 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 3. **Refuser** l'écarte ; elle reste visible dans les propositions déjà traitées, et l'assistant le voit.
 4. Si Stemma84 refuse la saisie (une date illisible, par exemple), la proposition passe **à revoir** avec la raison : corrigez puis réessayez, ou refusez-la.
 
+## Plusieurs à la fois
+Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres.
+
+## Images du dossier d'import
+Copiez vos images d'actes dans le dossier **import** du dossier de données sur le serveur (par exemple docker/stemma84/data/import sur un Synology), puis demandez à Claude de les rattacher. Pour chaque image, il propose la source où la ranger, ou l'événement dont la source sera créée. **Voir l'image** montre le fichier avant de décider. Une fois acceptée, l'image est rangée dans les médias et retirée du dossier d'import. Si le fichier a disparu ou si une image identique est déjà dans l'arbre, rien n'est ajouté.
+
 Le nombre de propositions en attente s'affiche à côté du menu. Pour brancher Claude, voir **Réglages → Accès de l'IA** et son « ? ».`,
 
   // ---------------------------------------------------------------------------

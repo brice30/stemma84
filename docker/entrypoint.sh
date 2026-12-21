@@ -23,6 +23,12 @@ if [ "$(id -u)" = "0" ]; then
       chown -R node:node "$dir"
     fi
   done
+  # Dossier d'import (images d'actes que l'IA propose de rattacher) : l'utilisateur
+  # y copie ses fichiers depuis le NAS, le serveur les en retire une fois rangés.
+  # Ouvert en écriture à tous, sans toucher aux fichiers qu'il contient.
+  mkdir -p "$STEMMA_DATA_DIR/import"
+  chown node:node "$STEMMA_DATA_DIR/import"
+  chmod 0777 "$STEMMA_DATA_DIR/import"
   exec su-exec node "$@"
 fi
 

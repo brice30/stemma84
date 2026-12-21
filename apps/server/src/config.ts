@@ -25,6 +25,11 @@ export interface ServerConfig {
   dataDir: string;
   /** Folder of the media files (inside dataDir). */
   mediaDir: string;
+  /**
+   * Import folder (inside dataDir): images of records copied there by the user,
+   * that the AI assistant proposes to attach (routes/media-import.ts).
+   */
+  importDir: string;
   /** Folder of the built web app, served at "/". Null when it is served separately (development). */
   webDir: string | null;
   /** Folder of the backups. Better on another disk than dataDir. */
@@ -115,6 +120,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     host: env.STEMMA_HOST ?? "127.0.0.1",
     dataDir,
     mediaDir: path.join(dataDir, "media"),
+    importDir: path.join(dataDir, "import"),
     webDir: env.STEMMA_WEB_DIR ? path.resolve(env.STEMMA_WEB_DIR) : null,
     backupDir: path.resolve(
       env.STEMMA_BACKUP_DIR ?? path.join(dataDir, "backups"),

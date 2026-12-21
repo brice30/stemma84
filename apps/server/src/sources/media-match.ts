@@ -47,7 +47,7 @@ const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const compact = (s: string) => fold(s).replace(/[^a-z0-9]/g, "");
 
 /** Genre de source selon l'acte (pour une source créée). */
-const KIND_OF: Record<string, string> = { CENS: "census", MILI: "military", WILL: "notarial", PROB: "notarial", MARC: "notarial" };
+export const KIND_OF: Record<string, string> = { CENS: "census", MILI: "military", WILL: "notarial", PROB: "notarial", MARC: "notarial" };
 
 /** Les vues d'une source : « 71 », « 13-18 » ou « 13 à 18 » couvrent les vues dites. */
 function viewMatches(sourceView: string | null, view: string | null): boolean {
