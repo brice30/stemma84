@@ -140,6 +140,18 @@ describe("serveur MCP", () => {
     expect(listed.total).toBe(1);
     expect(listed.files[0]).toMatchObject({ path: "AD30/naissance_FICTIF_Jean.png", proposed: false, match: { status: "event", eventId: birth } });
 
+    // Sans source ni événement, ou avec un chemin hors du dossier : refusé tout de suite.
+    const missing = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "attach_media", targetId: birth, fields: { file: "AD30/naissance_FICTIF_Jean.png" }, summary: "Sans cible", reason: "Essai" },
+    });
+    expect(missing.isError).toBe(true);
+    const outside = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "attach_media", fields: { file: "../stemma84.db", eventId: birth }, summary: "Hors du dossier", reason: "Essai" },
+    });
+    expect(textOf(outside)).toContain("import_path_invalid");
+
     const answer = await client.callTool({
       name: "propose_change",
       arguments: {

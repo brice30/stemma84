@@ -188,10 +188,11 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         </details>
         {failed && (
           <p className="error">
-            {t("proposals.failedBecause")} {errorText({ code: resultError ?? "unknown" })}
+            {t("proposals.failedBecause")} {errorText({ code: resultError ?? "unknown", details: {} })}
           </p>
         )}
-        {errors[p.id] && <p className="error">{errors[p.id]}</p>}
+        {/* Une proposition « à revoir » montre déjà l'erreur enregistrée : pas de doublon. */}
+        {errors[p.id] && !failed && <p className="error">{errors[p.id]}</p>}
         <div className="form-buttons">
           {canEdit && (p.status === "pending" || failed) && (
             <>

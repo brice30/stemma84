@@ -646,6 +646,8 @@ const fr = {
   "error.not_document": "Ce fichier n'est ni une image JPEG, PNG ou WebP, ni un PDF.",
   "error.already_attached": "Cette image est déjà rattachée à cette source.",
   "error.already_in_tree": "Ce fichier est déjà dans l'arbre (une image identique y est rangée) : rien n'a été ajouté.",
+  "error.import_path_invalid": "Le chemin du fichier dans le dossier d'import n'est pas valable.",
+  "error.attach_target_required": "La proposition ne dit pas où ranger l'image (ni source, ni événement).",
   "error.import_file_missing": "Ce fichier n'est plus dans le dossier d'import.",
   "error.not_found": "Cette fiche n'existe plus : elle a peut-être été supprimée.",
   "error.forbidden": "Votre compte ne permet pas de modifier l'arbre.",

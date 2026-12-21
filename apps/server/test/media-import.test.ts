@@ -100,14 +100,25 @@ describe("dossier d'import", () => {
     expect(event.citations.map((c: { sourceId: string }) => c.sourceId)).toContain(attached.json.sourceId);
   });
 
+  it("accepte ce que l'assistant écrit un peu librement : vue en nombre, source et événement, chemin avec « import/ »", async () => {
+    const { sourceId, birth, death } = await tree();
+    drop("AD30/a.png", PNG);
+    const both = await b.request("POST", "/api/media/import/attach", { file: "import\\AD30\\a.png", sourceId, eventId: birth, view: 71 });
+    expect(both.status).toBe(200);
+    expect(both.json).toMatchObject({ sourceId, sourceCreated: false });
+    drop("b.jpg", JPEG);
+    const created = await b.request("POST", "/api/media/import/attach", { file: "/b.jpg", eventId: death, view: 12, callNumber: 4098 });
+    expect(created.status).toBe(200);
+    expect((await b.request("GET", `/api/sources/${created.json.sourceId}`)).json).toMatchObject({ callNumber: "4098", view: "12" });
+  });
+
   it("refuse proprement un fichier disparu, un doublon, une cible absente ou un chemin hors du dossier", async () => {
     const { sourceId, death } = await tree();
     expect((await b.request("POST", "/api/media/import/attach", { file: "absent.jpg", sourceId })).json.error).toBe("import_file_missing");
-    expect((await b.request("POST", "/api/media/import/attach", { file: "../stemma84.db", sourceId })).json.error).toBe("invalid");
+    expect((await b.request("POST", "/api/media/import/attach", { file: "../stemma84.db", sourceId })).json.error).toBe("import_path_invalid");
 
     drop("a.png", PNG);
-    expect((await b.request("POST", "/api/media/import/attach", { file: "a.png" })).json.error).toBe("invalid");
-    expect((await b.request("POST", "/api/media/import/attach", { file: "a.png", sourceId, eventId: death })).json.error).toBe("invalid");
+    expect((await b.request("POST", "/api/media/import/attach", { file: "a.png" })).json.error).toBe("attach_target_required");
     expect((await b.request("POST", "/api/media/import/attach", { file: "a.png", sourceId: "inconnue" })).status).toBe(404);
     expect((await b.request("POST", "/api/media/import/attach", { file: "a.png", sourceId })).status).toBe(200);
 

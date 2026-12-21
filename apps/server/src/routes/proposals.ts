@@ -21,6 +21,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { OPERATIONS, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
+import { cleanImportPath } from "./media-import.ts";
 import { requireRole } from "../auth/guard.ts";
 
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
@@ -68,6 +69,17 @@ export const proposalRoutes =
       const reason = typeof b.reason === "string" ? b.reason.trim().slice(0, 4000) : "";
       const body = b.body && typeof b.body === "object" && !Array.isArray(b.body) ? b.body : null;
       if (!allowed(operation, method, path) || !body || !summary || !reason) return reply.code(400).send({ error: "invalid" });
+      // Rattacher une image : on vérifie dès maintenant ce qui ferait échouer l'acceptation,
+      // pour que l'assistant corrige sa proposition au lieu de la laisser « à revoir ».
+      if (operation === "attach_media") {
+        const f = body as Record<string, unknown>;
+        try {
+          cleanImportPath(f.file);
+        } catch {
+          return reply.code(400).send({ error: "import_path_invalid" });
+        }
+        if (!f.sourceId && !f.eventId) return reply.code(400).send({ error: "attach_target_required" });
+      }
       const json = JSON.stringify(body);
       if (json.length > 200_000) return reply.code(400).send({ error: "too_large" });
       const pending = Number(db().prepare("SELECT COUNT(*) AS n FROM proposals WHERE status = 'pending'").get()?.n ?? 0);

@@ -79,14 +79,34 @@ export function listImportFiles(importDir: string): ImportFile[] {
   return found.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+/**
+ * Texte ou nombre (« 855 » ou 855) : l'assistant écrit parfois une vue ou une
+ * cote en nombre. Vide -> null.
+ */
+function loose(value: unknown, max: number): string | null {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (value !== undefined && value !== null && typeof value !== "string") return null;
+  return text(value, max);
+}
+
+/**
+ * Chemin dans le dossier d'import, tel que list_import_files le donne. On
+ * tolère les « \ » et un « import/ » en tête. Erreur s'il sort du dossier.
+ */
+export function cleanImportPath(relative: unknown): string {
+  if (typeof relative !== "string") throw new Invalid("import_path_invalid");
+  const value = relative.trim().replace(/\\/g, "/").replace(/^\/+/, "").replace(/^import\//i, "");
+  if (!value || value.length > 500 || /^[A-Za-z]:/.test(value) || value.split("/").includes("..")) throw new Invalid("import_path_invalid");
+  return value;
+}
+
 /** Chemin complet d'un fichier du dossier d'import, ou erreur s'il sort du dossier. */
 function importPath(importDir: string, relative: unknown): string {
-  const value = text(relative, 500);
-  if (!value || path.isAbsolute(value)) throw new Invalid("invalid");
+  const value = cleanImportPath(relative);
   try {
     return insideFolder(importDir, value);
   } catch {
-    throw new Invalid("invalid");
+    throw new Invalid("import_path_invalid");
   }
 }
 
@@ -156,10 +176,11 @@ export const mediaImportRoutes =
         const sha256 = createHash("sha256").update(data).digest("hex");
         if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256)) throw new Invalid("already_in_tree");
 
-        const view = text(body.view, 50);
-        let sourceId = text(body.sourceId, 100);
-        const eventId = text(body.eventId, 100);
-        if ((sourceId ? 1 : 0) + (eventId ? 1 : 0) !== 1) throw new Invalid("invalid");
+        const view = loose(body.view, 50);
+        // Source donnée : c'est elle qui compte (l'événement, s'il est donné aussi, sert d'explication).
+        let sourceId = loose(body.sourceId, 100);
+        const eventId = sourceId ? null : loose(body.eventId, 100);
+        if (!sourceId && !eventId) throw new Invalid("attach_target_required");
         let created = false;
         if (sourceId) {
           if (!exists(db, "sources", sourceId)) throw new Invalid("not_found");
@@ -168,14 +189,14 @@ export const mediaImportRoutes =
           if (!event) throw new Invalid("not_found");
           const type = String(event.type);
           // Titre provisoire : sans titre donné, il est recalculé d'après l'événement cité (sources/titles.ts).
-          const title = text(body.title, 300);
+          const title = loose(body.title, 300);
           sourceId = createSource(
             db,
             {
               title: title ?? DOCUMENT_WORDS[type] ?? "Document",
               titleAuto: !title,
               kind: KIND_OF[type] ?? "civil",
-              ...(body.callNumber !== undefined ? { callNumber: body.callNumber } : {}),
+              ...(loose(body.callNumber, 100) ? { callNumber: loose(body.callNumber, 100) } : {}),
               ...(view ? { view } : {}),
             },
             prefs,

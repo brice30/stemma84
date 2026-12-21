@@ -1,6 +1,6 @@
 {
   "name": "@stemma84/core",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Domain model and pure logic shared by the server, the web app and the desktop app.",
   "license": "AGPL-3.0-or-later",
   "type": "module",

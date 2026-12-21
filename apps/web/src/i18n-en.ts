@@ -635,6 +635,8 @@ export const en: Record<TextKey, string> = {
   "error.not_document": "This file is neither a JPEG, PNG or WebP image nor a PDF.",
   "error.already_attached": "This image is already attached to this source.",
   "error.already_in_tree": "This file is already in the tree (an identical image is stored there): nothing was added.",
+  "error.import_path_invalid": "The path of the file in the import folder is not valid.",
+  "error.attach_target_required": "The proposal does not say where to store the image (no source, no event).",
   "error.import_file_missing": "This file is no longer in the import folder.",
   "error.not_found": "This record no longer exists: it may have been deleted.",
   "error.forbidden": "Your account does not allow changing the tree.",
