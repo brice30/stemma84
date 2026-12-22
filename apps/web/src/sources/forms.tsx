@@ -3,12 +3,12 @@
  * citation form and the Sources screen), citing a source on an event, a
  * person or a couple, and changing a source.
  */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { parseDateInput } from "@stemma84/core";
 import { api } from "../api.ts";
 import { dateForInput, dateText, t } from "../i18n.ts";
-import { Buttons, Field, useSave } from "../people/editing.tsx";
+import { Buttons, EditForm, Field, useSave } from "../people/editing.tsx";
 
 export interface Repository {
   id: string;
@@ -282,6 +282,8 @@ export type CitationTarget = { eventId: string } | { personId: string } | { fami
 
 export interface EditableCitation {
   id: string;
+  /** Source citée : sa cote, sa vue… se modifient depuis la citation. */
+  sourceId?: string;
   title: string;
   quality: number;
   evidence: string;
@@ -290,12 +292,36 @@ export interface EditableCitation {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-/** Cites a source (existing or new) on a target, or changes an existing citation. */
+/**
+ * Sources proposées avant toute recherche : celles dont le titre porte le nom
+ * d'une personne de l'acte, celles du type d'acte attendu en premier.
+ */
+export function suggestedSources(sources: SourceSummary[], surnames: string[], kind: string, max = 5): SourceSummary[] {
+  const names = surnames.map((n) => fold(n.trim())).filter((n) => n.length >= 2);
+  if (names.length === 0) return [];
+  return sources
+    .filter((s) => names.some((n) => fold(s.title).includes(n)))
+    .sort((a, b) => Number(b.kind === kind) - Number(a.kind === kind))
+    .slice(0, max);
+}
+
+/** Champs de la source modifiables depuis une citation. */
+const SOURCE_PART = ["repositoryId", "callNumber", "view", "recordNumber"] as const;
+type SourcePart = Record<(typeof SOURCE_PART)[number], string>;
+
+/**
+ * Cite une source (de l'arbre ou nouvelle) sur un événement, une personne ou un
+ * couple, ou modifie une citation, avec la partie la plus changée de sa source
+ * (dépôt, cote, vue, n° d'acte). Quand l'arbre a déjà des sources, l'onglet
+ * « Source de l'arbre » est ouvert d'emblée, avec des suggestions.
+ */
 export function CitationForm({
   target,
   citation,
   suggestedTitle,
   suggestedKind,
+  people = [],
+  onOpenSource,
   onSaved,
   onCancel,
 }: {
@@ -303,35 +329,92 @@ export function CitationForm({
   citation: EditableCitation | null;
   suggestedTitle: string;
   suggestedKind: string;
+  /** Noms des personnes de l'acte, pour suggérer des sources. */
+  people?: string[];
+  /** Ouvre la source dans l'écran Sources (« Tous les champs de la source »). */
+  onOpenSource?: (id: string) => void;
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const [mode, setMode] = useState<"new" | "existing">("new");
+  /** null tant que la liste des sources n'est pas lue (nouvelle citation). */
+  const [mode, setMode] = useState<"new" | "existing" | null>(citation ? "existing" : null);
   const [draft, setDraft] = useState(() => emptySource(suggestedTitle, suggestedKind));
-  const [sources, setSources] = useState<SourceSummary[]>([]);
+  const [sources, setSources] = useState<SourceSummary[] | null>(null);
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<SourceSummary | null>(null);
+  const [highlight, setHighlight] = useState(0);
   const [evidence, setEvidence] = useState(citation?.evidence ?? "direct");
   const [quality, setQuality] = useState(citation?.quality ?? 3);
   const [note, setNote] = useState(citation?.note ?? "");
+  /** Modification : la source citée, telle qu'enregistrée et telle que tapée. */
+  const [sourceSaved, setSourceSaved] = useState<SourcePart | null>(null);
+  const [sourcePart, setSourcePart] = useState<SourcePart | null>(null);
+  const [citedCount, setCitedCount] = useState(0);
+  const repositories = useRepositories();
   const { busy, error, run } = useSave(onSaved);
 
   useEffect(() => {
-    if (mode === "existing" && sources.length === 0) void api<SourceSummary[]>("GET", "/api/sources").then(setSources);
-  }, [mode, sources.length]);
-  const matches = (() => {
+    if (citation) return;
+    void api<SourceSummary[]>("GET", "/api/sources")
+      .then((list) => {
+        setSources(list);
+        setMode((m) => m ?? (list.length > 0 ? "existing" : "new"));
+      })
+      .catch(() => setMode((m) => m ?? "new"));
+  }, [citation]);
+  useEffect(() => {
+    if (!citation?.sourceId) return;
+    void api<Record<string, unknown>>("GET", `/api/sources/${citation.sourceId}`).then((s) => {
+      const d = draftOf(s);
+      const part = { repositoryId: d.repositoryId, callNumber: d.callNumber, view: d.view, recordNumber: d.recordNumber };
+      setSourceSaved(part);
+      setSourcePart(part);
+      setCitedCount(Array.isArray(s.citations) ? s.citations.length : 0);
+    });
+  }, [citation?.sourceId]);
+
+  const searching = query.trim() !== "";
+  const picks = (() => {
+    if (!sources) return [];
+    if (!searching) return suggestedSources(sources, people, suggestedKind);
     const q = fold(query.trim());
-    if (!q) return [];
     return sources.filter((s) => fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""}`).includes(q)).slice(0, 8);
   })();
+  const choose = (s: SourceSummary) => {
+    setChosen(s);
+    setHighlight(0);
+  };
+  // Flèches dans la liste, Entrée pour choisir ; une fois la source choisie, Entrée cite.
+  const searchKeys = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (chosen || picks.length === 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlight((h) => (h + (e.key === "ArrowDown" ? 1 : picks.length - 1)) % picks.length);
+    } else if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      choose(picks[Math.min(highlight, picks.length - 1)]!);
+    }
+  };
 
-  const ready = citation !== null || (mode === "existing" ? chosen !== null : draft.title.trim() !== "" && parseDateInput(draft.documentDate) !== null);
-  const submit = (e: FormEvent) => {
+  const sourceChanged = sourcePart !== null && sourceSaved !== null && SOURCE_PART.some((k) => sourcePart[k] !== sourceSaved[k]);
+  const dirty =
+    citation !== null
+      ? evidence !== citation.evidence || quality !== citation.quality || note !== (citation.note ?? "") || sourceChanged
+      : chosen !== null || query.trim() !== "" || note.trim() !== "" || JSON.stringify(draft) !== JSON.stringify(emptySource(suggestedTitle, suggestedKind));
+  const ready = citation !== null || (mode === "existing" ? chosen !== null : mode === "new" && draft.title.trim() !== "" && parseDateInput(draft.documentDate) !== null);
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!ready) return;
     const values = { evidence, quality, note };
     void run(async () => {
-      if (citation) return api("PATCH", `/api/citations/${citation.id}`, values);
+      if (citation) {
+        await api("PATCH", `/api/citations/${citation.id}`, values);
+        if (sourceChanged && citation.sourceId) {
+          const changed = Object.fromEntries(SOURCE_PART.filter((k) => sourcePart![k] !== sourceSaved![k]).map((k) => [k, sourcePart![k]]));
+          await api("PATCH", `/api/sources/${citation.sourceId}`, changed);
+        }
+        return;
+      }
       const source = mode === "existing" ? { sourceId: chosen!.id } : { newSource: await sourceBody(withTitle(draft, suggestedTitle || null)) };
       return api("POST", "/api/citations", { ...target, ...source, ...values });
     });
@@ -341,14 +424,16 @@ export function CitationForm({
         if (confirm(t("cite.confirmDelete"))) void run(() => api("DELETE", `/api/citations/${citation.id}`));
       }
     : undefined;
+  const setPart = (patch: Partial<SourcePart>) => setSourcePart((old) => (old ? { ...old, ...patch } : old));
 
   return (
-    <form className="edit-form" onSubmit={submit}>
+    <EditForm onSubmit={submit} onCancel={onCancel} dirty={dirty}>
       <h3>{citation ? citation.title : t("cite.title")}</h3>
-      {!citation && (
+      {!citation && mode === null && <p className="hint">{t("record.loading")}</p>}
+      {!citation && mode !== null && (
         <>
           <div className="segmented" role="radiogroup">
-            {(["new", "existing"] as const).map((m) => (
+            {(["existing", "new"] as const).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? "on" : ""} onClick={() => setMode(m)}>
                 {t(m === "new" ? "cite.new" : "cite.existing")}
               </button>
@@ -358,39 +443,50 @@ export function CitationForm({
             <SourceFields value={draft} onChange={setDraft} standardTitle={suggestedTitle || null} />
           ) : (
             <div className="stack">
-              <Field label={t("cite.search")}>
+              <Field label={t("cite.search")} hint={!chosen && picks.length > 0 ? t("cite.keysHint") : undefined}>
                 <input
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
                     setChosen(null);
+                    setHighlight(0);
                   }}
+                  onKeyDown={searchKeys}
+                  role="combobox"
+                  aria-expanded={!chosen && picks.length > 0}
+                  aria-autocomplete="list"
                   autoFocus
                 />
               </Field>
               {chosen ? (
-                <p className="notice">{t("cite.chosen", { title: chosen.title })}</p>
+                <p className="notice">
+                  {t("cite.chosen", { title: chosen.title })}{" "}
+                  <button type="button" className="link" onClick={() => setChosen(null)}>
+                    {t("cite.change")}
+                  </button>
+                </p>
+              ) : picks.length === 0 ? (
+                searching && <p className="hint">{t("cite.noMatch")}</p>
               ) : (
-                query.trim() !== "" &&
-                (matches.length === 0 ? (
-                  <p className="hint">{t("cite.noMatch")}</p>
-                ) : (
-                  <ul className="source-picks">
-                    {matches.map((s) => (
-                      <li key={s.id}>
-                        <button type="button" className="link" onClick={() => setChosen(s)}>
+                <>
+                  {!searching && <p className="hint picks-title">{t("cite.suggestions")}</p>}
+                  <ul className="source-picks" role="listbox">
+                    {picks.map((s, i) => (
+                      <li key={s.id} role="option" aria-selected={i === highlight} className={i === highlight ? "highlight" : undefined}>
+                        <button type="button" className="link" onClick={() => choose(s)} onMouseEnter={() => setHighlight(i)}>
                           {s.title}
                         </button>
                         <span className="hint"> {[s.repositoryCode ?? s.repository, s.callNumber].filter(Boolean).join(", ")}</span>
                       </li>
                     ))}
                   </ul>
-                ))
+                </>
               )}
             </div>
           )}
         </>
       )}
+      {citation && <h4 className="form-part">{t("cite.thisCitation")}</h4>}
       <div className="form-grid">
         <Field label={t("cite.evidence")}>
           <select value={evidence} onChange={(e) => setEvidence(e.target.value)}>
@@ -414,19 +510,52 @@ export function CitationForm({
           <input value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
+      {citation && sourcePart && (
+        <>
+          <h4 className="form-part">{t("cite.theSource")}</h4>
+          <div className="form-grid">
+            <Field label={t("source.repository")}>
+              <select value={sourcePart.repositoryId} onChange={(e) => setPart({ repositoryId: e.target.value })}>
+                <option value="">—</option>
+                {repositories.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("source.callNumber")}>
+              <input value={sourcePart.callNumber} onChange={(e) => setPart({ callNumber: e.target.value })} />
+            </Field>
+            <Field label={t("source.view")}>
+              <input value={sourcePart.view} onChange={(e) => setPart({ view: e.target.value })} />
+            </Field>
+            <Field label={t("source.recordNumber")}>
+              <input value={sourcePart.recordNumber} onChange={(e) => setPart({ recordNumber: e.target.value })} />
+            </Field>
+          </div>
+          {citedCount > 1 && <p className="notice warn">{t("cite.sharedSource", { count: citedCount })}</p>}
+          {onOpenSource && citation.sourceId && (
+            <button type="button" className="link" onClick={() => onOpenSource(citation.sourceId!)}>
+              {t("cite.allSourceFields")}
+            </button>
+          )}
+        </>
+      )}
       {error && <p className="error">{error}</p>}
       {citation ? (
-        <Buttons busy={busy} onCancel={onCancel} onDelete={remove} />
+        <Buttons busy={busy} onCancel={onCancel} onDelete={remove} keys="enter" />
       ) : (
         <div className="form-buttons">
-          <button type="submit" className="primary" disabled={busy || !ready}>
+          <button type="submit" className="primary" disabled={busy || !ready} aria-keyshortcuts="Enter">
             <IconCheck size={16} /> {busy ? t("edit.saving") : t("cite.save")}
           </button>
-          <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
+          <button type="button" className="secondary" onClick={onCancel} disabled={busy} aria-keyshortcuts="Escape">
             <IconX size={16} /> {t("edit.cancel")}
           </button>
+          <span className="hint keys-hint">{t("edit.keys")}</span>
         </div>
       )}
-    </form>
+    </EditForm>
   );
 }

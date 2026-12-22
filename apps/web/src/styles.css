@@ -1074,3 +1074,49 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .oauth-card .role-choice { margin: 12px 0; }
 .connector-card { margin-bottom: 16px; }
 .connector-card h3 { font-size: 1rem; margin: 18px 0 6px; }
+
+/* Saisie plus rapide sur la fiche (mode Modifier) : clavier, boutons rapides, modification sur place. */
+.keys-hint { font-size: 0.8rem; color: var(--text-muted); }
+.form-danger { display: flex; justify-content: flex-end; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 2px; }
+.details-toggle { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; text-decoration: none; font-size: 0.88rem; }
+.field-group { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.form-part { margin: 2px 0 -4px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.quick-adds { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.add-button.quick { margin-top: 0; padding: 3px 10px; font-size: 0.85rem; border-style: solid; background: var(--accent-soft); }
+.event-line-edit { cursor: default; flex-wrap: wrap; }
+.event-line-edit:hover { background: none; }
+.event-toggle {
+  display: inline-flex; align-items: baseline; gap: 8px; border: 0; background: none; padding: 0; margin: 0;
+  font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.event-toggle .state-dot { align-self: center; }
+.event-line-edit .icon-button { margin-left: 0; padding: 4px; }
+.inline-value {
+  border: 0; border-bottom: 1px dashed var(--accent); border-radius: 2px; background: none; padding: 0 2px;
+  font: inherit; color: inherit; cursor: text; text-align: left; min-height: 1.4em;
+}
+.inline-value:hover, .inline-value:focus-visible { background: var(--accent-soft); }
+.inline-value.empty { color: var(--text-muted); font-size: 0.85em; border-bottom-style: dotted; }
+.inline-value.event-place { color: var(--text-muted); }
+.inline-done { color: var(--ok); margin-left: 3px; vertical-align: -2px; }
+.inline-edit { display: inline-flex; flex-direction: column; gap: 2px; }
+.inline-edit input { font: inherit; padding: 1px 6px; width: 12em; max-width: 100%; }
+.inline-hint { font-size: 0.75rem; font-weight: 400; }
+.record-identity h1 .inline-edit input { width: 9em; }
+.record-identity h1 .inline-value.surname { font-weight: 700; }
+.cite-quick {
+  display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px; font: inherit; font-size: 0.8rem; cursor: pointer;
+  border: 1px dashed var(--warn); border-radius: var(--radius); background: var(--warn-soft); color: var(--text);
+}
+.source-picks li.highlight { background: var(--accent-soft); border-radius: 4px; }
+.picks-title { margin: 0; font-size: 0.85rem; }
+.act-media { margin: 8px 0 4px; border-radius: var(--radius); }
+.act-media.drop-over { outline: 2px dashed var(--accent); outline-offset: 3px; background: var(--accent-soft); }
+.source-images.small { margin: 0 0 6px; gap: 8px; }
+.source-images.small .source-thumb { width: 76px; height: 76px; }
+.act-media-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.act-media-add .add-button { margin-top: 0; }
+@media (pointer: coarse) {
+  .event-line-edit .icon-button, .chevron-button { min-width: 40px; min-height: 40px; }
+  .inline-value { min-height: 2em; padding: 2px 4px; }
+}

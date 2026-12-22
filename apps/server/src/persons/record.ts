@@ -43,6 +43,8 @@ export interface RecordCitation {
   evidence: string;
   quality: number;
   note: string | null;
+  /** Images (ou PDF) de l'acte cité, montrées avec l'événement. */
+  images: { id: string; fileName: string; mimeType: string }[];
 }
 
 /** « Mort, À vérifier » -> ["Mort", "À vérifier"]. */
@@ -196,6 +198,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     return result;
   };
 
+  const imagesOf = db.prepare("SELECT id, path, mime_type FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at");
   const citationsFor = (column: "event_id" | "person_id" | "family_id", ownerId: string, onlyDirectOwner = false): RecordCitation[] =>
     (
       db
@@ -217,6 +220,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       evidence: String(c.evidence),
       quality: Number(c.quality),
       note: str(c.note),
+      images: (imagesOf.all(String(c.source_id)) as Row[]).map((m) => ({ id: String(m.id), fileName: String(m.path).split("/").pop()!, mimeType: String(m.mime_type) })),
     }));
 
   const toEvent = (e: Row): RecordEvent => {

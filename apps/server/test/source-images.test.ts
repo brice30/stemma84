@@ -52,6 +52,11 @@ describe("images des actes", () => {
     const pdf = await b.request("POST", `/api/sources/${source}/images`, { data: PDF });
     expect(pdf.json.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.pdf");
 
+    // La fiche de la personne montre les images de l'acte avec l'événement.
+    const jean = (await b.request("GET", "/api/persons")).json[0].id;
+    const record = (await b.request("GET", `/api/persons/${jean}`)).json;
+    expect(record.events[0].citations[0].images.map((i: { mimeType: string }) => i.mimeType)).toEqual(["image/png", "image/jpeg", "application/pdf"]);
+
     const detail = (await b.request("GET", `/api/sources/${source}`)).json;
     expect(detail.images.map((i: { id: string }) => i.id)).toEqual([sent.json.mediaId, verso.json.mediaId, pdf.json.mediaId]);
     expect(detail.images[0]).toMatchObject({ originalName: "IMG_0042.png", mimeType: "image/png", fileName: "AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.png" });

@@ -27,11 +27,28 @@ Dans la liste, la **barre A à Z** mène directement aux noms de famille qui com
 
 ## Modifier une fiche
 
-Le bouton **Modifier**, en haut à droite, fait apparaître toutes les commandes de saisie ; **Terminer** revient en lecture (il faut d'abord enregistrer ou annuler un formulaire ouvert). En mode Modifier, le crayon ✎ ouvre le formulaire de l'élément :
+Le bouton **Modifier**, en haut à droite, fait apparaître toutes les commandes de saisie ; **Terminer** revient en lecture (il faut d'abord enregistrer ou annuler un formulaire ouvert). Le mode Modifier **reste actif d'une fiche à l'autre** (en passant au père, à un enfant…) jusqu'à Terminer, le temps de la session du navigateur. Les lecteurs ne voient jamais ces commandes.
+
+### Modifier sur place
+
+En mode Modifier, la date et le lieu de chaque événement, le prénom et le nom en tête de fiche sont soulignés en pointillé : **un clic** les transforme en champ. **Entrée** enregistre, **Échap** annule, **Tab** enregistre et passe à la valeur suivante, et quitter le champ enregistre aussi. Une date illisible n'est pas enregistrée : le champ reste ouvert avec le message. Un lieu inconnu est créé, comme dans le formulaire. Une petite coche confirme l'enregistrement. Un événement sans date ni lieu montre « + date » et « + lieu ».
+
+### Les formulaires
+
+Le crayon ✎ ouvre le formulaire complet de l'élément :
 
 - **à côté du nom** : identité (prénoms, nom, surnom, sexe, qualité). C'est aussi là qu'on **supprime la fiche** ;
-- **à côté d'un événement** : l'événement ;
-- **à côté d'une note** : la note.
+- **sur la ligne d'un événement** : l'événement (sans avoir à le déplier) ;
+- **à côté d'une note** : la note ;
+- **à côté d'une citation** : la citation, et le dépôt, la cote, la vue et le n° d'acte de sa source (voir plus bas).
+
+Le formulaire d'un événement montre d'abord l'essentiel : le type, la date (relue sous le champ), le lieu et, pour un nouvel événement, les images de l'acte. Le reste (précision du lieu, GPS, étiquettes, heure, état des recherches, détails, notes, case « privé », et le libellé sauf pour un événement « autre » ou une profession) est sous **Plus de détails**. Ce volet s'ouvre de lui-même quand l'un de ces champs est rempli (le nombre est indiqué), et reste ouvert d'une fois sur l'autre si on l'a laissé ouvert. Le curseur arrive dans la date pour un événement existant.
+
+Au clavier, dans tous les formulaires de la fiche : **Entrée** enregistre, **Échap** annule (une confirmation est demandée si quelque chose a été tapé), **Ctrl+Entrée** enregistre depuis une zone de texte. À la fermeture, le curseur revient sur la commande qui avait ouvert le formulaire. Le bouton **Supprimer** est mis à part, sous les autres.
+
+### Ajouter des événements
+
+En tête des événements, des boutons proposent **ce qui manque** : **+ Naissance**, **+ Baptême**, **+ Décès**, **+ Inhumation** (un ondoiement vaut baptême, une crémation vaut inhumation), puis **+ Profession** et **+ Autre événement…** ; sous une union, **+ Mariage** tant qu'il n'est pas saisi. Le formulaire s'ouvre avec le type déjà choisi et le curseur dans la date. **Enregistrer et ajouter** (Maj+Entrée) enregistre et ouvre aussitôt un nouveau formulaire, pour saisir plusieurs événements à la suite.
 
 Les **étiquettes** apparaissent sous le nom dès qu'on clique sur Modifier : Mort pour la France, père ou mère introuvable, sans descendance, fiche terminée, fiche privée… Un clic allume ou éteint une étiquette, et c'est enregistré tout de suite, sans formulaire.
 
@@ -47,9 +64,11 @@ En mode Modifier, l'icône photo sous le rond des initiales permet de choisir un
 
 ### Joindre l'image d'un acte en le saisissant
 
-Le formulaire d'un événement (naissance, mariage, décès…) a un champ **Images de l'acte** : on y choisit une ou plusieurs photos ou PDF de l'acte. À l'enregistrement, Stemma84 crée la source de l'acte (« Acte de naissance - DUPONT Jean », nature proposée selon l'acte, date reprise de l'événement), la cite sur l'événement et y range les fichiers, nommés comme décrit plus bas. On complète ensuite la source (dépôt, cote, vue) depuis l'écran Sources. Si un fichier est refusé (trop gros, format inconnu), l'événement reste enregistré et un message dit lequel.
+Les images de l'acte font partie de l'événement. Déplié, un événement montre les vignettes des images de ses sources (un clic ouvre la visionneuse, un PDF ou un TIFF s'ouvre dans un nouvel onglet), et une petite icône sur la ligne signale qu'il y en a. En mode Modifier, **Ajouter l'image de l'acte**, ou un fichier déposé sur l'événement déplié, range l'image dans la source citée (on choisit laquelle si l'événement en cite plusieurs). S'il n'en cite aucune, Stemma84 crée la source de l'acte (« Acte de naissance - DUPONT Jean », nature proposée selon l'acte, date reprise de l'événement), la cite sur l'événement et y range les fichiers, nommés comme décrit plus bas.
 
-Les boutons **+ Ajouter un événement** et **+ Ajouter une note** se trouvent sous chaque rubrique, et sous chaque union pour les événements du couple (mariage, contrat, divorce…).
+Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui fait de même à l'enregistrement. On complète ensuite la source (dépôt, cote, vue) depuis le crayon de la citation. Si un fichier est refusé (trop gros, format inconnu), l'événement reste enregistré et un message dit lequel.
+
+Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union.
 
 Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on revient en arrière en restaurant la sauvegarde de la nuit (Réglages → Sauvegardes).
 
@@ -62,7 +81,9 @@ Sur la fiche, les rubriques **Parents** et **Unions** proposent :
 - **Ajouter un conjoint** : crée une nouvelle union, avec son type (mariés, union libre, union) ;
 - **Ajouter un enfant** : sous une union, enfant du couple ; **Ajouter un enfant (autre parent inconnu)** quand l'autre parent n'est pas connu.
 
-Chaque fois, on choisit entre **Nouvelle personne** (prénoms, nom, sexe ; le nom de famille est proposé) et **Personne de l'arbre** (recherche par nom, sans tenir compte des accents). Pour un enfant, un frère ou une sœur, on précise la **filiation** : naturelle, adoption, placement, légitimation.
+Chaque fois, on choisit entre **Nouvelle personne** (prénoms, nom, sexe ; le nom de famille est proposé) et **Personne de l'arbre** (recherche par nom, sans tenir compte des accents). Pour un enfant, un frère ou une sœur, on précise la **filiation** : naturelle, adoption, placement, légitimation. Le sexe se choisit d'un clic (Homme, Femme, Inconnu) ; pour un conjoint, le sexe opposé à celui de la personne est proposé.
+
+Une nouvelle personne s'ajoute avec son premier événement : pour un **enfant**, un frère ou une sœur, la **date et le lieu de naissance** ; pour un **conjoint** marié, la **date et le lieu du mariage**. Ils sont enregistrés juste après le lien ; laissés vides, rien n'est créé. Si l'événement est refusé (date illisible côté serveur, par exemple), la personne reste ajoutée et un message le dit. **Ajouter et ajouter un autre enfant** (Maj+Entrée) enregistre et rouvre aussitôt le formulaire, pour saisir une fratrie à la suite.
 
 Le type d'union se change directement dans la liste en tête de chaque union.
 
@@ -76,10 +97,10 @@ Stemma84 refuse :
 
 ## Les sources
 
-Sous chaque événement, **+ Citer une source** ; sous les événements, **+ Citer une source pour la personne** (ce que la source dit de la personne sans être un événement : une signature, une parenté…). On choisit :
+Sur la ligne d'un événement sans source, en mode Modifier, **+ Source** (repéré en orange) ouvre aussitôt la citation ; l'événement déplié, **+ Citer une source** fait de même ; sous les événements, **+ Citer une source pour la personne** (ce que la source dit de la personne sans être un événement : une signature, une parenté…). On choisit :
 
 - **Nouvelle source** : le titre est calculé d'après l'événement et les personnes (« Acte de naissance - DUPONT Jean », « Acte de mariage - DUPONT Jean et MARTIN Marie », voir « Le titre des sources » plus bas) et le type de source aussi (registre paroissial pour un baptême ou une sépulture, état civil pour une naissance…). On complète le dépôt d'archives (ou **+ Nouveau dépôt…** : nom, type, département), la cote, la ou les vues, le numéro d'acte, la date du document et le lien (permalien) ;
-- **Source de l'arbre** : un même acte prouve souvent plusieurs choses (un acte de mariage donne aussi les parents des époux) ; on le retrouve par son titre, sa cote ou son dépôt.
+- **Source de l'arbre** (ouvert d'emblée dès que l'arbre a des sources) : un même acte prouve souvent plusieurs choses (un acte de mariage donne aussi les parents des époux) ; on le retrouve par son titre, sa cote ou son dépôt. Avant toute recherche, les sources dont le titre porte le nom d'une personne de l'acte sont suggérées, celles du type d'acte attendu en premier. Les flèches parcourent la liste, Entrée choisit, puis Entrée cite.
 
 Pour chaque citation, on précise :
 
@@ -87,7 +108,7 @@ Pour chaque citation, on précise :
 - la **fiabilité** de 0 (douteuse) à 3 (certaine), comme la balise GEDCOM QUAY ;
 - **ce que dit la source** : numéro d'acte, page, âge déclaré…
 
-Le crayon à côté d'une citation la modifie ou la retire (la source reste dans l'arbre). Le titre d'une source est un lien vers sa fiche dans l'écran **Sources**.
+Le crayon à côté d'une citation la modifie ou la retire (la source reste dans l'arbre). Il modifie aussi, en dessous, **le dépôt, la cote, la vue et le n° d'acte de la source**, sans quitter la fiche ; si la source est citée ailleurs, un avertissement rappelle que le changement vaut pour toutes ses citations, et le lien **Tous les champs de la source** ouvre l'écran Sources. Le titre d'une source est un lien vers sa fiche dans l'écran **Sources**.
 
 Une source citée compte pour la jauge : selon les préférences, un événement devient « complet » quand il a une date exacte, un lieu, une source (directe seulement, si on l'a choisi) et des recherches terminées.
 

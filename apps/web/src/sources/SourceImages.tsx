@@ -23,7 +23,7 @@ export interface SourceImage {
   view: string | null;
 }
 
-const fileUrl = (id: string) => `/api/media/${id}/file`;
+export const fileUrl = (id: string) => `/api/media/${id}/file`;
 const isPdf = (image: SourceImage) => image.mimeType === "application/pdf";
 
 /** PDF ou TIFF : ouvert comme un fichier, pas d'aperçu ni de visionneuse. */

@@ -7,8 +7,13 @@
  * La fiche s'ouvre en lecture. Les propriétaires et éditeurs passent en mode
  * « Modifier » par le bouton de l'en-tête : les crayons, les boutons « Ajouter »,
  * la déliaison et les citations réapparaissent (formulaires dans editing.tsx).
+ * Le mode reste actif en passant d'une fiche à l'autre, jusqu'à « Terminer ».
+ * En mode Modifier, la date et le lieu d'un événement, le prénom et le nom se
+ * modifient d'un clic sur place (InlineField.tsx) ; des boutons rapides
+ * proposent les événements qui manquent ; un formulaire fermé rend le curseur à
+ * la commande qui l'avait ouvert.
  */
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   IconBook2,
   IconCalendarEvent,
@@ -20,18 +25,35 @@ import {
   IconLock,
   IconMapPin,
   IconPencil,
+  IconPhoto,
   IconSitemap,
   IconPlus,
   IconZoomQuestion,
 } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { dateText, errorText, hasText, t, yearText } from "../i18n.ts";
+import { dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { Portrait } from "./Portrait.tsx";
-import { EventForm, IdentityForm, NoteForm, RelativeForm, type Relation, LabelsEditor, KIND_OF_EVENT } from "./editing.tsx";
+import {
+  EventForm,
+  IdentityForm,
+  NoteForm,
+  RelativeForm,
+  type Relation,
+  LabelsEditor,
+  KIND_OF_EVENT,
+  actSourceTitle,
+  forgetPlaces,
+  missingEventTypes,
+  nextEventType,
+  placeBody,
+  usePlaces,
+} from "./editing.tsx";
+import { InlineField } from "./InlineField.tsx";
+import { ActMedia } from "./ActMedia.tsx";
 import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
-import { suggestSourceTitle } from "@stemma84/core";
+import { parseDateInput, suggestSourceTitle } from "@stemma84/core";
 import { HelpButton } from "../help/HelpButton.tsx";
 
 interface PersonRef {
@@ -51,6 +73,8 @@ interface Citation {
   url: string | null;
   evidence: string;
   note: string | null;
+  /** Images de l'acte cité. */
+  images: { id: string; fileName: string; mimeType: string }[];
 }
 interface RecordEvent {
   id: string;
@@ -115,7 +139,7 @@ export function eventName(type: string, label: string | null): string {
 /** Ce qui est en cours de modification : l'identité, un événement, une note… (« new » pour un ajout). */
 type Editing =
   | { kind: "identity" }
-  | { kind: "event"; id: string; owner: Owner; type?: string }
+  | { kind: "event"; id: string; owner: Owner; type?: string; chooseType?: boolean }
   | { kind: "note"; id: string; owner: Owner }
   | { kind: "relative"; relation: Relation; familyId?: string }
   | { kind: "citation"; id: string; target: string }
@@ -140,15 +164,43 @@ interface Props {
   startEditing?: boolean;
 }
 
+/** Le mode Modifier suit l'éditeur d'une fiche à l'autre, le temps de la session du navigateur. */
+const EDIT_MODE_KEY = "stemma84.editMode";
+const rememberedEditMode = () => {
+  try {
+    return sessionStorage.getItem(EDIT_MODE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const rememberEditMode = (on: boolean) => {
+  try {
+    sessionStorage.setItem(EDIT_MODE_KEY, on ? "1" : "0");
+  } catch {
+    // Stockage refusé : le mode vaut pour cette fiche seulement.
+  }
+};
+
 export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource, onOpenTree, startEditing }: Props) {
   const [record, setRecord] = useState<PersonRecordData | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
   const [version, setVersion] = useState(0);
-  /** Mode « Modifier » : les commandes de saisie ne sont montrées qu'à ce moment-là. */
-  const [editMode, setEditMode] = useState(Boolean(startEditing));
+  /** Mode « Modifier » : les commandes de saisie ne sont montrées qu'à ce moment-là ; il reste actif en passant à un proche. */
+  const [editMode, setEditModeState] = useState(() => Boolean(startEditing) || rememberedEditMode());
+  const setEditMode = (on: boolean) => {
+    setEditModeState(on);
+    rememberEditMode(on);
+  };
   /** Événements dépliés (identifiants). */
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  /** Après « Enregistrer et ajouter » : un nouveau formulaire vierge (nouvelle clé). */
+  const [round, setRound] = useState(0);
+  /** Commande à qui rendre le curseur quand le formulaire se ferme (data-focus). */
+  const returnFocus = useRef<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const placeListId = useId();
+  const places = usePlaces();
 
   useEffect(() => {
     setError("");
@@ -156,13 +208,22 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       .then(setRecord)
       .catch((e) => setError(errorText(e)));
   }, [id, version]);
-  // Autre personne : la fiche repart en lecture (ou en Modifier si demandé), sans formulaire ouvert ni événement déplié.
+  // Autre personne : sans formulaire ouvert ni événement déplié ; le mode Modifier, lui, est gardé.
   useEffect(() => {
     setRecord(null);
     setEditing(null);
-    setEditMode(Boolean(startEditing));
     setExpanded(new Set());
-  }, [id]);
+    if (startEditing) setEditMode(true);
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Formulaire fermé : le curseur revient sur la commande qui l'avait ouvert (ou la ligne de l'événement).
+  useEffect(() => {
+    if (editing !== null || !returnFocus.current || !record) return;
+    const target = root.current?.querySelector<HTMLElement>(`[data-focus="${CSS.escape(returnFocus.current)}"]`);
+    if (target) {
+      target.focus();
+      returnFocus.current = null;
+    }
+  }, [editing, record]);
 
   // Touche A : l'arbre de la personne, sauf pendant la frappe dans un champ.
   useEffect(() => {
@@ -179,12 +240,21 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
 
   /** Commandes de saisie visibles : droit de modifier et mode « Modifier » actif. */
   const changing = canEdit && editMode;
-  const saved = () => {
-    setEditing(null);
+  /** Fiche relue après une modification, sans toucher au formulaire ouvert. */
+  const refresh = () => {
     setVersion((v) => v + 1);
     onChanged();
   };
+  const saved = () => {
+    setEditing(null);
+    refresh();
+  };
   const cancel = () => setEditing(null);
+  /** Ouvre un formulaire en retenant la commande à qui rendre le curseur. */
+  const open = (next: Exclude<Editing, null>, focusKey: string) => {
+    returnFocus.current = focusKey;
+    setEditing(next);
+  };
   const toggle = (eventId: string) =>
     setExpanded((old) => {
       const next = new Set(old);
@@ -193,15 +263,15 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       return next;
     });
   const isEditing = (kind: "event" | "note", itemId: string) => editing?.kind === kind && editing.id === itemId;
-  const editButton = (onClick: () => void, label = t("edit.edit")) =>
+  const editButton = (onClick: () => void, label = t("edit.edit"), focusKey?: string) =>
     changing && !editing ? (
-      <button className="icon-button" onClick={onClick} title={label} aria-label={label}>
+      <button className="icon-button" onClick={onClick} title={label} aria-label={label} data-focus={focusKey}>
         <IconPencil size={16} />
       </button>
     ) : null;
-  const addButton = (label: string, onClick: () => void) =>
+  const addButton = (label: string, onClick: () => void, focusKey?: string) =>
     changing && !editing ? (
-      <button className="add-button" onClick={onClick}>
+      <button className="add-button" onClick={onClick} data-focus={focusKey}>
         <IconPlus size={16} /> {label}
       </button>
     ) : null;
@@ -212,6 +282,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     const eventKey = `event.${eventType}`;
     const label = eventType && hasText(docKey) ? t(docKey) : eventType && hasText(eventKey) ? t(eventKey) : "";
     const suggestedTitle = label ? suggestSourceTitle(label, people) : "";
+    const surnames = people.map((p) => p.surname);
     return (
       <>
         {list.length > 0 && (
@@ -220,10 +291,10 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             onOpenSource={onOpenSource}
             renderEdit={(c) =>
               editing?.kind === "citation" && editing.id === c.id ? (
-                <CitationForm target={target} citation={c} suggestedTitle="" suggestedKind="" onSaved={saved} onCancel={cancel} />
+                <CitationForm target={target} citation={c} suggestedTitle="" suggestedKind="" onOpenSource={onOpenSource} onSaved={saved} onCancel={cancel} />
               ) : null
             }
-            editButton={(c) => editButton(() => setEditing({ kind: "citation", id: c.id, target: key }))}
+            editButton={(c) => editButton(() => open({ kind: "citation", id: c.id, target: key }, `cite-${c.id}`), t("cite.edit"), `cite-${c.id}`)}
           />
         )}
         {editing?.kind === "citation" && editing.id === "new" && editing.target === key ? (
@@ -232,13 +303,14 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             citation={null}
             suggestedTitle={suggestedTitle}
             suggestedKind={(eventType && KIND_OF_EVENT[eventType]) ?? "civil"}
+            people={surnames}
             onSaved={saved}
             onCancel={cancel}
           />
         ) : (
           changing &&
           !editing && (
-            <button className="add-button small" onClick={() => setEditing({ kind: "citation", id: "new", target: key })}>
+            <button className="add-button small" data-focus={`cite-new-${key}`} onClick={() => open({ kind: "citation", id: "new", target: key }, `cite-new-${key}`)}>
               <IconPlus size={14} /> {addLabel}
             </button>
           )
@@ -246,50 +318,113 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       </>
     );
   };
+  /** « + Source » sur la ligne d'un événement sans source : déplie et ouvre la citation. */
+  const citeOn = (eventId: string) => {
+    setExpanded((old) => new Set(old).add(eventId));
+    open({ kind: "citation", id: "new", target: JSON.stringify({ eventId }) }, `event-${eventId}`);
+  };
+  /** Modification sur place de la date ou du lieu d'un événement (sans ouvrir le formulaire). */
+  const inlineOf = (e: RecordEvent): InlineHandlers => ({
+    listId: placeListId,
+    saveDate: (date) => api("PATCH", `/api/events/${e.id}`, { date }).then(refresh),
+    savePlace: (place) =>
+      api("PATCH", `/api/events/${e.id}`, placeBody(places, place)).then(() => {
+        forgetPlaces();
+        refresh();
+      }),
+    cite: editing ? null : () => citeOn(e.id),
+  });
 
-  /** Événements en lignes compactes, dépliables ; le formulaire remplace la ligne pendant la saisie. */
-  const eventsOf = (list: RecordEvent[], owner: Owner, people: { surname: string; given?: string }[] = []) => (
-    <>
-      {list.length > 0 && (
-        <ol className="event-rows">
-          {list.map((e) =>
-            isEditing("event", e.id) ? (
-              <li key={e.id} className="event-row editing">
-                <EventForm owner={owner} event={e} people={people} onSaved={saved} onCancel={cancel} />
-              </li>
-            ) : (
-              <EventRow
-                key={e.id}
-                event={e}
-                open={expanded.has(e.id)}
-                onToggle={() => toggle(e.id)}
-                editButton={editButton(() => setEditing({ kind: "event", id: e.id, owner }), t("record.editEvent"))}
-                citations={
-                  e.citations.length === 0 && !changing ? (
-                    <p className="hint">{t("record.noSource")}</p>
-                  ) : (
-                    citationsOf(e.citations, { eventId: e.id }, people, e.type, t("cite.add"))
-                  )
-                }
-              />
-            ),
-          )}
-        </ol>
-      )}
-      {editing?.kind === "event" && editing.id === "new" && JSON.stringify(editing.owner) === JSON.stringify(owner) && (
-        <EventForm owner={owner} event={null} initialType={editing.type} people={people} onSaved={saved} onCancel={cancel} />
-      )}
-      {addButton(t("edit.addEvent"), () => setEditing({ kind: "event", id: "new", owner }))}
-      {"personId" in owner && addButton(t("edit.addOccupation"), () => setEditing({ kind: "event", id: "new", owner, type: "OCCU" }))}
-    </>
-  );
+  /**
+   * Événements en lignes compactes, dépliables ; le formulaire remplace la ligne pendant la saisie.
+   * En mode Modifier, des boutons rapides en tête proposent ce qui manque (« + Décès »…).
+   */
+  const eventsOf = (list: RecordEvent[], owner: Owner, people: { surname: string; given?: string }[] = []) => {
+    const ownerKey = JSON.stringify(owner);
+    const isFamily = "familyId" in owner;
+    const present = list.map((e) => e.type);
+    const newHere = editing?.kind === "event" && editing.id === "new" && JSON.stringify(editing.owner) === ownerKey;
+    const quick = (type: string | undefined, label: string, focusKey: string, chooseType = false) =>
+      changing &&
+      !editing && (
+        <button key={focusKey} className="add-button quick" data-focus={focusKey} onClick={() => open({ kind: "event", id: "new", owner, type, chooseType }, focusKey)}>
+          <IconPlus size={14} /> {label}
+        </button>
+      );
+    return (
+      <>
+        {changing && !editing && (
+          <div className="quick-adds">
+            {missingEventTypes(present, isFamily).map((type) => quick(type, eventName(type, null), `add-${type}-${ownerKey}`))}
+            {!isFamily && quick("OCCU", t("edit.quickOccupation"), `add-OCCU-${ownerKey}`)}
+            {quick(nextEventType(present, isFamily), t("edit.addOther"), `add-other-${ownerKey}`, true)}
+          </div>
+        )}
+        {newHere && (
+          <EventForm
+            key={round}
+            owner={owner}
+            event={null}
+            initialType={editing.type}
+            chooseType={editing.chooseType}
+            people={people}
+            onSaved={saved}
+            onSavedAndNext={() => {
+              refresh();
+              setRound((r) => r + 1);
+              setEditing({ kind: "event", id: "new", owner, type: nextEventType(present, isFamily), chooseType: true });
+            }}
+            onCancel={cancel}
+          />
+        )}
+        {list.length > 0 && (
+          <ol className="event-rows">
+            {list.map((e) =>
+              isEditing("event", e.id) ? (
+                <li key={e.id} className="event-row editing">
+                  <EventForm owner={owner} event={e} people={people} onSaved={saved} onCancel={cancel} />
+                </li>
+              ) : (
+                <EventRow
+                  key={e.id}
+                  event={e}
+                  open={expanded.has(e.id)}
+                  onToggle={() => toggle(e.id)}
+                  inline={changing ? inlineOf(e) : null}
+                  media={
+                    <ActMedia
+                      eventId={e.id}
+                      sources={e.citations}
+                      canAdd={changing && !editing}
+                      newSourceTitle={actSourceTitle(e.type, people) || eventName(e.type, e.label)}
+                      newSourceKind={KIND_OF_EVENT[e.type] ?? "civil"}
+                      documentDate={dateForInput(e.date)}
+                      onChanged={refresh}
+                    />
+                  }
+                  editButton={editButton(() => open({ kind: "event", id: e.id, owner }, `event-${e.id}`), t("record.editEvent"))}
+                  citations={
+                    e.citations.length === 0 && !changing ? (
+                      <p className="hint">{t("record.noSource")}</p>
+                    ) : (
+                      citationsOf(e.citations, { eventId: e.id }, people, e.type, t("cite.add"))
+                    )
+                  }
+                />
+              ),
+            )}
+          </ol>
+        )}
+      </>
+    );
+  };
   const notesOf = (list: Note[], owner: Owner) => (
     <>
       {list.map((n) =>
         isEditing("note", n.id) ? (
           <NoteForm key={n.id} owner={owner} note={n} onSaved={saved} onCancel={cancel} />
         ) : (
-          <NoteBlock key={n.id} note={n} editButton={editButton(() => setEditing({ kind: "note", id: n.id, owner }))} />
+          <NoteBlock key={n.id} note={n} editButton={editButton(() => open({ kind: "note", id: n.id, owner }, `note-${n.id}`), t("edit.edit"), `note-${n.id}`)} />
         ),
       )}
       {editing?.kind === "note" && editing.id === "new" && JSON.stringify(editing.owner) === JSON.stringify(owner) && (
@@ -305,20 +440,28 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   const main = record.names[0] ?? { given: "", surname: "" };
   const fullName = `${main.given} ${main.surname}`.trim();
   /** Bouton qui ouvre le formulaire pour relier un proche, et le formulaire lui-même là où il a été ouvert. */
-  const linkHere = (relation: Relation, label: string, familyId?: string, child?: { surname: string; parents: string }) =>
-    editing?.kind === "relative" && editing.relation === relation && editing.familyId === familyId ? (
+  const linkHere = (relation: Relation, label: string, familyId?: string, child?: { surname: string; parents: string }) => {
+    const focusKey = `link-${relation}-${familyId ?? ""}`;
+    return editing?.kind === "relative" && editing.relation === relation && editing.familyId === familyId ? (
       <RelativeForm
+        key={round}
         baseId={record.id}
         baseName={child?.parents ?? fullName}
         baseSurname={child?.surname ?? main.surname}
+        baseSex={record.sex}
         relation={relation}
         familyId={familyId}
         onSaved={saved}
+        onSavedAndNext={() => {
+          refresh();
+          setRound((r) => r + 1);
+        }}
         onCancel={cancel}
       />
     ) : (
-      addButton(label, () => setEditing({ kind: "relative", relation, familyId }))
+      addButton(label, () => open({ kind: "relative", relation, familyId }, focusKey), focusKey)
     );
+  };
   /** Nouvel enfant d'une union : le nom du père est proposé, et le titre nomme les deux parents. */
   const childOf = (partner: PersonRef | null) => {
     const father = record.sex !== "M" && partner?.sex === "M" ? partner : null;
@@ -377,6 +520,9 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
         ))}
       </ul>
     );
+  /** Prénom et nom modifiables d'un clic ; il faut garder l'un des deux. */
+  const saveName = (field: "given" | "surname") => (value: string) => api("PATCH", `/api/persons/${record.id}`, { [field]: value }).then(refresh);
+  const nameRequired = (other: string) => (text: string) => (text.trim() || other.trim() ? null : t("edit.nameRequired"));
   // Terminer ferme le mode Modifier ; tant qu'un formulaire est ouvert, il faut d'abord l'enregistrer ou l'annuler.
   const modeButton = canEdit ? (
     editMode ? (
@@ -384,25 +530,59 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
         className="primary mode-button"
         onClick={() => setEditMode(false)}
         disabled={editing !== null}
-        title={editing !== null ? t("record.closeFormFirst") : undefined}
+        title={editing !== null ? t("record.closeFormFirst") : t("record.doneHint")}
       >
         <IconCheck size={16} /> {t("record.done")}
       </button>
     ) : (
-      <button className="secondary mode-button" onClick={() => setEditMode(true)}>
+      <button className="secondary mode-button" onClick={() => setEditMode(true)} title={t("record.editHint")}>
         <IconPencil size={16} /> {t("record.edit")}
       </button>
     )
   ) : null;
 
   return (
-    <div className={`record person-record${changing ? " editing-mode" : ""}`}>
+    <div ref={root} className={`record person-record${changing ? " editing-mode" : ""}`}>
+      {changing && (
+        <datalist id={placeListId}>
+          {places.map((p) => (
+            <option key={p.id} value={p.short}>
+              {p.full}
+            </option>
+          ))}
+        </datalist>
+      )}
       <div className="record-head">
         <Portrait name={fullName} personId={record.id} portraitId={record.portraitId} initials={initials} sex={record.sex} changing={changing} onChanged={saved} />
         <div className="record-identity">
           <h1>
-            {main.given} <span className="surname">{main.surname || t("people.unknownName")}</span> <PendingBadge pending={record.pending} large />
-            {editing?.kind !== "identity" && editButton(() => setEditing({ kind: "identity" }), t("record.editIdentity"))}
+            {changing && editing?.kind !== "identity" ? (
+              <>
+                <InlineField
+                  value={main.given}
+                  display={main.given}
+                  label={t("edit.given")}
+                  placeholder={t("inline.given")}
+                  onSave={saveName("given")}
+                  validate={nameRequired(main.surname)}
+                />{" "}
+                <InlineField
+                  className="surname"
+                  value={main.surname}
+                  display={main.surname}
+                  label={t("edit.surname")}
+                  placeholder={t("inline.surname")}
+                  onSave={saveName("surname")}
+                  validate={nameRequired(main.given)}
+                />
+              </>
+            ) : (
+              <>
+                {main.given} <span className="surname">{main.surname || t("people.unknownName")}</span>
+              </>
+            )}{" "}
+            <PendingBadge pending={record.pending} large />
+            {editing?.kind !== "identity" && editButton(() => open({ kind: "identity" }, "identity"), t("record.editIdentity"), "identity")}
             <HelpButton topic="person" />
           </h1>
           <div className="hint">
@@ -419,7 +599,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             </div>
           )}
           {changing ? (
-            <LabelsEditor personId={record.id} labels={record.labels} isComplete={record.isComplete} isPrivate={record.isPrivate} tags={record.tags ?? []} onSaved={saved} />
+            <LabelsEditor personId={record.id} labels={record.labels} isComplete={record.isComplete} isPrivate={record.isPrivate} tags={record.tags ?? []} onSaved={refresh} />
           ) : chips.length > 0 && (
             <div className="chips">
               {chips.map((c) => (
@@ -448,7 +628,6 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           onDeleted={onDeleted}
         />
       )}
-
       {record.research.length > 0 && (
         <section className="record-research" aria-labelledby="record-research-title">
           <h2 id="record-research-title">
@@ -483,7 +662,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           {(record.notes.length > 0 || changing) && (
             <Section title={t("record.notes")}>
               {notesOf(record.notes, self)}
-              {addButton(t("edit.addNote"), () => setEditing({ kind: "note", id: "new", owner: self }))}
+              {addButton(t("edit.addNote"), () => open({ kind: "note", id: "new", owner: self }, "note-new-self"), "note-new-self")}
             </Section>
           )}
 
@@ -563,7 +742,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                       </>
                     )}
                     {notesOf(u.notes, { familyId: u.familyId })}
-                    {addButton(t("edit.addNote"), () => setEditing({ kind: "note", id: "new", owner: { familyId: u.familyId } }))}
+                    {addButton(t("edit.addNote"), () => open({ kind: "note", id: "new", owner: { familyId: u.familyId } }, `note-new-${u.familyId}`), `note-new-${u.familyId}`)}
                   </div>
                 </div>
               ))}
@@ -618,21 +797,40 @@ const STATE_TEXT: Record<GaugeState, "record.state.complete" | "record.state.ent
   missing: "record.state.missing",
 };
 
+/** Commandes de la ligne d'un événement en mode Modifier. */
+interface InlineHandlers {
+  /** Liste des lieux de l'arbre (datalist de la fiche). */
+  listId: string;
+  saveDate: (date: string) => Promise<unknown>;
+  savePlace: (place: string) => Promise<unknown>;
+  /** « + Source » sur un événement sans source ; null pendant qu'un formulaire est ouvert. */
+  cite: (() => void) | null;
+}
+
 /**
  * Un événement sur une ligne : point d'état, type, date courte, lieu court, nombre
  * de citations. Un clic (ou Entrée) déplie le détail : date et lieu complets,
- * détails, notes, citations, et en mode Modifier le crayon et « Citer une source ».
+ * détails, notes, citations.
+ *
+ * En mode Modifier (`inline`), la date et le lieu se modifient d'un clic sur place,
+ * le crayon (formulaire complet) est sur la ligne, et un événement sans source
+ * montre « + Source » ; le dépliage passe par le type ou le chevron.
  */
 function EventRow({
   event: e,
   open,
   onToggle,
+  inline,
+  media,
   editButton,
   citations,
 }: {
   event: RecordEvent;
   open: boolean;
   onToggle: () => void;
+  inline: InlineHandlers | null;
+  /** Images de l'acte (vignettes, et leur ajout en mode Modifier). */
+  media: ReactNode;
   editButton: ReactNode;
   citations: ReactNode;
 }) {
@@ -649,48 +847,115 @@ function EventRow({
   const count = e.citations.length;
   const countText = count === 0 ? t("record.noSource") : count === 1 ? t("record.citationOne") : t("record.citationCount", { count });
   const fullPlace = e.place ? `${e.place.full}${e.placeDetail ? `, ${e.placeDetail}` : ""}` : null;
+  const dot = NO_STATE.includes(e.type) ? <span className="state-dot none" aria-hidden="true" /> : <span className={`state-dot ${e.state}`} title={stateText} aria-hidden="true" />;
+  const flags = (
+    <>
+      {researching && (
+        <span className="event-flag" title={t(`record.research.${e.researchState as "to_do"}`)}>
+          <IconZoomQuestion size={14} aria-hidden="true" />
+          <span className="visually-hidden">{t(`record.research.${e.researchState as "to_do"}`)}</span>
+        </span>
+      )}
+      {e.isPrivate && (
+        <span className="event-flag" title={t("people.private")}>
+          <IconLock size={14} aria-hidden="true" />
+          <span className="visually-hidden">{t("people.private")}</span>
+        </span>
+      )}
+    </>
+  );
+  const imageCount = e.citations.reduce((n, c) => n + c.images.length, 0);
+  const imageFlag = imageCount > 0 && (
+    <span className="event-flag" title={t("act.imageCount", { count: imageCount })}>
+      <IconPhoto size={14} aria-hidden="true" />
+      <span className="visually-hidden">{t("act.imageCount", { count: imageCount })}</span>
+    </span>
+  );
+  const countBadge = (
+    <span className={`event-count${count === 0 ? " none" : ""}`} title={countText}>
+      {count > 0 ? (
+        <>
+          <IconBook2 size={14} aria-hidden="true" /> <span aria-hidden="true">{count}</span>
+        </>
+      ) : (
+        <span aria-hidden="true">–</span>
+      )}
+      <span className="visually-hidden">{countText}</span>
+    </span>
+  );
+  const chevron = open ? <IconChevronDown size={14} className="chevron" aria-hidden="true" /> : <IconChevronRight size={14} className="chevron" aria-hidden="true" />;
   return (
     <li className={`event-row${open ? " open" : ""}`}>
-      <button type="button" className="event-line" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
-        {NO_STATE.includes(e.type) ? <span className="state-dot none" aria-hidden="true" /> : <span className={`state-dot ${e.state}`} title={stateText} aria-hidden="true" />}
-        <span className="visually-hidden">{stateText}, </span>
-        <strong className="event-type">{name}</strong>
-        {shortDate && (
-          <span className="event-date" title={fullDate ?? undefined}>
-            {shortDate}
-          </span>
-        )}
-        {e.place && (
-          <span className="event-place" title={fullPlace ?? undefined}>
-            {e.place.short}
-          </span>
-        )}
-        <span className="event-end">
-          {researching && (
-            <span className="event-flag" title={t(`record.research.${e.researchState as "to_do"}`)}>
-              <IconZoomQuestion size={14} aria-hidden="true" />
-              <span className="visually-hidden">{t(`record.research.${e.researchState as "to_do"}`)}</span>
-            </span>
-          )}
-          {e.isPrivate && (
-            <span className="event-flag" title={t("people.private")}>
-              <IconLock size={14} aria-hidden="true" />
-              <span className="visually-hidden">{t("people.private")}</span>
-            </span>
-          )}
-          <span className={`event-count${count === 0 ? " none" : ""}`} title={countText}>
-            {count > 0 ? (
-              <>
-                <IconBook2 size={14} aria-hidden="true" /> <span aria-hidden="true">{count}</span>
-              </>
+      {inline ? (
+        <div className="event-line event-line-edit">
+          <button type="button" className="event-toggle" aria-expanded={open} aria-controls={detailId} onClick={onToggle} data-focus={`event-${e.id}`}>
+            {dot}
+            <span className="visually-hidden">{stateText}, </span>
+            <strong className="event-type">{name}</strong>
+          </button>
+          <InlineField
+            className="event-date"
+            value={dateForInput(e.date) || (e.dateText ?? "")}
+            display={shortDate ?? ""}
+            title={fullDate ?? undefined}
+            label={t("inline.date")}
+            placeholder={t("inline.addDate")}
+            validate={(text) => (parseDateInput(text) === null ? t("edit.dateUnreadable") : null)}
+            preview={(text) => {
+              const gedcom = parseDateInput(text);
+              return gedcom ? dateText(gedcom, false) : null;
+            }}
+            onSave={inline.saveDate}
+          />
+          <InlineField
+            className="event-place"
+            value={e.place?.short ?? ""}
+            display={e.place?.short ?? ""}
+            title={fullPlace ?? undefined}
+            label={t("inline.place")}
+            placeholder={t("inline.addPlace")}
+            listId={inline.listId}
+            onSave={inline.savePlace}
+          />
+          <span className="event-end">
+            {flags}
+            {imageFlag}
+            {count === 0 && inline.cite ? (
+              <button type="button" className="cite-quick" onClick={inline.cite} title={t("cite.add")}>
+                <IconPlus size={13} aria-hidden="true" /> {t("record.addSource")}
+              </button>
             ) : (
-              <span aria-hidden="true">–</span>
+              countBadge
             )}
-            <span className="visually-hidden">{countText}</span>
+            {editButton}
+            <button type="button" className="icon-button chevron-button" onClick={onToggle} aria-expanded={open} aria-controls={detailId} aria-label={t(open ? "record.fold" : "record.unfold")}>
+              {chevron}
+            </button>
           </span>
-          {open ? <IconChevronDown size={14} className="chevron" aria-hidden="true" /> : <IconChevronRight size={14} className="chevron" aria-hidden="true" />}
-        </span>
-      </button>
+        </div>
+      ) : (
+        <button type="button" className="event-line" aria-expanded={open} aria-controls={detailId} onClick={onToggle} data-focus={`event-${e.id}`}>
+          {dot}
+          <span className="visually-hidden">{stateText}, </span>
+          <strong className="event-type">{name}</strong>
+          {shortDate && (
+            <span className="event-date" title={fullDate ?? undefined}>
+              {shortDate}
+            </span>
+          )}
+          {e.place && (
+            <span className="event-place" title={fullPlace ?? undefined}>
+              {e.place.short}
+            </span>
+          )}
+          <span className="event-end">
+            {flags}
+            {imageFlag}
+            {countBadge}
+            {chevron}
+          </span>
+        </button>
+      )}
       {open && (
         <div className="event-detail" id={detailId}>
           <div className="event-detail-head">
@@ -722,10 +987,10 @@ function EventRow({
                 </span>
               ))}
             </div>
-            {editButton}
           </div>
           {e.details && <p className="pre">{e.details}</p>}
           {e.notes && <p className="pre hint">{e.notes}</p>}
+          {media}
           {citations}
         </div>
       )}

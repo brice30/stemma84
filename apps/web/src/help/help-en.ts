@@ -48,25 +48,30 @@ To link the person to their family, open the record and use the **Parents** and 
 - Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
 
 ## Editing
-1. Click **Edit**, at the top right: the editing controls appear.
-2. The pencil ✎ next to the name edits the identity (that is also where the record is deleted); next to an event or a note, it edits them.
-3. **+ Add an event**, **+ Add a note**, **+ Add an occupation** are under each section.
-4. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
-5. Click **Done** to go back to reading.
+1. Click **Edit**, at the top right: the editing controls appear. The mode stays on when you move to a relative, until **Done**.
+2. **Click the date or the place** of an event, the given name or the surname, to change it on the spot: **Enter** saves, **Esc** cancels, **Tab** saves and moves on.
+3. The pencil ✎ opens the full form: next to the name (identity; that is also where the record is deleted), on the line of an event, next to a note.
+4. Above the events, buttons suggest what is missing: **+ Birth**, **+ Death**, **+ Occupation**, **+ Other event…**
+5. The event form shows the type, the date, the place and the record images; the rest is under **More details**. **Save and add** (Shift+Enter) chains several events.
+6. In every form: **Enter** saves, **Esc** cancels (Ctrl+Enter in a text area).
+7. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
 
 ## Adding family
 1. In edit mode, under **Parents**: add the father, the mother, a brother or sister.
 2. Under **Unions**: add a spouse, then a child under the union.
 3. Choose **New person** (created on the spot) or **Person in the tree** (searched by name).
+   For a new child, the **date and place of birth** are typed in the same form; for a married spouse, those of the **marriage**. **Add and add another child** chains a family of siblings.
 4. The crossed-out ⛓ icon removes a link without deleting the person.
 
 ## Citing a source
-1. Under an event, **+ Cite a source**.
+1. On the line of an event without a source, **+ Source**; or, with the event expanded, **+ Cite a source**.
 2. **New source**: the title is suggested ("Birth record - DUPONT Jean"); fill in the archive, the reference, the image number and the link.
-3. Or **Source in the tree**: one record often proves several facts (a marriage also names the parents).
+3. Or **Source in the tree** (open first when the tree has sources): sources naming the people are suggested; arrows and Enter choose. One record often proves several facts (a marriage also names the parents).
 4. Set the kind of evidence and the reliability, then save.
 
-The **Record images** field of an event form creates the source and stores the photos of the record in one go.`,
+The pencil of a citation also edits the **repository, call number, view and record number** of its source, without leaving the record.
+
+The **record images** are part of the event: expanded, it shows their thumbnails (a click opens the viewer). In edit mode, **Add the image of the record** (or a file dropped on the event) stores it in the cited source, and creates the source of the record if there is none yet. The **Record images** field of a new event does the same when saving.`,
 
   "help.tree.title": "The tree",
   "help.tree.body": `The tree shows the family around the person in the centre. The view bar at the top changes how it is drawn; the choice is remembered.

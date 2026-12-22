@@ -53,25 +53,30 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 - Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
 
 ## Modifier
-1. Cliquez sur **Modifier**, en haut à droite : les commandes de saisie apparaissent.
-2. Le crayon ✎ à côté du nom modifie l'identité (c'est aussi là qu'on supprime la fiche) ; à côté d'un événement ou d'une note, il les modifie.
-3. **+ Ajouter un événement**, **+ Ajouter une note**, **+ Ajouter une profession** sont sous chaque rubrique.
-4. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
-5. Cliquez sur **Terminer** pour revenir en lecture.
+1. Cliquez sur **Modifier**, en haut à droite : les commandes de saisie apparaissent. Le mode reste actif quand on passe à un proche, jusqu'à **Terminer**.
+2. **Un clic sur la date ou le lieu** d'un événement, sur le prénom ou le nom, les modifie sur place : **Entrée** enregistre, **Échap** annule, **Tab** enregistre et passe à la suite.
+3. Le crayon ✎ ouvre le formulaire complet : à côté du nom (identité ; c'est aussi là qu'on supprime la fiche), sur la ligne d'un événement, à côté d'une note.
+4. En tête des événements, des boutons proposent ce qui manque : **+ Naissance**, **+ Décès**, **+ Profession**, **+ Autre événement…**
+5. Le formulaire d'un événement montre le type, la date, le lieu et les images de l'acte ; le reste est sous **Plus de détails**. **Enregistrer et ajouter** (Maj+Entrée) enchaîne plusieurs événements.
+6. Dans tous les formulaires : **Entrée** enregistre, **Échap** annule (Ctrl+Entrée dans une zone de texte).
+7. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
 
 ## Ajouter de la famille
 1. En mode Modifier, dans **Parents** : **Ajouter le père**, **Ajouter la mère**, **Ajouter un frère ou une sœur**.
 2. Dans **Unions** : **Ajouter un conjoint**, puis sous l'union **Ajouter un enfant**.
 3. Choisissez **Nouvelle personne** (on la crée) ou **Personne de l'arbre** (on la cherche par son nom).
+   Pour un nouvel enfant, sa **date et son lieu de naissance** se saisissent dans le même formulaire ; pour un conjoint marié, ceux du **mariage**. **Ajouter et ajouter un autre enfant** enchaîne une fratrie.
 4. L'icône ⛓ barrée retire un lien sans supprimer la personne.
 
 ## Citer une source
-1. Sous un événement, **+ Citer une source**.
+1. Sur la ligne d'un événement sans source, **+ Source** ; ou, l'événement déplié, **+ Citer une source**.
 2. **Nouvelle source** : le titre est proposé (« Acte de naissance - DUPONT Jean ») ; complétez le dépôt d'archives, la cote, la vue et le lien.
-3. Ou **Source de l'arbre** : un même acte prouve souvent plusieurs faits (un mariage donne aussi les parents).
+3. Ou **Source de l'arbre** (ouvert d'emblée quand l'arbre a des sources) : des sources au nom des personnes sont suggérées ; les flèches et Entrée choisissent. Un même acte prouve souvent plusieurs faits (un mariage donne aussi les parents).
 4. Précisez le type de preuve et la fiabilité, puis enregistrez.
 
-Le champ **Images de l'acte** du formulaire d'un événement crée la source et y range les photos de l'acte en une seule fois.`,
+Le crayon d'une citation modifie aussi le **dépôt, la cote, la vue et le n° d'acte** de sa source, sans quitter la fiche.
+
+Les **images de l'acte** font partie de l'événement : déplié, il montre leurs vignettes (un clic ouvre la visionneuse). En mode Modifier, **Ajouter l'image de l'acte** (ou un fichier déposé sur l'événement) la range dans la source citée, et crée la source de l'acte s'il n'y en a pas encore. Le champ **Images de l'acte** d'un nouvel événement fait de même à l'enregistrement.`,
 
   // ---------------------------------------------------------------------------
   "help.tree.title": "L'arbre",

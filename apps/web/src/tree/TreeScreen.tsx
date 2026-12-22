@@ -502,6 +502,7 @@ export function TreeScreen({
             baseId={adding.base.id}
             baseName={nameOf(adding.base)}
             baseSurname={adding.base.surname}
+            baseSex={adding.base.sex}
             relation={adding.relation}
             familyId={adding.familyId}
             onSaved={() => {
