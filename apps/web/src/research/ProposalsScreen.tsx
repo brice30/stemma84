@@ -59,25 +59,35 @@ function show(value: unknown): string {
 function ImportPreview({ file }: { file: string }) {
   const [shown, setShown] = useState(false);
   const url = `/api/media/import/file?path=${encodeURIComponent(file)}`;
-  if (/\.pdf$/i.test(file)) {
+  // TIFF : la plupart des navigateurs ne l'affichent pas, on l'ouvre comme un fichier.
+  const tiff = /\.tiff?$/i.test(file);
+  if (/\.pdf$/i.test(file) || tiff) {
     return (
       <p>
         <a href={url} target="_blank" rel="noreferrer">
           <IconPhoto size={16} /> {t("proposals.openFile")}
         </a>
+        {tiff && <span className="hint"> {t("proposals.tiffHint")}</span>}
       </p>
     );
   }
+  const bmp = /\.bmp$/i.test(file) && <p className="hint">{t("proposals.bmpHint")}</p>;
   return shown ? (
-    <a href={url} target="_blank" rel="noreferrer" className="proposal-preview">
-      <img src={url} alt={file} />
-    </a>
+    <>
+      <a href={url} target="_blank" rel="noreferrer" className="proposal-preview">
+        <img src={url} alt={file} />
+      </a>
+      {bmp}
+    </>
   ) : (
-    <p>
-      <button className="link" onClick={() => setShown(true)}>
-        <IconPhoto size={16} /> {t("proposals.showImage")}
-      </button>
-    </p>
+    <>
+      <p>
+        <button className="link" onClick={() => setShown(true)}>
+          <IconPhoto size={16} /> {t("proposals.showImage")}
+        </button>
+      </p>
+      {bmp}
+    </>
   );
 }
 

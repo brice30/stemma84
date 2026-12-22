@@ -114,7 +114,7 @@ If a source is cited by two events of the same type for different people (two ma
 
 ## Adding images of the record
 1. First fill in the archive, reference and image number (pencil ✎): they are used to name the file.
-2. Click **Add images** and choose the photos or scans (JPEG, PNG, WebP or PDF, 30 MB at most).
+2. Click **Add images** and choose the photos or scans (JPEG, PNG, WebP or PDF, 30 MB at most). TIFF and BMP are accepted, but better converted to JPEG: TIFF is not displayed by most browsers (it opens as a file), BMP is very heavy.
 3. The files are copied, renamed and stored automatically in the media folder.
 
 Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, the arrows change image, Esc closes.

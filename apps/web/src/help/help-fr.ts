@@ -122,7 +122,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 
 ## Ajouter les images de l'acte
 1. Remplissez d'abord le dépôt, la cote et la vue (crayon ✎) : ils servent à nommer le fichier.
-2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP ou PDF, 30 Mo au plus).
+2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP ou PDF, 30 Mo au plus). Le TIFF et le BMP sont acceptés, mais mieux vaut les convertir en JPEG : le TIFF ne s'affiche pas dans la plupart des navigateurs (il s'ouvre comme un fichier), le BMP pèse très lourd.
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
 Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.

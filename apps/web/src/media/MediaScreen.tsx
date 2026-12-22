@@ -6,10 +6,11 @@
  * d'un coup en rattachant un dossier d'images déjà classées (FolderImport).
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFileTypePdf, IconPhoto, IconSearch, IconX } from "@tabler/icons-react";
+import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { FolderImport } from "./FolderImport.tsx";
+import { opensAsFile } from "../sources/SourceImages.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 
 interface MediaItem {
@@ -26,6 +27,9 @@ interface MediaItem {
 type Filter = "all" | "act" | "portrait";
 const fileUrl = (id: string) => `/api/media/${id}/file`;
 const isPdf = (m: MediaItem) => m.mimeType === "application/pdf";
+/** PDF ou TIFF : ouvert dans un nouvel onglet, sans aperçu (la plupart des navigateurs n'affichent pas le TIFF). */
+const asFile = (m: MediaItem) => opensAsFile(m.mimeType);
+const FileIcon = ({ m, size }: { m: MediaItem; size: number }) => (isPdf(m) ? <IconFileTypePdf size={size} aria-hidden="true" /> : <IconFile size={size} aria-hidden="true" />);
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName");
 /** Les vignettes arrivent par paquets, pour ne pas charger mille images d'un coup. */
@@ -113,8 +117,8 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
         <ul className="media-grid">
           {shown.slice(0, limit).map((m, i) => (
             <li key={m.id} className="media-tile">
-              <button type="button" className="media-thumb" onClick={() => (isPdf(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : "media.enlarge")}>
-                {isPdf(m) ? <IconFileTypePdf size={44} aria-hidden="true" /> : <img src={fileUrl(m.id)} alt="" loading="lazy" />}
+              <button type="button" className="media-thumb" onClick={() => (asFile(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : asFile(m) ? "sourceImages.openFile" : "media.enlarge")}>
+                {asFile(m) ? <FileIcon m={m} size={44} /> : <img src={fileUrl(m.id)} alt="" loading="lazy" />}
                 <span className={`media-kind kind-${m.kind}`}>{t(`media.kind.${m.kind}`)}</span>
               </button>
               <div className="media-caption">
@@ -163,7 +167,7 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
           <button type="button" className="media-nav prev" disabled={viewing === 0} onClick={(e) => (e.stopPropagation(), setViewing(viewing - 1))} aria-label={t("sourceImages.previous")}>
             <IconChevronLeft size={28} />
           </button>
-          {isPdf(current) ? <IconFileTypePdf size={80} /> : <img src={fileUrl(current.id)} alt={current.fileName} onClick={(e) => e.stopPropagation()} />}
+          {asFile(current) ? <FileIcon m={current} size={80} /> : <img src={fileUrl(current.id)} alt={current.fileName} onClick={(e) => e.stopPropagation()} />}
           <button type="button" className="media-nav next" disabled={viewing === shown.length - 1} onClick={(e) => (e.stopPropagation(), setViewing(viewing + 1))} aria-label={t("sourceImages.next")}>
             <IconChevronRight size={28} />
           </button>

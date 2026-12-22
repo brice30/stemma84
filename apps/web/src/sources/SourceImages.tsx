@@ -3,10 +3,12 @@
  * fichiers à la fois) et retrait pour le propriétaire et les éditeurs, et une
  * visionneuse plein écran qui montre l'image à côté de la transcription, et
  * où l'on tape la transcription en regardant l'image (Viewer).
- * Les PDF s'ouvrent dans un nouvel onglet.
+ * Les PDF et les TIFF (que la plupart des navigateurs n'affichent pas)
+ * s'ouvrent dans un nouvel onglet ; un TIFF ou un BMP ajouté fait afficher un
+ * conseil de conversion en JPEG.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconFileTypePdf, IconPhotoPlus, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconFile, IconFileTypePdf, IconPhotoPlus, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 
@@ -23,6 +25,25 @@ export interface SourceImage {
 
 const fileUrl = (id: string) => `/api/media/${id}/file`;
 const isPdf = (image: SourceImage) => image.mimeType === "application/pdf";
+
+/** PDF ou TIFF : ouvert comme un fichier, pas d'aperçu ni de visionneuse. */
+export const opensAsFile = (mimeType: string) => mimeType === "application/pdf" || mimeType === "image/tiff";
+
+/** Formats que le serveur accepte pour l'image d'un acte (sélecteur de fichiers). */
+export const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp,image/tiff,image/bmp,application/pdf,.tif,.tiff,.bmp";
+
+/** Conseils pour les fichiers acceptés mais peu pratiques (TIFF, BMP), d'après la réponse du serveur. */
+export function formatNotices(sent: { name: string; notice?: string }[]): string {
+  const names = (notice: string) => sent.filter((s) => s.notice === notice).map((s) => s.name);
+  const tiff = names("tiff_no_preview");
+  const bmp = names("bmp_convert");
+  return [
+    tiff.length ? t("sourceImages.tiffNotice", { files: tiff.join(", ") }) : "",
+    bmp.length ? t("sourceImages.bmpNotice", { files: bmp.join(", ") }) : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 /** Lit un fichier choisi en « data URL » (base64), comme le serveur l'attend. */
 export const readAsDataUrl = (file: File) =>
@@ -51,21 +72,25 @@ export function SourceImages({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [open, setOpen] = useState<number | null>(null);
-  const pictures = images.filter((i) => !isPdf(i));
+  const pictures = images.filter((i) => !opensAsFile(i.mimeType));
 
   if (!canEdit && images.length === 0) return null;
 
   const send = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setError("");
+    setNotice("");
     const errors: string[] = [];
+    const sent: { name: string; notice?: string }[] = [];
     const list = [...files];
     for (const [n, file] of list.entries()) {
       setBusy(t("sourceImages.sending", { n: n + 1, total: list.length }));
       try {
         if (file.size > MAX_BYTES) throw new Error("too_large");
-        await api("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(file), fileName: file.name });
+        const answer = await api<{ notice?: string }>("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(file), fileName: file.name });
+        sent.push({ name: file.name, notice: answer?.notice });
       } catch (e) {
         errors.push(`${file.name} : ${e instanceof Error && e.message === "too_large" ? t("error.too_large") : errorText(e)}`);
       }
@@ -73,6 +98,7 @@ export function SourceImages({
     setBusy("");
     if (input.current) input.current.value = "";
     setError(errors.join("\n"));
+    setNotice(formatNotices(sent));
     onChanged();
   };
 
@@ -93,9 +119,9 @@ export function SourceImages({
       <ul className="source-images">
         {images.map((image) => (
           <li key={image.id}>
-            {isPdf(image) ? (
-              <a className="source-thumb pdf" href={fileUrl(image.id)} target="_blank" rel="noopener" title={t("sourceImages.openPdf")}>
-                <IconFileTypePdf size={32} />
+            {opensAsFile(image.mimeType) ? (
+              <a className="source-thumb pdf" href={fileUrl(image.id)} target="_blank" rel="noopener" title={t(isPdf(image) ? "sourceImages.openPdf" : "sourceImages.openFile")}>
+                {isPdf(image) ? <IconFileTypePdf size={32} /> : <IconFile size={32} />}
                 <span>{image.fileName}</span>
               </a>
             ) : (
@@ -113,7 +139,7 @@ export function SourceImages({
       </ul>
       {canEdit && (
         <p>
-          <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden onChange={(e) => void send(e.target.files)} />
+          <input ref={input} type="file" multiple accept={ACCEPTED_TYPES} hidden onChange={(e) => void send(e.target.files)} />
           <button type="button" className="secondary" onClick={() => input.current?.click()} disabled={Boolean(busy)}>
             <IconPhotoPlus size={16} /> {busy || t("sourceImages.add")}
           </button>
@@ -121,6 +147,7 @@ export function SourceImages({
         </p>
       )}
       {error && <p className="error pre">{error}</p>}
+      {notice && <p className="notice pre">{notice}</p>}
       {open !== null && pictures[open] && (
         <Viewer
           images={pictures}

@@ -20,7 +20,7 @@
  *                       propositions de l'IA, appliquée quand on l'accepte)
  *
  * Contrôles du rattachement : le fichier doit encore être dans le dossier, être
- * une image JPEG, PNG, WebP ou un PDF, et ne pas être déjà dans l'arbre (même
+ * une image JPEG, PNG, WebP, TIFF, BMP ou un PDF, et ne pas être déjà dans l'arbre (même
  * contenu). Une fois rangé dans les médias, il est retiré du dossier d'import ;
  * si le serveur n'a pas le droit de l'effacer, il y reste (importFileKept) et
  * la liste le montre « déjà dans l'arbre ».
@@ -38,10 +38,10 @@ import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
 import { insertRow, exists } from "../tree/write.ts";
 import { edit, Invalid, text } from "./edit.ts";
 import { createSource } from "./sources.ts";
-import { documentType, MAX_SOURCE_IMAGE_BYTES, storeSourceImage } from "./media.ts";
+import { documentType, formatNotice, MAX_SOURCE_IMAGE_BYTES, storeSourceImage } from "./media.ts";
 
 /** Fichiers pris en compte : images et PDF. */
-const DOCUMENT_FILE = /\.(jpe?g|png|webp|pdf)$/i;
+const DOCUMENT_FILE = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
 /** Dossiers ignorés : vignettes et corbeille de Synology, fichiers cachés. */
 const SKIPPED = new Set(["@eaDir", "#recycle", "#snapshot", "@Recycle"]);
 /** Nombre de fichiers lus au plus dans le dossier. */
@@ -236,7 +236,8 @@ export const mediaImportRoutes =
         }
         const stored = storeSourceImage(db, mediaDir, sourceId, data, type, path.basename(file), view);
         imported = file;
-        return { ...stored, sourceId, sourceCreated: created };
+        const notice = formatNotice(type.mime);
+        return { ...stored, sourceId, sourceCreated: created, ...(notice ? { notice } : {}) };
       });
       // Rangé dans les médias : le fichier quitte le dossier d'import (une fois l'enregistrement validé).
       if (imported && outcome && typeof outcome === "object" && "mediaId" in outcome) {

@@ -16,8 +16,10 @@
  *                                     retire l'image de la source (le fichier reste)
  *
  * La photo est envoyée en JSON (base64) : toutes les requêtes qui modifient
- * passent ainsi par la même protection CSRF. Seuls les formats JPEG, PNG et
- * WebP sont acceptés, reconnus à leur contenu et non à leur nom.
+ * passent ainsi par la même protection CSRF. Les formats sont reconnus à leur
+ * contenu et non à leur nom : JPEG, PNG et WebP pour une photo ; pour l'image
+ * d'un acte, aussi PDF, TIFF et BMP (ces deux derniers avec un avertissement,
+ * voir formatNotice).
  */
 import type { FastifyPluginAsync } from "fastify";
 import { createHash } from "node:crypto";
@@ -46,10 +48,31 @@ export function imageType(data: Buffer): { mime: string; ext: string } | null {
 /** Taille maximale d'une image d'acte : 30 Mo (les scans en haute définition sont lourds). */
 export const MAX_SOURCE_IMAGE_BYTES = 30 * 1024 * 1024;
 
-/** Image ou PDF, reconnu à ses premiers octets. */
+const TIFF_HEADERS = [
+  [0x49, 0x49, 0x2a, 0x00], // « II* » : TIFF, octets dans l'ordre Intel
+  [0x4d, 0x4d, 0x00, 0x2a], // « MM » : TIFF, ordre Motorola
+  [0x49, 0x49, 0x2b, 0x00], // BigTIFF
+  [0x4d, 0x4d, 0x00, 0x2b],
+].map((h) => Buffer.from(h));
+
+/** Image d'acte (JPEG, PNG, WebP, TIFF, BMP) ou PDF, reconnu à ses premiers octets. */
 export function documentType(data: Buffer): { mime: string; ext: string } | null {
   if (data.length > 5 && data.toString("latin1", 0, 5) === "%PDF-") return { mime: "application/pdf", ext: "pdf" };
+  if (data.length > 8 && TIFF_HEADERS.some((h) => data.subarray(0, 4).equals(h))) return { mime: "image/tiff", ext: "tif" };
+  // BMP : « BM », puis la taille du fichier sur 4 octets ; l'en-tête complet fait 14 octets.
+  if (data.length > 26 && data[0] === 0x42 && data[1] === 0x4d) return { mime: "image/bmp", ext: "bmp" };
   return imageType(data);
+}
+
+/**
+ * Avertissement pour un format accepté mais peu pratique, ou null :
+ * - tiff_no_preview : la plupart des navigateurs n'affichent pas le TIFF (Safari, oui) ;
+ *   l'image s'ouvre comme un fichier, sans aperçu ;
+ * - bmp_convert : le BMP s'affiche, mais n'est pas compressé (fichiers très lourds).
+ * Dans les deux cas, mieux vaut convertir en JPEG.
+ */
+export function formatNotice(mime: string): "tiff_no_preview" | "bmp_convert" | null {
+  return mime === "image/tiff" ? "tiff_no_preview" : mime === "image/bmp" ? "bmp_convert" : null;
 }
 
 /** Lit le fichier envoyé en base64 (ou en « data URL ») et vérifie sa taille. */
@@ -266,7 +289,8 @@ export const sourceImageRoutes =
         if (!type) throw new Invalid("not_document");
         const view = typeof body.view === "string" && body.view.trim() ? body.view.trim().slice(0, 50) : null;
         const fileName = typeof body.fileName === "string" ? body.fileName : "";
-        return storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view);
+        const notice = formatNotice(type.mime);
+        return { ...storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view), ...(notice ? { notice } : {}) };
       }),
     );
 

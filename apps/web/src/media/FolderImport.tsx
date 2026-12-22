@@ -15,7 +15,7 @@ import { IconFolderOpen, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
-import { readAsDataUrl } from "../sources/SourceImages.tsx";
+import { formatNotices, readAsDataUrl } from "../sources/SourceImages.tsx";
 
 interface Match {
   status: "known" | "source" | "event" | "ambiguous" | "none";
@@ -40,7 +40,7 @@ interface Row {
 }
 
 /** Images et PDF seulement ; les fichiers cachés (« .DS_Store », « Thumbs.db ») sont écartés. */
-const ACCEPTED = /\.(jpe?g|png|webp|pdf)$/i;
+const ACCEPTED = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
 /** Taille maximale d'une image d'acte acceptée par le serveur (30 Mo). */
 const MAX_BYTES = 30 * 1024 * 1024;
 const STATUS_ORDER: Match["status"][] = ["source", "event", "ambiguous", "none", "known"];
@@ -50,6 +50,7 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [skipped, setSkipped] = useState(0);
 
   const choose = async (list: FileList | null) => {
@@ -87,6 +88,8 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
     if (!rows) return;
     setBusy(true);
     setError("");
+    setNotice("");
+    const sent: { name: string; notice?: string }[] = [];
     setProgress({ done: 0, total: toSend.length });
     let done = 0;
     const next = [...rows];
@@ -103,7 +106,8 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
           });
           sourceId = cited.sourceId;
         }
-        await api("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(r.file), fileName: r.file.name, view: r.match.view });
+        const answer = await api<{ notice?: string }>("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(r.file), fileName: r.file.name, view: r.match.view });
+        sent.push({ name: r.file.name, notice: answer?.notice });
         next[i] = { ...r, result: "done", checked: false };
       } catch (e) {
         next[i] = { ...r, result: "error" };
@@ -114,6 +118,7 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
       setRows([...next]);
     }
     setBusy(false);
+    setNotice(formatNotices(sent));
     onDone();
   };
 
@@ -170,6 +175,7 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
       </label>
       {busy && !progress && <p className="hint">{t("folder.reading")}</p>}
       {error && <p className="error">{error}</p>}
+      {notice && <p className="notice pre">{notice}</p>}
       {rows && rows.length === 0 && <p className="hint">{t("folder.empty")}</p>}
       {rows && rows.length > 0 && (
         <>

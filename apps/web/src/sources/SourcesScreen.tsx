@@ -13,7 +13,7 @@ import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
-import { SourceImages, Viewer, type SourceImage } from "./SourceImages.tsx";
+import { opensAsFile, SourceImages, Viewer, type SourceImage } from "./SourceImages.tsx";
 import { readSourceFlags } from "./flags.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 
@@ -242,7 +242,7 @@ function SourceView({
     );
   }
 
-  const pictures = source.images.filter((i) => i.mimeType !== "application/pdf");
+  const pictures = source.images.filter((i) => !opensAsFile(i.mimeType));
   const facts: [string, string | null][] = [
     [t("source.kind"), t(`source.kind.${source.kind}` as "source.kind.civil")],
     [t("source.repository"), source.repository],
