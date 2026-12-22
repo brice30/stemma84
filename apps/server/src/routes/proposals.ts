@@ -21,7 +21,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { OPERATIONS, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
-import { cleanImportPath } from "./media-import.ts";
+import { cleanImportPath, importFileOf } from "./media-import.ts";
 import { requireRole } from "../auth/guard.ts";
 
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
@@ -74,7 +74,7 @@ export const proposalRoutes =
       if (operation === "attach_media") {
         const f = body as Record<string, unknown>;
         try {
-          cleanImportPath(f.file);
+          cleanImportPath(importFileOf(f));
         } catch {
           return reply.code(400).send({ error: "import_path_invalid" });
         }

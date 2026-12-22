@@ -379,6 +379,15 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
         if (op.target && !targetId) return failure(`L'opération ${operation} demande targetId.`);
         if (operation === "attach_media" && !fields.sourceId && !fields.eventId)
           return failure("attach_media : mettez sourceId (source existante) ou eventId (événement sans source) dans fields, avec file ; targetId ne sert pas pour cette opération.");
+        // « path » ou « filePath » au lieu de « file » : on range le nom à sa place.
+        if (operation === "attach_media" && fields.file === undefined) {
+          const named = fields.path ?? fields.filePath;
+          if (named !== undefined) {
+            fields = { ...fields, file: named };
+            delete fields.path;
+            delete fields.filePath;
+          }
+        }
         const path = op.path(encodeURIComponent(targetId ?? ""));
         return call("POST", "/api/proposals", { operation, method: op.method, path, body: fields, summary, reason }, (p: { id: string }) => ({
           proposal: p.id,

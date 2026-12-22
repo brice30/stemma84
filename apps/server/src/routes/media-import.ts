@@ -90,6 +90,14 @@ function loose(value: unknown, max: number): string | null {
 }
 
 /**
+ * Fichier à rattacher, lu dans le corps d'une proposition. Le champ attendu est
+ * « file » ; « path » et « filePath », souvent employés par l'assistant, sont acceptés aussi.
+ */
+export function importFileOf(body: Record<string, unknown>): unknown {
+  return body.file ?? body.path ?? body.filePath;
+}
+
+/**
  * Chemin dans le dossier d'import, tel que list_import_files le donne. On
  * tolère les « \ » et un « import/ » en tête. Erreur s'il sort du dossier.
  */
@@ -137,7 +145,13 @@ export const mediaImportRoutes =
       // Fichiers pour lesquels une proposition de rattachement attend déjà une décision.
       const proposed = new Set(
         (store.realDb.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[]).map(
-          (r) => String((JSON.parse(r.body) as { file?: unknown }).file ?? ""),
+          (r) => {
+            try {
+              return cleanImportPath(importFileOf(JSON.parse(r.body) as Record<string, unknown>));
+            } catch {
+              return "";
+            }
+          },
         ),
       );
       return {
@@ -166,7 +180,7 @@ export const mediaImportRoutes =
     app.post("/attach", async (request, reply) => {
       let imported = "";
       const outcome = await edit(store, request, reply, (db, body, prefs) => {
-        const file = importPath(importDir, body.file);
+        const file = importPath(importDir, importFileOf(body));
         if (!existsSync(file) || !statSync(file).isFile()) throw new Invalid("import_file_missing");
         if (statSync(file).size > MAX_SOURCE_IMAGE_BYTES) throw new Invalid("too_large");
         const data = readFileSync(file);

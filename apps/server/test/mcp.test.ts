@@ -71,6 +71,42 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
+  it("accepte le nom du fichier dans « path » : par l'outil comme dans une proposition déjà enregistrée", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    const png = (n: number) => Buffer.concat([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"), Buffer.from([n])]);
+    writeFileSync(path.join(t.config.importDir, "a.png"), png(1));
+    writeFileSync(path.join(t.config.importDir, "b.png"), png(2));
+    const bearer = await token("propose");
+
+    // Par l'outil : « path » est rangé dans « file ».
+    const client = await connect(bearer);
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "attach_media", fields: { path: "a.png", eventId: birth }, summary: "Rattacher a.png", reason: "Essai" },
+    });
+    expect(answer.isError).toBeFalsy();
+
+    // Comme une proposition enregistrée avant : « path » reste dans le corps.
+    const raw = await t.app.inject({
+      method: "POST",
+      url: "/api/proposals",
+      headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      payload: JSON.stringify({ operation: "attach_media", method: "POST", path: "/api/media/import/attach", body: { path: "import/b.png", eventId: birth }, summary: "Rattacher b.png", reason: "Essai" }),
+    });
+    expect(raw.statusCode).toBe(200);
+
+    const listed = JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} })));
+    expect(listed.files.map((f: { proposed: boolean }) => f.proposed)).toEqual([true, true]);
+    await client.close();
+
+    const pending = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    expect(pending).toHaveLength(2);
+    for (const p of pending) expect((await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).status).toBe(200);
+    expect(existsSync(path.join(t.config.importDir, "a.png"))).toBe(false);
+    expect(existsSync(path.join(t.config.importDir, "b.png"))).toBe(false);
+  });
+
   it("donne les pistes de recherches et de corrections", async () => {
     const { jean, marie } = await family();
     const acte = (await owner.request("POST", "/api/sources", { title: "Acte de naissance - FICTIF Jean", kind: "civil", transcription: "Fils de Pierre Fictif et d'Anne Exemple" })).json.id as string;
