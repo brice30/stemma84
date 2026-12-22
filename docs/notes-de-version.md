@@ -1,0 +1,85 @@
+# Notes de version
+
+Ce qui change d'une version à l'autre, du point de vue de l'utilisateur. La plus récente est en haut.
+
+Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, dans l'onglet **Releases** du dépôt GitHub : la vérification automatique la lit au moment de publier (`.github/workflows/verification.yml`, tâche « Application Windows »). Avant de changer de numéro de version, ajoutez donc ici sa section.
+
+Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
+
+## 0.18.0
+
+**Application Windows et travail hors ligne**
+- Nouvelle application Windows : une copie complète de l'arbre et des images sur un portable, utilisable sans connexion.
+- Synchronisation avec le serveur dans les deux sens. Quand un même champ a changé des deux côtés, la version la plus récente l'emporte et l'autre est gardée dans Réglages → Synchronisation → Conflits, pour la revoir. Voir [synchronisation.md](synchronisation.md).
+
+**Saisie**
+- Âge dans l'acte : l'âge écrit dans l'acte a son champ ; sinon il est calculé d'après la naissance.
+- Naissance estimée : sans naissance ni baptême datés, Stemma84 la déduit de l'âge écrit dans un acte (« vers 1837 ») et propose de l'enregistrer.
+- Notes mises en forme : gras, italique, listes, liens, intertitres, avec une barre de saisie. Les notes HTML importées de Heredis s'affichent correctement.
+- Cote et vue d'après le lien : le formulaire de la source les propose quand le permalien des archives les contient.
+
+**Images des actes**
+- Ordre des images d'un acte : chaque image se range d'après son nom de fichier (vues, recto et verso, folios), à l'ajout comme à l'import.
+- On fait glisser les images pour changer leur ordre, et on déplace une image rangée dans le mauvais acte vers une autre source.
+- La médiathèque et l'import d'un dossier signalent les actes dont l'ordre semble faux.
+- Le numéro de vue est lu dans le nom des fichiers importés et repris dans le nom des médias.
+
+**Suivi**
+- Purge des recherches et des corrections terminées : toutes, les plus anciennes, ou seulement celles qu'on laisse cochées.
+- Propositions de l'IA : l'acceptation groupée continue quand on change d'écran, et une proposition n'est jamais appliquée deux fois. L'historique des propositions se purge, en entier ou une à une.
+
+**IA (serveur MCP)**
+- Claude vérifie l'ordre des images des actes et propose de les ranger ou de les déplacer.
+- Il rattache plusieurs images à un même acte en une seule proposition.
+- Il relève les sources dont le lien donne une cote ou une vue absente ou différente.
+
+## 0.17.0
+
+- Glisser pour modifier ou supprimer, sur tablette et téléphone (événements, notes, citations), avec annulation de la suppression.
+- Annotations sur l'image d'un acte : stylo sensible à la pression, surligneur, gomme ; l'image d'origine reste intacte.
+- Transcription ouverte depuis l'événement ; carte de la personne au survol de l'Apple Pencil sur les noms.
+
+## 0.16.0
+
+- Saisie plus rapide sur la fiche : mode Modifier gardé d'une fiche à l'autre ; date, lieu, prénom et nom modifiables sur place.
+- Boutons rapides pour les événements qui manquent, formulaire d'événement réduit, Entrée et Échap partout.
+- Naissance saisie avec l'enfant, mariage avec le conjoint ; citation depuis la ligne, avec les sources suggérées ; cote et vue depuis la citation.
+- Images de l'acte montrées et ajoutées dans l'événement.
+
+## 0.11.0
+
+- Connecteur Claude : Stemma84 s'ajoute comme connecteur personnalisé sur claude.ai, dans le navigateur, sur tablette et sur téléphone, sans jeton à copier.
+- Réglages → Accès de l'IA : adresse du connecteur, mode d'emploi, liste des connecteurs autorisés et retrait.
+- Nouvelle variable `STEMMA_PUBLIC_URL` : l'adresse publique annoncée aux connecteurs.
+
+## 0.10.0
+
+- Aide intégrée : un bouton « ? » sur chaque page, chaque fiche et chaque onglet des réglages, en français et en anglais.
+- Accès de l'IA : mode d'emploi pas à pas pour brancher Claude.
+- Contrôle des données : onglet Ignorés, « Ne plus ignorer », confirmation avant d'ignorer.
+- Sauvegardes : le ménage des anciennes sauvegardes ne bloque plus sur les dossiers du NAS.
+- Messages d'erreur plus clairs, avec une référence à retrouver dans le journal du serveur.
+
+## 0.9.0
+
+- Comptes éditeur et lecteur, liens de partage ; les lecteurs ne voient ni les personnes vivantes ni les données privées.
+- Restauration d'une archive de sauvegarde depuis l'interface.
+- Serveur MCP pour travailler avec Claude : lecture de l'arbre, propositions de modification à accepter dans Suivi → Propositions de l'IA.
+- Interface en anglais.
+
+## 0.8.0
+
+- Lieux et carte : liste et fiche des lieux, catalogue des communes, parcours d'une personne, fonds OpenStreetMap, Plan IGN, état-major et Cassini.
+- Arbre compact : toute la descendance d'un ancêtre.
+- Transcription d'un acte à côté de l'image zoomable.
+- Rattachement d'un dossier d'images d'après le nom des fichiers.
+- Tableau de bord personnalisable ; actions groupées sur les recherches et les corrections.
+
+## 0.7.0
+
+- Vues de l'arbre : sablier, descendants, lien de parenté nommé, frise.
+- Export GEDCOM, « + » sur chaque carte de l'arbre, contrôle des données, médiathèque.
+
+## Versions précédentes
+
+Les fondations (0.1 à 0.6) et les versions sans note détaillée (0.12 à 0.15) sont décrites dans la [feuille de route](feuille-de-route.md).

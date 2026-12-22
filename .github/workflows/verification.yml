@@ -148,7 +148,15 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           file="desktop/release/Stemma84-Setup-$version.exe"
-          if ! gh release view "v$version" > /dev/null 2>&1; then
-            gh release create "v$version" --title "Stemma84 $version" --notes "Image Docker : kr0nos84/stemma84:$version. Application Windows : Stemma84-Setup-$version.exe ci-dessous." --target "$GITHUB_SHA"
+          # Notes de la version : sa section « ## <version> » de docs/notes-de-version.md,
+          # suivie des fichiers à télécharger. Elles sont remises à jour à chaque envoi.
+          notes=release-notes.md
+          awk -v v="## $version" '$0 == v { on = 1; next } on && /^## / { exit } on' docs/notes-de-version.md \
+            | sed -E "s#\]\(([a-z-]+\.md)\)#](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/\1)#g" > "$notes"
+          printf '\n**Installer** : image Docker `kr0nos84/stemma84:%s` ([installation](https://github.com/%s/blob/main/docs/installation.md)) ; application Windows : Stemma84-Setup-%s.exe ci-dessous.\n' "$version" "$GITHUB_REPOSITORY" "$version" >> "$notes"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            gh release edit "v$version" --notes-file "$notes"
+          else
+            gh release create "v$version" --title "Stemma84 $version" --notes-file "$notes" --target "$GITHUB_SHA"
           fi
           gh release upload "v$version" "$file" --clobber

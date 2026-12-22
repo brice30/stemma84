@@ -6,22 +6,25 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 
 *English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. The interface is available in French and English. See [English summary](#english-summary).*
 
-> **État du projet : en construction.** Les fondations, les sauvegardes et la connexion sécurisée sont en place ; les écrans de généalogie arrivent. Rien n'est encore utilisable au quotidien.
+> **État du projet : utilisable, en développement actif (versions 0.x).** Saisie, sources et images, arbre, recherches, partage, sauvegardes, IA et application Windows sont en place. Des changements arrivent à chaque version : gardez les sauvegardes automatiques activées. Ce qui change : [docs/notes-de-version.md](docs/notes-de-version.md).
 
-## Ce que fera Stemma84
+## Ce que fait Stemma84
 
-- **Import et export GEDCOM** (5.5.1, puis 7.0), en conservant les balises propres à Heredis et aux autres logiciels.
+- **Import et export GEDCOM** 5.5.1 (7.0 prévu), en conservant les balises propres à Heredis et aux autres logiciels.
 - **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
-- **Arbre navigable** : un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche.
-- **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription.
+- **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche.
+- **Saisie rapide** sur la fiche, âge écrit dans l'acte et naissance estimée, notes mises en forme, calendrier républicain.
+- **Lieux et carte** : catalogue des communes, parcours d'une personne, fonds IGN, état-major et Cassini.
+- **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription. La cote et la vue sont proposées d'après le permalien ; les images d'un acte se rangent dans l'ordre et se déplacent d'un glisser.
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)).
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
-- **Tableau des recherches à faire** et **liste des corrections**, triables et filtrables comme un tableur.
-- **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche. Toute modification proposée est validée par l'utilisateur.
+- **Tableau des recherches à faire** et **liste des corrections**, triables et filtrables comme un tableur, avec actions groupées et purge des lignes terminées.
+- **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Toute modification proposée est validée par l'utilisateur (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
 - **Partage en lecture seule** avec la famille, personnes vivantes masquées.
 - **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
 - **Accès sécurisé** : comptes, double authentification, partage révocable.
 - **Travail hors ligne** sur PC (application Windows), synchronisé ensuite avec le serveur.
+- **Interface en français et en anglais**, aide intégrée sur chaque écran.
 
 ## Installation
 
@@ -37,10 +40,13 @@ Voir [docs/installation.md](docs/installation.md) : Docker (Synology, Proxmox, s
 | [docs/modele-de-donnees.md](docs/modele-de-donnees.md) | Les données manipulées et pourquoi elles sont organisées ainsi |
 | [docs/catalogues.md](docs/catalogues.md) | Règles de saisie, dictionnaires, catalogues livrés à l'installation |
 | [docs/interface.md](docs/interface.md) | Organisation des écrans, liste des individus, vue arbre |
+| [docs/saisie.md](docs/saisie.md) | Saisir les personnes, les événements, les sources et leurs images, suivre les recherches |
+| [docs/ia-mcp.md](docs/ia-mcp.md) | Travailler avec Claude : brancher l'IA, ce qu'elle lit, ses propositions |
 | [docs/nommage-des-medias.md](docs/nommage-des-medias.md) | Règles de renommage et de classement des fichiers |
 | [docs/preferences.md](docs/preferences.md) | Préférences de l'arbre, contrôles de cohérence, événement complet |
 | [docs/sauvegarde-et-securite.md](docs/sauvegarde-et-securite.md) | Sauvegardes automatiques et à la demande, comptes, partage, protection du serveur |
 | [docs/installation.md](docs/installation.md) | Installer et configurer le serveur |
+| [docs/notes-de-version.md](docs/notes-de-version.md) | Ce qui change à chaque version |
 | [docs/feuille-de-route.md](docs/feuille-de-route.md) | Ce qui est fait, ce qui vient ensuite |
 | [docs/decisions/](docs/decisions/) | Les choix techniques importants et leurs raisons |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Règles pour contribuer, données personnelles comprises |
@@ -66,6 +72,6 @@ Copyright (C) 2026 les contributeurs de Stemma84. SPDX-License-Identifier: `AGPL
 
 ## English summary
 
-Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application: GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Identifiers are in English, code comments and user documentation in French.
+Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application, usable and under active development (0.x versions): GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Identifiers are in English, code comments and user documentation in French.
 
 Stemma84 is a hobby project, built with the help of Claude (Anthropic's AI assistant). Bug reports, feature requests and improvement ideas are welcome as GitHub issues (please use made-up examples, never real personal data). Donations are welcome too: they pay for the Claude subscription that keeps the project moving.
