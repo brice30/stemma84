@@ -8,7 +8,7 @@
  * conseil de conversion en JPEG.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles } from "@tabler/icons-react";
 import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
@@ -23,6 +23,17 @@ export interface SourceImage {
   originalName: string | null;
   mimeType: string;
   view: string | null;
+  /** Les autres actes de la même page (le même fichier rangé dans d'autres sources). */
+  otherActs?: { sourceId: string; title: string }[];
+}
+
+/** Une page déjà dans l'arbre, rangée pour un autre acte de la même cote et de la même vue. */
+export interface PageSuggestion {
+  mediaId: string;
+  fileName: string;
+  view: string | null;
+  sourceId: string;
+  title: string;
 }
 
 export const fileUrl = (id: string) => `/api/media/${id}/file`;
@@ -64,10 +75,18 @@ export function SourceImages({
   transcription,
   canEdit,
   onChanged,
+  pageSuggestions = [],
+  callNumber = null,
+  onOpenSource,
 }: {
   sourceId: string;
   title: string;
   images: SourceImage[];
+  /** Pages déjà dans l'arbre pour la même cote et la même vue, à reprendre pour cet acte. */
+  pageSuggestions?: PageSuggestion[];
+  callNumber?: string | null;
+  /** Ouvre un autre acte de la même page. */
+  onOpenSource?: (id: string) => void;
   /** Ordre attendu d'après les noms des fichiers, quand il diffère de l'ordre actuel. */
   imageOrder?: string[] | null;
   transcription: string | null;
@@ -79,7 +98,19 @@ export function SourceImages({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [open, setOpen] = useState<number | null>(null);
-  const [moving, setMoving] = useState<string | null>(null);
+  const [moving, setMoving] = useState<{ id: string; mode: "move" | "share" } | null>(null);
+  const [reusing, setReusing] = useState("");
+  const reuse = async (mediaId: string) => {
+    setReusing(mediaId);
+    setError("");
+    try {
+      await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
+      onChanged();
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setReusing("");
+  };
   const pictures = images.filter((i) => !opensAsFile(i.mimeType));
   const drag = useImageDrag(
     images.map((i) => ({ id: i.id, sourceId })),
@@ -156,16 +187,63 @@ export function SourceImages({
                 {...drag.edges({ id: image.id, sourceId })}
                 onEarlier={() => drag.step({ id: image.id, sourceId }, -1)}
                 onLater={() => drag.step({ id: image.id, sourceId }, 1)}
-                onMove={() => setMoving(image.id)}
+                onMove={() => setMoving({ id: image.id, mode: "move" })}
+                onShare={() => setMoving({ id: image.id, mode: "share" })}
               />
+            )}
+            {image.otherActs && image.otherActs.length > 0 && (
+              <p className="page-acts" title={t("sourceImages.samePageHint")}>
+                <IconFiles size={13} aria-hidden="true" /> {t("sourceImages.samePage")}{" "}
+                {image.otherActs.map((a, i) => (
+                  <span key={a.sourceId}>
+                    {i > 0 && ", "}
+                    {onOpenSource ? (
+                      <button type="button" className="link" onClick={() => onOpenSource(a.sourceId)}>
+                        {a.title}
+                      </button>
+                    ) : (
+                      a.title
+                    )}
+                  </span>
+                ))}
+              </p>
             )}
           </li>
         ))}
       </ul>
       {canEdit && images.length > 1 && <p className="hint">{t("imageOrder.dragHint")}</p>}
+      {canEdit && pageSuggestions.length > 0 && (
+        <div className="page-suggestions">
+          <p className="hint">{t("sourceImages.suggestions")}</p>
+          <ul className="source-images">
+            {pageSuggestions.map((p) => (
+              <li key={p.mediaId}>
+                <span className="source-thumb">
+                  <img src={fileUrl(p.mediaId)} alt={p.fileName} loading="lazy" />
+                </span>
+                <p className="page-acts">
+                  {onOpenSource ? (
+                    <button type="button" className="link" onClick={() => onOpenSource(p.sourceId)}>
+                      {p.title}
+                    </button>
+                  ) : (
+                    p.title
+                  )}
+                  {p.view && <span className="hint"> · {t("sourceImages.viewShort", { view: p.view })}</span>}
+                </p>
+                <button type="button" className="secondary small" disabled={reusing !== ""} onClick={() => void reuse(p.mediaId)}>
+                  <IconCopyPlus size={14} /> {t("sourceImages.reuse")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {moving && (
         <MoveImage
-          mediaId={moving}
+          mediaId={moving.id}
+          mode={moving.mode}
+          callNumber={callNumber}
           currentSourceId={sourceId}
           onDone={() => {
             setMoving(null);

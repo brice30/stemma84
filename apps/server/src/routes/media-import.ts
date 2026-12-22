@@ -210,9 +210,10 @@ export const mediaImportRoutes =
           const data = readFileSync(file);
           const type = documentType(data);
           if (!type) throw new Invalid("not_document");
-          // Pas de doublon : le même contenu, rangé ailleurs dans l'arbre (ou deux fois dans la liste), suffit à refuser.
+          // Le même contenu peut déjà être dans l'arbre, rangé dans une autre source : une page de registre
+          // porte souvent plusieurs actes, et chacun a droit à son image (storeSourceImage la range sous son nom).
+          // Seuls sont refusés le même fichier deux fois dans la liste, et une image déjà rattachée à la source visée.
           const sha256 = createHash("sha256").update(data).digest("hex");
-          if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256)) throw new Invalid("already_in_tree");
           return { file, data, type, sha256 };
         });
         if (new Set(files.map((f) => f.sha256)).size !== files.length) throw new Invalid("already_in_tree");

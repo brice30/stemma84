@@ -134,12 +134,20 @@ describe("dossier d'import", () => {
     expect((await b.request("POST", "/api/media/import/attach", { file: "a.png", sourceId: "inconnue" })).status).toBe(404);
     expect((await b.request("POST", "/api/media/import/attach", { file: "a.png", sourceId })).status).toBe(200);
 
-    // Le même contenu sous un autre nom : déjà dans l'arbre, rien n'est ajouté, le fichier reste.
+    // Le même contenu, déjà rattaché à cette source : refusé, le fichier reste.
     const copy = drop("copie de a.png", PNG);
-    const again = await b.request("POST", "/api/media/import/attach", { file: "copie de a.png", eventId: death });
-    expect(again.status).toBe(422);
-    expect(again.json.error).toBe("already_in_tree");
+    const twice = await b.request("POST", "/api/media/import/attach", { file: "copie de a.png", sourceId });
+    expect(twice.json.error).toBe("already_attached");
     expect(existsSync(copy)).toBe(true);
-    expect((await b.request("GET", "/api/sources")).json).toHaveLength(1);
+    // Une même page de registre pour un autre acte (ici le décès) : acceptée, rangée sous le nom de cet acte.
+    const again = await b.request("POST", "/api/media/import/attach", { file: "copie de a.png", eventId: death });
+    expect(again.status).toBe(200);
+    expect(again.json.sourceCreated).toBe(true);
+    expect(existsSync(copy)).toBe(false);
+    expect((await b.request("GET", "/api/sources")).json).toHaveLength(2);
+    // Le même fichier deux fois dans une liste reste refusé.
+    drop("b1.png", PNG);
+    drop("b2.png", PNG);
+    expect((await b.request("POST", "/api/media/import/attach", { files: ["b1.png", "b2.png"], eventId: death, newSource: true })).json.error).toBe("already_in_tree");
   });
 });

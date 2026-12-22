@@ -142,7 +142,7 @@ Pour un grand nombre d'images d'actes (téléchargées aux archives, scannées),
    Un `eventId` dont l'événement a **déjà une source** est refusé dès la proposition, avec la liste de ses sources : Claude doit alors choisir la bonne avec `sourceId`. Il peut aussi ajouter `newSource: true` pour créer quand même une autre source, quand celle qui existe n'est pas l'acte (un recensement cité pour une naissance, par exemple). Une fois la proposition acceptée, la réponse indique la source où l'image a été rangée (`sourceId`) et si elle vient d'être créée (`sourceCreated`).
 4. Dans **Propositions de l'IA**, **Voir l'image** montre le fichier avant de décider. En acceptant, l'image est rangée et renommée dans les médias comme les autres ([nommage-des-medias.md](nommage-des-medias.md)), puis retirée du dossier d'import.
 
-Contrôles à l'acceptation : si le fichier n'est plus dans le dossier, ou si une image identique (même contenu, quel que soit son nom) est déjà dans l'arbre, la proposition passe « à revoir » et rien n'est ajouté. Le dossier d'import n'est pas sauvegardé : gardez vos originaux tant qu'ils n'ont pas été rattachés.
+Contrôles à l'acceptation : si le fichier n'est plus dans le dossier, ou si la source visée a déjà cette image (même contenu, quel que soit son nom), la proposition passe « à revoir » et rien n'est ajouté. Une image identique rangée pour un **autre acte** est acceptée : une page de registre porte souvent plusieurs actes, et chacun a sa copie, à son nom. Le dossier d'import n'est pas sauvegardé : gardez vos originaux tant qu'ils n'ont pas été rattachés.
 
 Pour l'instant, seules les images d'actes sont concernées : Claude laisse de côté les coupures de presse et les photos de famille.
 
@@ -155,6 +155,7 @@ Les liens des actes en ligne contiennent souvent la cote et la vue de l'image af
 « Vérifie l'ordre des images de mes actes » : Claude appelle **check_image_order**. L'outil liste les actes dont les images ne suivent pas les noms des fichiers d'origine (vues, recto et verso, folios), avec l'ordre actuel et l'ordre attendu. **get_source** donne aussi les images d'un acte dans leur ordre, avec leur nom d'origine. Claude propose ensuite :
 - **reorder_images** : toutes les images de la source, dans le bon ordre (`mediaIds`) ;
 - **move_image** : une image rangée dans le mauvais acte, vers une autre source (`sourceId`, et `before` pour sa place).
+- **reuse_image** : une page déjà dans l'arbre, rattachée aussi à un autre acte (`targetId` = la source, `mediaId` = l'image). **get_source** donne, pour chaque image, les autres actes de la même page (`otherActs`), et `pageSuggestions` : les pages déjà rangées pour un autre acte de la même cote et de la même vue.
 
 Comme toujours, rien ne change avant votre accord. Les actes dont les noms ne disent rien de l'ordre ne sont pas signalés : Claude ne voit pas les images elles-mêmes.
 

@@ -186,6 +186,11 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           (Array.isArray(p.body.files) ? p.body.files : [p.body.file])
             .filter((f): f is string => typeof f === "string")
             .map((f) => <ImportPreview key={f} file={f} />)}
+        {p.operation === "reuse_image" && (p.status === "pending" || failed) && typeof p.body.mediaId === "string" && (
+          <a href={`/api/media/${p.body.mediaId}/file`} target="_blank" rel="noreferrer">
+            <IconPhoto size={16} /> {t("proposals.showImage")}
+          </a>
+        )}
         <details>
           <summary>{t("proposals.details")}</summary>
           <table className="table proposal-fields">

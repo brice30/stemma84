@@ -71,13 +71,44 @@ describe("images des actes", () => {
     expect((await b.request("DELETE", `/api/sources/${source}/images/${sent.json.mediaId}`, {})).status).toBe(404);
   });
 
-  it("ne copie pas deux fois un fichier identique rattaché à deux sources", async () => {
+  it("range une même page dans deux sources, un fichier par acte, et refuse de la rattacher deux fois à la même", async () => {
     const first = await birthSource();
     const other = (await b.request("POST", "/api/sources", { title: "Registre (fictif)" })).json.id;
     const a = await b.request("POST", `/api/sources/${first}/images`, { data: PNG });
     const c = await b.request("POST", `/api/sources/${other}/images`, { data: PNG });
-    expect(c.json.path).toBe(a.json.path);
+    expect(c.status).toBe(200);
     expect(c.json.mediaId).not.toBe(a.json.mediaId);
+    // Chaque acte a son fichier, à son nom : renommer ou retirer l'un ne touche pas l'autre.
+    expect(c.json.path).not.toBe(a.json.path);
+    expect(existsSync(path.join(t.config.mediaDir, a.json.path))).toBe(true);
+    expect(existsSync(path.join(t.config.mediaDir, c.json.path))).toBe(true);
+    expect((await b.request("POST", `/api/sources/${other}/images`, { data: PNG })).json.error).toBe("already_attached");
+  });
+
+  it("repère une page qui porte plusieurs actes, la propose aux actes de même cote et même vue, et la réutilise", async () => {
+    const baptism = (await b.request("POST", "/api/sources", { title: "Baptême (fictif)", callNumber: "GG 5", view: "275" })).json.id;
+    const burial = (await b.request("POST", "/api/sources", { title: "Sépulture (fictif)", callNumber: "gg5", view: "274-276" })).json.id;
+    const elsewhere = (await b.request("POST", "/api/sources", { title: "Autre registre (fictif)", callNumber: "GG 6", view: "275" })).json.id;
+    const page = (await b.request("POST", `/api/sources/${baptism}/images`, { data: PNG, fileName: "FRAD030_GG5_0275.png" })).json;
+
+    // Même cote (écrite autrement) et vue comprise : proposée ; autre cote : rien.
+    const suggested = (await b.request("GET", `/api/sources/${burial}`)).json.pageSuggestions;
+    expect(suggested).toEqual([expect.objectContaining({ mediaId: page.mediaId, sourceId: baptism, view: "275" })]);
+    expect((await b.request("GET", `/api/sources/${elsewhere}`)).json.pageSuggestions).toEqual([]);
+
+    const reused = await b.request("POST", `/api/sources/${burial}/images/reuse`, { mediaId: page.mediaId });
+    expect(reused.status).toBe(200);
+    expect(reused.json.path).not.toBe(page.path);
+    expect((await b.request("POST", `/api/sources/${burial}/images/reuse`, { mediaId: page.mediaId })).json.error).toBe("already_attached");
+    expect((await b.request("POST", `/api/sources/${burial}/images/reuse`, { mediaId: "inconnu" })).status).toBe(404);
+
+    // Chaque acte voit l'autre ; la suggestion disparaît une fois la page reprise.
+    const burialDetail = (await b.request("GET", `/api/sources/${burial}`)).json;
+    expect(burialDetail.images[0].otherActs).toEqual([{ sourceId: baptism, title: "Baptême (fictif)" }]);
+    expect(burialDetail.pageSuggestions).toEqual([]);
+    expect((await b.request("GET", `/api/sources/${baptism}`)).json.images[0].otherActs).toEqual([{ sourceId: burial, title: "Sépulture (fictif)" }]);
+    const media = (await b.request("GET", "/api/media")).json as { source: { id: string }; otherActs: { sourceId: string }[] }[];
+    expect(media.find((m) => m.source.id === baptism)!.otherActs.map((a) => a.sourceId)).toEqual([burial]);
   });
 
   it("refuse une source inconnue", async () => {

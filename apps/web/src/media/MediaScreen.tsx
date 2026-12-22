@@ -53,6 +53,8 @@ interface MediaItem {
   addedAt: string;
   source: { id: string; title: string; kind: string; view: string | null } | null;
   people: { id: string; surname: string; given: string }[];
+  /** Les autres actes de la même page (le même fichier rangé dans d'autres sources). */
+  otherActs?: { sourceId: string; title: string }[];
 }
 
 type Filter = "all" | "act" | "portrait";
@@ -154,6 +156,9 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
               <button type="button" className="media-thumb" onClick={() => (asFile(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : asFile(m) ? "sourceImages.openFile" : "media.enlarge")}>
                 {asFile(m) ? <FileIcon m={m} size={44} /> : <img src={fileUrl(m.id)} alt="" loading="lazy" />}
                 <span className={`media-kind kind-${m.kind}`}>{t(`media.kind.${m.kind}`)}</span>
+                {m.otherActs && m.otherActs.length > 0 && (
+                  <span className="media-acts" title={t("media.severalActsHint")}>{t("media.severalActs", { count: m.otherActs.length + 1 })}</span>
+                )}
               </button>
               <div className="media-caption">
                 {m.source ? (
@@ -163,6 +168,19 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
                   </button>
                 ) : (
                   <span className="hint">{m.fileName}</span>
+                )}
+                {m.otherActs && m.otherActs.length > 0 && (
+                  <span className="page-acts">
+                    {t("sourceImages.samePage")}{" "}
+                    {m.otherActs.map((a, i) => (
+                      <span key={a.sourceId}>
+                        {i > 0 && ", "}
+                        <button type="button" className="link" onClick={() => onOpenSource(a.sourceId)}>
+                          {a.title}
+                        </button>
+                      </span>
+                    ))}
+                  </span>
                 )}
                 {m.people.length > 0 && (
                   <span className="media-people">

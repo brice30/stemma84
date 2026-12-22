@@ -9,7 +9,7 @@
  * POST /api/sources/:id/images/order {mediaIds}.
  */
 import { useEffect, useMemo, useState, type DragEvent } from "react";
-import { IconArrowsMove, IconChevronLeft, IconChevronRight, IconAlertTriangle, IconX } from "@tabler/icons-react";
+import { IconArrowsMove, IconCopyPlus, IconChevronLeft, IconChevronRight, IconAlertTriangle, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import type { SourceSummary } from "./forms.tsx";
@@ -103,7 +103,22 @@ export function useImageDrag(slots: Slot[], enabled: boolean, onChanged: () => v
 }
 
 /** Flèches et bouton Déplacer, sous une vignette. */
-export function ThumbTools({ first, last, onEarlier, onLater, onMove }: { first: boolean; last: boolean; onEarlier: () => void; onLater: () => void; onMove: () => void }) {
+export function ThumbTools({
+  first,
+  last,
+  onEarlier,
+  onLater,
+  onMove,
+  onShare,
+}: {
+  first: boolean;
+  last: boolean;
+  onEarlier: () => void;
+  onLater: () => void;
+  onMove: () => void;
+  /** « Rattacher aussi à un autre acte » : la même page sert à plusieurs actes. */
+  onShare?: () => void;
+}) {
   return (
     <span className="thumb-tools">
       <button type="button" className="icon-button" disabled={first} onClick={onEarlier} title={t("imageOrder.earlier")} aria-label={t("imageOrder.earlier")}>
@@ -112,6 +127,11 @@ export function ThumbTools({ first, last, onEarlier, onLater, onMove }: { first:
       <button type="button" className="icon-button" onClick={onMove} title={t("imageOrder.move")} aria-label={t("imageOrder.move")}>
         <IconArrowsMove size={14} />
       </button>
+      {onShare && (
+        <button type="button" className="icon-button" onClick={onShare} title={t("imageOrder.share")} aria-label={t("imageOrder.share")}>
+          <IconCopyPlus size={14} />
+        </button>
+      )}
       <button type="button" className="icon-button" disabled={last} onClick={onLater} title={t("imageOrder.later")} aria-label={t("imageOrder.later")}>
         <IconChevronRight size={14} />
       </button>
@@ -143,17 +163,26 @@ export function OrderWarning({ sourceId, expected, names, title, canEdit, onChan
 /**
  * Choisir la source où déplacer une image : d'abord celles proposées (les
  * autres sources de l'événement), puis une recherche sur le titre ou la cote.
+ *
+ * En mode « share », l'image reste où elle est et une copie est rangée dans la
+ * source choisie, sous le nom de cet acte (une page de registre qui porte
+ * plusieurs actes) ; les sources de la même cote sont proposées d'abord.
  */
 export function MoveImage({
   mediaId,
   currentSourceId,
   suggestions = [],
+  mode = "move",
+  callNumber = null,
   onDone,
   onCancel,
 }: {
   mediaId: string;
   currentSourceId: string;
   suggestions?: { sourceId: string; title: string }[];
+  mode?: "move" | "share";
+  /** Cote de la source de l'image : en mode « share », les autres sources de cette cote sont proposées. */
+  callNumber?: string | null;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -172,11 +201,17 @@ export function MoveImage({
       .filter((s) => s.id !== currentSourceId && words.every((w) => fold(`${s.title} ${s.callNumber ?? ""} ${(s.callNumber ?? "").replace(/\s+/g, "")}`).includes(w)))
       .slice(0, 20);
   }, [query, sources, currentSourceId]);
-  const others = suggestions.filter((s) => s.sourceId !== currentSourceId);
+  const compact = (s: string | null | undefined) => (s ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const sameCall =
+    mode === "share" && compact(callNumber) && sources
+      ? sources.filter((s) => s.id !== currentSourceId && compact(s.callNumber) === compact(callNumber)).map((s) => ({ sourceId: s.id, title: s.title }))
+      : [];
+  const others = [...suggestions, ...sameCall].filter((s, i, all) => s.sourceId !== currentSourceId && all.findIndex((o) => o.sourceId === s.sourceId) === i).slice(0, 15);
   const move = async (sourceId: string) => {
     setBusy(true);
     try {
-      await placeImage(mediaId, sourceId, null);
+      if (mode === "share") await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
+      else await placeImage(mediaId, sourceId, null);
       onDone();
     } catch (e) {
       setError(errorText(e));
@@ -184,16 +219,16 @@ export function MoveImage({
     }
   };
   return (
-    <div className="move-image" role="dialog" aria-label={t("imageOrder.moveTitle")}>
+    <div className="move-image" role="dialog" aria-label={t(mode === "share" ? "imageOrder.shareTitle" : "imageOrder.moveTitle")}>
       <div className="move-image-head">
-        <strong>{t("imageOrder.moveTitle")}</strong>
+        <strong>{t(mode === "share" ? "imageOrder.shareTitle" : "imageOrder.moveTitle")}</strong>
         <button type="button" className="icon-button" onClick={onCancel} title={t("common.close")} aria-label={t("common.close")}>
           <IconX size={16} />
         </button>
       </div>
       {others.length > 0 && (
         <>
-          <p className="hint">{t("imageOrder.sameEvent")}</p>
+          <p className="hint">{t(mode === "share" ? "imageOrder.sameCallNumber" : "imageOrder.sameEvent")}</p>
           <ul className="source-picks">
             {others.map((s) => (
               <li key={s.sourceId}>
@@ -219,7 +254,7 @@ export function MoveImage({
           ))}
         </ul>
       )}
-      <p className="hint">{t("imageOrder.moveHint")}</p>
+      <p className="hint">{t(mode === "share" ? "imageOrder.shareHint" : "imageOrder.moveHint")}</p>
       {error && <p className="error">{error}</p>}
     </div>
   );

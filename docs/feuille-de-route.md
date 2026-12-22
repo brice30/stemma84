@@ -29,6 +29,8 @@ Puis :
 - [x] **Calendrier républicain** : dates affichées dans les deux calendriers pendant la période (1792-1805), convertisseur dans Outils, lecture des dates écrites en toutes lettres (« 13 frimaire an II »).
 - [x] **Saisie** : nouvelle personne, identité et étiquettes, événements (personne et couple), notes, suppression d'une fiche. Dates tapées en français ou en républicain, lieux choisis dans l'arbre ou créés, majuscules automatiques. Chaque modification est versionnée et inscrite au journal de synchronisation. Voir [saisie.md](saisie.md).
 - [x] **Âge dans l'acte** : l'âge écrit dans l'acte (personne, ou époux et épouse) a son champ ; sinon il est calculé d'après la naissance, et un écart trop grand est signalé ; sans date de naissance, elle est estimée d'après cet âge. Voir [saisie.md](saisie.md), « Âge dans l'acte ».
+- [x] **Une page pour plusieurs actes** : une vue de registre rattachée à chacun de ses actes, repérée et proposée pour la même cote et la même vue, aussi par Claude.
+- [x] **Filtres combinables des sources** : avec ou sans transcription, images, cote, citations ; plusieurs à la fois.
 - [x] **Purger les recherches et les corrections terminées** : toutes, les plus anciennes, ou seulement celles qu'on garde cochées. Voir [saisie.md](saisie.md).
 - [x] **Propositions de l'IA** : acceptation groupée qui continue quand on change d'écran, jamais appliquée deux fois ; purge de l'historique, en entier ou une à une. Voir [ia-mcp.md](ia-mcp.md).
 - [x] **Cote et vue d'après le lien** : le formulaire de la source les propose quand le permalien les contient ; Claude relève les sources dont le lien dit autre chose. La vue de chaque image est lue dans le nom de son fichier. Voir [saisie.md](saisie.md).

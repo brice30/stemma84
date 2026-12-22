@@ -104,7 +104,7 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 
 ## Finding a source
 - The search box looks in the title, the reference and the archive.
-- The list under the search filters: **not transcribed**, **without image**, **without reference**, **not cited**, **private**.
+- **Filters**, under the search: for each criterion, choose “with” or “without”: **transcribed** or **not transcribed**, **with images** or **no image**, with or without call number, cited or not, private or not. Several filters combine: for example **With images** and **Not transcribed** give the records still to transcribe. The number next to each choice tells how many sources you would get. Click again to remove a filter; **Show all** removes them all.
 - On each line, **T** marks a transcribed source and **M** a source with images (markers set in Settings → Display).
 
 ## Creating a source
@@ -151,6 +151,7 @@ The events and people citing the source, each with a link to the record. Deletin
 ## Browsing
 - **All**, **Records** and **Portraits** filter; the search looks in names, source titles and file names.
 - Under each thumbnail, the title opens the source and the names open the records.
+- A page that holds several records is marked **2 records** (or more), with the other records under the thumbnail.
 - Click an image to enlarge it; the arrows go to the next one, Esc closes.
 
 ## Attaching a folder of well-named images
@@ -163,6 +164,7 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
 ## The order of a record's images
 - Recto, verso, successive views: each image takes its place from its file name (view 0071 before 0072, recto before verso).
 - To change the order, **drag** a thumbnail in the source (or in the event, in Edit mode), or use the ‹ › arrows under it. The ✥ button moves it to another source.
+- **A page that holds several records** (a baptism and a burial on the same view): the ⧉ button under the thumbnail also attaches the page to another record, suggesting sources with the same call number first. Each record gets its own copy, under its own name. Under the thumbnail, **Same page as:** lists the other records of the page. When a source has a call number and view already stored for another record, its page offers the image: **Attach to this record**.
 - **Image order to check**, at the top of this screen, lists the records whose order does not follow the file names; **Put back in name order** restores it.`,
 
   "help.places.title": "Places and the map",

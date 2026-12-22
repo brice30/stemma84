@@ -304,7 +304,28 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
-    it("n'applique jamais deux fois une proposition acceptée deux fois en même temps", async () => {
+  it("voit qu'une page porte deux actes et propose de la reprendre pour le second", async () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 7]);
+    const baptism = (await owner.request("POST", "/api/sources", { title: "Baptême (fictif)", callNumber: "GG 9", view: "12" })).json.id as string;
+    const burial = (await owner.request("POST", "/api/sources", { title: "Sépulture (fictif)", callNumber: "GG 9", view: "12" })).json.id as string;
+    const page = (await owner.request("POST", `/api/sources/${baptism}/images`, { data: `data:image/jpeg;base64,${jpeg.toString("base64")}`, fileName: "GG9_0012.jpg" })).json;
+    const client = await connect(await token("propose"));
+    const read = JSON.parse(textOf(await client.callTool({ name: "get_source", arguments: { id: burial } })));
+    expect(read.pageSuggestions).toEqual([expect.objectContaining({ mediaId: page.mediaId, sourceId: baptism })]);
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "reuse_image", targetId: burial, fields: { mediaId: page.mediaId }, summary: "Même page", reason: "GG 9, vue 12 : la sépulture suit le baptême (essai)" },
+    });
+    expect(answer.isError).toBeFalsy();
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    expect((await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})).status).toBe(200);
+    const after = JSON.parse(textOf(await client.callTool({ name: "get_source", arguments: { id: burial } })));
+    expect(after.images[0].otherActs).toEqual([{ sourceId: baptism, title: "Baptême (fictif)" }]);
+    expect(after.pageSuggestions).toEqual([]);
+    await client.close();
+  });
+
+  it("n'applique jamais deux fois une proposition acceptée deux fois en même temps", async () => {
     const client = await connect(await token("propose"));
     await client.callTool({
       name: "propose_change",

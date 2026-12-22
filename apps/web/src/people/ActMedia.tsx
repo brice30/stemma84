@@ -60,7 +60,7 @@ export function ActMedia({
   /** Image ouverte : sa source et sa place parmi les images de cette source. */
   const [open, setOpen] = useState<{ sourceId: string; index: number } | null>(null);
   const [over, setOver] = useState(false);
-  const [moving, setMoving] = useState<{ id: string; sourceId: string } | null>(null);
+  const [moving, setMoving] = useState<{ id: string; sourceId: string; mode: "move" | "share" } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   // En mode Modifier : glisser une image pour changer sa place, ou la poser sur une autre source de l'événement.
   const drag = useImageDrag(
@@ -156,7 +156,8 @@ export function ActMedia({
                   {...drag.edges({ id: image.id, sourceId: image.sourceId })}
                   onEarlier={() => drag.step({ id: image.id, sourceId: image.sourceId }, -1)}
                   onLater={() => drag.step({ id: image.id, sourceId: image.sourceId }, 1)}
-                  onMove={() => setMoving({ id: image.id, sourceId: image.sourceId })}
+                  onMove={() => setMoving({ id: image.id, sourceId: image.sourceId, mode: "move" })}
+                  onShare={() => setMoving({ id: image.id, sourceId: image.sourceId, mode: "share" })}
                 />
               )}
             </li>
@@ -167,6 +168,7 @@ export function ActMedia({
         <MoveImage
           mediaId={moving.id}
           currentSourceId={moving.sourceId}
+          mode={moving.mode}
           suggestions={unique.map((s) => ({ sourceId: s.sourceId, title: s.title }))}
           onDone={() => {
             setMoving(null);

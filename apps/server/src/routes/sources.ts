@@ -23,7 +23,7 @@ import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { standardTitleOf } from "../sources/titles.ts";
-import { sourceImages } from "./media.ts";
+import { pageSuggestions, samePage, sourceImages } from "./media.ts";
 
 const NATURES = ["original", "copy", "index", "transcription", "other"];
 const REPOSITORY_KINDS = ["AD", "AM", "AN", "SHD", "press", "private", "online", "other"];
@@ -195,13 +195,20 @@ export const sourceRoutes =
         notes: str(s.notes),
         citations,
         // Images (ou PDF) de l'acte, dans leur ordre (recto puis verso, vues successives).
-        images: sourceImages(db, request.params.id).map((m) => ({
-          id: m.id,
-          fileName: m.path.split("/").pop()!,
-          originalName: m.originalName,
-          mimeType: m.mimeType,
-          view: m.view,
-        })),
+        images: (() => {
+          const others = samePage(db, request.params.id);
+          return sourceImages(db, request.params.id).map((m) => ({
+            id: m.id,
+            fileName: m.path.split("/").pop()!,
+            originalName: m.originalName,
+            mimeType: m.mimeType,
+            view: m.view,
+            // Les autres actes de la même page (le même fichier rangé dans d'autres sources).
+            otherActs: others.get(m.id) ?? [],
+          }));
+        })(),
+        // Pages déjà dans l'arbre pour la même cote et la même vue, à reprendre pour cet acte.
+        pageSuggestions: pageSuggestions(db, request.params.id),
         // Ordre attendu d'après les noms de fichier quand il diffère de l'ordre actuel (sinon null).
         imageOrder: imageOrderIssue(sourceImages(db, request.params.id)),
       };

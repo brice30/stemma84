@@ -6,6 +6,19 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.19.0
+
+**Sources**
+- Filtres « avec » ou « sans » : transcrites ou non, avec images ou sans, avec ou sans cote, citées ou non, privées ou non.
+- Plusieurs filtres se combinent : par exemple les actes avec images mais sans transcription. Le nombre de sources s'affiche à côté de chaque choix.
+
+**Une page qui porte plusieurs actes**
+- Une même vue de registre (un baptême et une sépulture, par exemple) se rattache à chacun de ses actes. Chaque acte a sa copie, rangée et nommée d'après lui.
+- Avant, l'import refusait une telle page (« déjà dans l'arbre ») : une proposition de l'IA restée « à revoir » pour cette raison passe maintenant avec **Réessayer**.
+- Sous chaque vignette, **Même page que :** donne les autres actes de la page ; la médiathèque marque ces pages **2 actes**.
+- Le bouton ⧉ rattache une page à un autre acte ; la fiche d'une source propose les pages déjà rangées pour la même cote et la même vue.
+- Claude voit les pages partagées et peut proposer de reprendre une page pour un autre acte (reuse_image).
+
 ## 0.18.0
 
 **Application Windows et travail hors ligne**

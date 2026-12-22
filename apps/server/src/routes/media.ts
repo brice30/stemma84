@@ -40,7 +40,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { buildMediaName, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
+import { buildMediaName, compactCallNumber, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
@@ -126,9 +126,14 @@ export function sourceImagePath(db: DatabaseSync, sourceId: string, view: string
 
 /**
  * Range l'image (ou le PDF) d'un acte dans une source : nommée selon
- * docs/nommage-des-medias.md, copiée dans le dossier des médias (sauf si un
- * fichier identique y est déjà), puis inscrite comme image de la source.
- * Refuse une image déjà rattachée à cette source (already_attached).
+ * docs/nommage-des-medias.md, copiée dans le dossier des médias, puis inscrite
+ * comme image de la source. Refuse une image déjà rattachée à cette source
+ * (already_attached).
+ *
+ * Une image identique rangée dans une autre source (la même page de registre
+ * porte un baptême et une sépulture) est copiée une seconde fois, sous le nom
+ * de cet acte-ci : chaque acte a son image, dans son dossier et à son nom, et
+ * renommer ou retirer l'une ne touche pas l'autre.
  */
 export function storeSourceImage(
   db: DatabaseSync,
@@ -144,15 +149,10 @@ export function storeSourceImage(
   // Sans vue donnée : celle que porte le nom du fichier (« …_0071.jpg »), sinon celle de la source.
   view = view ?? viewFromFileName(fileName);
 
-  // Un fichier identique déjà présent (autre source, photo) n'est pas copié une seconde fois.
-  const known = db.prepare("SELECT path FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256);
-  let relative = known ? String(known.path) : "";
-  if (!relative || !existsSync(insideFolder(mediaDir, relative))) {
-    relative = withUniqueSuffix(sourceImagePath(db, sourceId, view, type.ext), (p) => existsSync(insideFolder(mediaDir, p)));
-    const target = insideFolder(mediaDir, relative);
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, data, { flag: "wx" });
-  }
+  const relative = withUniqueSuffix(sourceImagePath(db, sourceId, view, type.ext), (p) => existsSync(insideFolder(mediaDir, p)));
+  const target = insideFolder(mediaDir, relative);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, data, { flag: "wx" });
   // À sa place parmi les images de l'acte d'après les noms de fichier (une page 2 envoyée avant la page 1), sinon à la fin.
   const existing = sourceImages(db, sourceId);
   const at = insertionIndex(existing, { id: "", originalName: fileName, view });
@@ -188,6 +188,96 @@ export function sourceImages(db: DatabaseSync, sourceId: string): SourceImageRow
     view: m.view ?? null,
     mimeType: String(m.mime_type),
   }));
+}
+
+/**
+ * Une page de registre qui porte plusieurs actes (un baptême et une sépulture
+ * sur la même vue) est rangée une fois par acte, sous le nom de chacun
+ * (storeSourceImage). Ces copies se reconnaissent à leur contenu identique
+ * (empreinte SHA-256) : « samePage » les relie, « pageSuggestions » propose de
+ * reprendre une page déjà dans l'arbre pour un autre acte de la même cote et
+ * de la même vue, et la route /:id/images/reuse la rattache.
+ */
+export interface OtherAct {
+  sourceId: string;
+  title: string;
+}
+
+/** Pour chaque image de la source : les autres actes (sources) qui ont la même page. */
+export function samePage(db: DatabaseSync, sourceId: string): Map<string, OtherAct[]> {
+  const rows = db
+    .prepare(
+      `SELECT m.id AS media_id, s.id AS source_id, s.title
+       FROM media m
+       JOIN media o ON o.sha256 = m.sha256 AND o.deleted_at IS NULL AND o.source_id IS NOT NULL AND o.source_id <> m.source_id
+       JOIN sources s ON s.id = o.source_id AND s.deleted_at IS NULL
+       WHERE m.source_id = ? AND m.deleted_at IS NULL
+       ORDER BY s.title`,
+    )
+    .all(sourceId) as { media_id: string; source_id: string; title: string }[];
+  const out = new Map<string, OtherAct[]>();
+  for (const r of rows) {
+    const list = out.get(r.media_id) ?? out.set(r.media_id, []).get(r.media_id)!;
+    if (!list.some((a) => a.sourceId === r.source_id)) list.push({ sourceId: r.source_id, title: String(r.title) });
+  }
+  return out;
+}
+
+/** Numéros de vue d'un texte : « 71 », « 0071 », « 70-72 », « 71, 72 » (vide si aucun). */
+export function viewNumbers(view: string | null | undefined): Set<number> {
+  const out = new Set<number>();
+  for (const part of String(view ?? "").split(/[,;/]|\bet\b/)) {
+    const range = part.match(/(\d+)\s*[-–à]\s*(\d+)/);
+    if (range) {
+      const [a, b] = [Number(range[1]), Number(range[2])];
+      if (b >= a && b - a <= 50) for (let n = a; n <= b; n++) out.add(n);
+      continue;
+    }
+    const one = part.match(/\d+/);
+    if (one) out.add(Number(one[0]));
+  }
+  return out;
+}
+
+/** Une page déjà dans l'arbre qui pourrait servir à cette source. */
+export interface PageSuggestion {
+  mediaId: string;
+  fileName: string;
+  view: string | null;
+  sourceId: string;
+  title: string;
+}
+
+/**
+ * Pages déjà rangées dans un autre acte de la même cote et de la même vue
+ * (ou d'une vue comprise dans celle de la source, « 70-72 »), que cette source
+ * n'a pas encore. Rien quand la source n'a ni cote ni vue.
+ */
+export function pageSuggestions(db: DatabaseSync, sourceId: string): PageSuggestion[] {
+  const source = db.prepare("SELECT call_number, view FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId);
+  const call = compactCallNumber(source?.call_number as string | null);
+  const views = viewNumbers(source?.view as string | null);
+  if (!call || views.size === 0) return [];
+  const own = new Set((db.prepare("SELECT sha256 FROM media WHERE source_id = ? AND deleted_at IS NULL").all(sourceId) as { sha256: string }[]).map((r) => r.sha256));
+  const rows = db
+    .prepare(
+      `SELECT m.id, m.sha256, m.original_name, m.path, COALESCE(m.view, s.view) AS view, s.id AS source_id, s.title, s.call_number
+       FROM media m JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL
+       WHERE m.deleted_at IS NULL AND s.id <> ? AND s.call_number IS NOT NULL
+       ORDER BY s.title, m.position`,
+    )
+    .all(sourceId) as Record<string, string | null>[];
+  const seen = new Set<string>();
+  const out: PageSuggestion[] = [];
+  for (const r of rows) {
+    if (compactCallNumber(r.call_number) !== call || own.has(String(r.sha256)) || seen.has(String(r.sha256))) continue;
+    const imageViews = viewNumbers(r.view ?? viewFromFileName(String(r.original_name ?? "")));
+    if (![...imageViews].some((v) => views.has(v))) continue;
+    seen.add(String(r.sha256));
+    out.push({ mediaId: String(r.id), fileName: String(r.original_name || path.basename(String(r.path))), view: r.view ?? null, sourceId: String(r.source_id), title: String(r.title) });
+    if (out.length >= 12) break;
+  }
+  return out;
 }
 
 /** Numérote 0, 1, 2… les images données, dans cet ordre (seules celles dont la place change sont réécrites). */
@@ -446,6 +536,24 @@ export const sourceImageRoutes =
       }),
     );
 
+    // Reprend une page déjà dans l'arbre (rangée pour un autre acte, ou un portrait) comme image de cette source :
+    // copiée sous le nom de cet acte. Refusée si la source a déjà ce fichier (already_attached).
+    app.post<WithId>("/:id/images/reuse", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const sourceId = request.params.id;
+        if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) return false;
+        const media = db.prepare("SELECT path, original_name, view FROM media WHERE id = ? AND deleted_at IS NULL").get(String(body.mediaId ?? ""));
+        if (!media) throw new Invalid("not_found");
+        const file = insideFolder(mediaDir, String(media.path));
+        if (!existsSync(file) || !statSync(file).isFile()) throw new Invalid("media_file_missing");
+        const data = readFileSync(file);
+        const type = documentType(data);
+        if (!type) throw new Invalid("not_document");
+        const view = typeof body.view === "string" && body.view.trim() ? body.view.trim().slice(0, 50) : media.view ? String(media.view) : null;
+        return storeSourceImage(db, mediaDir, sourceId, data, type, String(media.original_name || path.basename(String(media.path))), view);
+      }),
+    );
+
     app.delete<{ Params: { id: string; mediaId: string } }>("/:id/images/:mediaId", async (request, reply) =>
       edit(store, request, reply, (db) => {
         const { id, mediaId } = request.params;
@@ -514,6 +622,8 @@ export interface MediaItem {
   source: { id: string; title: string; kind: string; view: string | null } | null;
   /** Personnes concernées : celles de l'acte (via ses citations) ou du portrait. */
   people: { id: string; surname: string; given: string }[];
+  /** Les autres actes de la même page (même contenu rangé dans d'autres sources). */
+  otherActs: OtherAct[];
 }
 
 /** Tous les médias, du plus récent au plus ancien, avec leur source et leurs personnes. */
@@ -545,9 +655,22 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
     }
     return list;
   };
+  // Pages identiques rangées dans plusieurs sources : empreinte → actes.
+  const actsOf = new Map<string, OtherAct[]>();
+  for (const r of db
+    .prepare(
+      `SELECT m.sha256, s.id, s.title FROM media m JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL
+       WHERE m.deleted_at IS NULL AND m.sha256 IN (
+         SELECT sha256 FROM media WHERE deleted_at IS NULL AND source_id IS NOT NULL GROUP BY sha256 HAVING COUNT(DISTINCT source_id) > 1)
+       ORDER BY s.title`,
+    )
+    .all() as { sha256: string; id: string; title: string }[]) {
+    const list = actsOf.get(r.sha256) ?? actsOf.set(r.sha256, []).get(r.sha256)!;
+    if (!list.some((a) => a.sourceId === r.id)) list.push({ sourceId: r.id, title: String(r.title) });
+  }
   const rows = db
     .prepare(
-      `SELECT m.id, m.original_name, m.path, m.mime_type, m.size_bytes, m.created_at, COALESCE(m.view, s.view) AS view, s.id AS source_id, s.title, s.kind
+      `SELECT m.id, m.sha256, m.original_name, m.path, m.mime_type, m.size_bytes, m.created_at, COALESCE(m.view, s.view) AS view, s.id AS source_id, s.title, s.kind
        FROM media m LEFT JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL
        WHERE m.deleted_at IS NULL ORDER BY m.created_at DESC, m.position`,
     )
@@ -567,6 +690,7 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
       addedAt: String(m.created_at),
       source: sourceId ? { id: sourceId, title: String(m.title), kind: String(m.kind), view: m.view ? String(m.view) : null } : null,
       people: sourceId ? peopleOfSource(sourceId) : portraits,
+      otherActs: sourceId ? (actsOf.get(String(m.sha256)) ?? []).filter((a) => a.sourceId !== sourceId) : [],
     }];
   });
 }

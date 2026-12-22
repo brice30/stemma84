@@ -111,7 +111,7 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 
 ## Trouver une source
 - La zone de recherche porte sur le titre, la cote et le dépôt d'archives.
-- La liste sous la recherche filtre : **sans transcription**, **sans image**, **sans cote**, **non citées**, **privées**.
+- **Filtres**, sous la recherche : pour chaque critère, choisissez « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. Plusieurs filtres se combinent : par exemple **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. Le nombre à côté de chaque choix dit combien de sources on obtiendrait. Un second clic retire un filtre ; **Tout afficher** les retire tous.
 - Sur chaque ligne, **T** signale une source transcrite et **M** une source avec images (repères réglables dans Réglages → Affichage).
 
 ## Créer une source
@@ -160,6 +160,7 @@ La liste des événements et des personnes qui citent la source, avec un lien ve
 ## Parcourir
 - Les boutons **Tout**, **Actes** et **Portraits** filtrent ; la recherche porte sur les noms, le titre de la source et le nom du fichier.
 - Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
+- Une page qui porte plusieurs actes est marquée **2 actes** (ou plus), avec les autres actes sous la vignette.
 - Un clic sur l'image l'agrandit ; les flèches passent à la suivante, Échap ferme.
 
 ## Rattacher un dossier d'images déjà nommées
@@ -172,6 +173,7 @@ Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_00
 ## L'ordre des images d'un acte
 - Recto, verso, vues successives : chaque image se range d'après le nom de son fichier (vue 0071 avant 0072, recto avant verso).
 - Pour changer l'ordre, faites **glisser** une vignette dans la source (ou dans l'événement, en mode Modifier), ou utilisez les flèches ‹ › sous la vignette. Le bouton ✥ la déplace vers une autre source.
+- **Une page qui porte plusieurs actes** (un baptême et une sépulture sur la même vue) : le bouton ⧉ sous la vignette rattache aussi la page à un autre acte, en proposant d'abord les sources de la même cote. Chaque acte a sa copie, à son nom. Sous la vignette, **Même page que :** donne les autres actes de la page. Quand une source a une cote et une vue déjà rangées pour un autre acte, sa fiche propose la page : **Rattacher à cet acte**.
 - **Ordre des images à vérifier**, en haut de cet écran, liste les actes dont l'ordre ne suit pas les noms des fichiers ; **Remettre dans l'ordre des noms** le rétablit.`,
 
   // ---------------------------------------------------------------------------

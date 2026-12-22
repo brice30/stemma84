@@ -1,0 +1,30 @@
+import type { SourceSummary } from "./forms.tsx";
+
+/**
+ * Filtres du catalogue des sources. Chaque critère se choisit « avec » ou
+ * « sans » (transcrites ou non, avec images ou sans…) ; plusieurs critères se
+ * combinent : une source doit les remplir tous. Le choix est gardé pendant la
+ * session de l'onglet, pour le retrouver en revenant d'une fiche.
+ */
+export const CRITERIA = {
+  transcription: (s: SourceSummary) => s.hasTranscription,
+  image: (s: SourceSummary) => s.images > 0,
+  callNumber: (s: SourceSummary) => Boolean(s.callNumber),
+  cited: (s: SourceSummary) => s.citations > 0,
+  private: (s: SourceSummary) => s.isPrivate,
+} as const;
+export type Criterion = keyof typeof CRITERIA;
+/** true : la source doit remplir le critère ; false : elle ne doit pas le remplir. */
+export type Filters = Partial<Record<Criterion, boolean>>;
+export const CRITERION_KEYS = Object.keys(CRITERIA) as Criterion[];
+export const FILTERS_KEY = "stemma84.sourceFilters";
+export const matches = (s: SourceSummary, filters: Filters) =>
+  CRITERION_KEYS.every((k) => filters[k] === undefined || CRITERIA[k](s) === filters[k]);
+export const readFilters = (): Filters => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(FILTERS_KEY) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(CRITERION_KEYS.filter((k) => typeof saved[k] === "boolean").map((k) => [k, saved[k]]));
+  } catch {
+    return {};
+  }
+};

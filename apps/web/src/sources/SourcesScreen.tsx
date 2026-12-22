@@ -8,26 +8,74 @@
  * « Transcrire » ouvre l'image et le texte côte à côte (Viewer).
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconBook2, IconExternalLink, IconLock, IconPencil, IconPlus, IconSearch, IconWriting } from "@tabler/icons-react";
+import { IconBook2, IconExternalLink, IconFilter, IconLock, IconPencil, IconPlus, IconSearch, IconWriting, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
-import { opensAsFile, SourceImages, Viewer, type SourceImage } from "./SourceImages.tsx";
+import { opensAsFile, SourceImages, Viewer, type PageSuggestion, type SourceImage } from "./SourceImages.tsx";
 import { readSourceFlags } from "./flags.ts";
+import { CRITERION_KEYS, FILTERS_KEY, matches, readFilters, type Criterion, type Filters } from "./sourceFilters.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 
-const FILTERS = ["all", "noTranscription", "noImage", "noCallNumber", "unused", "private"] as const;
-type Filter = (typeof FILTERS)[number];
-const keep: Record<Filter, (s: SourceSummary) => boolean> = {
-  all: () => true,
-  noTranscription: (s) => !s.hasTranscription,
-  noImage: (s) => s.images === 0,
-  noCallNumber: (s) => !s.callNumber,
-  unused: (s) => s.citations === 0,
-  private: (s) => s.isPrivate,
-};
+/** Filtres « avec / sans » du catalogue ; le nombre de sources qu'on obtiendrait à côté de chaque choix. */
+function SourceFilters({
+  sources,
+  filters,
+  open,
+  onOpen,
+  onToggle,
+  onClear,
+}: {
+  sources: SourceSummary[];
+  filters: Filters;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  onToggle: (k: Criterion, value: boolean) => void;
+  onClear: () => void;
+}) {
+  const active = CRITERION_KEYS.filter((k) => filters[k] !== undefined);
+  const label = (k: Criterion, value: boolean) => t(`sources.filter.${k}.${value ? "yes" : "no"}` as "sources.filter.image.yes");
+  return (
+    <div className="sources-filters">
+      <div className="sources-filters-bar">
+        <button type="button" className="secondary small" aria-expanded={open} onClick={() => onOpen(!open)}>
+          <IconFilter size={15} /> {t("sources.filters")}
+          {active.length > 0 && <span className="nav-count">{active.length}</span>}
+        </button>
+        {!open &&
+          active.map((k) => (
+            <button key={k} type="button" className="chip filter-chip on" onClick={() => onToggle(k, filters[k]!)} title={t("sources.filters.remove")}>
+              {label(k, filters[k]!)} <IconX size={12} aria-hidden="true" />
+            </button>
+          ))}
+        {active.length > 0 && (
+          <button type="button" className="link" onClick={onClear}>
+            {t("sources.filters.clear")}
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="filter-groups">
+          {CRITERION_KEYS.map((k) => (
+            <div key={k} className="filter-group" role="group" aria-label={t(`sources.filter.${k}` as "sources.filter.image")}>
+              {[true, false].map((value) => {
+                const on = filters[k] === value;
+                const count = sources.filter((s) => matches(s, { ...filters, [k]: value })).length;
+                return (
+                  <button key={String(value)} type="button" className={`chip filter-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => onToggle(k, value)}>
+                    {label(k, value)} <span className="filter-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface SourceDetail extends Record<string, unknown> {
   id: string;
@@ -53,6 +101,7 @@ interface SourceDetail extends Record<string, unknown> {
   repository: string | null;
   repositoryEmail?: string | null;
   images: SourceImage[];
+  pageSuggestions?: PageSuggestion[];
   /** Ordre attendu des images d'après leurs noms, quand il diffère (sinon null). */
   imageOrder?: string[] | null;
   citations: {
@@ -73,7 +122,17 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const [sources, setSources] = useState<SourceSummary[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filters, setFilters] = useState<Filters>(readFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => sessionStorage.setItem(FILTERS_KEY, JSON.stringify(filters)), [filters]);
+  /** Un second clic sur le même choix l'enlève ; « avec » et « sans » s'excluent. */
+  const toggleFilter = (k: Criterion, value: boolean) =>
+    setFilters((f) => {
+      const next = { ...f };
+      if (next[k] === value) delete next[k];
+      else next[k] = value;
+      return next;
+    });
   const [flags] = useState(readSourceFlags);
   const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [creating, setCreating] = useState(false);
@@ -91,8 +150,8 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const shown = useMemo(() => {
     if (!sources) return [];
     const q = fold(query.trim());
-    return sources.filter((s) => keep[filter](s) && (!q || fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""} ${s.repositoryCode ?? ""}`).includes(q)));
-  }, [sources, query, filter]);
+    return sources.filter((s) => matches(s, filters) && (!q || fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""} ${s.repositoryCode ?? ""}`).includes(q)));
+  }, [sources, query, filters]);
 
   if (error) return <p className="error">{error}</p>;
   if (!sources) return <p className="hint">{t("common.loading")}</p>;
@@ -106,13 +165,14 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("sources.search")} aria-label={t("sources.search")} />
           <HelpButton topic="sources" />
         </label>
-        <select className="sources-filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={t("sources.filter")}>
-          {FILTERS.map((f) => (
-            <option key={f} value={f}>
-              {t(`sources.filter.${f}`)} ({sources.filter(keep[f]).length})
-            </option>
-          ))}
-        </select>
+        <SourceFilters
+          sources={sources}
+          filters={filters}
+          open={filtersOpen}
+          onOpen={setFiltersOpen}
+          onToggle={toggleFilter}
+          onClear={() => setFilters({})}
+        />
         <div className="people-count">
           {t("sources.count", { shown: shown.length, total: sources.length })}
           {canEdit && (
@@ -166,6 +226,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
             id={selectedId}
             canEdit={canEdit}
             onOpenPerson={onOpenPerson}
+            onOpenSource={setSelectedId}
             onChanged={refresh}
             onDeleted={() => {
               setSelectedId(null);
@@ -205,12 +266,14 @@ function SourceView({
   id,
   canEdit,
   onOpenPerson,
+  onOpenSource,
   onChanged,
   onDeleted,
 }: {
   id: string;
   canEdit: boolean;
   onOpenPerson: (id: string) => void;
+  onOpenSource: (id: string) => void;
   onChanged: () => void;
   onDeleted: () => void;
 }) {
@@ -325,6 +388,9 @@ function SourceView({
         title={source.title}
         images={source.images}
         imageOrder={source.imageOrder ?? null}
+        pageSuggestions={source.pageSuggestions ?? []}
+        callNumber={source.callNumber}
+        onOpenSource={onOpenSource}
         transcription={source.transcription}
         canEdit={canEdit}
         onChanged={() => setVersion((v) => v + 1)}

@@ -40,7 +40,8 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
   Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
 - Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée ; un événement qui a déjà une source est refusé : prenez alors sourceId). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Le TIFF et le BMP sont acceptés : signalez à l'utilisateur que le TIFF ne s'affichera pas dans la plupart des navigateurs et que le BMP est très lourd, et conseillez de les convertir en JPEG. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
-- Ordre des images d'un acte (recto puis verso, vues successives) : check_image_order liste les actes dont les images ne suivent pas les noms des fichiers d'origine, avec l'ordre attendu ; get_source donne les images d'un acte dans leur ordre (images, avec originalName et view) et imageOrder quand l'ordre semble faux. Vérifiez les noms (une vue 0071 avant 0072, un recto avant le verso), puis proposez reorder_images (toutes les images de la source, dans le bon ordre). Une image rangée dans le mauvais acte se déplace avec move_image. Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
+- Ordre des images d'un acte (recto puis verso, vues successives) : check_image_order liste les actes dont les images ne suivent pas les noms des fichiers d'origine, avec l'ordre attendu ; get_source donne les images d'un acte dans leur ordre (images, avec originalName et view) et imageOrder quand l'ordre semble faux. Vérifiez les noms (une vue 0071 avant 0072, un recto avant le verso), puis proposez reorder_images (toutes les images de la source, dans le bon ordre). Une image rangée dans le mauvais acte se déplace avec move_image.
+- Une page de registre porte souvent plusieurs actes (un baptême et une sépulture sur la même vue). Chaque acte a alors sa propre image, copie de la même page rangée sous son nom : images[].otherActs (get_source) dit quels autres actes partagent la page. Quand get_source donne pageSuggestions (même cote, même vue, déjà rangée pour un autre acte) et que vous lisez l'acte sur cette page, proposez reuse_image (targetId = la source, mediaId) plutôt que de demander un nouveau fichier. attach_media accepte aussi un fichier identique à une image d'un autre acte ; il n'est refusé que si la source visée a déjà cette page (already_attached). Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
 - Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
 - Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
@@ -139,6 +140,13 @@ export const OPERATIONS = {
     target: true,
     fields: "sourceId (la source où ranger l'image ; absent : sa source actuelle), before (identifiant de l'image devant laquelle la mettre ; absent : à la fin) ; targetId = l'image (images[].id de get_source)",
   },
+  reuse_image: {
+    method: "POST",
+    path: (id: string) => `/api/sources/${id}/images/reuse`,
+    target: true,
+    fields:
+      "mediaId (une image déjà dans l'arbre : images[].id ou pageSuggestions[].mediaId de get_source) ; targetId = la source (l'acte) qui doit aussi avoir cette page. L'image reste dans son acte ; une copie est rangée dans la source visée, sous le nom de cet acte",
+  },
 } as const;
 export type Operation = keyof typeof OPERATIONS;
 
@@ -177,6 +185,7 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
   reorder_images: ["mediaIds"],
   move_image: ["sourceId", "before"],
+  reuse_image: ["mediaId"],
 };
 
 /** Champs de `fields` que l'opération ne connaît pas (vide : tout va bien). */
@@ -312,7 +321,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_source",
     {
       title: "Une source",
-      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, ce qui la cite (événements, personnes), et ses images dans leur ordre (images : id, originalName = nom du fichier d'origine, fileName, view) ; imageOrder : l'ordre attendu d'après les noms quand il diffère de l'ordre actuel, sinon null.",
+      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, ce qui la cite (événements, personnes), et ses images dans leur ordre (images : id, originalName = nom du fichier d'origine, fileName, view, otherActs = les autres actes, sourceId et title, rangés sur la même page) ; imageOrder : l'ordre attendu d'après les noms quand il diffère de l'ordre actuel, sinon null ; pageSuggestions : les pages déjà dans l'arbre pour la même cote et la même vue, rangées dans un autre acte (mediaId, fileName, view, sourceId, title), à reprendre avec reuse_image si l'acte y figure.",
       inputSchema: { id: z.string() },
       annotations: readOnly,
     },
