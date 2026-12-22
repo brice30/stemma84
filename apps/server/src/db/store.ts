@@ -18,6 +18,11 @@ export const requestDatabase = new AsyncLocalStorage<DatabaseSync>();
 export class Store {
   #db: DatabaseSync;
   readonly file: string;
+  /**
+   * Appelé après chaque modification enregistrée par edit(), avec les sources
+   * qu'elle a pu toucher (titre, personnes, cote…) : app.ts y renomme leurs images.
+   */
+  onSourcesChanged?: (ids: Set<string>) => void;
 
   constructor(file: string) {
     this.file = file;

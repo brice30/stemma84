@@ -18,7 +18,7 @@ import { kinshipRoutes } from "./routes/kinship.ts";
 import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
-import { mediaRoutes, portraitRoutes, sourceImageRoutes } from "./routes/media.ts";
+import { mediaRoutes, portraitRoutes, renameSourceImages, sourceImageRoutes } from "./routes/media.ts";
 import { mediaImportRoutes } from "./routes/media-import.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
@@ -67,6 +67,16 @@ function registerErrorHandler(app: FastifyInstance): void {
 export async function buildApp({ config, store, backups }: AppDependencies): Promise<FastifyInstance> {
   // Titres standard des sources : rattrape les bases d'avant cette règle (sans effet ensuite).
   transaction(store.db, () => refreshSourceTitles(store.db));
+  // Noms des images d'actes : suivent ce que montre leur source (rattrape aussi les anciens noms).
+  const renameImages = (ids?: Set<string>) => {
+    try {
+      renameSourceImages(store.realDb, config.mediaDir, ids);
+    } catch {
+      // Un renommage raté ne doit empêcher ni le démarrage ni une modification déjà enregistrée.
+    }
+  };
+  store.onSourcesChanged = renameImages;
+  renameImages();
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",
     // Behind a reverse proxy, the visitor's address and the protocol (https)

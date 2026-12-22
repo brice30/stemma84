@@ -18,10 +18,10 @@
  */
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
-import { OPERATIONS, type Operation } from "@stemma84/mcp";
+import { OPERATIONS, unknownFields, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
-import { cleanImportPath, importFileOf } from "./media-import.ts";
+import { cleanImportPath, importFileOf, sourcesOfEvent } from "./media-import.ts";
 import { requireRole } from "../auth/guard.ts";
 
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
@@ -69,6 +69,9 @@ export const proposalRoutes =
       const reason = typeof b.reason === "string" ? b.reason.trim().slice(0, 4000) : "";
       const body = b.body && typeof b.body === "object" && !Array.isArray(b.body) ? b.body : null;
       if (!allowed(operation, method, path) || !body || !summary || !reason) return reply.code(400).send({ error: "invalid" });
+      // Un champ que l'opération ne lit pas : refusé tout de suite, plutôt qu'ignoré ou en échec à l'acceptation.
+      const unknown = unknownFields(operation as Operation, body as Record<string, unknown>);
+      if (unknown.length) return reply.code(400).send({ error: "unknown_fields", fields: unknown });
       // Rattacher une image : on vérifie dès maintenant ce qui ferait échouer l'acceptation,
       // pour que l'assistant corrige sa proposition au lieu de la laisser « à revoir ».
       if (operation === "attach_media") {
@@ -79,6 +82,11 @@ export const proposalRoutes =
           return reply.code(400).send({ error: "import_path_invalid" });
         }
         if (!f.sourceId && !f.eventId) return reply.code(400).send({ error: "attach_target_required" });
+        // Un événement déjà sourcé : dire à l'assistant dans quelle(s) source(s) ranger l'image.
+        if (!f.sourceId && typeof f.eventId === "string" && f.newSource !== true) {
+          const sources = sourcesOfEvent(db(), f.eventId);
+          if (sources.length) return reply.code(400).send({ error: "event_has_source", sources });
+        }
       }
       const json = JSON.stringify(body);
       if (json.length > 200_000) return reply.code(400).send({ error: "too_large" });
@@ -114,7 +122,7 @@ export const proposalRoutes =
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
       // Rejoue l'appel avec la session de la personne qui accepte : mêmes droits, mêmes contrôles.
       const response = await app.inject({
-        method: p.method as "POST" | "PATCH",
+        method: p.method as "POST" | "PATCH" | "DELETE",
         url: p.path,
         headers: {
           cookie: request.headers.cookie ?? "",

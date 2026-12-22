@@ -191,13 +191,19 @@ export function edit(store: Store, request: FastifyRequest, reply: FastifyReply,
   const body = (request.body ?? {}) as Body;
   if (typeof body !== "object" || Array.isArray(body)) return reply.code(400).send({ error: "invalid" });
   try {
+    let touched = new Set<string>();
     const result = transaction(store.db, () => {
       const since = lastChangeSeq(store.db);
       const outcome = work(store.db, body, readPreferences(store));
       // Les titres des sources suivent les noms, les événements et les citations.
-      if (outcome !== false) refreshSourceTitles(store.db, sourcesTouchedSince(store.db, since));
+      if (outcome !== false) {
+        touched = sourcesTouchedSince(store.db, since);
+        refreshSourceTitles(store.db, touched);
+      }
       return outcome;
     });
+    // Après l'enregistrement : les noms des images suivent (voir renameSourceImages).
+    if (result !== false && touched.size) store.onSourcesChanged?.(touched);
     if (result === false) return reply.code(404).send({ error: "not_found" });
     return result ?? { ok: true };
   } catch (error) {

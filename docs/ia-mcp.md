@@ -135,14 +135,19 @@ Pour un grand nombre d'images d'actes (téléchargées aux archives, scannées),
 1. Copiez-les dans le dossier **`import`** du dossier de données, par exemple `docker/stemma84/data/import` sur un Synology (File Station, Synology Drive ou le partage réseau). Les sous-dossiers sont permis. Stemma84 crée ce dossier au démarrage.
 2. Demandez à Claude : « Rattache les images du dossier d'import à leurs sources. »
 3. Claude lit la liste des fichiers (outil **list_import_files**) avec ce que Stemma84 comprend de chaque nom : la cote et la vue, ou la personne et le type d'acte, comme **Rattacher un dossier** dans l'écran Médias ([nommage-des-medias.md](nommage-des-medias.md)). Il vérifie dans l'arbre, puis propose pour chaque fichier l'opération **attach_media** :
-   - vers une **source existante**, quand une seule correspond ;
-   - vers un **événement sans source** : la source sera créée, citée sur l'événement, et l'image y sera rangée.
+   - vers une **source existante** (`sourceId`), quand une seule correspond : l'image y est rangée ;
+   - vers un **événement sans source** (`eventId`) : la source sera créée, citée sur l'événement, et l'image y sera rangée.
    Quand plusieurs sources sont possibles sans moyen de choisir, il vous le dit au lieu de proposer.
+   Un `eventId` dont l'événement a **déjà une source** est refusé dès la proposition, avec la liste de ses sources : Claude doit alors choisir la bonne avec `sourceId`. Il peut aussi ajouter `newSource: true` pour créer quand même une autre source, quand celle qui existe n'est pas l'acte (un recensement cité pour une naissance, par exemple). Une fois la proposition acceptée, la réponse indique la source où l'image a été rangée (`sourceId`) et si elle vient d'être créée (`sourceCreated`).
 4. Dans **Propositions de l'IA**, **Voir l'image** montre le fichier avant de décider. En acceptant, l'image est rangée et renommée dans les médias comme les autres ([nommage-des-medias.md](nommage-des-medias.md)), puis retirée du dossier d'import.
 
 Contrôles à l'acceptation : si le fichier n'est plus dans le dossier, ou si une image identique (même contenu, quel que soit son nom) est déjà dans l'arbre, la proposition passe « à revoir » et rien n'est ajouté. Le dossier d'import n'est pas sauvegardé : gardez vos originaux tant qu'ils n'ont pas été rattachés.
 
 Pour l'instant, seules les images d'actes sont concernées : Claude laisse de côté les coupures de presse et les photos de famille.
+
+### Des propositions vérifiées dès leur envoi
+
+Chaque opération n'accepte que ses propres champs, listés dans la description de **propose_change** (par exemple `kind` pour une source : civil, parish, military, notarial, census, press, other). Un champ inconnu (`path` au lieu de `file`, une faute de frappe) est refusé tout de suite, avec la liste des champs acceptés : Claude corrige sa proposition au lieu de la laisser échouer au moment où vous l'acceptez. Les propositions enregistrées avant cette règle restent applicables.
 
 ## 4. Accepter ou refuser les propositions
 
@@ -153,7 +158,7 @@ Pour l'instant, seules les images d'actes sont concernées : Claude laisse de c�
 - **Refuser** l'écarte ; elle reste visible dans « propositions déjà traitées ». L'assistant voit le sort de ses propositions et évite de les refaire.
 - **Plusieurs à la fois** : cochez des propositions (ou **Tout cocher**), puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles que Stemma84 refuse passent « à revoir » sans arrêter les autres.
 
-Le propriétaire et les éditeurs peuvent accepter ou refuser. Les propositions ne suppriment jamais rien : seules les opérations de saisie courantes sont possibles (créer ou modifier une personne, un événement, une note, une source, une citation, une recherche, une correction, ajouter un parent, un conjoint ou un enfant, rattacher une image du dossier d'import).
+Le propriétaire et les éditeurs peuvent accepter ou refuser. Les propositions ne suppriment presque rien : seules les opérations de saisie courantes sont possibles (créer ou modifier une personne, un événement, une note, une source, une citation, une recherche, une correction, ajouter un parent, un conjoint ou un enfant, rattacher une image du dossier d'import). La seule suppression possible est celle d'une **citation erronée** : l'événement et la source restent. C'est ce qu'il faut pour corriger une source citée par des événements sans rapport, que le Contrôle des données signale.
 
 ## Ce qui part chez Anthropic
 
@@ -165,4 +170,4 @@ Ce que Claude lit dans votre arbre (fiches, sources, transcriptions) fait partie
 - Le serveur les publie à `POST /api/mcp` ([routes/mcp.ts](../apps/server/src/routes/mcp.ts)), transport « Streamable HTTP » sans session, réponses JSON. Les appels internes passent par la même API (`app.inject`), donc par les mêmes contrôles que le navigateur.
 - Le dossier d'import (`<données>/import`) est lu par `GET /api/media/import` et rangé par `POST /api/media/import/attach`, l'opération `attach_media` ([routes/media-import.ts](../apps/server/src/routes/media-import.ts)).
 - Un jeton ne peut faire que des lectures, plus `POST /api/mcp` ; un jeton « propositions » peut en plus `POST /api/proposals` ([auth/guard.ts](../apps/server/src/auth/guard.ts)).
-- Une proposition est un appel de l'API mis en attente (table `proposals`, migration 011). Le serveur vérifie que la méthode et le chemin correspondent exactement à l'une des opérations prévues (`OPERATIONS` du paquet MCP), puis l'acceptation rejoue l'appel avec la session de la personne qui accepte ([routes/proposals.ts](../apps/server/src/routes/proposals.ts)).
+- Une proposition est un appel de l'API mis en attente (table `proposals`, migrations 011 et 013 ; champs permis par opération : `OPERATION_FIELDS` du paquet MCP). Le serveur vérifie que la méthode et le chemin correspondent exactement à l'une des opérations prévues (`OPERATIONS` du paquet MCP), puis l'acceptation rejoue l'appel avec la session de la personne qui accepte ([routes/proposals.ts](../apps/server/src/routes/proposals.ts)).

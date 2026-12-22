@@ -88,4 +88,18 @@ describe("images des actes", () => {
     expect(list[0]).toMatchObject({ kind: "act", fileName: "IMG_0042.png", mimeType: "image/png", source: { id: source, kind: "civil", view: "71" } });
     expect(list[0].people).toEqual([expect.objectContaining({ surname: "DUPONT", given: "Jean Pierre" })]);
   });
+
+  it("renomme l'image quand ce que montre la source change, en gardant le nom d'origine", async () => {
+    const source = await birthSource();
+    const sent = await b.request("POST", `/api/sources/${source}/images`, { data: PNG, fileName: "IMG_0042.png" });
+    const old = path.join(t.config.mediaDir, sent.json.path);
+    const jean = (await b.request("GET", `/api/sources/${source}`)).json.citations[0].people[0].id;
+
+    await b.request("PATCH", `/api/persons/${jean}`, { given: "Jean Paul" });
+    const image = t.store.db.prepare("SELECT path, original_name FROM media WHERE id = ?").get(sent.json.mediaId) as { path: string; original_name: string };
+    expect(image.original_name).toBe("IMG_0042.png");
+    expect(image.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Paul.png");
+    expect(existsSync(path.join(t.config.mediaDir, image.path))).toBe(true);
+    expect(existsSync(old)).toBe(false);
+  });
 });

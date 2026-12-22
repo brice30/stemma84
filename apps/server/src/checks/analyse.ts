@@ -9,7 +9,8 @@
  * (textes checks.<code>), avec les chiffres de `values`.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { checkFamily, checkPerson, parseGedcomDate, type CheckedPerson, type ConsistencyThresholds } from "@stemma84/core";
+import { checkFamily, checkPerson, parseGedcomDate, sourceTitleParts, type CheckedPerson, type ConsistencyThresholds } from "@stemma84/core";
+import { citationSubjects } from "../sources/titles.ts";
 
 export type CheckCategory = "duplicates" | "links" | "dates" | "data";
 export type CheckSeverity = "error" | "warning" | "info";
@@ -22,6 +23,7 @@ export interface Finding {
   severity: CheckSeverity;
   /** Personnes concernées, la première étant la plus probablement à corriger. */
   personIds: string[];
+  sourceId?: string;
   familyId?: string;
   eventId?: string;
   values: Record<string, number | string>;
@@ -225,6 +227,7 @@ export function analyse(db: DatabaseSync, thresholds: ConsistencyThresholds, mai
 
   findDuplicates(persons, families, add);
   findIsolated(persons, families, mainPersonId, add);
+  findUnrelatedCitations(db, add);
   return findings;
 }
 
@@ -237,6 +240,39 @@ function checkEvents(events: EventRow[], personIds: string[], add: Add, familyId
     if (empty && !["DEAT", "BURI", "MARR"].includes(e.type)) {
       add({ code: "empty_event", category: "data", severity: "info", personIds, familyId, eventId: e.id, values: { type: e.type } });
     }
+  }
+}
+
+/**
+ * Source citée par des événements sans rapport : plusieurs citations du type
+ * d'événement que la source prouve (deux mariages pour un acte de mariage)
+ * nomment des personnes différentes. L'une est sans doute une erreur. Les
+ * personnes de la citation qui ne donne pas le titre viennent en premier ;
+ * `chosen` dit si le titre a pu être choisi d'après les noms qu'il porte.
+ */
+function findUnrelatedCitations(db: DatabaseSync, add: Add) {
+  const sources = db
+    .prepare(
+      `SELECT s.id, s.title, s.title_original FROM sources s
+       WHERE s.deleted_at IS NULL
+         AND (SELECT COUNT(*) FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL AND (c.event_id IS NOT NULL OR c.family_id IS NOT NULL)) > 1`,
+    )
+    .all() as { id: string; title: string; title_original: string | null }[];
+  for (const s of sources) {
+    const parts = sourceTitleParts(s.title, citationSubjects(db, s.id), s.title_original);
+    if (!parts || parts.conflict.length < 2) continue;
+    const others = parts.conflict.filter((c) => c !== parts.citation);
+    const ordered = [...others, ...(parts.citation ? [parts.citation] : [])];
+    const personIds = [...new Set(ordered.flatMap((c) => c.personIds ?? []))];
+    add({
+      code: "unrelated_citations",
+      category: "links",
+      severity: "warning",
+      personIds: personIds.slice(0, 12),
+      sourceId: s.id,
+      values: { source: s.title, type: parts.conflict[0]!.eventType ?? "", count: parts.conflict.length, chosen: parts.citation ? "yes" : "no" },
+      key: key("unrelated_citations", s.id),
+    });
   }
 }
 

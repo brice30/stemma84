@@ -21,7 +21,7 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { buildMediaName, toSafeAscii, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
@@ -30,7 +30,7 @@ import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
 import { sourceSubject } from "../sources/titles.ts";
 import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
-import { deleteRow, insertRow, updateRow } from "../tree/write.ts";
+import { deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
 
 /** Taille maximale d'une photo : 10 Mo (un peu plus en base64). */
 export const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024;
@@ -126,6 +126,67 @@ export function storeSourceImage(
     position: last?.p === null || last?.p === undefined ? 0 : Number(last.p) + 1,
   });
   return { mediaId, path: relative };
+}
+
+/** Le chemin a déjà le nom voulu, éventuellement suivi de « _2 », « _3 »… (deux images du même acte). */
+function hasWantedName(current: string, wanted: string): boolean {
+  if (current === wanted) return true;
+  const dot = wanted.lastIndexOf(".");
+  const stem = dot > wanted.lastIndexOf("/") ? wanted.slice(0, dot) : wanted;
+  const ext = stem === wanted ? "" : wanted.slice(dot);
+  return current.startsWith(`${stem}_`) && current.endsWith(ext) && /^\d+$/.test(current.slice(stem.length + 1, current.length - ext.length));
+}
+
+/**
+ * Renomme les images des sources données (toutes si `ids` est absent) dont le
+ * nom ne correspond plus à ce que la source montre : titre recalculé, personne
+ * renommée, cote ou vue corrigée. Le nom d'origine (original_name) ne change pas.
+ *
+ * Appelé après l'enregistrement d'une modification (hors de sa transaction :
+ * un fichier renommé ne s'annule pas) et au démarrage. Une image n'est pas
+ * touchée quand sa source a des citations sans rapport (rien pour choisir le
+ * nom), quand son fichier sert aussi à une autre image, ou quand il manque.
+ * Si la base refuse le nouveau chemin, le fichier reprend son ancien nom.
+ * Renvoie le nombre d'images renommées.
+ */
+export function renameSourceImages(db: DatabaseSync, mediaDir: string, ids?: Iterable<string>): number {
+  const sources =
+    ids === undefined
+      ? (db.prepare("SELECT DISTINCT source_id AS id FROM media WHERE source_id IS NOT NULL AND deleted_at IS NULL").all() as { id: string }[]).map((r) => r.id)
+      : [...new Set(ids)];
+  let renamed = 0;
+  for (const sourceId of sources) {
+    if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) continue;
+    if (sourceSubject(db, sourceId).ambiguous) continue;
+    const images = db.prepare("SELECT id, path, view FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, rowid").all(sourceId) as {
+      id: string;
+      path: string;
+      view: string | null;
+    }[];
+    for (const image of images) {
+      const ext = path.extname(image.path).slice(1).toLowerCase() || "jpg";
+      const wanted = sourceImagePath(db, sourceId, image.view, ext);
+      if (hasWantedName(image.path, wanted)) continue;
+      if (db.prepare("SELECT 1 FROM media WHERE path = ? AND id <> ? AND deleted_at IS NULL").get(image.path, image.id)) continue;
+      const from = insideFolder(mediaDir, image.path);
+      if (!existsSync(from) || !statSync(from).isFile()) continue;
+      const relative = withUniqueSuffix(wanted, (p) => existsSync(insideFolder(mediaDir, p)));
+      const to = insideFolder(mediaDir, relative);
+      try {
+        mkdirSync(path.dirname(to), { recursive: true });
+        renameSync(from, to);
+      } catch {
+        continue;
+      }
+      try {
+        transaction(db, () => updateRow(db, "media", image.id, { path: relative }));
+        renamed++;
+      } catch {
+        renameSync(to, from);
+      }
+    }
+  }
+  return renamed;
 }
 
 type WithId = { Params: { id: string } };

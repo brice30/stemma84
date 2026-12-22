@@ -11,19 +11,25 @@
  *
  * Une source dont le titre a été forcé à la main (title_auto = 0) n'est jamais
  * recalculée. Au premier recalcul, l'ancien titre est gardé dans title_original.
+ *
+ * Citée par plusieurs événements du même type mais de personnes différentes,
+ * la source prend les personnes dont les noms figurent dans title_original
+ * (sinon dans le titre actuel) ; si rien ne permet de choisir, son titre ne
+ * change plus (voir sourceTitleParts). Les citations sont lues dans l'ordre de
+ * saisie : date de création, puis ordre d'enregistrement.
  */
 import type { DatabaseSync } from "node:sqlite";
 import { sourceTitleParts, standardSourceTitle, type CitationSubject } from "@stemma84/core";
 import { updateRow } from "../tree/write.ts";
 
-/** Toutes les citations d'une source, dans l'ordre : événement cité et personnes. */
+/** Toutes les citations d'une source, dans l'ordre de saisie : événement cité et personnes. */
 export function citationSubjects(db: DatabaseSync, sourceId: string): CitationSubject[] {
   const name = (id: string) =>
     db.prepare("SELECT surname, given FROM person_names WHERE person_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as
       | { surname: string | null; given: string | null }
       | undefined;
   const citations = db
-    .prepare("SELECT event_id, person_id, family_id FROM citations WHERE source_id = ? AND deleted_at IS NULL ORDER BY created_at, id")
+    .prepare("SELECT event_id, person_id, family_id FROM citations WHERE source_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid")
     .all(sourceId) as Record<string, string | null>[];
   return citations.map((c) => {
     const event = c.event_id
@@ -33,30 +39,44 @@ export function citationSubjects(db: DatabaseSync, sourceId: string): CitationSu
     const personIds = familyId
       ? Object.values((db.prepare("SELECT partner1_id, partner2_id FROM families WHERE id = ? AND deleted_at IS NULL").get(familyId) as Record<string, string | null> | undefined) ?? {})
       : [event ? event.person_id : c.person_id];
-    const people = personIds
+    const named = personIds
       .filter((id): id is string => Boolean(id))
-      .map(name)
-      .filter((n): n is { surname: string | null; given: string | null } => Boolean(n))
-      .map((n) => ({ surname: n.surname ?? "", given: n.given ?? "" }));
-    return { eventType: event?.type ?? null, people };
+      .map((id) => ({ id, n: name(id) }))
+      .filter((x): x is { id: string; n: { surname: string | null; given: string | null } } => Boolean(x.n));
+    return {
+      eventType: event?.type ?? null,
+      people: named.map(({ n }) => ({ surname: n.surname ?? "", given: n.given ?? "" })),
+      personIds: named.map(({ id }) => id),
+    };
   });
 }
 
+const titlesOf = (db: DatabaseSync, sourceId: string) =>
+  db.prepare("SELECT title, title_original FROM sources WHERE id = ?").get(sourceId) as { title: string; title_original: string | null } | undefined;
+
 /**
  * Ce que montre une source, pour nommer ses images : la citation retenue pour
- * son titre (voir sourceTitleParts), sinon la première.
+ * son titre (voir sourceTitleParts), sinon la première. `ambiguous` : plusieurs
+ * citations sans rapport et rien pour choisir ; le nom n'a alors que le type d'acte.
  */
-export function sourceSubject(db: DatabaseSync, sourceId: string): { eventType: string | null; people: { surname: string; given: string }[] } {
-  const title = (db.prepare("SELECT title FROM sources WHERE id = ?").get(sourceId) as { title: string } | undefined)?.title;
+export function sourceSubject(
+  db: DatabaseSync,
+  sourceId: string,
+): { eventType: string | null; people: { surname: string; given: string }[]; ambiguous: boolean } {
+  const titles = titlesOf(db, sourceId);
   const all = citationSubjects(db, sourceId);
-  const chosen = sourceTitleParts(title, all)?.citation ?? all[0];
-  return chosen ? { eventType: chosen.eventType, people: chosen.people.map((p) => ({ surname: p.surname, given: p.given ?? "" })) } : { eventType: null, people: [] };
+  const parts = sourceTitleParts(titles?.title, all, titles?.title_original);
+  if (parts && !parts.citation) return { eventType: parts.conflict[0]?.eventType ?? null, people: [], ambiguous: true };
+  const chosen = parts?.citation ?? all[0];
+  return chosen
+    ? { eventType: chosen.eventType, people: chosen.people.map((p) => ({ surname: p.surname, given: p.given ?? "" })), ambiguous: false }
+    : { eventType: null, people: [], ambiguous: false };
 }
 
 /** Titre standard d'une source, ou null s'il ne peut pas être calculé. */
 export function standardTitleOf(db: DatabaseSync, sourceId: string, title?: string): string | null {
-  const current = title ?? (db.prepare("SELECT title FROM sources WHERE id = ?").get(sourceId) as { title: string } | undefined)?.title;
-  return standardSourceTitle(current, citationSubjects(db, sourceId));
+  const titles = titlesOf(db, sourceId);
+  return standardSourceTitle(title ?? titles?.title, citationSubjects(db, sourceId), titles?.title_original);
 }
 
 /**

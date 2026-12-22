@@ -112,6 +112,18 @@ describe("dossier d'import", () => {
     expect((await b.request("GET", `/api/sources/${created.json.sourceId}`)).json).toMatchObject({ callNumber: "4098", view: "12" });
   });
 
+  it("ne crée pas une seconde source pour un événement qui en a déjà une, sauf si on le demande", async () => {
+    const { sourceId, birth } = await tree();
+    drop("a.png", PNG);
+    const refused = await b.request("POST", "/api/media/import/attach", { file: "a.png", eventId: birth });
+    expect(refused.json.error).toBe("event_has_source");
+    expect((await b.request("GET", "/api/sources")).json).toHaveLength(1);
+    const forced = await b.request("POST", "/api/media/import/attach", { file: "a.png", eventId: birth, newSource: true });
+    expect(forced.status).toBe(200);
+    expect(forced.json.sourceCreated).toBe(true);
+    expect(forced.json.sourceId).not.toBe(sourceId);
+  });
+
   it("refuse proprement un fichier disparu, un doublon, une cible absente ou un chemin hors du dossier", async () => {
     const { sourceId, death } = await tree();
     expect((await b.request("POST", "/api/media/import/attach", { file: "absent.jpg", sourceId })).json.error).toBe("import_file_missing");

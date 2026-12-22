@@ -39,7 +39,8 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
   Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
-- Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
+- Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée ; un événement qui a déjà une source est refusé : prenez alors sourceId). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
+- Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
@@ -84,19 +85,25 @@ export const OPERATIONS = {
     method: "POST",
     path: () => "/api/sources",
     target: false,
-    fields: "title, kind (civil, parish, military, notarial, census, press, other), callNumber (cote), view (vue), recordNumber, url, documentDate, transcription, notes",
+    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate, transcription, author, document, classification, notes, certainty (0 à 3), isPrivate",
   },
   update_source: {
     method: "PATCH",
     path: (id: string) => `/api/sources/${id}`,
     target: true,
-    fields: "title, callNumber, view, recordNumber, url, documentDate, transcription, notes, certainty (0 à 3)",
+    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate, transcription, author, document, classification, notes, certainty (0 à 3), isPrivate ; seuls les champs donnés changent",
   },
   cite_source: {
     method: "POST",
     path: () => "/api/citations",
     target: false,
     fields: "eventId (ou personId, familyId), sourceId (source existante) ou newSource {title, kind, callNumber, view}, quality (0 à 3), evidence (direct, indirect, negative, unknown), note",
+  },
+  delete_citation: {
+    method: "DELETE",
+    path: (id: string) => `/api/citations/${id}`,
+    target: true,
+    fields: "aucun (fields vide) ; targetId = identifiant de la citation, donné par get_source (citations[].id). Pour retirer une citation erronée : l'événement et la source restent",
   },
   create_research: {
     method: "POST",
@@ -116,10 +123,51 @@ export const OPERATIONS = {
     path: () => "/api/media/import/attach",
     target: false,
     fields:
-      "file (chemin donné par list_import_files), puis sourceId (source existante) ou eventId (événement sans source : une source est créée et citée) ; view (vue), callNumber (cote) et title, facultatifs, pour une source créée",
+      "file (chemin donné par list_import_files), puis sourceId (source existante : l'image y est rangée) ou eventId (événement sans source : une source est créée, citée par l'événement, et l'image y est rangée) ; view (vue), callNumber (cote) et title, facultatifs, pour une source créée. Si l'événement a déjà une source, la proposition est refusée (event_has_source, avec la liste des sources) : mettez sourceId, ou newSource: true pour créer quand même une autre source. Une fois acceptée, la réponse donne sourceId (où l'image est rangée) et sourceCreated",
   },
 } as const;
 export type Operation = keyof typeof OPERATIONS;
+
+const SOURCE_FIELDS = [
+  "title", "kind", "titleAuto", "repositoryId", "callNumber", "view", "recordNumber", "url", "transcription",
+  "document", "author", "classification", "notes", "documentDate", "certainty", "nature", "isPrivate",
+] as const;
+const EVENT_FIELDS = [
+  "type", "label", "date", "time", "placeId", "placeName", "placeDetail", "placeDetailGps", "tags", "details", "notes", "researchState", "isPrivate",
+] as const;
+const RESEARCH_FIELDS = [
+  "eventType", "expectedDate", "departmentCode", "whereToSearch", "register", "estimatedView", "landmark", "toCompare",
+  "origin", "foundCallNumber", "notes", "url", "priority", "registerReliability", "status",
+] as const;
+
+/**
+ * Champs que chaque opération accepte dans `fields` (ceux que lit la route de
+ * l'API). Un autre champ est refusé dès la proposition : sinon il serait
+ * ignoré, ou ferait échouer l'acceptation bien plus tard.
+ */
+export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
+  create_person: ["given", "surname", "sex"],
+  update_person: ["given", "surname", "nickname", "sex", "occupation", "title", "isPrivate", "isComplete", "tags", "labels"],
+  add_relative: ["relation", "personId", "newPerson", "familyId", "kind", "childRelation"],
+  create_event: ["personId", "familyId", ...EVENT_FIELDS],
+  update_event: EVENT_FIELDS,
+  create_note: ["personId", "familyId", "title", "text", "isPrivate"],
+  update_note: ["title", "text", "isPrivate"],
+  create_source: SOURCE_FIELDS,
+  update_source: SOURCE_FIELDS,
+  cite_source: ["eventId", "personId", "familyId", "sourceId", "newSource", "quality", "evidence", "note"],
+  delete_citation: [],
+  create_research: ["personId", "familyId", ...RESEARCH_FIELDS],
+  update_research: RESEARCH_FIELDS,
+  create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
+  attach_media: ["file", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
+};
+
+/** Champs de `fields` que l'opération ne connaît pas (vide : tout va bien). */
+export function unknownFields(operation: Operation, fields: Record<string, unknown>): string[] {
+  const known = new Set(OPERATION_FIELDS[operation]);
+  return Object.keys(fields).filter((k) => !known.has(k));
+}
 
 /** Crée le serveur MCP (un par requête : il ne garde rien entre deux appels). */
 export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): McpServer {
@@ -129,8 +177,11 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
   const call = async (method: "GET" | "POST", path: string, body?: unknown, shape: (data: any) => unknown = (d) => d) => {
     const { status, data } = await api(method, path, body);
     if (status >= 400) {
-      const code = (data as { error?: string } | null)?.error ?? `http_${status}`;
-      return failure(`Stemma84 a refusé la demande (${status}, ${code}).`);
+      const { error, ...details } = (data as Record<string, unknown> | null) ?? {};
+      const code = typeof error === "string" ? error : `http_${status}`;
+      // Détails donnés par le serveur (champs inconnus, sources déjà liées…) : utiles pour corriger la proposition.
+      const extra = Object.keys(details).length ? ` Détails : ${JSON.stringify(details)}` : "";
+      return failure(`Stemma84 a refusé la demande (${status}, ${code}).${extra}`);
     }
     return text(shape(data));
   };
@@ -359,7 +410,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
 
   if (options.canPropose) {
     const operations = Object.keys(OPERATIONS) as [Operation, ...Operation[]];
-    const help = operations.map((op) => `- ${op}${OPERATIONS[op].target ? " (targetId obligatoire)" : ""} : ${OPERATIONS[op].fields}`).join("\n");
+    const help = operations.map((op) => `- ${op}${OPERATIONS[op].target ? " (targetId obligatoire)" : ""} : ${OPERATIONS[op].fields}`).join("\n") + "\nUn champ qui n'est pas listé pour l'opération est refusé.";
     server.registerTool(
       "propose_change",
       {
@@ -379,15 +430,11 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
         if (op.target && !targetId) return failure(`L'opération ${operation} demande targetId.`);
         if (operation === "attach_media" && !fields.sourceId && !fields.eventId)
           return failure("attach_media : mettez sourceId (source existante) ou eventId (événement sans source) dans fields, avec file ; targetId ne sert pas pour cette opération.");
-        // « path » ou « filePath » au lieu de « file » : on range le nom à sa place.
-        if (operation === "attach_media" && fields.file === undefined) {
-          const named = fields.path ?? fields.filePath;
-          if (named !== undefined) {
-            fields = { ...fields, file: named };
-            delete fields.path;
-            delete fields.filePath;
-          }
-        }
+        const unknown = unknownFields(operation, fields);
+        if (unknown.length)
+          return failure(
+            `${operation} : champ(s) inconnu(s) ${unknown.join(", ")}. Champs acceptés : ${OPERATION_FIELDS[operation].join(", ") || "aucun (fields vide)"}.${operation === "attach_media" && (unknown.includes("path") || unknown.includes("filePath")) ? " Le chemin du fichier va dans « file »." : ""}`,
+          );
         const path = op.path(encodeURIComponent(targetId ?? ""));
         return call("POST", "/api/proposals", { operation, method: op.method, path, body: fields, summary, reason }, (p: { id: string }) => ({
           proposal: p.id,

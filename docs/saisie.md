@@ -104,6 +104,12 @@ Les titres suivent une même forme : **« Acte de naissance - DUPONT Jean Pierre
 
 Une source dont on ne peut pas déduire le document (citée seulement sur un événement « divers » ou sur une personne) garde son titre.
 
+**Source citée par plusieurs événements.** Les citations sont lues dans l'ordre où elles ont été saisies : sans conflit, c'est la plus ancienne qui donne les personnes. Un acte de mariage cité aussi pour la naissance d'un des époux, par exemple, garde le mariage. Mais si plusieurs événements du même type nomment des personnes différentes (deux mariages de couples différents pour un seul acte de mariage), l'une des citations est sans doute une erreur :
+
+- le titre garde les personnes que nomme le **titre d'origine** de la source, sinon son titre actuel ;
+- si aucun des deux ne permet de choisir, le titre n'est plus changé ;
+- le **Contrôle des données** signale la source (« Source citée par des événements sans rapport ») : ouvrez-la, vérifiez l'acte et retirez la citation erronée avec le crayon. Le titre est recalculé dès qu'une citation est ajoutée ou retirée.
+
 Au premier recalcul, l'ancien titre est gardé et affiché dans la fiche de la source, sous **Titre d'origine** : rien n'est perdu (une cote ou un numéro de page écrits dans un titre importé, par exemple). Les titres de toute la base sont mis au format standard au démarrage du serveur et après chaque import GEDCOM.
 
 Pour écrire un titre à soi, décochez **Titre automatique** dans le formulaire de la source : ce titre n'est plus jamais modifié. Recocher la case revient au titre standard.
@@ -111,6 +117,8 @@ Pour écrire un titre à soi, décochez **Titre automatique** dans le formulaire
 ### Les images de l'acte
 
 Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de l'acte : JPEG, PNG, WebP ou PDF, 30 Mo au maximum par fichier, plusieurs à la fois si besoin (recto et verso, plusieurs vues). Chaque fichier est copié dans le dossier des médias, rangé et renommé automatiquement d'après la source : dépôt, cote, vue, type d'acte et personnes de l'événement qui correspond au titre (`naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg`, voir [nommage-des-medias.md](nommage-des-medias.md)). Il vaut donc mieux citer la source et remplir le dépôt, la cote et la vue **avant** d'ajouter l'image. Le nom d'origine du fichier est conservé dans la base. Une même image n'est pas ajoutée deux fois à une source.
+
+Le nom suit la source : si son titre est recalculé (une personne renommée, une citation corrigée) ou si sa cote ou sa vue changent, ses images sont renommées aussitôt, et au démarrage du serveur pour rattraper les anciens noms. Le nom d'origine ne change pas. Une image n'est pas renommée quand sa source est citée par des événements sans rapport, ni quand le même fichier sert à une autre source.
 
 Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
 

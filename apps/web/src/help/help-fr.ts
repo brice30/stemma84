@@ -110,7 +110,11 @@ Le champ **Images de l'acte** du formulaire d'un événement crée la source et 
 - Ou ici : **+ Nouvelle source**, pour une source à citer plus tard.
 
 ## Le titre des sources
-Les titres suivent la forme « Acte de naissance - DUPONT Jean Pierre » et se mettent à jour tout seuls quand on corrige un nom. Pour garder un titre à soi, décochez **Titre automatique** dans le formulaire de la source.`,
+Les titres suivent la forme « Acte de naissance - DUPONT Jean Pierre » et se mettent à jour tout seuls quand on corrige un nom. Pour garder un titre à soi, décochez **Titre automatique** dans le formulaire de la source.
+
+Les images de l'acte sont renommées en même temps que le titre ; leur nom d'origine est gardé.
+
+Si une source est citée par deux événements du même type pour des personnes différentes (deux mariages pour un seul acte), son titre garde les personnes de son titre d'origine, ou ne change plus. **Contrôle des données** la signale : retirez la citation erronée.`,
 
   // ---------------------------------------------------------------------------
   "help.source.title": "La fiche d'une source",

@@ -71,40 +71,86 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
-  it("accepte le nom du fichier dans « path » : par l'outil comme dans une proposition déjà enregistrée", async () => {
+  it("propose de retirer une citation erronée, retirée quand on accepte", async () => {
     const { jean } = await family();
     const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
-    const png = (n: number) => Buffer.concat([Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"), Buffer.from([n])]);
-    writeFileSync(path.join(t.config.importDir, "a.png"), png(1));
-    writeFileSync(path.join(t.config.importDir, "b.png"), png(2));
+    const cited = (await owner.request("POST", "/api/citations", { eventId: birth, newSource: { title: "Acte de naissance", kind: "civil" } })).json;
+    const client = await connect(await token("propose"));
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "delete_citation", targetId: cited.id, fields: {}, summary: "Retirer la citation", reason: "L'acte ne concerne pas cette naissance (essai)" },
+    });
+    expect(answer.isError).toBeFalsy();
+    await client.close();
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    expect((await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})).status).toBe(200);
+    expect((await owner.request("GET", `/api/sources/${cited.sourceId}`)).json.citations).toHaveLength(0);
+  });
+
+  it("refuse dès la proposition un champ inconnu, mais applique encore une ancienne proposition avec « path »", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    writeFileSync(path.join(t.config.importDir, "a.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
     const bearer = await token("propose");
 
-    // Par l'outil : « path » est rangé dans « file ».
+    // Par l'outil : refus immédiat, avec les champs acceptés.
     const client = await connect(bearer);
     const answer = await client.callTool({
       name: "propose_change",
       arguments: { operation: "attach_media", fields: { path: "a.png", eventId: birth }, summary: "Rattacher a.png", reason: "Essai" },
     });
-    expect(answer.isError).toBeFalsy();
+    expect(answer.isError).toBe(true);
+    expect(textOf(answer)).toContain("path");
+    expect(textOf(answer)).toContain("« file »");
+    const person = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "update_person", targetId: jean, fields: { prenom: "Jean" }, summary: "Prénom", reason: "Essai" },
+    });
+    expect(textOf(person)).toContain("prenom");
+    await client.close();
 
-    // Comme une proposition enregistrée avant : « path » reste dans le corps.
+    // Par l'API directement : refus aussi, avec la liste des champs inconnus.
     const raw = await t.app.inject({
       method: "POST",
       url: "/api/proposals",
       headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
-      payload: JSON.stringify({ operation: "attach_media", method: "POST", path: "/api/media/import/attach", body: { path: "import/b.png", eventId: birth }, summary: "Rattacher b.png", reason: "Essai" }),
+      payload: JSON.stringify({ operation: "attach_media", method: "POST", path: "/api/media/import/attach", body: { path: "a.png", eventId: birth }, summary: "Rattacher a.png", reason: "Essai" }),
     });
-    expect(raw.statusCode).toBe(200);
+    expect(raw.statusCode).toBe(400);
+    expect(raw.json()).toEqual({ error: "unknown_fields", fields: ["path"] });
 
-    const listed = JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} })));
-    expect(listed.files.map((f: { proposed: boolean }) => f.proposed)).toEqual([true, true]);
-    await client.close();
-
-    const pending = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
-    expect(pending).toHaveLength(2);
-    for (const p of pending) expect((await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).status).toBe(200);
+    // Une proposition enregistrée avant cette règle, avec « path », s'applique encore.
+    t.store.realDb
+      .prepare("INSERT INTO proposals (id, operation, method, path, body, summary, reason, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)")
+      .run("ancienne", "attach_media", "POST", "/api/media/import/attach", JSON.stringify({ path: "import/a.png", eventId: birth }), "Rattacher a.png", "Essai", new Date().toISOString());
+    expect((await owner.request("POST", "/api/proposals/ancienne/accept", {})).status).toBe(200);
     expect(existsSync(path.join(t.config.importDir, "a.png"))).toBe(false);
-    expect(existsSync(path.join(t.config.importDir, "b.png"))).toBe(false);
+  });
+
+  it("attach_media sur un événement déjà sourcé : refusé avec les sources, sauf newSource", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    const existing = (await owner.request("POST", "/api/citations", { eventId: birth, newSource: { title: "Acte de naissance", kind: "civil" } })).json.sourceId as string;
+    writeFileSync(path.join(t.config.importDir, "a.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    const client = await connect(await token("propose"));
+    const refused = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "attach_media", fields: { file: "a.png", eventId: birth }, summary: "Rattacher", reason: "Essai" },
+    });
+    expect(refused.isError).toBe(true);
+    expect(textOf(refused)).toContain("event_has_source");
+    expect(textOf(refused)).toContain(existing);
+
+    // Dans la source existante : la réponse dit où l'image est rangée.
+    const ok = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "attach_media", fields: { file: "a.png", sourceId: existing }, summary: "Rattacher", reason: "Essai" },
+    });
+    expect(ok.isError).toBeFalsy();
+    await client.close();
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    const accepted = await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {});
+    expect(accepted.json.result).toMatchObject({ sourceId: existing, sourceCreated: false });
   });
 
   it("donne les pistes de recherches et de corrections", async () => {

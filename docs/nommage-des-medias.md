@@ -6,6 +6,8 @@ La règle est codée dans `packages/core/src/media-naming.ts` ; `apps/server/src
 
 Pour une image d'acte, les éléments viennent de la source : son dépôt, sa cote, sa vue (ou celle indiquée à l'ajout de l'image), et le type d'acte et les personnes de l'événement qui correspond au titre de la source (voir « Le titre des sources » dans saisie.md). Ce qui manque est simplement omis du nom (`AD_5E1234_naissance_DUPONT_Jean-Pierre.jpg` sans département ni vue).
 
+Le nom suit la source : quand ce qu'elle montre change (titre recalculé, personne renommée, cote ou vue corrigée), ses images sont renommées après l'enregistrement de la modification, et au démarrage du serveur (`renameSourceImages` dans `apps/server/src/routes/media.ts`). Le nom d'origine reste dans la base (`original_name`). Une image garde son nom quand sa source est citée par des événements sans rapport (rien ne dit quelles personnes elle montre), quand son fichier sert aussi à une autre image, ou quand il manque.
+
 ## Format
 
 ```

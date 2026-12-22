@@ -149,7 +149,7 @@ export const sourceRoutes =
       const s = db.prepare("SELECT * FROM sources WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
       if (!s) return reply.code(404).send({ error: "not_found" });
       const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
-      const citations = (db.prepare("SELECT * FROM citations WHERE source_id = ? AND deleted_at IS NULL ORDER BY created_at").all(request.params.id) as Record<string, unknown>[]).map((c) => {
+      const citations = (db.prepare("SELECT * FROM citations WHERE source_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid").all(request.params.id) as Record<string, unknown>[]).map((c) => {
         // What is cited, and whose record to open.
         let event: Record<string, unknown> | undefined;
         if (c.event_id) event = db.prepare("SELECT type, label, date_gedcom, person_id, family_id FROM events WHERE id = ?").get(String(c.event_id)) as Record<string, unknown> | undefined;

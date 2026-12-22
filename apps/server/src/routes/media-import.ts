@@ -28,6 +28,7 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import path from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import type { FastifyPluginAsync } from "fastify";
 import { DOCUMENT_WORDS } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
@@ -87,6 +88,20 @@ function loose(value: unknown, max: number): string | null {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   if (value !== undefined && value !== null && typeof value !== "string") return null;
   return text(value, max);
+}
+
+/**
+ * Sources qui citent déjà un événement. attach_media avec eventId les refuse
+ * (sauf newSource: true) : l'image va sans doute dans l'une d'elles (sourceId),
+ * et une seconde source pour le même acte serait un doublon.
+ */
+export function sourcesOfEvent(db: DatabaseSync, eventId: string): { id: string; title: string }[] {
+  return db
+    .prepare(
+      `SELECT DISTINCT s.id, s.title FROM citations c JOIN sources s ON s.id = c.source_id AND s.deleted_at IS NULL
+       WHERE c.event_id = ? AND c.deleted_at IS NULL ORDER BY s.created_at`,
+    )
+    .all(eventId) as { id: string; title: string }[];
 }
 
 /**
@@ -201,6 +216,7 @@ export const mediaImportRoutes =
         } else {
           const event = db.prepare("SELECT type FROM events WHERE id = ? AND deleted_at IS NULL").get(eventId!);
           if (!event) throw new Invalid("not_found");
+          if (body.newSource !== true && sourcesOfEvent(db, eventId!).length) throw new Invalid("event_has_source");
           const type = String(event.type);
           // Titre provisoire : sans titre donné, il est recalculé d'après l'événement cité (sources/titles.ts).
           const title = loose(body.title, 300);

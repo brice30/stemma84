@@ -103,7 +103,11 @@ The **Record images** field of an event form creates the source and stores the p
 - Or here: **+ New source**, for a source to cite later.
 
 ## Source titles
-Titles follow the pattern "Birth record - DUPONT Jean Pierre" and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.`,
+Titles follow the pattern "Birth record - DUPONT Jean Pierre" and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.
+
+The record's images are renamed along with the title; their original name is kept.
+
+If a source is cited by two events of the same type for different people (two marriages for a single record), its title keeps the people of its original title, or no longer changes. **Data check** flags it: remove the wrong citation.`,
 
   "help.source.title": "A source's record",
   "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.

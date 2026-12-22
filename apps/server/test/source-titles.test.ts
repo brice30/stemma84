@@ -60,4 +60,29 @@ describe("titres des sources", () => {
     const id = (await b.request("POST", "/api/sources", { title: "Carnet de famille (fictif)", kind: "other" })).json.id;
     expect(await source(id)).toMatchObject({ title: "Carnet de famille (fictif)", titleOriginal: null, standardTitle: null });
   });
+
+  it("garde un titre stable quand deux mariages différents citent le même acte, et le signale", async () => {
+    const couple = async (given: string, surname: string, wifeGiven: string, wifeSurname: string) => {
+      const man = (await b.request("POST", "/api/persons", { given, surname, sex: "M" })).json.id;
+      const rel = await b.request("POST", `/api/persons/${man}/relatives`, { relation: "partner", newPerson: { given: wifeGiven, surname: wifeSurname, sex: "F" }, kind: "married" });
+      return (await b.request("POST", "/api/events", { familyId: rel.json.familyId, type: "MARR" })).json.id as string;
+    };
+    const vrai = await couple("Jean", "Dupont", "Marie", "Martin");
+    const faux = await couple("Paul Louis", "Dupont", "Rose", "Lefèvre");
+    const id = (await b.request("POST", "/api/citations", { eventId: vrai, newSource: { title: "Acte de mariage - DUPONT MARTIN", kind: "civil" } })).json.sourceId;
+    const titre = "Acte de mariage - DUPONT Jean et MARTIN Marie";
+    expect((await source(id)).title).toBe(titre);
+
+    // Une citation erronée ajoutée ensuite ne change pas le titre.
+    const erreur = (await b.request("POST", "/api/citations", { eventId: faux, sourceId: id })).json.id;
+    expect(await source(id)).toMatchObject({ title: titre, standardTitle: titre });
+
+    const checks = (await b.request("GET", "/api/checks")).json.findings as { code: string; sourceId?: string; values: Record<string, unknown> }[];
+    expect(checks.find((f) => f.code === "unrelated_citations")).toMatchObject({ sourceId: id, values: { count: 2, type: "MARR" } });
+
+    // Retirer la mauvaise citation : plus de signalement, le titre reste juste.
+    expect((await b.request("DELETE", `/api/citations/${erreur}`)).status).toBe(200);
+    expect((await source(id)).title).toBe(titre);
+    expect(((await b.request("GET", "/api/checks")).json.findings as { code: string }[]).some((f) => f.code === "unrelated_citations")).toBe(false);
+  });
 });

@@ -14,6 +14,14 @@
  *    baptême pour un acte de baptême), sinon de la première citation d'un acte.
  *    Une personne, ou les deux membres d'un couple.
  *
+ * Quand plusieurs citations de ce type nomment des personnes différentes (deux
+ * mariages qui citent le même acte de mariage), l'une est sans doute une
+ * erreur. On retient celle dont les noms figurent dans le titre d'origine de la
+ * source, sinon dans son titre actuel ; si rien ne permet de choisir, la
+ * fonction renvoie null et le titre existant est gardé. Le contrôle des données
+ * signale ces sources (« source citée par des événements sans rapport »).
+ * Sans conflit, c'est la plus ancienne citation qui compte (ordre de saisie).
+ *
  * Quand le document ou les personnes manquent (événement « divers », citation
  * sur une personne seulement, source pas encore citée), la fonction renvoie
  * null et le titre existant est gardé. Le type de la source (état civil,
@@ -102,27 +110,82 @@ export function documentFromTitle(title: string | null | undefined): string | nu
 export interface CitationSubject {
   eventType: string | null;
   people: { surname: string; given?: string }[];
+  /** Identifiants des personnes, dans l'ordre de people (pour les signaler). */
+  personIds?: string[];
 }
 
-/** Le document et la citation qui servent au titre, ou null quand on ne peut pas les déterminer. */
+/** Clé des personnes d'une citation : deux citations des mêmes personnes ont la même. */
+const peopleKey = (c: CitationSubject) =>
+  c.people
+    .map((p) => `${fold(p.surname)}|${fold(p.given ?? "")}`)
+    .sort()
+    .join("+");
+
+/** Mots d'un texte, sans accents ni majuscules. */
+const words = (text: string | null | undefined) => new Set(fold(text ?? "").split(/[^a-z0-9]+/).filter(Boolean));
+
+/**
+ * Accord entre une citation et un titre : 2 points par nom de famille présent
+ * dans le titre, 1 par prénom. 0 quand le titre ne nomme personne de la citation.
+ */
+function titleScore(c: CitationSubject, title: Set<string>): number {
+  let score = 0;
+  for (const p of c.people) {
+    const surname = fold(p.surname).split(/[^a-z0-9]+/).filter(Boolean);
+    if (surname.length && surname.every((w) => title.has(w))) score += 2;
+    for (const w of fold(p.given ?? "").split(/[^a-z0-9]+/).filter(Boolean)) if (title.has(w)) score += 1;
+  }
+  return score;
+}
+
+/** La citation qui s'accorde le mieux au titre, ou null s'il n'y en a pas une seule. */
+function bestForTitle(candidates: CitationSubject[], title: string | null | undefined): CitationSubject | null {
+  const w = words(title);
+  if (!w.size) return null;
+  const scored = candidates.map((c) => ({ c, score: titleScore(c, w) })).sort((a, b) => b.score - a.score);
+  const [first, second] = scored;
+  return first && first.score > 0 && (!second || second.score < first.score) ? first.c : null;
+}
+
+/**
+ * Le document et la citation qui servent au titre, ou null quand le document
+ * ne peut pas être déterminé. `citation` est null quand plusieurs citations du
+ * document nomment des personnes différentes et que ni le titre d'origine
+ * (`original`) ni le titre actuel ne permettent de choisir. `conflict` donne
+ * alors (ou même quand le titre a permis de choisir) une citation par groupe de
+ * personnes, dans l'ordre de saisie ; il est vide sans conflit.
+ * Les citations sont données dans l'ordre de saisie (la plus ancienne d'abord).
+ */
 export function sourceTitleParts(
   title: string | null | undefined,
   citations: CitationSubject[],
-): { document: string; citation: CitationSubject } | null {
+  original?: string | null,
+): { document: string; citation: CitationSubject | null; conflict: CitationSubject[] } | null {
   const named = citations.filter((c) => c.people.some((p) => p.surname.trim() || p.given?.trim()));
   const ofDocument = named.filter((c) => c.eventType && DOCUMENT_WORDS[c.eventType]);
-  const document = documentFromTitle(title) ?? (ofDocument[0] ? DOCUMENT_WORDS[ofDocument[0].eventType!]! : null);
+  const document =
+    documentFromTitle(title) ?? documentFromTitle(original) ?? (ofDocument[0] ? DOCUMENT_WORDS[ofDocument[0].eventType!]! : null);
   if (!document) return null;
   const events = DOCUMENT_EVENTS[document] ?? [];
-  const citation =
-    events.map((e) => named.find((c) => c.eventType === e)).find(Boolean) ?? ofDocument[0];
-  return citation ? { document, citation } : null;
+  // Citations du type d'événement que le document prouve en premier (le mariage pour un acte de mariage).
+  const type = events.find((e) => named.some((c) => c.eventType === e));
+  if (!type) return ofDocument[0] ? { document, citation: ofDocument[0], conflict: [] } : null;
+  const groups = new Map<string, CitationSubject>();
+  for (const c of named) if (c.eventType === type && !groups.has(peopleKey(c))) groups.set(peopleKey(c), c);
+  const distinct = [...groups.values()];
+  if (distinct.length === 1) return { document, citation: distinct[0]!, conflict: [] };
+  const citation = bestForTitle(distinct, original) ?? bestForTitle(distinct, title);
+  return { document, citation, conflict: distinct };
 }
 
 /** Titre standard, ou null quand il ne peut pas être calculé (le titre existant est alors gardé). */
-export function standardSourceTitle(title: string | null | undefined, citations: CitationSubject[]): string | null {
-  const parts = sourceTitleParts(title, citations);
-  if (!parts) return null;
+export function standardSourceTitle(
+  title: string | null | undefined,
+  citations: CitationSubject[],
+  original?: string | null,
+): string | null {
+  const parts = sourceTitleParts(title, citations, original);
+  if (!parts?.citation) return null;
   const people = parts.citation.people
     .map((p) => ({ surname: p.surname.trim(), given: p.given?.trim() }))
     .filter((p) => p.surname || p.given);
