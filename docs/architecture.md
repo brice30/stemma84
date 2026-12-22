@@ -28,7 +28,7 @@
 | `packages/core` | Modèle de données, règles métier pures (nommage des médias, lecture et écriture GEDCOM, calculs Sosa, contrôles de cohérence). Aucun accès disque ni réseau, donc facile à tester. | TypeScript |
 | `apps/server` | API HTTP, base de données, stockage des médias, comptes et droits, synchronisation. | Node.js 24, Fastify, SQLite intégré à Node (`node:sqlite`) |
 | `apps/web` | Interface utilisateur, en français et en anglais (`i18n.ts`, `i18n-en.ts` : la vérification des types échoue si un texte n'est pas traduit). | React, Vite |
-| `apps/desktop` *(phase 3)* | Application Windows : embarque le serveur et l'interface, fonctionne hors ligne. | Electron |
+| `desktop` | Application Windows : embarque le serveur et l'interface, fonctionne hors ligne. Hors des espaces de travail npm. Voir [application-windows.md](application-windows.md). | Electron, electron-builder, esbuild |
 | `apps/mcp` | Outils MCP pour l'IA (lecture de l'arbre, propositions), publiés par le serveur à `/api/mcp`. | SDK MCP officiel |
 
 Les raisons de ces choix sont dans [decisions/0001-choix-techniques.md](decisions/0001-choix-techniques.md).
@@ -62,7 +62,7 @@ Le but : travailler sur le portable sans connexion, en salle d'archives, puis re
 5. **Suppressions.** Une suppression est un marquage (`deleted_at`), pour pouvoir être transmise aux autres appareils.
 6. **Médias.** Les fichiers sont transférés séparément, identifiés par leur empreinte SHA-256 : un fichier déjà présent n'est jamais renvoyé.
 
-L'iPad travaille connecté au serveur dans un premier temps.
+L'iPad travaille connecté au serveur. Le détail (clé d'un portable, ordre de l'échange, conflits, recopie) est dans [synchronisation.md](synchronisation.md).
 
 ## Import GEDCOM
 

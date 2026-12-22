@@ -136,6 +136,10 @@ Le dossier **`import`** du dossier de données (`docker/stemma84/data/import` su
 
 Ouvrez l'adresse du serveur : l'application demande de créer le **compte propriétaire**. Il n'y a aucun mot de passe par défaut.
 
+## Sur un portable Windows (hors ligne)
+
+Pour travailler sans connexion, installez l'application Windows sur le portable et reliez-la au serveur : voir [application-windows.md](application-windows.md) et [synchronisation.md](synchronisation.md). Le serveur doit être en version 0.18.0 ou plus récente.
+
 ## Mot de passe perdu
 
 Sur Synology, sans SSH : Container Manager → **Conteneur** → `stemma84` → **Détails** → onglet **Terminal** → **Créer**, puis tapez (la double authentification peut être coupée en même temps si le téléphone est perdu) :

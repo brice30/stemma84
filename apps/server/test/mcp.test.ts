@@ -257,6 +257,92 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
+  it("rattache les images d'un même acte ensemble, contrôle leur ordre et propose de le corriger", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    const jpeg = (n: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, n]);
+    writeFileSync(path.join(t.config.importDir, "naissance_0013.jpg"), jpeg(1));
+    writeFileSync(path.join(t.config.importDir, "naissance_0014.jpg"), jpeg(2));
+    const client = await connect(await token("propose"));
+
+    // Les deux vues dans une seule proposition (données à l'envers : les noms disent l'ordre).
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "attach_media", fields: { files: ["naissance_0014.jpg", "naissance_0013.jpg"], eventId: birth }, summary: "Rattacher les deux vues", reason: "Vues 13 et 14 (essai)" },
+    });
+    expect(answer.isError).toBeFalsy();
+    expect(JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} }))).files.every((f: { proposed: boolean }) => f.proposed)).toBe(true);
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    const accepted = (await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})).json.result;
+    expect(accepted.mediaIds).toHaveLength(2);
+    const sourceId = accepted.sourceId as string;
+    const source = JSON.parse(textOf(await client.callTool({ name: "get_source", arguments: { id: sourceId } })));
+    expect(source.images.map((i: { originalName: string }) => i.originalName)).toEqual(["naissance_0013.jpg", "naissance_0014.jpg"]);
+    expect(source.imageOrder).toBeNull();
+
+    // Rangées à l'envers à la main : le contrôle le voit, la proposition le corrige.
+    const [first, second] = source.images.map((i: { id: string }) => i.id);
+    await owner.request("POST", `/api/sources/${sourceId}/images/order`, { mediaIds: [second, first] });
+    const checks = JSON.parse(textOf(await client.callTool({ name: "check_image_order", arguments: {} })));
+    expect(checks).toEqual([expect.objectContaining({ sourceId, expected: [first, second] })]);
+    const fix = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "reorder_images", targetId: sourceId, fields: { mediaIds: [first, second] }, summary: "Vue 13 avant vue 14", reason: "Noms des fichiers (essai)" },
+    });
+    expect(fix.isError).toBeFalsy();
+    const other = (await owner.request("POST", "/api/sources", { title: "Autre acte (fictif)" })).json.id as string;
+    const move = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "move_image", targetId: second, fields: { sourceId: other }, summary: "Déplacer la vue 14", reason: "Essai" },
+    });
+    expect(move.isError).toBeFalsy();
+    // Dans l'ordre où elles ont été faites (la liste montre les plus récentes en premier).
+    for (const p of ((await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[]).reverse())
+      expect([p.operation, (await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).json]).toEqual([p.operation, expect.objectContaining({ ok: true })]);
+    expect(JSON.parse(textOf(await client.callTool({ name: "check_image_order", arguments: {} })))).toEqual([]);
+    expect((await owner.request("GET", `/api/sources/${other}`)).json.images.map((i: { id: string }) => i.id)).toEqual([second]);
+    await client.close();
+  });
+
+    it("n'applique jamais deux fois une proposition acceptée deux fois en même temps", async () => {
+    const client = await connect(await token("propose"));
+    await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "create_person", fields: { given: "Louis", surname: "Fictif", sex: "M" }, summary: "Ajouter Louis FICTIF", reason: "Essai" },
+    });
+    await client.close();
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    const both = await Promise.all([1, 2].map(() => owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})));
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    const people = (await owner.request("GET", "/api/persons")).json as { given: string }[];
+    expect(people.filter((p) => p.given === "Louis")).toHaveLength(1);
+  });
+
+  it("purge l'historique des propositions décidées, sans toucher à l'arbre ni aux propositions en attente", async () => {
+    const proposeToken = await token("propose");
+    const client = await connect(proposeToken);
+    for (const given of ["Anne", "Paul", "Rose"])
+      await client.callTool({ name: "propose_change", arguments: { operation: "create_person", fields: { given, surname: "Fictif", sex: "U" }, summary: `Ajouter ${given}`, reason: "Essai" } });
+    await client.close();
+    const [rose, paul, anne] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    await owner.request("POST", `/api/proposals/${anne!.id}/accept`, {});
+    await owner.request("POST", `/api/proposals/${paul!.id}/reject`, {});
+
+    // Une en attente ne se supprime pas ; un jeton ne purge pas.
+    expect((await owner.request("DELETE", `/api/proposals/${rose!.id}`, {})).status).toBe(404);
+    const viaToken = await t.app.inject({ method: "POST", url: "/api/proposals/purge", headers: { authorization: `Bearer ${proposeToken}`, "content-type": "application/json" }, payload: "{}" });
+    expect(viaToken.statusCode).toBeGreaterThanOrEqual(400);
+    expect((await owner.request("POST", "/api/proposals/purge", { statuses: ["pending"] })).status).toBe(400);
+
+    expect((await owner.request("POST", "/api/proposals/purge", { dryRun: true })).json.count).toBe(2);
+    expect((await owner.request("POST", "/api/proposals/purge", { olderThanDays: 30 })).json.count).toBe(0);
+    expect((await owner.request("DELETE", `/api/proposals/${paul!.id}`, {})).status).toBe(200);
+    expect((await owner.request("POST", "/api/proposals/purge", {})).json.count).toBe(1);
+    expect(((await owner.request("GET", "/api/proposals")).json as { id: string }[]).map((p) => p.id)).toEqual([rose!.id]);
+    // Ce que la proposition acceptée a créé reste dans l'arbre.
+    expect(((await owner.request("GET", "/api/persons")).json as { given: string }[]).some((p) => p.given === "Anne")).toBe(true);
+  });
+
   it("une proposition refusée par l'API reste à corriger ; une proposition se refuse", async () => {
     const { jean, marie } = await family();
     const client = await connect(await token("propose"));

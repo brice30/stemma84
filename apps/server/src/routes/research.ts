@@ -6,6 +6,8 @@
  *   PATCH  /api/research/:id                                                               (éditeurs)
  *   DELETE /api/research/:id                                                               (éditeurs)
  *   POST   /api/research/bulk         {ids, status?, priority?, delete?} plusieurs recherches d'un coup
+ *   POST   /api/research/purge        {statuses?, olderThanDays?, dryRun?} supprime les recherches
+ *                                     terminées (trouvées, introuvables) ; voir purge()
  *                                     -> {count}                                            (éditeurs)
  *   POST   /api/research/generate     {dryRun?} crée une recherche pour chaque acte sans source
  *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
@@ -18,13 +20,15 @@
  *   PATCH  /api/corrections/:id
  *   DELETE /api/corrections/:id
  *   POST   /api/corrections/bulk      {ids, status?, delete?}
+ *   POST   /api/corrections/purge     {statuses?, olderThanDays?, dryRun?} supprime les corrections
+ *                                     terminées (corrigées, sans suite)
  *
  * Les colonnes des recherches reprennent celles du tableur de suivi (voir
  * docs/modele-de-donnees.md). Génération et numéro Sosa sont calculés, pas saisis.
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { dateSortKey, DOCUMENT_WORDS, longDate } from "@stemma84/core";
+import { dateSortKey, DOCUMENT_WORDS, linkSuggestion, longDate } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
@@ -155,7 +159,9 @@ const LEADS_MAX = 200;
  *   - research.couplesWithoutChildren : couples sans enfant : un enfant peut être
  *     nommé dans un acte de l'arbre (parrain, témoin, déclarant…) ;
  *   - corrections.sourcesWithoutImage : sources sans image de l'acte ;
- *   - corrections.sourcesNotCited : sources liées à aucune personne ni aucun acte.
+ *   - corrections.sourcesNotCited : sources liées à aucune personne ni aucun acte ;
+ *   - corrections.linkClues : sources dont le lien (permalien) donne une cote ou
+ *     une vue absente ou différente de celle saisie (core/archive-link.ts).
  * Chaque liste donne son total et au plus LEADS_MAX lignes.
  */
 function leads(db: DatabaseSync) {
@@ -216,6 +222,12 @@ function leads(db: DatabaseSync) {
     corrections: {
       sourcesWithoutImage: cut(sourceRows.filter((s) => Number(s.images) === 0 && Number(s.citations) > 0).map(source)),
       sourcesNotCited: cut(sourceRows.filter((s) => Number(s.citations) === 0).map(source)),
+      linkClues: cut(
+        sourceRows.flatMap((s) => {
+          const fromLink = linkSuggestion({ url: str(s.url), callNumber: str(s.call_number), view: str(s.view) });
+          return fromLink ? [{ ...source(s), fromLink: { callNumber: fromLink.callNumber ?? null, view: fromLink.view ?? null } }] : [];
+        }),
+      ),
     },
   };
 }
@@ -246,6 +258,35 @@ function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: B
   if (Object.keys(v).length === 0) throw new Invalid("invalid");
   let count = 0;
   for (const id of unique) if (updateRow(db, table, id, v)) count++;
+  return { count };
+}
+
+/** Statuts « terminés », les seuls qu'une purge supprime. */
+const DONE_STATUSES = ["found", "not_found"];
+
+/**
+ * Purge des anciennes lignes : supprime les recherches ou corrections dont le
+ * statut est terminé (« statuses », parmi found et not_found ; les deux par
+ * défaut) et qui n'ont pas changé depuis « olderThanDays » jours (0 ou absent :
+ * toutes). Une ligne à faire ou en cours n'est jamais touchée. « dryRun » :
+ * compte et donne les identifiants (pour les cocher dans le tableau), sans rien supprimer.
+ * Les lignes supprimées le sont comme une à une
+ * (corbeille de la synchronisation, journal des modifications).
+ */
+function purge(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body): { count: number; ids?: string[] } {
+  const statuses = body.statuses === undefined ? DONE_STATUSES : body.statuses;
+  if (!Array.isArray(statuses) || statuses.length === 0 || !statuses.every((v) => DONE_STATUSES.includes(v as string))) throw new Invalid("invalid");
+  const days = body.olderThanDays === undefined || body.olderThanDays === null ? 0 : Number(body.olderThanDays);
+  if (!Number.isInteger(days) || days < 0 || days > 36500) throw new Invalid("invalid");
+  const before = days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
+  const ids = (
+    db
+      .prepare(`SELECT id FROM ${table} WHERE deleted_at IS NULL AND status IN (${statuses.map(() => "?").join(", ")})${before ? " AND updated_at < ?" : ""}`)
+      .all(...(statuses as string[]), ...(before ? [before] : [])) as { id: string }[]
+  ).map((r) => r.id);
+  if (body.dryRun === true) return { count: ids.length, ids };
+  let count = 0;
+  for (const id of ids) if (deleteRow(db, table, id)) count++;
   return { count };
 }
 
@@ -314,6 +355,7 @@ export const researchRoutes =
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "research_tasks", request.params.id) && { ok: true }));
 
+    app.post("/purge", async (request, reply) => edit(store, request, reply, (db, body) => purge(db, "research_tasks", body)));
     app.post("/bulk", async (request, reply) =>
       edit(store, request, reply, (db, body) => bulk(db, "research_tasks", body, (b) => taskValues(only(b, ["status", "priority"])))),
     );
@@ -394,6 +436,7 @@ export const correctionRoutes =
       edit(store, request, reply, (db, body) => updateRow(db, "corrections", request.params.id, correctionValues(body)) && { ok: true }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "corrections", request.params.id) && { ok: true }));
+    app.post("/purge", async (request, reply) => edit(store, request, reply, (db, body) => purge(db, "corrections", body)));
     app.post("/bulk", async (request, reply) =>
       edit(store, request, reply, (db, body) => bulk(db, "corrections", body, (b) => correctionValues(only(b, ["status"])))),
     );

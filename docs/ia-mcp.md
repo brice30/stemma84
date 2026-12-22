@@ -138,12 +138,25 @@ Pour un grand nombre d'images d'actes (téléchargées aux archives, scannées),
    - vers une **source existante** (`sourceId`), quand une seule correspond : l'image y est rangée ;
    - vers un **événement sans source** (`eventId`) : la source sera créée, citée sur l'événement, et l'image y sera rangée.
    Quand plusieurs sources sont possibles sans moyen de choisir, il vous le dit au lieu de proposer.
+   Les fichiers d'un **même acte** (recto et verso, vues successives) partent dans **une seule proposition**, avec `files` au lieu de `file`, dans leur ordre. Ils vont tous dans la même source, et chaque image s'y range à sa place d'après son nom.
    Un `eventId` dont l'événement a **déjà une source** est refusé dès la proposition, avec la liste de ses sources : Claude doit alors choisir la bonne avec `sourceId`. Il peut aussi ajouter `newSource: true` pour créer quand même une autre source, quand celle qui existe n'est pas l'acte (un recensement cité pour une naissance, par exemple). Une fois la proposition acceptée, la réponse indique la source où l'image a été rangée (`sourceId`) et si elle vient d'être créée (`sourceCreated`).
 4. Dans **Propositions de l'IA**, **Voir l'image** montre le fichier avant de décider. En acceptant, l'image est rangée et renommée dans les médias comme les autres ([nommage-des-medias.md](nommage-des-medias.md)), puis retirée du dossier d'import.
 
 Contrôles à l'acceptation : si le fichier n'est plus dans le dossier, ou si une image identique (même contenu, quel que soit son nom) est déjà dans l'arbre, la proposition passe « à revoir » et rien n'est ajouté. Le dossier d'import n'est pas sauvegardé : gardez vos originaux tant qu'ils n'ont pas été rattachés.
 
 Pour l'instant, seules les images d'actes sont concernées : Claude laisse de côté les coupures de presse et les photos de famille.
+
+### Cote et vue d'après les liens
+
+Les liens des actes en ligne contiennent souvent la cote et la vue de l'image affichée (`FRAD030_5E1234_0071.jpg`, `cote=`, `vue=`). **find_leads** liste les sources dont le lien donne une cote ou une vue absente ou différente de la fiche (`corrections.linkClues`, avec `fromLink`). Claude propose alors **update_source** avec la cote ou la vue, en citant le lien ; il signale un écart plutôt que de remplacer une cote déjà saisie sans raison.
+
+### L'ordre des images des actes
+
+« Vérifie l'ordre des images de mes actes » : Claude appelle **check_image_order**. L'outil liste les actes dont les images ne suivent pas les noms des fichiers d'origine (vues, recto et verso, folios), avec l'ordre actuel et l'ordre attendu. **get_source** donne aussi les images d'un acte dans leur ordre, avec leur nom d'origine. Claude propose ensuite :
+- **reorder_images** : toutes les images de la source, dans le bon ordre (`mediaIds`) ;
+- **move_image** : une image rangée dans le mauvais acte, vers une autre source (`sourceId`, et `before` pour sa place).
+
+Comme toujours, rien ne change avant votre accord. Les actes dont les noms ne disent rien de l'ordre ne sont pas signalés : Claude ne voit pas les images elles-mêmes.
 
 ### Des propositions vérifiées dès leur envoi
 
@@ -157,6 +170,10 @@ Chaque opération n'accepte que ses propres champs, listés dans la description 
 - Si Stemma84 refuse la saisie, la proposition passe **« à revoir »** avec la raison : vous pouvez la réessayer (après avoir corrigé la fiche) ou la refuser.
 - **Refuser** l'écarte ; elle reste visible dans « propositions déjà traitées ». L'assistant voit le sort de ses propositions et évite de les refaire.
 - **Plusieurs à la fois** : cochez des propositions (ou **Tout cocher**), puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles que Stemma84 refuse passent « à revoir » sans arrêter les autres.
+  - **Le lot continue si vous changez d'écran** : le menu montre son avancement (« 3/10 ») à côté de Propositions de l'IA, et l'écran reprend où il en est quand vous y revenez.
+  - Fermer ou recharger l'onglet pendant le lot demande confirmation, car la suite ne serait pas envoyée ; ce qui est déjà accepté le reste. Relancez simplement le lot ensuite.
+  - Une même proposition n'est jamais appliquée deux fois, même acceptée en même temps depuis deux onglets : la seconde demande est refusée tant que la première n'est pas finie.
+- **Purger l'historique** : **Purger…**, à côté de « propositions déjà traitées », supprime les propositions acceptées ou refusées. On les supprime toutes, ou seulement celles décidées depuis plus de 30, 90, 180 ou 365 jours. Le nombre concerné s'affiche avant de confirmer. Pour n'en supprimer que certaines, chaque proposition traitée a son bouton **Supprimer**. Rien ne change dans l'arbre : ce qu'elles ont modifié reste, avec sa trace au journal d'activité. Les propositions en attente ou à revoir ne se suppriment pas : on les refuse. L'assistant ne voit plus les propositions supprimées et pourrait refaire une proposition refusée puis purgée.
 
 Le propriétaire et les éditeurs peuvent accepter ou refuser. Les propositions ne suppriment presque rien : seules les opérations de saisie courantes sont possibles (créer ou modifier une personne, un événement, une note, une source, une citation, une recherche, une correction, ajouter un parent, un conjoint ou un enfant, rattacher une image du dossier d'import). La seule suppression possible est celle d'une **citation erronée** : l'événement et la source restent. C'est ce qu'il faut pour corriger une source citée par des événements sans rapport, que le Contrôle des données signale.
 
@@ -169,5 +186,6 @@ Ce que Claude lit dans votre arbre (fiches, sources, transcriptions) fait partie
 - Les outils sont dans [apps/mcp](../apps/mcp/src/index.ts) (paquet `@stemma84/mcp`, SDK MCP officiel). Ils n'accèdent jamais à la base : chaque outil appelle l'API HTTP avec le jeton de l'utilisateur.
 - Le serveur les publie à `POST /api/mcp` ([routes/mcp.ts](../apps/server/src/routes/mcp.ts)), transport « Streamable HTTP » sans session, réponses JSON. Les appels internes passent par la même API (`app.inject`), donc par les mêmes contrôles que le navigateur.
 - Le dossier d'import (`<données>/import`) est lu par `GET /api/media/import` et rangé par `POST /api/media/import/attach`, l'opération `attach_media` ([routes/media-import.ts](../apps/server/src/routes/media-import.ts)).
+- L'ordre des images : `GET /api/media/order-check` (outil check_image_order), `POST /api/sources/:id/images/order` (reorder_images) et `POST /api/media/:id/place` (move_image), dans [routes/media.ts](../apps/server/src/routes/media.ts).
 - Un jeton ne peut faire que des lectures, plus `POST /api/mcp` ; un jeton « propositions » peut en plus `POST /api/proposals` ([auth/guard.ts](../apps/server/src/auth/guard.ts)).
 - Une proposition est un appel de l'API mis en attente (table `proposals`, migrations 011 et 013 ; champs permis par opération : `OPERATION_FIELDS` du paquet MCP). Le serveur vérifie que la méthode et le chemin correspondent exactement à l'une des opérations prévues (`OPERATIONS` du paquet MCP), puis l'acceptation rejoue l'appel avec la session de la personne qui accepte ([routes/proposals.ts](../apps/server/src/routes/proposals.ts)).

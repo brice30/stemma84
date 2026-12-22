@@ -1,0 +1,85 @@
+# Synchronisation (travail hors ligne)
+
+Le but : emporter l'arbre sur un portable Windows, y travailler sans connexion (en salle d'archives, par exemple), puis renvoyer les modifications au serveur et recevoir celles faites entre-temps sur le serveur.
+
+- Le **serveur** (le NAS, ou l'instance en ligne) est la référence.
+- Le **portable** utilise l'[application Windows](application-windows.md). Celle-ci fait tourner le même serveur, sur une copie complète de l'arbre et de toutes les images.
+- Un seul portable par arbre est prévu. Plusieurs fonctionnent aussi, car chacun échange avec le serveur, mais ce cas n'est pas le but premier.
+
+## Relier un portable
+
+1. Sur le **serveur**, le propriétaire ouvre Réglages → Synchronisation → **Portables**, donne un nom au portable et clique sur **Ajouter un portable**.
+2. Le serveur affiche une **clé** (`stemma84sync_…`), une seule fois. Il n'en garde que l'empreinte (SHA-256).
+3. Dans l'**application Windows**, on ouvre Réglages → Synchronisation, on colle l'adresse du serveur et la clé, puis on clique sur **Relier et copier l'arbre**.
+4. Le portable fait d'abord une sauvegarde de son propre arbre. Il le remplace ensuite par celui du serveur, puis télécharge toutes les images en vérifiant l'empreinte de chacune.
+
+La clé ne permet que la synchronisation : elle ouvre la copie de l'arbre, l'échange des modifications et le téléchargement des images. Elle ne donne accès ni aux comptes, ni aux sauvegardes, ni aux réglages. Le serveur la refuse sur toute autre adresse (`sync_key_only`). Elle agit au nom du compte qui l'a créée, qui doit avoir le droit de modifier l'arbre. **Retirer** le portable dans la liste annule la clé aussitôt.
+
+## Synchroniser
+
+Le bouton **Synchroniser** se trouve dans Réglages → Synchronisation et dans la barre de gauche de l'application, avec le nombre de modifications à envoyer. Il fait, dans l'ordre :
+
+1. **Envoi.** Le portable envoie ses modifications depuis le dernier échange (`POST /api/sync/push`), lues dans son journal `change_log`. Chaque champ modifié part avec sa version.
+2. **Images du portable.** Le serveur répond avec la liste des images ajoutées sur le portable qu'il n'a pas encore. Le portable les envoie (`POST /api/sync/media/:id`), et le serveur vérifie l'empreinte de chacune.
+3. **Réception.** Le portable reçoit les modifications du serveur depuis le dernier échange (`GET /api/sync/changes`), sans celles qu'il vient d'envoyer.
+4. **Images du serveur.** Le portable télécharge les images qui lui manquent.
+
+Une image qui n'a pas pu passer (coupure, fichier absent) est redemandée à la synchronisation suivante.
+
+## Versions et conflits
+
+Chaque modification est inscrite dans `change_log` avec une **version** : une horloge logique hybride (`date-compteur-appareil`). Elle reste dans l'ordre même si l'horloge d'un appareil est un peu fausse. Le serveur porte le nom d'appareil `server`, chaque portable le sien (`desktop-…`).
+
+La comparaison se fait **champ par champ** : si le portable a corrigé une date et le serveur un lieu du même événement, les deux modifications sont gardées.
+
+Si **le même champ** a été modifié des deux côtés entre deux échanges, la version la plus récente l'emporte. **L'autre valeur n'est pas perdue** : elle est rangée dans la table `sync_conflicts`, que l'on revoit sur le serveur, dans Réglages → Synchronisation → **Conflits**.
+
+- **Rétablir** remet la valeur écartée à la place de la valeur gardée. Le portable la reçoit à l'échange suivant.
+- **Garder** classe le conflit sans rien changer.
+
+Les champs qui vont ensemble forment un seul conflit. Par exemple, une date est enregistrée telle qu'on l'a tapée et sous une forme qui sert au tri, et ces deux champs forment un seul conflit.
+
+Une suppression est un marquage (`deleted_at`) : elle se transmet comme une modification. Si l'on rétablit une valeur sur une fiche supprimée, la fiche réapparaît.
+
+## Quand il faut recopier l'arbre
+
+Certaines opérations remplacent l'arbre entier sans passer par le journal :
+- la **restauration d'une sauvegarde** ;
+- l'**import d'un fichier GEDCOM** ;
+- du côté du portable, une restauration faite dans l'application.
+
+Chacune change l'**époque** de l'arbre, un identifiant rangé dans `sync_meta`. Si l'époque du serveur a changé, le serveur refuse l'échange (`409 epoch_changed`). Le portable propose alors **Recopier l'arbre du serveur**. Les modifications pas encore envoyées seraient perdues ; une sauvegarde du portable est donc faite avant.
+
+## Ce qui est synchronisé
+
+- **Synchronisé :** personnes, noms, couples et enfants, événements et participants, lieux, dépôts, sources, citations, notes, images et leurs liens, recherches, corrections, dictionnaires, balises GEDCOM conservées. Les préférences de l'arbre suivent aussi, du serveur vers le portable.
+- **Non synchronisé :** les comptes, les jetons d'accès, les liens de partage, les sauvegardes et le journal d'activité. Chaque appareil garde les siens. Sur le portable, on se connecte avec le compte local créé au premier lancement.
+
+## Tables
+
+| Table | Rôle |
+|---|---|
+| `change_log` | Journal de chaque modification (table, fiche, champs, version, appareil). |
+| `sync_meta` | Époque de l'arbre ; sur le portable : serveur relié, clé, positions dans les journaux, date du dernier échange. |
+| `sync_devices` | Sur le serveur : portables reliés, empreinte de leur clé, dernier échange, date de retrait. |
+| `sync_conflicts` | Sur le serveur : valeurs écartées, à rétablir ou à garder. |
+
+## Adresses
+
+Toutes ces adresses commencent par `/api/sync` sur le serveur. L'application Windows a les siennes sous `/api/desktop/sync`, pour son écran Réglages.
+
+| Adresse | Rôle |
+|---|---|
+| `GET /snapshot` | Copie complète de l'arbre (première copie, recopie). |
+| `GET /changes?since=&epoch=` | Modifications du serveur depuis une position. |
+| `POST /push` | Modifications du portable ; réponse : conflits, images manquantes. |
+| `GET` / `POST /media/:id` | Une image, en base64, avec son empreinte. |
+| `GET` / `POST /devices`, `DELETE /devices/:id` | Portables (propriétaire, pas avec une clé). |
+| `GET /conflicts`, `POST /conflicts/:id/restore` ou `/keep` | Conflits. |
+
+Le code est dans `apps/server/src/sync/` :
+- `hub.ts` : le côté serveur ;
+- `client.ts` : le côté portable ;
+- `common.ts` : les deux.
+
+Les tests de bout en bout (copie, échange dans les deux sens, conflit, rétablissement, clé retirée, arbre remplacé) sont dans `apps/server/test/sync.test.ts`.

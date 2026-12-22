@@ -59,6 +59,8 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 3. Le crayon ✎ ouvre le formulaire complet : à côté du nom (identité ; c'est aussi là qu'on supprime la fiche), sur la ligne d'un événement, à côté d'une note.
 4. En tête des événements, des boutons proposent ce qui manque : **+ Naissance**, **+ Décès**, **+ Profession**, **+ Autre événement…**
 5. Le formulaire d'un événement montre le type, la date, le lieu et les images de l'acte ; le reste est sous **Plus de détails**. **Enregistrer et ajouter** (Maj+Entrée) enchaîne plusieurs événements.
+   **Âge dans l'acte** : on l'écrit comme dans l'acte (« 52 ans », « 3 mois », « environ 40 ans »). Sans lui, l'âge est calculé d'après la naissance et montré en italique ; un triangle orange signale un âge qui ne concorde pas avec les dates. Sans date de naissance, celle-ci est **estimée** d'après l'âge de l'acte ; **Enregistrer comme naissance** la garde.
+   **Notes** : la barre au-dessus de la zone de saisie met en gras, en italique, en liste ou ajoute un lien (aussi Ctrl+B, Ctrl+I). Les notes importées de Heredis en HTML s'affichent mises en forme.
 6. Dans tous les formulaires : **Entrée** enregistre, **Échap** annule (Ctrl+Entrée dans une zone de texte).
 7. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
 8. Sur tablette ou téléphone, **faites glisser vers la gauche** un événement, une note ou une citation : **Modifier** et **Supprimer** apparaissent, même hors du mode Modifier. Un glissement jusqu'au bord supprime directement. Après une suppression, **Annuler** reste proposé quelques secondes en bas de l'écran.
@@ -115,6 +117,7 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 ## Créer une source
 - Le plus simple : depuis la fiche d'une personne, **+ Citer une source** sous l'événement ; le titre et le type sont proposés.
 - Ou ici : **+ Nouvelle source**, pour une source à citer plus tard.
+- Collez le **lien** de l'acte en ligne : quand il contient la cote et la vue (souvent le cas), le formulaire les propose dessous ; **Reprendre** remplit les champs.
 
 ## Le titre des sources
 Les titres suivent la forme « Acte de naissance - DUPONT Jean Pierre » et se mettent à jour tout seuls quand on corrige un nom. Pour garder un titre à soi, décochez **Titre automatique** dans le formulaire de la source.
@@ -164,7 +167,12 @@ Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_00
 1. Cliquez sur **Rattacher un dossier**, puis **Choisir le dossier…**. Rien n'est envoyé à ce stade : seuls les noms des fichiers sont lus.
 2. Stemma84 lit dans chaque nom le département, la cote, la vue, le type d'acte et la personne, et propose la source qui correspond (ou une source à créer).
 3. Vérifiez le tableau : décochez ce qui ne convient pas, choisissez quand plusieurs sources sont possibles.
-4. Cliquez sur **Rattacher les … fichiers cochés** : les fichiers sont envoyés un par un et rangés.`,
+4. Cliquez sur **Rattacher les … fichiers cochés** : les fichiers sont envoyés un par un et rangés. L'ordre des images de chaque acte est vérifié à la fin.
+
+## L'ordre des images d'un acte
+- Recto, verso, vues successives : chaque image se range d'après le nom de son fichier (vue 0071 avant 0072, recto avant verso).
+- Pour changer l'ordre, faites **glisser** une vignette dans la source (ou dans l'événement, en mode Modifier), ou utilisez les flèches ‹ › sous la vignette. Le bouton ✥ la déplace vers une autre source.
+- **Ordre des images à vérifier**, en haut de cet écran, liste les actes dont l'ordre ne suit pas les noms des fichiers ; **Remettre dans l'ordre des noms** le rétablit.`,
 
   // ---------------------------------------------------------------------------
   "help.places.title": "Les lieux et la carte",
@@ -202,6 +210,10 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 1. Cochez les lignes (la case du titre coche toutes celles qui sont affichées, par exemple après un filtre par département).
 2. Dans la barre qui apparaît sous le tableau, donnez-leur le même statut ou la même priorité, ou supprimez-les.
 
+## Purger les recherches terminées
+- **Purger…** supprime les recherches « Trouvé » ou « Introuvable » : toutes, ou celles qui n'ont pas changé depuis un certain temps. Le nombre s'affiche avant de confirmer.
+- Pour n'en supprimer que certaines : **Choisir dans le tableau** les coche ; décochez celles à garder, puis **Supprimer** dans la barre.
+
 Une recherche ne disparaît jamais toute seule : quand l'acte est trouvé, passez-la à « Trouvé » et citez la source sur la fiche.`,
 
   // ---------------------------------------------------------------------------
@@ -216,6 +228,7 @@ Une recherche ne disparaît jamais toute seule : quand l'acte est trouvé, passe
 1. Le statut va de **À corriger** à **En cours**, puis **Corrigée** ou **Sans suite** ; il se change directement dans le tableau.
 2. Corrigez la fiche (le nom de la personne l'ouvre), puis notez comment vous avez vérifié et passez la correction à « Corrigée ».
 3. Tri, filtres et cases à cocher fonctionnent comme dans les recherches.
+4. **Purger…** supprime les corrections « Corrigée » ou « Sans suite », toutes ou les plus anciennes ; **Choisir dans le tableau** permet de n'en supprimer que certaines.
 
 Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
@@ -230,7 +243,10 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 4. Si Stemma84 refuse la saisie (une date illisible, par exemple), la proposition passe **à revoir** avec la raison : corrigez puis réessayez, ou refusez-la.
 
 ## Plusieurs à la fois
-Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres.
+Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres. Vous pouvez changer d'écran pendant ce temps : le menu montre l'avancement (« 3/10 »). Ne fermez pas l'onglet avant la fin.
+
+## Purger l'historique
+**Purger…**, à côté des propositions déjà traitées, supprime les propositions acceptées ou refusées, toutes ou les plus anciennes. Pour n'en supprimer que certaines, utilisez le bouton **Supprimer** de chacune. L'arbre ne change pas.
 
 ## Images du dossier d'import
 Copiez vos images d'actes dans le dossier **import** du dossier de données sur le serveur (par exemple docker/stemma84/data/import sur un Synology), puis demandez à Claude de les rattacher. Pour chaque image, il propose la source où la ranger, ou l'événement dont la source sera créée. **Voir l'image** montre le fichier avant de décider. Une fois acceptée, l'image est rangée dans les médias et retirée du dossier d'import. Si le fichier a disparu ou si une image identique est déjà dans l'arbre, rien n'est ajouté.
@@ -389,6 +405,22 @@ En plus du mot de passe, un code à 6 chiffres donné par une application de vot
 À chaque connexion, Stemma84 demandera ensuite le code du moment.`,
 
   // ---------------------------------------------------------------------------
+  "help.settings.sync.title": "Synchroniser un portable (travail hors ligne)",
+  "help.settings.sync.body": `L'**application Windows** garde sur un portable une copie complète de l'arbre et des images, pour travailler sans connexion (en salle d'archives), puis tout renvoyer au serveur.
+
+**Sur le serveur** (propriétaire) :
+1. Dans **Portables**, donnez un nom au portable et cliquez sur **Ajouter un portable**.
+2. Copiez la **clé** affichée : elle n'est montrée qu'une fois.
+
+**Dans l'application Windows** :
+1. Créez votre compte local au premier lancement (il protège le portable s'il est perdu).
+2. Réglages → **Synchronisation** : collez l'adresse du serveur et la clé, puis **Relier et copier l'arbre**. L'arbre et toutes les images sont copiés.
+3. Travaillez, même hors ligne. De retour en ligne, cliquez sur **Synchroniser** : vos modifications partent, celles du serveur arrivent.
+
+**Conflits** : si un même champ a été modifié des deux côtés entre deux synchronisations, la modification la plus récente l'emporte, et l'autre est rangée dans **Conflits** (sur le serveur), où **Rétablir** la remet.
+
+Si l'arbre du serveur est remplacé (restauration, import GEDCOM), le portable propose de **recopier** l'arbre.`,
+
   "help.settings.devices.title": "Les appareils connectés",
   "help.settings.devices.body": `La liste des appareils et navigateurs connectés à votre compte, avec leur dernière activité.
 

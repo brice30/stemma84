@@ -25,6 +25,7 @@
  *     e-mail des dépôts (EMAIL).
  */
 import type { Row } from "./import.ts";
+import { gedcomAge } from "../ages.ts";
 
 export type ExportTables = Partial<
   Record<
@@ -312,14 +313,15 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       return i >= 0 ? detailLines.splice(i, 1)[0]!.slice(prefix.length).trim() : null;
     };
     const cause = take("Cause :");
-    const husbandAge = take("Âge de l'époux :");
-    const wifeAge = take("Âge de l'épouse :");
-    const age = take("Âge :");
+    // L'âge déclaré a ses colonnes ; les lignes « Âge : » des détails viennent d'un ancien import.
+    const husbandAge = gedcomAge(s(e.husband_age) || null) ?? take("Âge de l'époux :");
+    const wifeAge = gedcomAge(s(e.wife_age) || null) ?? take("Âge de l'épouse :");
+    const age = gedcomAge(s(e.age) || null) ?? take("Âge :");
     const address = take("Adresse :");
     let value: string | null = null;
     if (type === "OCCU") value = s(e.label) || null;
     else if (!TYPED.has(type) && detailLines.length > 0) value = detailLines.splice(0).join("\n");
-    const hasMore = Boolean(e.date_gedcom || e.place_id || e.place_detail || e.notes || cause || age || address || (citesOfEvent.get(s(e.id))?.length ?? 0) > 0);
+    const hasMore = Boolean(e.date_gedcom || e.place_id || e.place_detail || e.notes || cause || age || husbandAge || wifeAge || address || (citesOfEvent.get(s(e.id))?.length ?? 0) > 0);
     w.add(1, type, value ?? (hasMore || TYPED.has(type) ? null : "Y"));
     if (e.label && type !== "OCCU") w.add(2, "TYPE", s(e.label));
     if (e.date_gedcom) {

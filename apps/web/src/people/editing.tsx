@@ -5,11 +5,13 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { IconCheck, IconChevronDown, IconChevronRight, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
-import { parseDateInput, suggestSourceTitle } from "@stemma84/core";
+import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { ACCEPTED_TYPES, MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
 import { api } from "../api.ts";
-import { dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
+import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
+import { NoteField } from "../notes/NoteText.tsx";
+import { noteSource } from "../notes/format.ts";
 
 export interface Place {
   id: string;
@@ -365,10 +367,21 @@ export interface EditableEvent {
   placeDetailGps?: string | null;
   tags?: string[];
   details: string | null;
+  /** Âges déclarés dans l'acte, forme enregistrée (« 35y »…). */
+  age?: string | null;
+  husbandAge?: string | null;
+  wifeAge?: string | null;
+  /** Âges calculés d'après la naissance, proposés en exemple dans les champs d'âge. */
+  ages?: { role: "person" | "husband" | "wife"; computed: ComputedAge | null }[];
   notes: string | null;
   researchState: string;
   isPrivate: boolean;
 }
+
+/** Actes où l'âge est souvent écrit : le champ est dans la première partie du formulaire. */
+const AGE_UP_FRONT = ["DEAT", "BURI", "MARR", "MARB", "MARC", "CENS"];
+/** Pas d'âge pour une naissance ni pour une profession. */
+const NO_AGE = ["BIRT", "OCCU"];
 
 const PERSON_TYPES = ["BIRT", "BAPM", "OCCU", "RESI", "CENS", "MILI", "EDUC", "CONF", "FCOM", "EMIG", "IMMI", "NATU", "WILL", "PROB", "DEAT", "BURI", "EVEN"];
 const FAMILY_TYPES = ["MARR", "MARB", "MARC", "ENGA", "DIV", "EVEN"];
@@ -462,7 +475,10 @@ export function EventForm({
     placeDetailGps: event?.placeDetailGps ?? "",
     tags: (event?.tags ?? []).join(", "),
     details: event?.details ?? "",
-    notes: event?.notes ?? "",
+    age: ageText(event?.age),
+    husbandAge: ageText(event?.husbandAge),
+    wifeAge: ageText(event?.wifeAge),
+    notes: noteSource(event?.notes),
     // Une profession n'est pas une recherche : aucun état par défaut.
     researchState: event?.researchState ?? (initialType === "OCCU" ? "none" : ""),
     isPrivate: event?.isPrivate ?? false,
@@ -489,6 +505,7 @@ export function EventForm({
 
   /** Champs secondaires déjà remplis : le volet s'ouvre de lui-même et en donne le nombre. */
   const labelInDetails = !LABELLED.includes(v.type);
+  const ageUpFront = AGE_UP_FRONT.includes(v.type);
   const filled = [
     labelInDetails && v.label.trim(),
     v.placeDetail.trim(),
@@ -496,6 +513,7 @@ export function EventForm({
     v.tags.trim(),
     v.time.trim(),
     v.details.trim(),
+    !ageUpFront && (v.age.trim() || v.husbandAge.trim() || v.wifeAge.trim()),
     v.notes.trim(),
     v.isPrivate,
   ].filter(Boolean).length;
@@ -537,6 +555,7 @@ export function EventForm({
       placeDetailGps: v.placeDetailGps,
       tags: v.tags,
       details: v.details,
+      ...(NO_AGE.includes(v.type) ? {} : isFamily ? { husbandAge: v.husbandAge, wifeAge: v.wifeAge } : { age: v.age }),
       notes: v.notes,
       isPrivate: v.isPrivate,
       ...(v.researchState ? { researchState: v.researchState } : {}),
@@ -576,6 +595,26 @@ export function EventForm({
   };
   const dirty = JSON.stringify(v) !== JSON.stringify(initial) || files.length > 0;
 
+  // Âge écrit dans l'acte ; l'âge calculé d'après la naissance est donné en exemple.
+  const computedFor = (role: "person" | "husband" | "wife") => {
+    const c = event?.ages?.find((a) => a.role === role)?.computed;
+    return c ? t("edit.ageComputed", { age: computedAge(c) }) : t("edit.ageHint");
+  };
+  const ageFields = NO_AGE.includes(v.type) ? null : isFamily ? (
+    <>
+      <Field label={t("edit.husbandAge")} hint={t("edit.ageHint")}>
+        <input value={v.husbandAge} onChange={(e) => set({ husbandAge: e.target.value })} placeholder={computedFor("husband")} />
+      </Field>
+      <Field label={t("edit.wifeAge")} hint={t("edit.ageHint")}>
+        <input value={v.wifeAge} onChange={(e) => set({ wifeAge: e.target.value })} placeholder={computedFor("wife")} />
+      </Field>
+    </>
+  ) : (
+    <Field label={t("edit.age")} hint={t("edit.ageHint")}>
+      <input value={v.age} onChange={(e) => set({ age: e.target.value })} placeholder={computedFor("person")} />
+    </Field>
+  );
+
   const labelField = (
     <Field label={t(v.type === "OCCU" ? "edit.occupationName" : "edit.label")} hint={v.type === "EVEN" ? t("edit.labelHint") : undefined}>
       <input value={v.label} onChange={(e) => set({ label: e.target.value })} autoFocus={initialType !== undefined && !chooseType && LABELLED.includes(initialType)} required={v.type === "OCCU"} />
@@ -596,6 +635,7 @@ export function EventForm({
         {!labelInDetails && labelField}
         <DateField label={t("edit.date")} value={v.date} onChange={(date) => set({ date })} inputRef={dateRef} />
         <PlaceField label={t("edit.place")} value={v.place} onChange={(place) => set({ place })} />
+        {ageUpFront && ageFields}
         {!event && v.type !== "OCCU" && (
           <Field label={t("edit.actFiles")} wide hint={files.length > 0 ? t("edit.actFilesChosen", { count: files.length }) : t("edit.actFilesHint")}>
             <input type="file" multiple accept={ACCEPTED_TYPES} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
@@ -610,6 +650,7 @@ export function EventForm({
         <>
           <div className="form-grid">
             {labelInDetails && labelField}
+            {!ageUpFront && ageFields}
             <Field label={t("edit.placeDetail")} hint={t("edit.placeDetailHint")}>
               <input value={v.placeDetail} onChange={(e) => set({ placeDetail: e.target.value })} />
             </Field>
@@ -635,9 +676,7 @@ export function EventForm({
             <Field label={t("edit.details")} wide>
               <textarea rows={2} value={v.details} onChange={(e) => set({ details: e.target.value })} />
             </Field>
-            <Field label={t("edit.eventNotes")} wide>
-              <textarea rows={2} value={v.notes} onChange={(e) => set({ notes: e.target.value })} />
-            </Field>
+            <NoteField label={t("edit.eventNotes")} value={v.notes} onChange={(notes) => set({ notes })} rows={2} />
           </div>
           <label className="checkbox">
             <input type="checkbox" checked={v.isPrivate} onChange={(e) => set({ isPrivate: e.target.checked })} />
@@ -678,8 +717,10 @@ export function NoteForm({
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(note?.title ?? "");
-  const [text, setText] = useState(note?.text ?? "");
-  const dirty = title !== (note?.title ?? "") || text !== (note?.text ?? "");
+  // Une note importée en HTML (Heredis) est convertie : on la modifie sous sa forme lisible.
+  const [initialText] = useState(() => noteSource(note?.text));
+  const [text, setText] = useState(initialText);
+  const dirty = title !== (note?.title ?? "") || text !== initialText;
   const { busy, error, run } = useSave(onSaved);
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -696,9 +737,7 @@ export function NoteForm({
       <Field label={t("edit.noteTitle")}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label={t("edit.noteText")}>
-        <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
-      </Field>
+      <NoteField label={t("edit.noteText")} value={text} onChange={setText} rows={6} wide={false} autoFocus />
       {error && <p className="error">{error}</p>}
       <Buttons busy={busy} onCancel={onCancel} onDelete={remove} keys="ctrlEnter" />
     </EditForm>

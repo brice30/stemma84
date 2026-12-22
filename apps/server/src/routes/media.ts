@@ -14,6 +14,16 @@
  *                                     selon docs/nommage-des-medias.md (propriétaire et éditeurs)
  *   DELETE /api/sources/:id/images/:mediaId
  *                                     retire l'image de la source (le fichier reste)
+ *   POST   /api/sources/:id/images/order {mediaIds}
+ *                                     range les images de la source dans cet ordre (toutes,
+ *                                     chacune une fois ; propriétaire et éditeurs)
+ *   POST   /api/media/:id/place       {sourceId?, before?} déplace l'image d'un acte : dans une
+ *                                     autre source (sourceId), avant l'image « before » ou à la
+ *                                     fin (propriétaire et éditeurs)
+ *   GET    /api/media/order-check?sources=id,id
+ *                                     les sources dont l'ordre des images ne suit pas leurs noms
+ *                                     de fichier, avec l'ordre attendu (voir core/media-order.ts) ;
+ *                                     toutes les sources sans « sources » (toute personne connectée)
  *   GET    /api/media/:id/annotations -> {strokes} traits dessinés sur l'image d'un acte
  *                                     (toute personne connectée)
  *   PUT    /api/media/:id/annotations {strokes} remplace les traits (propriétaire et éditeurs ;
@@ -30,7 +40,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { buildMediaName, toSafeAscii, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
+import { buildMediaName, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
@@ -131,6 +141,8 @@ export function storeSourceImage(
 ): { mediaId: string; path: string } {
   const sha256 = createHash("sha256").update(data).digest("hex");
   if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND source_id = ? AND deleted_at IS NULL").get(sha256, sourceId)) throw new Invalid("already_attached");
+  // Sans vue donnée : celle que porte le nom du fichier (« …_0071.jpg »), sinon celle de la source.
+  view = view ?? viewFromFileName(fileName);
 
   // Un fichier identique déjà présent (autre source, photo) n'est pas copié une seconde fois.
   const known = db.prepare("SELECT path FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256);
@@ -141,7 +153,9 @@ export function storeSourceImage(
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, data, { flag: "wx" });
   }
-  const last = db.prepare("SELECT MAX(position) AS p FROM media WHERE source_id = ? AND deleted_at IS NULL").get(sourceId);
+  // À sa place parmi les images de l'acte d'après les noms de fichier (une page 2 envoyée avant la page 1), sinon à la fin.
+  const existing = sourceImages(db, sourceId);
+  const at = insertionIndex(existing, { id: "", originalName: fileName, view });
   const mediaId = insertRow(db, "media", {
     path: relative,
     original_name: fileName.slice(0, 200),
@@ -150,9 +164,84 @@ export function storeSourceImage(
     size_bytes: data.length,
     source_id: sourceId,
     view,
-    position: last?.p === null || last?.p === undefined ? 0 : Number(last.p) + 1,
+    position: at,
   });
+  setImageOrder(db, sourceId, [...existing.slice(0, at).map((i) => i.id), mediaId, ...existing.slice(at).map((i) => i.id)]);
   return { mediaId, path: relative };
+}
+
+/** Une image d'acte, dans l'ordre où sa source la montre. */
+export interface SourceImageRow {
+  id: string;
+  path: string;
+  originalName: string | null;
+  view: string | null;
+  mimeType: string;
+}
+
+/** Les images d'une source, dans leur ordre. */
+export function sourceImages(db: DatabaseSync, sourceId: string): SourceImageRow[] {
+  return (db.prepare("SELECT id, path, original_name, view, mime_type FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid").all(sourceId) as Record<string, string | null>[]).map((m) => ({
+    id: String(m.id),
+    path: String(m.path),
+    originalName: m.original_name ?? null,
+    view: m.view ?? null,
+    mimeType: String(m.mime_type),
+  }));
+}
+
+/** Numérote 0, 1, 2… les images données, dans cet ordre (seules celles dont la place change sont réécrites). */
+export function setImageOrder(db: DatabaseSync, sourceId: string, ids: string[]): void {
+  const current = new Map((db.prepare("SELECT id, position FROM media WHERE source_id = ? AND deleted_at IS NULL").all(sourceId) as { id: string; position: number }[]).map((r) => [r.id, Number(r.position)]));
+  ids.forEach((id, position) => {
+    if (current.has(id) && current.get(id) !== position) updateRow(db, "media", id, { position });
+  });
+}
+
+/**
+ * Déplace l'image d'un acte : dans la source `targetId` (la sienne si absente),
+ * avant l'image `before` (à la fin si absente). Renvoie la source d'où elle
+ * vient, ou false si l'image n'existe pas. Invalid quand la source visée
+ * n'existe pas, que « before » n'en est pas une image, ou qu'elle a déjà ce
+ * fichier (already_attached).
+ */
+export function placeImage(db: DatabaseSync, mediaId: string, targetId: string | null, before: string | null): { from: string } | false {
+  const media = db.prepare("SELECT source_id, sha256 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(mediaId);
+  if (!media) return false;
+  const from = String(media.source_id);
+  const to = targetId ?? from;
+  if (to !== from) {
+    if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(to)) throw new Invalid("not_found");
+    if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND source_id = ? AND deleted_at IS NULL").get(String(media.sha256), to)) throw new Invalid("already_attached");
+  }
+  const others = sourceImages(db, to).filter((i) => i.id !== mediaId).map((i) => i.id);
+  const at = before === null ? others.length : others.indexOf(before);
+  if (at < 0) throw new Invalid("invalid");
+  if (to !== from) {
+    updateRow(db, "media", mediaId, { source_id: to, position: at });
+    setImageOrder(db, from, sourceImages(db, from).map((i) => i.id));
+  }
+  setImageOrder(db, to, [...others.slice(0, at), mediaId, ...others.slice(at)]);
+  return { from };
+}
+
+/** Sources dont les images ne sont pas dans l'ordre de leurs noms, avec l'ordre attendu. */
+export function imageOrderChecks(db: DatabaseSync, ids?: string[]) {
+  const sources =
+    ids ??
+    (db.prepare("SELECT source_id AS id FROM media WHERE source_id IS NOT NULL AND deleted_at IS NULL GROUP BY source_id HAVING COUNT(*) > 1").all() as { id: string }[]).map((r) => r.id);
+  return sources.flatMap((sourceId) => {
+    const source = db.prepare("SELECT title FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId);
+    if (!source) return [];
+    const images = sourceImages(db, sourceId);
+    const expected = imageOrderIssue(images);
+    if (!expected) return [];
+    const nameOf = (id: string) => {
+      const i = images.find((x) => x.id === id)!;
+      return i.originalName || path.basename(i.path);
+    };
+    return [{ sourceId, title: String(source.title), current: images.map((i) => ({ id: i.id, fileName: nameOf(i.id), view: i.view })), expected, expectedNames: expected.map(nameOf) }];
+  });
 }
 
 /** Le chemin a déjà le nom voulu, éventuellement suivi de « _2 », « _3 »… (deux images du même acte). */
@@ -185,35 +274,94 @@ export function renameSourceImages(db: DatabaseSync, mediaDir: string, ids?: Ite
   for (const sourceId of sources) {
     if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) continue;
     if (sourceSubject(db, sourceId).ambiguous) continue;
-    const images = db.prepare("SELECT id, path, view FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, rowid").all(sourceId) as {
-      id: string;
-      path: string;
-      view: string | null;
-    }[];
-    for (const image of images) {
-      const ext = path.extname(image.path).slice(1).toLowerCase() || "jpg";
-      const wanted = sourceImagePath(db, sourceId, image.view, ext);
-      if (hasWantedName(image.path, wanted)) continue;
-      if (db.prepare("SELECT 1 FROM media WHERE path = ? AND id <> ? AND deleted_at IS NULL").get(image.path, image.id)) continue;
-      const from = insideFolder(mediaDir, image.path);
-      if (!existsSync(from) || !statSync(from).isFile()) continue;
-      const relative = withUniqueSuffix(wanted, (p) => existsSync(insideFolder(mediaDir, p)));
-      const to = insideFolder(mediaDir, relative);
-      try {
-        mkdirSync(path.dirname(to), { recursive: true });
-        renameSync(from, to);
-      } catch {
-        continue;
-      }
-      try {
-        transaction(db, () => updateRow(db, "media", image.id, { path: relative }));
-        renamed++;
-      } catch {
-        renameSync(to, from);
-      }
-    }
+    renamed += renameInOrder(db, mediaDir, sourceId);
   }
   return renamed;
+}
+
+/** `stem.ext` pour la première image, `stem_2.ext` pour la deuxième… */
+function numbered(wanted: string, n: number): string {
+  if (n === 1) return wanted;
+  const dot = wanted.lastIndexOf(".");
+  return dot > wanted.lastIndexOf("/") ? `${wanted.slice(0, dot)}_${n}${wanted.slice(dot)}` : `${wanted}_${n}`;
+}
+
+/**
+ * Renomme les images d'une source d'après ce qu'elle montre, dans leur ordre :
+ * la première sous le nom voulu, les suivantes au même nom suivies de _2, _3…
+ * Deux images échangées échangent donc leurs noms (en passant par un nom
+ * provisoire). Une image n'est pas touchée quand son fichier sert aussi à une
+ * autre image ou qu'il manque ; quand le nom voulu est pris par un autre
+ * fichier, elle prend le suivant libre. Renvoie le nombre d'images renommées.
+ */
+function renameInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): number {
+  const images = sourceImages(db, sourceId);
+  const ours = new Set(images.map((i) => i.path));
+  const seen = new Map<string, number>();
+  const taken = new Set<string>();
+  const plan: { id: string; from: string; to: string }[] = [];
+  for (const image of images) {
+    const ext = path.extname(image.path).slice(1).toLowerCase() || "jpg";
+    // Une image rangée sans vue reprend celle de son nom d'origine (rattrape les anciens ajouts).
+    const wanted = sourceImagePath(db, sourceId, image.view ?? viewFromFileName(image.originalName), ext);
+    const n = (seen.get(wanted) ?? 0) + 1;
+    seen.set(wanted, n);
+    let target = numbered(wanted, n);
+    if (image.path === target) {
+      taken.add(target);
+      continue;
+    }
+    if (db.prepare("SELECT 1 FROM media WHERE path = ? AND id <> ? AND deleted_at IS NULL").get(image.path, image.id)) continue;
+    const file = insideFolder(mediaDir, image.path);
+    if (!existsSync(file) || !statSync(file).isFile()) continue;
+    // Nom pris par un fichier qui n'est pas une image de cette source : on garde le nom actuel s'il convient, sinon le suivant libre.
+    const busy = (p: string) => taken.has(p) || (!ours.has(p) && existsSync(insideFolder(mediaDir, p)));
+    if (busy(target)) {
+      if (hasWantedName(image.path, wanted)) {
+        taken.add(image.path);
+        continue;
+      }
+      target = withUniqueSuffix(wanted, busy);
+    }
+    taken.add(target);
+    plan.push({ id: image.id, from: image.path, to: target });
+  }
+  if (plan.length === 0) return 0;
+  // 1. Chaque fichier sous un nom provisoire, pour que deux images puissent échanger leurs noms.
+  const moved: { id: string; from: string; temp: string; to: string; done?: boolean }[] = [];
+  for (const step of plan) {
+    const temp = `${step.from}.${step.id}.tmp`;
+    try {
+      renameSync(insideFolder(mediaDir, step.from), insideFolder(mediaDir, temp));
+      moved.push({ ...step, temp });
+    } catch {
+      // Ce fichier garde son nom.
+    }
+  }
+  // 2. Puis sous son nom définitif (le nom d'origine, si c'est impossible).
+  for (const m of moved) {
+    const to = insideFolder(mediaDir, m.to);
+    try {
+      if (existsSync(to)) throw new Error("taken");
+      mkdirSync(path.dirname(to), { recursive: true });
+      renameSync(insideFolder(mediaDir, m.temp), to);
+      m.done = true;
+    } catch {
+      renameSync(insideFolder(mediaDir, m.temp), insideFolder(mediaDir, m.from));
+    }
+  }
+  const done = moved.filter((m) => m.done);
+  try {
+    transaction(db, () => {
+      for (const m of done) updateRow(db, "media", m.id, { path: m.to });
+    });
+  } catch {
+    // La base refuse : chaque fichier reprend son nom (par un nom provisoire, au cas où deux s'échangeaient).
+    for (const m of done) renameSync(insideFolder(mediaDir, m.to), insideFolder(mediaDir, m.temp));
+    for (const m of done) renameSync(insideFolder(mediaDir, m.temp), insideFolder(mediaDir, m.from));
+    return 0;
+  }
+  return done.length;
 }
 
 type WithId = { Params: { id: string } };
@@ -304,6 +452,20 @@ export const sourceImageRoutes =
         if (!db.prepare("SELECT 1 FROM media WHERE id = ? AND source_id = ? AND deleted_at IS NULL").get(mediaId, id)) return false;
         // Le fichier reste dans le dossier des médias ; seule la fiche de l'image disparaît.
         deleteRow(db, "media", mediaId);
+        setImageOrder(db, id, sourceImages(db, id).map((i) => i.id));
+        return { ok: true };
+      }),
+    );
+    app.post<WithId>("/:id/images/order", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const sourceId = request.params.id;
+        if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) return false;
+        const ids = body.mediaIds;
+        const current = sourceImages(db, sourceId).map((i) => i.id);
+        // Toutes les images de la source, chacune une fois : un ordre partiel cacherait une image.
+        if (!Array.isArray(ids) || ids.length !== current.length || new Set(ids).size !== ids.length || !ids.every((id) => typeof id === "string" && current.includes(id)))
+          throw new Invalid("invalid");
+        setImageOrder(db, sourceId, ids as string[]);
         return { ok: true };
       }),
     );
@@ -413,6 +575,24 @@ export const mediaRoutes =
   (store: Store, mediaDir: string): FastifyPluginAsync =>
   async (app) => {
     app.get("/", async () => listMedia(store.db));
+    app.get<{ Querystring: { sources?: string } }>("/order-check", async (request) => {
+      const ids = request.query.sources?.split(",").filter(Boolean).slice(0, 2000);
+      return imageOrderChecks(store.db, ids?.length ? ids : undefined);
+    });
+    app.post<WithId>("/:id/place", async (request, reply) => {
+      let from: string | null = null;
+      const answer = await edit(store, request, reply, (db, body) => {
+        const target = typeof body.sourceId === "string" && body.sourceId ? body.sourceId : null;
+        const before = typeof body.before === "string" && body.before ? body.before : null;
+        const placed = placeImage(db, request.params.id, target, before);
+        if (!placed) return false;
+        from = placed.from;
+        return { ok: true, from: placed.from };
+      });
+      // La source quittée renumérote ses images restantes (la source d'arrivée l'est par edit).
+      if (from) store.onSourcesChanged?.(new Set([from]));
+      return answer;
+    });
     // Seuls les noms et tailles des fichiers sont envoyés : les fichiers eux-mêmes viennent ensuite,
     // un par un, pour ceux que l'utilisateur a validés.
     app.post("/match", { bodyLimit: 4 * 1024 * 1024 }, async (request, reply) =>

@@ -12,6 +12,7 @@ import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, Icon
 import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
+import { MoveImage, OrderWarning, ThumbTools, useImageDrag } from "./ImageOrder.tsx";
 
 /** Taille maximale acceptée par le serveur pour l'image d'un acte (30 Mo). */
 export const MAX_BYTES = 30 * 1024 * 1024;
@@ -59,6 +60,7 @@ export function SourceImages({
   sourceId,
   title,
   images,
+  imageOrder = null,
   transcription,
   canEdit,
   onChanged,
@@ -66,6 +68,8 @@ export function SourceImages({
   sourceId: string;
   title: string;
   images: SourceImage[];
+  /** Ordre attendu d'après les noms des fichiers, quand il diffère de l'ordre actuel. */
+  imageOrder?: string[] | null;
   transcription: string | null;
   canEdit: boolean;
   onChanged: () => void;
@@ -75,9 +79,20 @@ export function SourceImages({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [open, setOpen] = useState<number | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const pictures = images.filter((i) => !opensAsFile(i.mimeType));
+  const drag = useImageDrag(
+    images.map((i) => ({ id: i.id, sourceId })),
+    canEdit && images.length > 1,
+    onChanged,
+    setError,
+  );
 
   if (!canEdit && images.length === 0) return null;
+  const nameOf = (id: string) => {
+    const image = images.find((i) => i.id === id);
+    return image?.originalName || image?.fileName || "";
+  };
 
   const send = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -117,9 +132,10 @@ export function SourceImages({
     <section className="record-section">
       <h2>{t("sourceImages.title")}</h2>
       {images.length === 0 && <p className="hint">{t("sourceImages.none")}</p>}
+      {imageOrder && <OrderWarning sourceId={sourceId} expected={imageOrder} names={imageOrder.map(nameOf)} canEdit={canEdit} onChanged={onChanged} />}
       <ul className="source-images">
         {images.map((image) => (
-          <li key={image.id}>
+          <li key={image.id} {...drag.props({ id: image.id, sourceId })}>
             {opensAsFile(image.mimeType) ? (
               <a className="source-thumb pdf" href={fileUrl(image.id)} target="_blank" rel="noopener" title={t(isPdf(image) ? "sourceImages.openPdf" : "sourceImages.openFile")}>
                 {isPdf(image) ? <IconFileTypePdf size={32} /> : <IconFile size={32} />}
@@ -135,9 +151,29 @@ export function SourceImages({
                 <IconTrash size={14} />
               </button>
             )}
+            {canEdit && (
+              <ThumbTools
+                {...drag.edges({ id: image.id, sourceId })}
+                onEarlier={() => drag.step({ id: image.id, sourceId }, -1)}
+                onLater={() => drag.step({ id: image.id, sourceId }, 1)}
+                onMove={() => setMoving(image.id)}
+              />
+            )}
           </li>
         ))}
       </ul>
+      {canEdit && images.length > 1 && <p className="hint">{t("imageOrder.dragHint")}</p>}
+      {moving && (
+        <MoveImage
+          mediaId={moving}
+          currentSourceId={sourceId}
+          onDone={() => {
+            setMoving(null);
+            onChanged();
+          }}
+          onCancel={() => setMoving(null)}
+        />
+      )}
       {canEdit && (
         <p>
           <input ref={input} type="file" multiple accept={ACCEPTED_TYPES} hidden onChange={(e) => void send(e.target.files)} />

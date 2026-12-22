@@ -6,12 +6,13 @@
  * ligne ou pour toutes les lignes cochées.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconPencil, IconPlus, IconSearch, IconShieldCheck } from "@tabler/icons-react";
+import { IconPencil, IconPlus, IconSearch, IconShieldCheck , IconTrash } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { BulkBar } from "./BulkBar.tsx";
+import { PurgeDone } from "./PurgeDone.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { eventLabel, People, STATUSES, StatusFilter } from "./ResearchScreen.tsx";
@@ -42,6 +43,7 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
   const [editing, setEditing] = useState<Correction | "new" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [purging, setPurging] = useState(false);
 
   useEffect(() => {
     api<Correction[]>("GET", "/api/corrections")
@@ -118,12 +120,34 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
                 <IconShieldCheck size={16} /> {t("nav.checks")}
               </button>
             )}
+            <button type="button" className="secondary" onClick={() => setPurging(true)} title={t("purge.hint")}>
+              <IconTrash size={16} /> {t("purge.open")}
+            </button>
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("corrections.new")}
             </button>
           </span>
         )}
       </div>
+      {purging && (
+        <PurgeDone
+          endpoint="/api/corrections"
+          labels="corrections"
+          onClose={() => setPurging(false)}
+          onDone={() => {
+            setPurging(false);
+            setChecked(new Set());
+            setVersion((v) => v + 1);
+          }}
+          onChoose={(ids) => {
+            // Les lignes terminées, toutes visibles et cochées : on décoche celles à garder.
+            setPurging(false);
+            setQuery("");
+            setStatuses(["found", "not_found"]);
+            setChecked(new Set(ids));
+          }}
+        />
+      )}
       <details className="how-it-works">
         <summary>{t("common.howItWorks")}</summary>
         <p>{t("corrections.how")}</p>

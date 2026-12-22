@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconBook2, IconExternalLink, IconLock, IconPencil, IconPlus, IconSearch, IconWriting } from "@tabler/icons-react";
 import { api } from "../api.ts";
+import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
 import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
@@ -52,6 +53,8 @@ interface SourceDetail extends Record<string, unknown> {
   repository: string | null;
   repositoryEmail?: string | null;
   images: SourceImage[];
+  /** Ordre attendu des images d'après leurs noms, quand il diffère (sinon null). */
+  imageOrder?: string[] | null;
   citations: {
     id: string;
     quality: number;
@@ -321,6 +324,7 @@ function SourceView({
         sourceId={source.id}
         title={source.title}
         images={source.images}
+        imageOrder={source.imageOrder ?? null}
         transcription={source.transcription}
         canEdit={canEdit}
         onChanged={() => setVersion((v) => v + 1)}
@@ -334,7 +338,7 @@ function SourceView({
       {source.notes && (
         <section className="record-section">
           <h2>{t("source.notes")}</h2>
-          <p className="pre">{source.notes}</p>
+          <NoteText text={source.notes} />
         </section>
       )}
       <section className="record-section">

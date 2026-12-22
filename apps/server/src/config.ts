@@ -57,6 +57,8 @@ export interface ServerConfig {
    * (protocole et nom d'hôte, en-têtes du proxy compris).
    */
   publicUrl: string | null;
+  /** Serveur embarqué dans l'application Windows (STEMMA_DESKTOP=1) : synchronisation avec le serveur de référence. */
+  desktop: boolean;
 }
 
 function positiveInteger(
@@ -142,5 +144,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
         ? env.STEMMA_REQUIRE_2FA === "true"
         : trustProxy !== null,
     publicUrl,
+    desktop: env.STEMMA_DESKTOP === "1",
   };
 }

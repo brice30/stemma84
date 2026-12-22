@@ -9,17 +9,20 @@ import { ConnectorSettings } from "./ConnectorSettings.tsx";
 import { DisplaySettings } from "./DisplaySettings.tsx";
 import { ActivitySettings, DevicesSettings, SecuritySettings } from "./SecuritySettings.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { SyncSettings } from "./SyncSettings.tsx";
 
-export type SettingsTab = "backups" | "accounts" | "tokens" | "security" | "devices" | "activity" | "display";
+export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "security" | "devices" | "activity" | "display";
 
 export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User; initialTab?: SettingsTab; onUserChanged: () => void }) {
   const owner = user.role === "owner";
   // Un lien de partage n'a ni mot de passe ni appareils à gérer.
   const tabs: SettingsTab[] = owner
-    ? ["backups", "accounts", "tokens", "display", "security", "devices", "activity"]
+    ? ["backups", "sync", "accounts", "tokens", "display", "security", "devices", "activity"]
     : user.kind === "link"
       ? ["display"]
-      : ["display", "security", "devices"];
+      : user.role === "editor"
+        ? ["display", "sync", "security", "devices"]
+        : ["display", "security", "devices"];
   const [tab, setTab] = useState<SettingsTab>(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]!);
   return (
     <>
@@ -34,6 +37,7 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
         ))}
       </div>
       {tab === "backups" && <BackupSettings />}
+      {tab === "sync" && <SyncSettings user={user} />}
       {tab === "accounts" && <AccountsSettings />}
       {tab === "tokens" && (
         <>

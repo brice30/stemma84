@@ -10,8 +10,16 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 
-/** Name of this device in versions and in the journal. */
-const DEVICE = "server";
+/**
+ * Nom de cet appareil dans les versions et le journal : « server » sur le serveur,
+ * « desktop-… » dans l'application Windows une fois reliée (voir sync/client.ts).
+ */
+let DEVICE = "server";
+export const currentDevice = () => DEVICE;
+export function setDevice(name: string): void {
+  if (!/^[a-z0-9-]{1,40}$/.test(name)) throw new Error(`Bad device name: ${name}`);
+  DEVICE = name;
+}
 
 let lastTime = "";
 let counter = 0;
@@ -33,15 +41,17 @@ export function nextVersion(now = new Date().toISOString()): string {
 
 export type Values = Record<string, SQLInputValue>;
 
-function log(db: DatabaseSync, table: string, id: string, version: string, payload: Values | null): void {
+function log(db: DatabaseSync, table: string, id: string, version: string, payload: Values | null, device = DEVICE): void {
   db.prepare("INSERT INTO change_log (table_name, row_id, version, device_id, payload) VALUES (?, ?, ?, ?, ?)").run(
     table,
     id,
     version,
-    DEVICE,
+    device,
     payload === null ? null : JSON.stringify(payload),
   );
 }
+/** Inscrit au journal une modification venue d'un autre appareil (synchronisation). */
+export const logChange = log;
 
 /** Only plain column names reach the SQL text. */
 function columns(values: Values): string[] {

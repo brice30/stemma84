@@ -113,3 +113,42 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Application Windows (dossier desktop/) : l'installateur Stemma84-Setup-<version>.exe
+  # est fabriqué à chaque envoi sur main, puis joint à la version v<version> du dépôt
+  # (onglet « Releases »), créée au besoin. Voir docs/application-windows.md.
+  windows:
+    name: Application Windows
+    needs: [tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm run build --workspace @stemma84/web
+      - run: npm run catalogues --workspace @stemma84/server
+      - name: Fabriquer l'installateur
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run dist
+      - name: Joindre à la version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          file="desktop/release/Stemma84-Setup-$version.exe"
+          if ! gh release view "v$version" > /dev/null 2>&1; then
+            gh release create "v$version" --title "Stemma84 $version" --notes "Image Docker : kr0nos84/stemma84:$version. Application Windows : Stemma84-Setup-$version.exe ci-dessous." --target "$GITHUB_SHA"
+          fi
+          gh release upload "v$version" "$file" --clobber

@@ -13,9 +13,12 @@
  *                       le fichier lui-même, pour le voir avant d'accepter
  *                       (propriétaire, éditeurs)
  *   POST /api/media/import/attach
- *                       {file, sourceId | eventId, view?, callNumber?, title?}
+ *                       {file | files, sourceId | eventId, view?, callNumber?, title?}
  *                       range le fichier dans une source existante, ou dans une
- *                       source créée et citée sur l'événement (propriétaire,
+ *                       source créée et citée sur l'événement. « files » : les
+ *                       images d'un même acte (recto, verso, vues successives),
+ *                       toutes dans la même source et dans cet ordre, sauf si
+ *                       leurs noms en disent un autre (propriétaire,
  *                       éditeurs ; c'est l'opération attach_media des
  *                       propositions de l'IA, appliquée quand on l'accepte)
  *
@@ -30,7 +33,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, 
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyPluginAsync } from "fastify";
-import { DOCUMENT_WORDS } from "@stemma84/core";
+import { DOCUMENT_WORDS, imageOrderIssue, viewFromFileName } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { insideFolder } from "../backup/service.ts";
@@ -38,7 +41,7 @@ import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
 import { insertRow, exists } from "../tree/write.ts";
 import { edit, Invalid, text } from "./edit.ts";
 import { createSource } from "./sources.ts";
-import { documentType, formatNotice, MAX_SOURCE_IMAGE_BYTES, storeSourceImage } from "./media.ts";
+import { documentType, formatNotice, MAX_SOURCE_IMAGE_BYTES, sourceImages, storeSourceImage } from "./media.ts";
 
 /** Fichiers pris en compte : images et PDF. */
 const DOCUMENT_FILE = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
@@ -159,12 +162,14 @@ export const mediaImportRoutes =
       const matches = page.length ? matchMediaFiles(store.db, page) : [];
       // Fichiers pour lesquels une proposition de rattachement attend déjà une décision.
       const proposed = new Set(
-        (store.realDb.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[]).map(
+        (store.realDb.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[]).flatMap(
           (r) => {
             try {
-              return cleanImportPath(importFileOf(JSON.parse(r.body) as Record<string, unknown>));
+              const body = JSON.parse(r.body) as Record<string, unknown>;
+              const names = Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)];
+              return names.map((name) => cleanImportPath(name));
             } catch {
-              return "";
+              return [];
             }
           },
         ),
@@ -193,17 +198,24 @@ export const mediaImportRoutes =
     });
 
     app.post("/attach", async (request, reply) => {
-      let imported = "";
+      let imported: string[] = [];
       const outcome = await edit(store, request, reply, (db, body, prefs) => {
-        const file = importPath(importDir, importFileOf(body));
-        if (!existsSync(file) || !statSync(file).isFile()) throw new Invalid("import_file_missing");
-        if (statSync(file).size > MAX_SOURCE_IMAGE_BYTES) throw new Invalid("too_large");
-        const data = readFileSync(file);
-        const type = documentType(data);
-        if (!type) throw new Invalid("not_document");
-        // Pas de doublon : le même contenu, rangé ailleurs dans l'arbre, suffit à refuser.
-        const sha256 = createHash("sha256").update(data).digest("hex");
-        if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256)) throw new Invalid("already_in_tree");
+        // Un fichier, ou les fichiers d'un même acte dans leur ordre (20 au plus).
+        const names = Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)];
+        if (names.length > 20) throw new Invalid("invalid");
+        const files = names.map((name) => {
+          const file = importPath(importDir, name);
+          if (!existsSync(file) || !statSync(file).isFile()) throw new Invalid("import_file_missing");
+          if (statSync(file).size > MAX_SOURCE_IMAGE_BYTES) throw new Invalid("too_large");
+          const data = readFileSync(file);
+          const type = documentType(data);
+          if (!type) throw new Invalid("not_document");
+          // Pas de doublon : le même contenu, rangé ailleurs dans l'arbre (ou deux fois dans la liste), suffit à refuser.
+          const sha256 = createHash("sha256").update(data).digest("hex");
+          if (db.prepare("SELECT 1 FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256)) throw new Invalid("already_in_tree");
+          return { file, data, type, sha256 };
+        });
+        if (new Set(files.map((f) => f.sha256)).size !== files.length) throw new Invalid("already_in_tree");
 
         const view = loose(body.view, 50);
         // Source donnée : c'est elle qui compte (l'événement, s'il est donné aussi, sert d'explication).
@@ -234,19 +246,33 @@ export const mediaImportRoutes =
           insertRow(db, "citations", { source_id: sourceId, event_id: eventId, quality: 3, evidence: prefs.entry.citation.evidence });
           created = true;
         }
-        const stored = storeSourceImage(db, mediaDir, sourceId, data, type, path.basename(file), view);
-        imported = file;
-        const notice = formatNotice(type.mime);
-        return { ...stored, sourceId, sourceCreated: created, ...(notice ? { notice } : {}) };
+        // Plusieurs fichiers : chacun garde la vue de son nom (« view » ne vaut que pour ceux qui n'en ont pas).
+        const viewOf = (f: (typeof files)[number]) => (files.length > 1 ? (viewFromFileName(path.basename(f.file)) ?? view) : view);
+        const stored = files.map((f) => storeSourceImage(db, mediaDir, sourceId!, f.data, f.type, path.basename(f.file), viewOf(f)));
+        imported = files.map((f) => f.file);
+        const notice = files.map((f) => formatNotice(f.type.mime)).find(Boolean);
+        const order = imageOrderIssue(sourceImages(db, sourceId));
+        return {
+          ...stored[0]!,
+          ...(stored.length > 1 ? { mediaIds: stored.map((s) => s.mediaId) } : {}),
+          sourceId,
+          sourceCreated: created,
+          // L'ordre des images de l'acte ne suit pas leurs noms (choisi à la main avant) : à vérifier.
+          ...(order ? { imageOrderToCheck: true } : {}),
+          ...(notice ? { notice } : {}),
+        };
       });
       // Rangé dans les médias : le fichier quitte le dossier d'import (une fois l'enregistrement validé).
-      if (imported && outcome && typeof outcome === "object" && "mediaId" in outcome) {
-        try {
-          unlinkSync(imported);
-          return outcome;
-        } catch {
-          return { ...outcome, importFileKept: true };
+      if (imported.length && outcome && typeof outcome === "object" && "mediaId" in outcome) {
+        let kept = false;
+        for (const file of imported) {
+          try {
+            unlinkSync(file);
+          } catch {
+            kept = true;
+          }
         }
+        return kept ? { ...outcome, importFileKept: true } : outcome;
       }
       return outcome;
     });

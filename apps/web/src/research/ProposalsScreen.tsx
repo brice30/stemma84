@@ -16,10 +16,12 @@
  * avec l'erreur, et peut être réessayée ou refusée.
  */
 import { useCallback, useEffect, useState } from "react";
-import { IconCheck, IconPhoto, IconRobot, IconUser, IconX } from "@tabler/icons-react";
+import { IconCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
+import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { clearProposalBatch, runProposalBatch, useProposalBatch } from "./proposalBatch.ts";
 
 interface Proposal {
   id: string;
@@ -94,16 +96,20 @@ function ImportPreview({ file }: { file: string }) {
 export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit: boolean; onOpenPerson: (id: string) => void; onDecided?: () => void }) {
   const [list, setList] = useState<Proposal[] | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [purging, setPurging] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  /** Décision groupée en cours : combien sont faites sur combien. */
-  const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
-  const [batchResult, setBatchResult] = useState<{ ok: number; failed: number; action: "accept" | "reject" } | null>(null);
+  /** Décision groupée : menée en arrière-plan (proposalBatch.ts), elle continue si l'on change d'écran. */
+  const batch = useProposalBatch();
+  const progress = batch && !batch.finished ? batch : null;
+  const batchResult = batch?.finished ? { ok: batch.done - batch.failed, failed: batch.failed, action: batch.action } : null;
+  const batchErrors = batch?.errors ?? {};
   const load = useCallback(() => {
     api<Proposal[]>("GET", "/api/proposals").then(setList, () => setList([]));
   }, []);
-  useEffect(load, [load]);
+  // La liste suit l'avancement du lot (en revenant sur l'écran aussi).
+  useEffect(load, [load, batch?.done]);
 
   const decide = async (p: Proposal, action: "accept" | "reject") => {
     setBusy(p.id);
@@ -119,27 +125,24 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
     }
   };
 
+  /** Retire de l'historique une proposition décidée (rien ne change dans l'arbre). */
+  const remove = async (p: Proposal) => {
+    if (!confirm(t("proposals.removeConfirm"))) return;
+    try {
+      await api("DELETE", `/api/proposals/${p.id}`, {});
+    } catch (e) {
+      setErrors((all) => ({ ...all, [p.id]: errorText(e) }));
+    }
+    load();
+  };
+
   /** Accepte ou refuse les propositions cochées, l'une après l'autre. */
   const decideSelected = async (action: "accept" | "reject") => {
     const ids = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed")).map((p) => p.id);
     if (ids.length === 0) return;
-    setBatchResult(null);
-    let failed = 0;
-    setProgress({ done: 0, total: ids.length, failed: 0 });
-    for (const [i, id] of ids.entries()) {
-      try {
-        await api("POST", `/api/proposals/${id}/${action}`, {});
-      } catch (e) {
-        failed++;
-        setErrors((all) => ({ ...all, [id]: errorText(e) }));
-      }
-      setProgress({ done: i + 1, total: ids.length, failed });
-    }
-    setProgress(null);
+    clearProposalBatch();
     setSelected(new Set());
-    setBatchResult({ ok: ids.length - failed, failed, action });
-    load();
-    onDecided?.();
+    await runProposalBatch(ids, action, onDecided);
   };
 
   if (!list) return <p>{t("common.loading")}</p>;
@@ -178,7 +181,11 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           <IconRobot size={14} /> {t("proposals.by", { name: p.tokenName ?? t("proposals.unknownToken"), date: formatDateTime(p.createdAt) })}
           {p.decidedAt && <> · {t("proposals.decided", { name: p.decidedBy ?? "", date: formatDateTime(p.decidedAt) })}</>}
         </p>
-        {p.operation === "attach_media" && typeof p.body.file === "string" && (p.status === "pending" || failed) && <ImportPreview file={p.body.file} />}
+        {p.operation === "attach_media" &&
+          (p.status === "pending" || failed) &&
+          (Array.isArray(p.body.files) ? p.body.files : [p.body.file])
+            .filter((f): f is string => typeof f === "string")
+            .map((f) => <ImportPreview key={f} file={f} />)}
         <details>
           <summary>{t("proposals.details")}</summary>
           <table className="table proposal-fields">
@@ -202,7 +209,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           </p>
         )}
         {/* Une proposition « à revoir » montre déjà l'erreur enregistrée : pas de doublon. */}
-        {errors[p.id] && !failed && <p className="error">{errors[p.id]}</p>}
+        {(errors[p.id] || batchErrors[p.id]) && !failed && <p className="error">{errors[p.id] || batchErrors[p.id]}</p>}
         <div className="form-buttons">
           {canEdit && (p.status === "pending" || failed) && (
             <>
@@ -217,6 +224,11 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           {person && (
             <button className="secondary" onClick={() => onOpenPerson(person)}>
               <IconUser size={16} /> {t("proposals.openPerson")}
+            </button>
+          )}
+          {canEdit && (p.status === "accepted" || p.status === "rejected") && (
+            <button className="danger" disabled={working} onClick={() => void remove(p)} title={t("proposals.removeHint")}>
+              <IconTrash size={16} /> {t("proposals.remove")}
             </button>
           )}
         </div>
@@ -259,9 +271,27 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
       {open.length === 0 ? <p className="card empty">{t("proposals.none")}</p> : <ul className="proposal-list">{open.map(card)}</ul>}
       {done.length > 0 && (
         <>
-          <button className="link" onClick={() => setShowDone((v) => !v)}>
-            {showDone ? t("proposals.hideDone") : t("proposals.showDone", { count: done.length })}
-          </button>
+          <p className="proposal-history">
+            <button className="link" onClick={() => setShowDone((v) => !v)}>
+              {showDone ? t("proposals.hideDone") : t("proposals.showDone", { count: done.length })}
+            </button>
+            {canEdit && !purging && (
+              <button type="button" className="secondary small" onClick={() => setPurging(true)} title={t("purge.hintProposals")}>
+                <IconTrash size={14} /> {t("purge.open")}
+              </button>
+            )}
+          </p>
+          {purging && (
+            <PurgeDone
+              endpoint="/api/proposals"
+              labels="proposals"
+              onClose={() => setPurging(false)}
+              onDone={() => {
+                setPurging(false);
+                load();
+              }}
+            />
+          )}
           {showDone && <ul className="proposal-list">{done.map(card)}</ul>}
         </>
       )}

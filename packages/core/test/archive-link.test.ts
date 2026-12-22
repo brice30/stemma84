@@ -1,0 +1,43 @@
+// Cote et vue lues dans le lien d'un acte en ligne, et vue lue dans un nom de fichier. Adresses fictives.
+import { describe, expect, it } from "vitest";
+import { linkSuggestion, readArchiveLink, readableCallNumber } from "../src/archive-link.ts";
+import { viewFromFileName } from "../src/media-file-clues.ts";
+
+describe("archive links", () => {
+  it("reads the call number and view from the image shown or from named parameters", () => {
+    expect(readArchiveLink("https://archives.example.org/viewer/medias/collections/E/5E1234/FRAD030_5E1234_0071.jpg")).toEqual({ callNumber: "5 E 1234", view: "71", departmentCode: "30" });
+    expect(readArchiveLink("https://archives.example.org/v?s=FRAD030_5E1234_0001.jpg&e=FRAD030_5E1234_0071.jpg")).toMatchObject({ callNumber: "5 E 1234", view: "71" });
+    expect(readArchiveLink("https://archives.example.org/v?cote=4%20E%2098&vue=12")).toMatchObject({ callNumber: "4 E 98", view: "12" });
+    expect(readArchiveLink("https://archives.example.org/v?cote=2E1-9#vue/3")).toMatchObject({ callNumber: "2 E 1-9", view: "3" });
+    expect(readArchiveLink("https://archives.example.org/v/FRAD084_3E_12_0045.jpg")).toEqual({ callNumber: "3 E 12", view: "45", departmentCode: "84" });
+  });
+
+  it("says nothing for a link without them", () => {
+    expect(readArchiveLink("https://archives.example.org/ark:/12345/abcd")).toBeNull();
+    expect(readArchiveLink("https://example.org/photos/IMG_2041.jpg")).toBeNull();
+    expect(readArchiveLink("pas un lien")).toBeNull();
+    expect(readArchiveLink(null)).toBeNull();
+  });
+
+  it("suggests only what is missing or different", () => {
+    const url = "https://archives.example.org/v/FRAD030_5E1234_0071.jpg";
+    expect(linkSuggestion({ url, callNumber: "", view: "" })).toEqual({ callNumber: "5 E 1234", view: "71", departmentCode: "30" });
+    expect(linkSuggestion({ url, callNumber: "5E 1234", view: "0071" })).toBeNull();
+    expect(linkSuggestion({ url, callNumber: "5 E 1234", view: "70-72" })).toBeNull();
+    expect(linkSuggestion({ url, callNumber: "5 E 1235", view: "71" })).toEqual({ callNumber: "5 E 1234", departmentCode: "30" });
+    expect(readableCallNumber("5e1234")).toBe("5 E 1234");
+  });
+});
+
+describe("view in a file name", () => {
+  it("is read when it can be trusted", () => {
+    expect(viewFromFileName("AD30_5E1234_0071.jpg")).toBe("71");
+    expect(viewFromFileName("FRAD030_5E1234_1203.jpg")).toBe("1203");
+    expect(viewFromFileName("deces/5E1234_0072_deces_EXEMPLE_Paul.jpg")).toBe("72");
+    expect(viewFromFileName("IMG_2041.jpg")).toBeNull();
+    expect(viewFromFileName("IMG_0042.png")).toBeNull();
+    expect(viewFromFileName("scan_0012.jpg")).toBeNull();
+    expect(viewFromFileName("acte_recto.jpg")).toBeNull();
+    expect(viewFromFileName(null)).toBeNull();
+  });
+});

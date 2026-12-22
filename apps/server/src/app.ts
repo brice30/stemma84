@@ -36,6 +36,8 @@ import { eventRoutes, noteRoutes, personEditRoutes, placeRoutes } from "./routes
 import { placeMapRoutes } from "./routes/places.ts";
 import { familyRoutes, relativeRoutes } from "./routes/family.ts";
 import { citationRoutes, repositoryRoutes, sourceRoutes } from "./routes/sources.ts";
+import { syncHubRoutes } from "./sync/hub.ts";
+import { syncClientRoutes } from "./sync/client.ts";
 
 export interface AppDependencies {
   config: ServerConfig;
@@ -123,6 +125,9 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(compactRoutes(store), { prefix: "/api/tree" });
   await app.register(dashboardRoutes(store, backups), { prefix: "/api/dashboard" });
   await app.register(checkRoutes(store), { prefix: "/api/checks" });
+  await app.register(syncHubRoutes(store, config.mediaDir), { prefix: "/api/sync" });
+  // Application Windows : relier le portable au serveur et synchroniser (sync/client.ts).
+  if (config.desktop) await app.register(syncClientRoutes(store, config, backups), { prefix: "/api/desktop" });
 
   if (config.webDir) {
     // Production: the same server delivers the web app, so only one port is

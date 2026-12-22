@@ -62,11 +62,62 @@ En tête des événements, des boutons proposent **ce qui manque** : **+ Naissan
 
 Les **étiquettes** apparaissent sous le nom dès qu'on clique sur Modifier : Mort pour la France, père ou mère introuvable, sans descendance, fiche terminée, fiche privée… Un clic allume ou éteint une étiquette, et c'est enregistré tout de suite, sans formulaire.
 
+### Âge dans l'acte
+
+Beaucoup d'actes donnent l'âge de la personne : « décédé âgé de 52 ans », « l'époux âgé de 25 ans ». Cet âge a son propre champ, **Âge dans l'acte**, dans le formulaire de l'événement :
+- **Où le trouver.** Pour un décès, une inhumation, un mariage, un contrat de mariage ou un recensement, le champ est à côté du lieu. Pour les autres événements, il est sous **Plus de détails**. Il n'y en a pas pour une naissance ni pour une profession.
+- **Pour un couple.** Un événement de couple (mariage, contrat…) a deux champs : **âge de l'époux** et **âge de l'épouse**.
+- **Comment l'écrire.** On l'écrit comme dans l'acte : « 35 ans », « 35 ans et 3 mois », « 8 jours », « 2 semaines », « un an et demi », « environ 40 ans », « moins d'un an », « trente et un ans », « mort-né ». Un nombre seul compte en années.
+- **Ce qui n'est pas compris** (« majeur », « en bas âge ») est gardé tel quel.
+
+**L'âge calculé.** Quand la date de naissance est connue (ou, à défaut, celle du baptême), Stemma84 calcule l'âge à la date de l'événement :
+- **Deux dates précises au jour :** l'âge exact (« 34 ans », « 1 an et 3 mois », « 12 jours »).
+- **Une date approximative :** les âges possibles (« 29 ou 30 ans », « 29 à 33 ans »), ou « environ 40 ans » pour une naissance « vers ».
+- **Pas de calcul** pour la naissance et le baptême eux-mêmes, pour une succession, ni quand l'incertitude dépasse dix ans.
+
+**À l'affichage.**
+- Sur la ligne de l'événement, on lit l'âge de l'acte ou, à défaut, l'âge calculé, en italique et plus discret.
+- L'événement déplié donne les deux.
+- Dans le formulaire, l'âge calculé est proposé en grisé dans le champ vide (« calculé : 34 ans »).
+
+**Âges qui ne concordent pas.** Si l'âge de l'acte s'écarte trop de l'âge calculé, un triangle orange le signale : plus de deux ans de moins, ou plus de trois ans de plus. Les actes anciens arrondissent souvent, d'où cette tolérance. C'est souvent le signe d'une erreur de date, ou d'une confusion avec un homonyme.
+
+**Naissance estimée.** Quand une personne n'a ni naissance ni baptême datés, Stemma84 déduit sa naissance de l'âge écrit dans un acte. Cela peut être son propre acte, ou son âge au mariage. Par exemple, « décédé le 3 mai 1890, âgé de 52 ans » donne une naissance **vers 1837**. Elle apparaît en tête des événements, avec l'acte d'où elle vient :
+- **Comment elle se calcule.** Un âge en années compte des années révolues : la personne est née entre 52 et 53 ans avant l'acte. On garde l'année du milieu. Un âge en mois ou en jours, avec un acte daté au jour, donne le jour.
+- **Plusieurs âges.** S'il y en a plusieurs, l'acte daté au jour l'emporte, puis le plus ancien : l'âge d'un jeune marié est plus sûr que celui d'un vieillard.
+- **Pas d'estimation** pour un âge « moins de » ou « plus de », un âge non compris, ou un acte daté trop vaguement.
+- **L'enregistrer.** En mode Modifier, **Enregistrer comme naissance** crée l'événement Naissance avec une date « calculée » (`CAL 1837` en GEDCOM, ou `ABT` si l'âge était « environ »). L'estimation disparaît dès qu'une naissance ou un baptême est daté.
+
+**GEDCOM.** Les âges sont lus et écrits avec la balise `AGE`, sous l'événement, ou sous `HUSB` et `WIFE` pour un mariage. GEDCOM ne connaît pas « environ » : « environ 40 ans » s'exporte en `40y`. Les âges qu'un import précédent avait rangés dans **Détails** (« Âge : 40y ») ont été déplacés dans ce champ lors de la mise à jour.
+
 ### Les professions
 
 Une personne peut exercer plusieurs métiers au cours de sa vie : **+ Ajouter une profession** (en mode Modifier) en ajoute un, autant de fois que nécessaire. Seul le nom du métier est demandé ; la date, le lieu et la source sont facultatifs. Chaque profession est une ligne de la vie de la personne (« Profession : Laboureur »), et toutes apparaissent sous le nom, en haut de la fiche (« Laboureur, Cultivateur »). Les professions datées sont rangées à leur date, les autres en fin de liste.
 
 À l'import d'un fichier GEDCOM, chaque profession (balise OCCU) devient ainsi une ligne, datée ou non.
+
+### Les notes
+
+Les notes se mettent en forme simplement. La petite barre au-dessus de la zone de saisie propose :
+- **Gras** et **Italique** (aussi Ctrl+B et Ctrl+I, ou Cmd sur Mac et iPad) ;
+- **Liste à puces** et **Liste numérotée** ;
+- **Lien** : il demande l'adresse.
+
+Ce que la barre ajoute reste lisible dans le texte, et on peut aussi le taper soi-même :
+
+| On tape | On lit |
+|---|---|
+| `**mot**` | **mot** en gras |
+| `*mot*` | *mot* en italique |
+| `- élément` en début de ligne | une liste à puces |
+| `1. élément` en début de ligne | une liste numérotée |
+| `# Titre` en début de ligne | un intertitre |
+| `[l'acte](https://…)` | un lien nommé « l'acte » |
+| une adresse `https://…` seule | un lien, raccourci au nom du site (l'adresse complète au survol) |
+
+Une ligne vide sépare deux paragraphes ; un simple retour à la ligne est gardé. Cette mise en forme vaut pour les notes d'une personne ou d'un couple, les notes d'un événement, d'une source et d'une recherche.
+
+**Notes importées en HTML.** Heredis écrit ses notes en HTML : jusqu'ici, on voyait les balises (`<div><ul><li style=…>`). Elles s'affichent maintenant mises en forme, avec leurs listes, leur gras et leurs liens. À la première modification, la note est enregistrée sous la forme ci-dessus. Le HTML n'est jamais affiché tel quel : ni script, ni style, ni lien autre que `http` ou `https`. À l'export GEDCOM, une note part telle qu'elle est enregistrée (avec ses `**`, `-`, `[…](…)`), lisible dans n'importe quel logiciel.
 
 ### La photo
 
@@ -112,6 +163,15 @@ Sur la ligne d'un événement sans source, en mode Modifier, **+ Source** (repé
 - **Nouvelle source** : le titre est calculé d'après l'événement et les personnes (« Acte de naissance - DUPONT Jean », « Acte de mariage - DUPONT Jean et MARTIN Marie », voir « Le titre des sources » plus bas) et le type de source aussi (registre paroissial pour un baptême ou une sépulture, état civil pour une naissance…). On complète le dépôt d'archives (ou **+ Nouveau dépôt…** : nom, type, département), la cote, la ou les vues, le numéro d'acte, la date du document et le lien (permalien) ;
 - **Source de l'arbre** (ouvert d'emblée dès que l'arbre a des sources) : un même acte prouve souvent plusieurs choses (un acte de mariage donne aussi les parents des époux) ; on le retrouve par son titre, sa cote ou son dépôt. Avant toute recherche, les sources dont le titre porte le nom d'une personne de l'acte sont suggérées, celles du type d'acte attendu en premier. Les flèches parcourent la liste, Entrée choisit, puis Entrée cite.
 
+**Cote et vue d'après le lien.** Beaucoup de liens d'archives contiennent la cote et la vue de l'acte affiché. Certains portent le nom de l'image (`…/FRAD030_5E1234_0071.jpg`, ou `?s=…_0001.jpg&e=…_0071.jpg` où `e` est l'image montrée), d'autres des paramètres (`cote=4 E 98`, `vue=12`, `#vue/12`). Dès que le lien est collé dans le champ **Lien**, le formulaire de la source affiche dessous, par exemple, « D'après le lien : cote 5 E 1234, vue 71 » avec le bouton **Reprendre**, qui remplit les champs.
+- Seul ce qui manque ou diffère est proposé.
+- Une plage saisie (« 70-72 ») qui contient la vue du lien est considérée comme juste.
+- Le dépôt est proposé aussi quand le lien donne le département et qu'un seul dépôt AD de l'arbre lui correspond.
+- La cote est écrite avec des espaces (`5E1234` → `5 E 1234`) ; on la corrige si les archives l'écrivent autrement.
+- Un lien `ark:` seul ne dit rien de la cote : rien n'est proposé.
+
+Claude peut aussi relever les sources dont le lien dit autre chose que la fiche, et proposer de les corriger (voir [ia-mcp.md](ia-mcp.md)).
+
 Pour chaque citation, on précise :
 
 - le **type de preuve** : directe (l'acte dit le fait), indirecte (le fait se déduit, un âge au décès donne une naissance approximative), négative (le fait n'est pas dans le registre), non évaluée ;
@@ -154,6 +214,16 @@ Le nom suit la source : si son titre est recalculé (une personne renommée, une
 Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
 
 La corbeille d'une vignette retire l'image de la source ; le fichier reste dans le dossier des médias.
+
+#### L'ordre des images et leur place
+
+Un acte a souvent plusieurs images : recto et verso, pages de gauche et de droite, un acte à cheval sur deux vues. Leur ordre compte : c'est celui de la visionneuse et de la transcription.
+
+- **À l'ajout**, chaque image se range à sa place d'après le nom de son fichier, même si les fichiers arrivent dans le désordre. Les repères lus sont la vue (`…_0071.jpg` avant `…_0072.jpg`), le recto avant le verso (`acte_recto`, `acte_verso`, `f12r`, `f12v`), les copies numérotées (`acte.jpg`, `acte (2).jpg`, `acte_3.jpg`) et l'ordre de prise de vue (`IMG_2041`, `IMG_2043`). Ces noms ne sont comparés que s'ils ont la même forme : `scan.jpg` et `acte.jpg` ne disent rien de l'ordre, et la nouvelle image va alors à la fin. Une vue notée à l'ajout passe avant le nom. Un ordre choisi à la main n'est plus changé par les ajouts suivants.
+- **Changer l'ordre** (propriétaire et éditeurs) : dans la fiche de la source, ou dans l'événement déplié en mode Modifier, faites **glisser** une vignette à sa place. Une barre bleue montre où elle ira. Les flèches **‹ ›** sous chaque vignette avancent ou reculent l'image d'un cran, au doigt comme au clavier.
+- **Déplacer vers une autre source** : le bouton ✥ sous la vignette. Il propose d'abord les autres sources de l'événement, puis une recherche par titre ou cote ; l'image va à la fin des images de la source choisie. Dans un événement qui cite plusieurs sources, on peut aussi faire glisser l'image sur une vignette de l'autre source. Les annotations suivent l'image ; la transcription reste avec sa source.
+- **Les fichiers suivent l'ordre** : la première image porte le nom de la source, les suivantes le même nom suivi de `_2`, `_3`… Deux images échangées échangent leurs noms.
+- **Ordre à vérifier** : quand l'ordre ne suit pas les noms des fichiers d'origine, un avertissement orange le dit dans la source et dans l'événement, avec l'ordre des noms. Le bouton **Remettre dans l'ordre des noms** le rétablit. L'écran **Médias** liste en tête tous les actes concernés (« Ordre des images à vérifier »), pour reprendre un ancien import d'un coup.
 
 ### Transcrire un acte
 
@@ -275,6 +345,10 @@ L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente �
 - Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent les lignes ; par défaut, seules les recherches à faire et en cours sont montrées. Deux listes filtrent par acte et par département, et la zone de recherche cherche dans les noms, communes, registres et notes.
 - Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne pour la modifier ou la supprimer. Le nom de la personne ouvre sa fiche.
 - **Plusieurs lignes d'un coup** : cocher les lignes voulues (la case du titre coche toutes les lignes affichées, par exemple après un filtre par département). Une barre apparaît sous le tableau pour leur donner le même **statut** ou la même **priorité**, ou pour les **supprimer**. Seules les lignes cochées *et affichées* sont modifiées : une ligne cachée par un filtre n'est pas touchée.
+- **Purger les anciennes lignes** : le bouton **Purger…**, en haut des deux tableaux (propriétaire et éditeurs), supprime d'un coup les lignes **terminées**. Pour les recherches, ce sont les lignes « Trouvé » et « Introuvable » ; pour les corrections, « Corrigée » et « Sans suite ».
+  - On choisit les statuts, puis l'ancienneté : toutes, ou seulement celles qui n'ont pas changé depuis plus de 30, 90, 180 ou 365 jours.
+  - Le nombre de lignes concernées s'affiche avant de confirmer. Une ligne à faire ou en cours n'est jamais supprimée.
+  - **Pour n'en supprimer que certaines**, **Choisir dans le tableau** affiche les lignes terminées et les coche : on décoche celles à garder, puis **Supprimer** dans la barre sous le tableau. On peut aussi cocher soi-même, une à une, les lignes à supprimer.
 - **Actualiser** relit la liste et prépare d'un coup une recherche « à faire » pour chaque acte (naissance, baptême, mariage, décès, inhumation, recensement, matricule, testament…) qui n'a **aucune source**, **aucune recherche** du même acte pour la même personne ou le même couple, et dont les recherches ne sont pas marquées **terminées**. La date, la commune et le département de l'événement sont repris. Le nombre est annoncé avant de créer ; relancer plus tard ne crée que ce qui manque.
 
 Les recherches notées dans Heredis **restent des notes** : à l'import, elles deviennent des notes de recherche de la personne ou du couple (le nom de l'acte en titre quand elles étaient posées sur un acte), jamais des lignes de cet écran. Seules les recherches exportées par Stemma84 lui-même reviennent ici quand on réimporte son fichier. Les nouvelles recherches viennent du bouton **Actualiser** et des propositions de l'IA (voir [ia-mcp.md](ia-mcp.md)).
@@ -307,6 +381,7 @@ Pour qui a déjà un dossier d'images d'actes bien nommées, **Rattacher un doss
 2. Stemma84 lit dans chaque nom de fichier (et de dossier) le **département** (`AD30`, `FRAD030`), la **cote**, la **vue** (le nombre à 4 chiffres), le **type d'acte** (naissance, mariage, décès, recensement, matricule…), le **NOM** en majuscules et les **prénoms** qui suivent ; voir [nommage-des-medias.md](nommage-des-medias.md).
 3. Il propose pour chaque fichier : la **source** qui a cette cote, ou celle citée sur l'acte de cette personne ; ou une **source à créer** quand l'acte existe sans source (« Acte de naissance - DUPONT Jean Pierre ») ; ou une liste **à choisir** quand plusieurs conviennent. Un fichier sans proposition ou déjà dans l'arbre (même nom d'origine et même taille) est décoché.
 4. On vérifie le tableau, on décoche ou on choisit, puis **Rattacher les fichiers cochés** : les fichiers sont envoyés un par un, copiés, renommés et rangés comme une image ajoutée à la main ; une source à créer est créée et citée sur l'acte d'abord.
+5. **L'ordre est vérifié pendant l'import.** Les fichiers partent dans l'ordre de leurs noms (la vue 9 avant la vue 10), et chacun se range à sa place parmi les images de l'acte. Les images d'un même acte sans source (recto et verso, deux vues) vont toutes dans la source créée pour le premier fichier. À la fin, Stemma84 contrôle l'ordre des images de chaque acte reçu. Il dit que tout est dans l'ordre, ou combien d'actes sont à vérifier (voir « L'ordre des images et leur place »).
 
 Les « mariage NOM1 NOM2 » sans prénom sont cherchés parmi les mariages dont les époux portent ces deux noms.
 

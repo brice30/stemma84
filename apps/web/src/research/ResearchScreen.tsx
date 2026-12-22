@@ -9,15 +9,18 @@
  * les supprimer, en une fois.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh } from "@tabler/icons-react";
+import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh , IconTrash } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { dateText, errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { BulkBar } from "./BulkBar.tsx";
+import { PurgeDone } from "./PurgeDone.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { NoteField } from "../notes/NoteText.tsx";
+import { noteSource, plainNote } from "../notes/format.ts";
 
 export const STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
 const EVENT_TYPES = ["BIRT", "BAPM", "MARR", "MARB", "MARC", "DIV", "DEAT", "BURI", "CENS", "MILI", "WILL", "PROB", "RESI", "OCCU", "EVEN"];
@@ -51,7 +54,7 @@ export interface Task {
 
 /** Première ligne utile de la note (les lignes « Projet : », « Type : »… de l'import Heredis sont sautées). */
 export const noteSummary = (notes: string | null, max = 90) => {
-  const line = (notes ?? "")
+  const line = plainNote(notes)
     .split("\n")
     .map((l) => l.trim())
     .find((l) => l && !/^(Projet|Type|Référence) : /.test(l));
@@ -111,6 +114,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const [eventType, setEventType] = useState("");
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [purging, setPurging] = useState(false);
 
   useEffect(() => {
     api<Task[]>("GET", "/api/research")
@@ -216,12 +220,36 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             <button type="button" className="secondary" onClick={() => void generate()} title={t("research.generateHint")}>
               <IconRefresh size={16} /> {t("research.generate")}
             </button>
+            <button type="button" className="secondary" onClick={() => setPurging(true)} title={t("purge.hint")}>
+              <IconTrash size={16} /> {t("purge.open")}
+            </button>
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("research.new")}
             </button>
           </span>
         )}
       </div>
+      {purging && (
+        <PurgeDone
+          endpoint="/api/research"
+          labels="research"
+          onClose={() => setPurging(false)}
+          onDone={() => {
+            setPurging(false);
+            setChecked(new Set());
+            setVersion((v) => v + 1);
+          }}
+          onChoose={(ids) => {
+            // Les lignes terminées, toutes visibles et cochées : on décoche celles à garder.
+            setPurging(false);
+            setQuery("");
+            setDepartment("");
+            setEventType("");
+            setStatuses(["found", "not_found"]);
+            setChecked(new Set(ids));
+          }}
+        />
+      )}
       <details className="how-it-works">
         <summary>{t("common.howItWorks")}</summary>
         <p>{t("research.how")}</p>
@@ -304,7 +332,7 @@ function TaskForm({ task, onDone, onCancel }: { task: Task | null; onDone: () =>
     toCompare: asText(task?.toCompare),
     status: task?.status ?? "todo",
     foundCallNumber: asText(task?.foundCallNumber),
-    notes: asText(task?.notes),
+    notes: noteSource(asText(task?.notes)),
   });
   const set = (patch: Partial<typeof d>) => setD({ ...d, ...patch });
   const { busy, error, run } = useSave(onDone);
@@ -398,9 +426,7 @@ function TaskForm({ task, onDone, onCancel }: { task: Task | null; onDone: () =>
             <p className="picked">{task.origin}</p>
           </Field>
         )}
-        <Field label={t("research.notes")} wide>
-          <textarea rows={3} value={d.notes} onChange={(e) => set({ notes: e.target.value })} />
-        </Field>
+        <NoteField label={t("research.notes")} value={d.notes} onChange={(notes) => set({ notes })} rows={3} />
       </div>
       {!task && !person && <p className="hint">{t("research.choosePerson")}</p>}
       {error && <p className="error">{error}</p>}

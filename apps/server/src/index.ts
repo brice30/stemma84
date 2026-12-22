@@ -60,6 +60,11 @@ async function stop(signal: string): Promise<void> {
   process.exit(0);
 }
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void stop(signal));
+// Application Windows : la fenêtre qui se ferme demande un arrêt propre (Windows n'envoie pas SIGTERM).
+const parentPort = (process as unknown as { parentPort?: { on(event: "message", listener: (e: { data: unknown }) => void): void } }).parentPort;
+parentPort?.on("message", (e) => {
+  if (e.data === "stop") void stop("Fermeture de l'application");
+});
 
 backups.start();
 await app.listen({ port: config.port, host: config.host });

@@ -32,6 +32,8 @@ Voir [docs/installation.md](docs/installation.md) : Docker (Synology, Proxmox, s
 | Document | Contenu |
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | Les composants et comment ils communiquent, la synchronisation hors ligne |
+| [docs/synchronisation.md](docs/synchronisation.md) | Relier un portable, échange des modifications, conflits |
+| [docs/application-windows.md](docs/application-windows.md) | Installer et utiliser l'application Windows (travail hors ligne) |
 | [docs/modele-de-donnees.md](docs/modele-de-donnees.md) | Les données manipulées et pourquoi elles sont organisées ainsi |
 | [docs/catalogues.md](docs/catalogues.md) | Règles de saisie, dictionnaires, catalogues livrés à l'installation |
 | [docs/interface.md](docs/interface.md) | Organisation des écrans, liste des individus, vue arbre |

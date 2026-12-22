@@ -5,10 +5,12 @@
  */
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { IconCheck, IconX } from "@tabler/icons-react";
-import { parseDateInput } from "@stemma84/core";
+import { linkSuggestion, parseDateInput, readArchiveLink } from "@stemma84/core";
 import { api } from "../api.ts";
 import { dateForInput, dateText, t } from "../i18n.ts";
 import { Buttons, EditForm, Field, useSave } from "../people/editing.tsx";
+import { NoteField } from "../notes/NoteText.tsx";
+import { noteSource } from "../notes/format.ts";
 
 export interface Repository {
   id: string;
@@ -124,6 +126,30 @@ export function SourceFields({
   const repositories = useRepositories();
   const set = (patch: Partial<SourceDraft>) => onChange({ ...value, ...patch });
   const date = parseDateInput(value.documentDate);
+  // Cote, vue et dépôt lus dans le lien de l'acte, quand ils diffèrent de ce qui est saisi.
+  const link = readArchiveLink(value.url);
+  const suggested = linkSuggestion(value);
+  const fromLink: Partial<SourceDraft> = {};
+  if (suggested?.callNumber) fromLink.callNumber = suggested.callNumber;
+  if (suggested?.view) fromLink.view = suggested.view;
+  const linkRepository = link?.departmentCode && !value.repositoryId ? repositories.filter((r) => r.kind === "AD" && r.departmentCode === link.departmentCode) : [];
+  if (linkRepository.length === 1) fromLink.repositoryId = linkRepository[0]!.id;
+  const linkHint = Object.keys(fromLink).length > 0 && (
+    <span className="link-clues">
+      {t("source.fromLink", {
+        what: [
+          fromLink.callNumber && t("source.fromLinkCall", { call: fromLink.callNumber }),
+          fromLink.view && t("source.fromLinkView", { view: fromLink.view }),
+          fromLink.repositoryId && linkRepository[0]!.name,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      })}{" "}
+      <button type="button" className="link" onClick={() => set(fromLink)}>
+        {t("source.fromLinkApply")}
+      </button>
+    </span>
+  );
   return (
     <div className="form-grid">
       <Field label={t("source.title")} wide>
@@ -205,7 +231,7 @@ export function SourceFields({
       >
         <input value={value.documentDate} onChange={(e) => set({ documentDate: e.target.value })} aria-invalid={date === null} />
       </Field>
-      <Field label={t("source.url")} hint={t("source.urlHint")} wide>
+      <Field label={t("source.url")} hint={linkHint || t("source.urlHint")} wide>
         <input type="url" value={value.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://" />
       </Field>
       {full && (
@@ -240,9 +266,7 @@ export function SourceFields({
           <Field label={t("source.transcription")} wide>
             <textarea rows={6} value={value.transcription} onChange={(e) => set({ transcription: e.target.value })} />
           </Field>
-          <Field label={t("source.notes")} wide>
-            <textarea rows={3} value={value.notes} onChange={(e) => set({ notes: e.target.value })} />
-          </Field>
+          <NoteField label={t("source.notes")} value={value.notes} onChange={(notes) => set({ notes })} rows={3} />
           <label className="checkbox wide">
             <input type="checkbox" checked={value.isPrivate} onChange={(e) => set({ isPrivate: e.target.checked })} />
             {t("source.private")}
@@ -271,7 +295,7 @@ export function draftOf(s: Record<string, unknown>): SourceDraft {
     author: str(s.author),
     classification: str(s.classification),
     transcription: str(s.transcription),
-    notes: str(s.notes),
+    notes: noteSource(str(s.notes)),
     isPrivate: s.isPrivate === true,
   };
 }

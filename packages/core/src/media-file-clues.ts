@@ -123,3 +123,20 @@ export function readMediaFileName(relativePath: string): MediaFileClues {
 
   return { departmentCode, view, eventTypes, surname, given, compact: fold(base).replace(/[^a-z0-9]/g, "") };
 }
+
+/**
+ * La vue lue dans le nom d'un fichier, quand on peut s'y fier : le nom porte un
+ * code de dépôt (« AD30 », « FRAD030 ») ou une cote (lettres et chiffres mêlés,
+ * « 5E1234 »), et un nombre de 4 chiffres (« AD30_5E1234_0071.jpg »).
+ * « IMG_0042.jpg » ou « scan_0012.jpg » (numéros d'appareil ou de scanner) ne donnent rien. Sert à nommer une
+ * image ajoutée sans vue (voir apps/server/src/routes/media.ts).
+ */
+export function viewFromFileName(fileName: string | null | undefined): string | null {
+  if (!fileName) return null;
+  const clues = readMediaFileName(fileName);
+  if (!clues.view) return null;
+  const base = (fileName.split(/[\\/]+/).pop() ?? "").replace(/\.[A-Za-z0-9]{2,5}$/, "");
+  const tokens = base.split(/[\s_]+/);
+  const callLike = tokens.some((t) => /[A-Za-z]/.test(t) && /\d/.test(t) && !/^\d{4}$/.test(t));
+  return clues.departmentCode || callLike ? clues.view : null;
+}

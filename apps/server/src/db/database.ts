@@ -15,7 +15,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 
-const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
+// L'application Windows embarque le serveur en un seul fichier : elle donne le dossier des migrations.
+const MIGRATIONS_DIR = process.env.STEMMA_MIGRATIONS_DIR ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 
 /** Opens (and creates if needed) the database file, then brings its schema up to date. */
 export function openDatabase(file: string): DatabaseSync {

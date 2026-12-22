@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import type { Store } from "../db/store.ts";
 
 /** Numéro de version du serveur installé (celui de apps/server/package.json, tenu égal à celui du projet). */
-export const SERVER_VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+// (Dans l'application Windows, le serveur est d'un seul fichier : la version est donnée par STEMMA_VERSION.)
+export const SERVER_VERSION: string = process.env.STEMMA_VERSION || JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
 
 export const healthRoutes =
   (store: Store): FastifyPluginAsync =>

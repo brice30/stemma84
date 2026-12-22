@@ -1164,3 +1164,57 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
   .annotation-tools .icon-button { min-width: 40px; min-height: 40px; }
   .color-swatch { width: 32px; height: 32px; }
 }
+
+/* Réglages → Synchronisation. */
+.sync-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 12px; }
+.sync-facts dt { color: var(--text-muted); }
+.sync-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sync-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.sync-progress progress { flex: 1; min-width: 160px; max-width: 360px; }
+.sidebar-bottom + .sidebar-bottom { margin-top: 0; }
+
+/* Âge à l'acte : sur la ligne de l'événement et dans son détail. */
+.event-age { flex: none; font-size: 0.9em; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.event-age.computed { color: var(--text-muted); font-style: italic; }
+.age-warning-icon { color: var(--warn); }
+.event-ages { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 2px; }
+.age-warning { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; color: var(--warn); }
+
+/* Notes mises en forme : affichage, et zone de saisie avec sa barre. */
+.note-text { margin: 4px 0 0; font-size: 0.92rem; overflow-wrap: anywhere; }
+.note-text > :first-child { margin-top: 0; }
+.note-text > :last-child { margin-bottom: 0; }
+.note-text p, .note-text ul, .note-text ol { margin: 0 0 6px; }
+.note-text ul, .note-text ol { padding-left: 22px; }
+.note-text h4 { margin: 8px 0 4px; font-size: 0.95rem; }
+.note-text.hint { color: var(--text-muted); }
+.note-field { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: 0.9rem; }
+.form-grid .note-field.wide { grid-column: 1 / -1; }
+.note-editor { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.note-editor:focus-within { border-color: var(--accent); }
+.note-tools { display: flex; gap: 2px; padding: 2px 4px; border-bottom: 1px solid var(--border); }
+.note-tools .icon-button { width: 32px; height: 32px; }
+.note-editor textarea { border: 0; border-radius: 0 0 var(--radius) var(--radius); box-shadow: none; font-weight: 400; resize: vertical; }
+.note-editor textarea:focus { outline: none; }
+.estimated-birth { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 8px; padding: 6px 10px; border: 1px dashed var(--border); border-radius: var(--radius); font-size: 0.92rem; }
+.estimated-birth strong { font-weight: 600; }
+/* Ordre des images d'un acte : glisser, flèches, déplacer, avertissement */
+.source-images li[draggable="true"] { cursor: grab; }
+.source-images li.dragging { opacity: 0.4; }
+.source-images li.drop-before::before,
+.source-images li.drop-after::after { content: ""; position: absolute; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent); }
+.source-images li.drop-before::before { left: -7px; }
+.source-images li.drop-after::after { right: -7px; }
+.thumb-tools { display: flex; justify-content: center; gap: 2px; margin-top: 2px; }
+.thumb-tools .icon-button { padding: 2px; }
+.thumb-tools .icon-button:disabled { opacity: 0.3; }
+.order-warning { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 8px; padding: 6px 10px; border: 1px solid var(--warn); border-radius: var(--radius); font-size: 0.9rem; }
+.move-image { margin: 6px 0 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 6px; max-width: 520px; }
+.move-image-head { display: flex; justify-content: space-between; align-items: center; }
+.media-order { margin: 0 0 14px; }
+.media-order ul { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.purge-panel { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.purge-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.purge-choices label { display: inline-flex; align-items: center; gap: 6px; }
+.nav-count.working { background: var(--accent); color: #fff; }
+.proposal-history { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }

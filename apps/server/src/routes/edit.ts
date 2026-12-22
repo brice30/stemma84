@@ -22,6 +22,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import {
   dateSortKey,
+  parseAgeInput,
   formatGivenNames,
   formatPlaceName,
   formatSurname,
@@ -120,6 +121,10 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
   if (has(body, "placeDetailGps")) [v.place_detail_latitude, v.place_detail_longitude] = gps(body.placeDetailGps);
   if (has(body, "tags")) v.tags = tags(body.tags);
   if (has(body, "details")) v.details = text(body.details, 4000);
+  // Âge déclaré dans l'acte : « 35 ans », « 3 mois », « environ 40 ans »… (voir core/ages.ts).
+  for (const [field, column] of [["age", "age"], ["husbandAge", "husband_age"], ["wifeAge", "wife_age"]] as const) {
+    if (has(body, field)) v[column] = parseAgeInput(text(body[field], 60)) || null;
+  }
   if (has(body, "notes")) v.notes = text(body.notes, 20000);
   if (has(body, "researchState")) {
     if (!RESEARCH_STATES.includes(body.researchState as never)) throw new Invalid();

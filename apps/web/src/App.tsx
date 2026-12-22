@@ -25,6 +25,7 @@ import {
   IconUserCircle,
   IconUsers,
   IconZoomQuestion,
+  IconRefresh,
 } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { User } from "./api.ts";
@@ -44,8 +45,10 @@ import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
 import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
+import { useProposalBatch } from "./research/proposalBatch.ts";
 import { api } from "./api.ts";
 import { HoverCard } from "./people/HoverCard.tsx";
+import { readDesktopSync } from "./settings/SyncSettings.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -153,11 +156,20 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
 
   // Propositions de l'IA en attente : nombre affiché dans le menu, relu à chaque changement d'écran.
   const [pendingProposals, setPendingProposals] = useState(0);
+  // Lot de propositions accepté ou refusé en arrière-plan : son avancement reste visible dans le menu.
+  const batch = useProposalBatch();
   const [proposalsDecided, setProposalsDecided] = useState(0);
   useEffect(() => {
     if (!canEdit) return;
     api<unknown[]>("GET", "/api/proposals?status=pending").then((l) => setPendingProposals(l.length), () => setPendingProposals(0));
   }, [canEdit, current, proposalsDecided]);
+
+  /** Application Windows : nombre de modifications à envoyer au serveur (null sur le serveur). */
+  const [desktopPending, setDesktopPending] = useState<number | null>(null);
+  useEffect(() => {
+    if (!canEdit) return;
+    readDesktopSync().then((s) => setDesktopPending(s && s.connected ? s.pending : s ? 0 : null), () => undefined);
+  }, [canEdit, current, treeVersion]);
 
   const openSettings = (tab?: SettingsTab) => go({ screen: "nav.settings", settingsTab: tab });
 
@@ -272,7 +284,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
                 .map(({ key: child, icon: ChildIcon }) => (
                   <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
                     <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}
-                    {child === "nav.proposals" && pendingProposals > 0 && (
+                    {child === "nav.proposals" && batch && !batch.finished ? (
+                      <span className="nav-count working" title={t("proposals.progress", { done: batch.done, total: batch.total })} aria-label={t("proposals.progress", { done: batch.done, total: batch.total })}>
+                        {batch.done}/{batch.total}
+                      </span>
+                    ) : child === "nav.proposals" && pendingProposals > 0 && (
                       <span className="nav-count" aria-label={t("proposals.pendingCount", { count: pendingProposals })}>
                         {pendingProposals}
                       </span>
@@ -285,6 +301,16 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
               <Icon size={19} stroke={1.75} className="icon" /> {t(key)}
             </button>
           ),
+        )}
+        {desktopPending !== null && (
+          <button className="sidebar-bottom" onClick={() => openSettings("sync")}>
+            <IconRefresh size={19} stroke={1.75} className="icon" /> {t("nav.sync")}
+            {desktopPending > 0 && (
+              <span className="nav-count" aria-label={t("sync.pendingCount", { count: desktopPending })}>
+                {desktopPending}
+              </span>
+            )}
+          </button>
         )}
         <button className={`sidebar-bottom ${current === "nav.settings" ? "active" : ""}`} onClick={() => openSettings()}>
           <IconSettings size={19} stroke={1.75} className="icon" /> {t("nav.settings")}

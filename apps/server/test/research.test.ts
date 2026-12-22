@@ -129,4 +129,30 @@ describe("actions groupées", () => {
     const list = (await b.request("GET", "/api/corrections")).json as { status: string }[];
     expect(list.every((r) => r.status === "found")).toBe(true);
   });
+
+  it("purge les recherches et corrections terminées, jamais celles à faire ou en cours", async () => {
+    const jean = await person("Jean", "Dupont");
+    for (const endpoint of ["/api/research", "/api/corrections"]) {
+      const make = async (status: string) => {
+        const id = (await b.request("POST", endpoint, { personId: jean, problem: "Essai", eventType: "BIRT" })).json.id as string;
+        await b.request("PATCH", `${endpoint}/${id}`, { status });
+        return id;
+      };
+      const todo = await make("todo");
+      const going = await make("in_progress");
+      const found = await make("found");
+      const lost = await make("not_found");
+
+      expect((await b.request("POST", `${endpoint}/purge`, { statuses: ["todo"] })).status).toBe(400);
+      // Compter d'abord : les identifiants servent à cocher les lignes dans le tableau.
+      const dry = (await b.request("POST", `${endpoint}/purge`, { dryRun: true })).json;
+      expect(dry.count).toBe(2);
+      expect(new Set(dry.ids)).toEqual(new Set([found, lost]));
+      // Rien n'a plus de 30 jours.
+      expect((await b.request("POST", `${endpoint}/purge`, { olderThanDays: 30 })).json.count).toBe(0);
+      expect((await b.request("POST", `${endpoint}/purge`, { statuses: ["not_found"] })).json.count).toBe(1);
+      const left = ((await b.request("GET", endpoint)).json as { id: string }[]).map((r) => r.id);
+      expect(new Set(left)).toEqual(new Set([todo, going, found]));
+    }
+  });
 });

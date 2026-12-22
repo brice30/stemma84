@@ -40,6 +40,8 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
   Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
 - Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée ; un événement qui a déjà une source est refusé : prenez alors sourceId). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Le TIFF et le BMP sont acceptés : signalez à l'utilisateur que le TIFF ne s'affichera pas dans la plupart des navigateurs et que le BMP est très lourd, et conseillez de les convertir en JPEG. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
+- Ordre des images d'un acte (recto puis verso, vues successives) : check_image_order liste les actes dont les images ne suivent pas les noms des fichiers d'origine, avec l'ordre attendu ; get_source donne les images d'un acte dans leur ordre (images, avec originalName et view) et imageOrder quand l'ordre semble faux. Vérifiez les noms (une vue 0071 avant 0072, un recto avant le verso), puis proposez reorder_images (toutes les images de la source, dans le bon ordre). Une image rangée dans le mauvais acte se déplace avec move_image. Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
+- Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
 - Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
@@ -76,9 +78,9 @@ export const OPERATIONS = {
     path: () => "/api/events",
     target: false,
     fields:
-      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDetail (hameau, rue), details, notes, label",
+      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label",
   },
-  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDetail, details, notes, label, researchState" },
+  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
   create_note: { method: "POST", path: () => "/api/notes", target: false, fields: "personId ou familyId, title, text" },
   update_note: { method: "PATCH", path: (id: string) => `/api/notes/${id}`, target: true, fields: "title, text" },
   create_source: {
@@ -123,7 +125,19 @@ export const OPERATIONS = {
     path: () => "/api/media/import/attach",
     target: false,
     fields:
-      "file (chemin donné par list_import_files), puis sourceId (source existante : l'image y est rangée) ou eventId (événement sans source : une source est créée, citée par l'événement, et l'image y est rangée) ; view (vue), callNumber (cote) et title, facultatifs, pour une source créée. Si l'événement a déjà une source, la proposition est refusée (event_has_source, avec la liste des sources) : mettez sourceId, ou newSource: true pour créer quand même une autre source. Une fois acceptée, la réponse donne sourceId (où l'image est rangée) et sourceCreated",
+      "file (chemin donné par list_import_files) ou files (liste de chemins : les images d'un même acte, recto puis verso ou vues successives, rangées ensemble dans cet ordre), puis sourceId (source existante : l'image y est rangée) ou eventId (événement sans source : une source est créée, citée par l'événement, et l'image y est rangée) ; view (vue), callNumber (cote) et title, facultatifs, pour une source créée. Si l'événement a déjà une source, la proposition est refusée (event_has_source, avec la liste des sources) : mettez sourceId, ou newSource: true pour créer quand même une autre source. Une fois acceptée, la réponse donne sourceId (où l'image est rangée) et sourceCreated",
+  },
+  reorder_images: {
+    method: "POST",
+    path: (id: string) => `/api/sources/${id}/images/order`,
+    target: true,
+    fields: "mediaIds : les identifiants de TOUTES les images de la source (get_source, images[].id), chacune une fois, dans le bon ordre ; targetId = la source",
+  },
+  move_image: {
+    method: "POST",
+    path: (id: string) => `/api/media/${id}/place`,
+    target: true,
+    fields: "sourceId (la source où ranger l'image ; absent : sa source actuelle), before (identifiant de l'image devant laquelle la mettre ; absent : à la fin) ; targetId = l'image (images[].id de get_source)",
   },
 } as const;
 export type Operation = keyof typeof OPERATIONS;
@@ -133,7 +147,7 @@ const SOURCE_FIELDS = [
   "document", "author", "classification", "notes", "documentDate", "certainty", "nature", "isPrivate",
 ] as const;
 const EVENT_FIELDS = [
-  "type", "label", "date", "time", "placeId", "placeName", "placeDetail", "placeDetailGps", "tags", "details", "notes", "researchState", "isPrivate",
+  "type", "label", "date", "time", "placeId", "placeName", "placeDetail", "placeDetailGps", "tags", "age", "husbandAge", "wifeAge", "details", "notes", "researchState", "isPrivate",
 ] as const;
 const RESEARCH_FIELDS = [
   "eventType", "expectedDate", "departmentCode", "whereToSearch", "register", "estimatedView", "landmark", "toCompare",
@@ -160,7 +174,9 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   create_research: ["personId", "familyId", ...RESEARCH_FIELDS],
   update_research: RESEARCH_FIELDS,
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
-  attach_media: ["file", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
+  attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
+  reorder_images: ["mediaIds"],
+  move_image: ["sourceId", "before"],
 };
 
 /** Champs de `fields` que l'opération ne connaît pas (vide : tout va bien). */
@@ -296,7 +312,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_source",
     {
       title: "Une source",
-      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, et ce qui la cite (événements, personnes).",
+      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, ce qui la cite (événements, personnes), et ses images dans leur ordre (images : id, originalName = nom du fichier d'origine, fileName, view) ; imageOrder : l'ordre attendu d'après les noms quand il diffère de l'ordre actuel, sinon null.",
       inputSchema: { id: z.string() },
       annotations: readOnly,
     },
@@ -345,7 +361,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     {
       title: "Pistes de recherches et de corrections",
       description:
-        "Ce que Stemma84 repère pour vous aider à proposer recherches et corrections. research : actes sans source ni recherche (unsourcedActs), personnes sans parents dont un acte transcrit est cité, à lire pour y trouver les parents (withoutParents), couples sans enfant (couplesWithoutChildren). corrections : sources sans image de l'acte (sourcesWithoutImage), sources liées à personne (sourcesNotCited). Chaque liste donne son total et au plus 200 lignes. Ce sont des pistes : vérifiez dans les actes avant de proposer.",
+        "Ce que Stemma84 repère pour vous aider à proposer recherches et corrections. research : actes sans source ni recherche (unsourcedActs), personnes sans parents dont un acte transcrit est cité, à lire pour y trouver les parents (withoutParents), couples sans enfant (couplesWithoutChildren). corrections : sources sans image de l'acte (sourcesWithoutImage), sources liées à personne (sourcesNotCited), sources dont le lien (permalien) contient une cote ou une vue absente ou différente de celle saisie (linkClues, avec fromLink : la cote et la vue lues dans le lien). Chaque liste donne son total et au plus 200 lignes. Ce sont des pistes : vérifiez dans les actes avant de proposer.",
       inputSchema: {},
       annotations: readOnly,
     },
@@ -364,6 +380,17 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     async ({ offset, limit }) => call("GET", `/api/media/import?${q({ offset, limit })}`),
   );
 
+  server.registerTool(
+    "check_image_order",
+    {
+      title: "Ordre des images des actes",
+      description:
+        "Les actes (sources) dont les images ne sont pas dans l'ordre de leurs noms de fichier d'origine (vues, recto et verso, folios, copies numérotées) : sourceId, titre, current (les images dans l'ordre actuel : id, fileName d'origine, view), expected (identifiants dans l'ordre attendu) et expectedNames. Les actes dont les noms ne disent rien de l'ordre ne sont pas listés. Pour corriger : propose_change reorder_images.",
+      inputSchema: { sourceIds: z.array(z.string()).max(200).optional().describe("Seulement ces sources (toutes par défaut)") },
+      annotations: readOnly,
+    },
+    async ({ sourceIds }) => call("GET", `/api/media/order-check?${q({ sources: sourceIds?.join(",") })}`),
+  );
   server.registerTool(
     "list_corrections",
     {
@@ -428,6 +455,8 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       async ({ operation, targetId, fields, summary, reason }) => {
         const op = OPERATIONS[operation];
         if (op.target && !targetId) return failure(`L'opération ${operation} demande targetId.`);
+        if (operation === "reorder_images" && (!Array.isArray(fields.mediaIds) || fields.mediaIds.length < 2))
+          return failure("reorder_images : mettez dans fields.mediaIds les identifiants de toutes les images de la source (get_source), dans le bon ordre.");
         if (operation === "attach_media" && !fields.sourceId && !fields.eventId)
           return failure("attach_media : mettez sourceId (source existante) ou eventId (événement sans source) dans fields, avec file ; targetId ne sert pas pour cette opération.");
         const unknown = unknownFields(operation, fields);

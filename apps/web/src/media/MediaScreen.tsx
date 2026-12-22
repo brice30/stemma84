@@ -12,6 +12,37 @@ import { errorText, t } from "../i18n.ts";
 import { FolderImport } from "./FolderImport.tsx";
 import { opensAsFile } from "../sources/SourceImages.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { OrderWarning } from "../sources/ImageOrder.tsx";
+
+/** Un acte dont les images ne suivent pas les noms de leurs fichiers (GET /api/media/order-check). */
+interface OrderCheck {
+  sourceId: string;
+  title: string;
+  expected: string[];
+  expectedNames: string[];
+}
+
+/** Les actes dont l'ordre des images est à vérifier, avec de quoi le rétablir. */
+function OrderChecks({ checks, canEdit, onOpenSource, onChanged }: { checks: OrderCheck[]; canEdit: boolean; onOpenSource: (id: string) => void; onChanged: () => void }) {
+  return (
+    <details className="media-order" open={checks.length <= 5}>
+      <summary>
+        <strong>{t("media.orderTitle")}</strong> <span className="hint">{t("media.orderCount", { count: checks.length })}</span>
+      </summary>
+      <p className="hint">{t("media.orderIntro")}</p>
+      <ul>
+        {checks.map((c) => (
+          <li key={c.sourceId}>
+            <button type="button" className="link" onClick={() => onOpenSource(c.sourceId)} title={t("media.orderOpen")}>
+              {c.title}
+            </button>
+            <OrderWarning sourceId={c.sourceId} expected={c.expected} names={c.expectedNames} canEdit={canEdit} onChanged={onChanged} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 interface MediaItem {
   id: string;
@@ -44,11 +75,13 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
   const [viewing, setViewing] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [version, setVersion] = useState(0);
+  const [checks, setChecks] = useState<OrderCheck[]>([]);
 
   useEffect(() => {
     api<MediaItem[]>("GET", "/api/media")
       .then(setItems)
       .catch((e) => setError(errorText(e)));
+    api<OrderCheck[]>("GET", "/api/media/order-check").then(setChecks, () => setChecks([]));
   }, [version]);
 
   const shown = useMemo(() => {
@@ -92,6 +125,7 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
       </div>
       {importing && <FolderImport onClose={() => setImporting(false)} onDone={() => setVersion((v) => v + 1)} />}
       <p className="hint">{t("media.intro")}</p>
+      {checks.length > 0 && <OrderChecks checks={checks} canEdit={canEdit} onOpenSource={onOpenSource} onChanged={() => setVersion((v) => v + 1)} />}
       <div className="media-toolbar">
         <div className="segmented" role="group" aria-label={t("media.filter")}>
           {(["all", "act", "portrait"] as const).map((f) => (

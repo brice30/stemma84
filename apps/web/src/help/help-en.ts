@@ -54,6 +54,8 @@ To link the person to their family, open the record and use the **Parents** and 
 3. The pencil ✎ opens the full form: next to the name (identity; that is also where the record is deleted), on the line of an event, next to a note.
 4. Above the events, buttons suggest what is missing: **+ Birth**, **+ Death**, **+ Occupation**, **+ Other event…**
 5. The event form shows the type, the date, the place and the record images; the rest is under **More details**. **Save and add** (Shift+Enter) chains several events.
+   **Age in the record**: write it as the record does ("52 years", "3 months", "about 40"). Without it, the age is computed from the birth and shown in italics; an orange triangle flags an age that does not match the dates. Without a birth date, the birth is **estimated** from the age in the record; **Save as the birth** keeps it.
+   **Notes**: the bar above the text box sets bold, italic, lists or adds a link (also Ctrl+B, Ctrl+I). HTML notes imported from Heredis are shown formatted.
 6. In every form: **Enter** saves, **Esc** cancels (Ctrl+Enter in a text area).
 7. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
 8. On a tablet or phone, **swipe left** on an event, a note or a citation: **Edit** and **Delete** appear, even outside Edit mode. A swipe all the way across deletes at once. After a deletion, **Undo** stays at the bottom of the screen for a few seconds.
@@ -108,6 +110,7 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 ## Creating a source
 - The easiest way: from a person's record, **+ Cite a source** under the event; the title and type are suggested.
 - Or here: **+ New source**, for a source to cite later.
+- Paste the online record's **link**: when it contains the call number and the view (often the case), the form suggests them below; **Use it** fills the fields.
 
 ## Source titles
 Titles follow the pattern "Birth record - DUPONT Jean Pierre" and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.
@@ -155,7 +158,12 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
 1. Click **Attach a folder**, then choose the folder. Nothing is sent at this point: only the file names are read.
 2. Stemma84 reads the département, reference, image number, record type and person from each name, and suggests the matching source (or one to create).
 3. Check the table: untick what does not fit, choose when several sources are possible.
-4. Click **Attach the … ticked files**: the files are sent one by one and stored.`,
+4. Click **Attach the … ticked files**: the files are sent one by one and stored. The order of each record's images is checked at the end.
+
+## The order of a record's images
+- Recto, verso, successive views: each image takes its place from its file name (view 0071 before 0072, recto before verso).
+- To change the order, **drag** a thumbnail in the source (or in the event, in Edit mode), or use the ‹ › arrows under it. The ✥ button moves it to another source.
+- **Image order to check**, at the top of this screen, lists the records whose order does not follow the file names; **Put back in name order** restores it.`,
 
   "help.places.title": "Places and the map",
   "help.places.body": `On the left, the places of the tree; on the right, the map.
@@ -191,6 +199,10 @@ Base maps come from the Internet: those services see the area shown, never the n
 1. Tick the lines (the header box ticks all the lines shown, for example after filtering on a département).
 2. In the bar that appears under the table, give them the same status or priority, or delete them.
 
+## Purging finished research
+- **Purge…** deletes the research marked “Found” or “Not found”: all of it, or what has not changed for some time. The number is shown before you confirm.
+- To delete only some: **Choose in the table** ticks them; untick those to keep, then **Delete** in the bar.
+
 A research task never disappears by itself: once the record is found, set it to "Found" and cite the source on the record.`,
 
   "help.corrections.title": "Corrections",
@@ -204,6 +216,7 @@ A research task never disappears by itself: once the record is found, set it to 
 1. The status goes from **To fix** to **In progress**, then **Fixed** or **Dropped**; it is changed right in the table.
 2. Fix the record (the person's name opens it), note how you checked, and set the correction to "Fixed".
 3. Sorting, filters and tick boxes work as in Research.
+4. **Purge…** deletes the corrections marked “Fixed” or “Dropped”, all of them or the oldest; **Choose in the table** lets you delete only some.
 
 Open corrections count in the orange badge of the record.`,
 
@@ -217,7 +230,10 @@ Open corrections count in the orange badge of the record.`,
 4. If Stemma84 refuses the change (an unreadable date, for example), the proposal is marked **to review** with the reason: fix and retry, or reject it.
 
 ## Several at once
-Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others.
+Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others. You can switch screens meanwhile: the menu shows the progress (“3/10”). Do not close the tab before the end.
+
+## Purging the history
+**Purge…**, next to the proposals already handled, deletes the accepted or rejected proposals, all of them or the oldest. To delete only some, use the **Delete** button of each one. The tree does not change.
 
 ## Images from the import folder
 Copy your record images into the **import** folder of the data folder on the server (for example docker/stemma84/data/import on a Synology), then ask Claude to attach them. For each image, it proposes the source to store it in, or the event whose source will be created. **Show the image** displays the file before you decide. Once accepted, the image is stored with the media and removed from the import folder. If the file has disappeared or an identical image is already in the tree, nothing is added.
@@ -366,6 +382,22 @@ On top of the password, a 6-digit code given by an app on your phone. Essential 
 4. **Write down the recovery codes** and keep them safe: they are used if you lose the phone.
 
 From then on, Stemma84 asks for the current code at each sign-in.`,
+
+  "help.settings.sync.title": "Synchronising a laptop (offline work)",
+  "help.settings.sync.body": `The **Windows app** keeps a full copy of the tree and the images on a laptop, to work without a connection (at the archives), then send everything back to the server.
+
+**On the server** (owner):
+1. In **Laptops**, name the laptop and click **Add a laptop**.
+2. Copy the **key** shown: it is shown only once.
+
+**In the Windows app**:
+1. Create your local account at first launch (it protects the laptop if it is lost).
+2. Settings → **Synchronisation**: paste the server address and the key, then **Link and copy the tree**. The tree and all the images are copied.
+3. Work, even offline. Back online, click **Synchronise**: your changes go out, the server's come in.
+
+**Conflicts**: if the same field was changed on both sides between two synchronisations, the most recent change wins, and the other one is kept in **Conflicts** (on the server), where **Restore** puts it back.
+
+If the server's tree is replaced (restore, GEDCOM import), the laptop offers to **copy the tree again**.`,
 
   "help.settings.devices.title": "Connected devices",
   "help.settings.devices.body": `The devices and browsers signed in to your account, with their last activity.

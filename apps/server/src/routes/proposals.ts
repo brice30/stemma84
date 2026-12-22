@@ -6,6 +6,14 @@
  *   GET  /?status=pending  les propositions, les plus récentes d'abord (propriétaire, éditeurs, jetons)
  *   POST /:id/accept       applique la proposition (propriétaire, éditeurs)
  *   POST /:id/reject       la refuse (propriétaire, éditeurs)
+ *   POST /purge            {statuses?, olderThanDays?, dryRun?} supprime de l'historique les
+ *                          propositions décidées (acceptées, refusées ; les deux par défaut),
+ *                          toutes ou celles décidées depuis plus de N jours (propriétaire, éditeurs)
+ *   DELETE /:id            supprime une proposition décidée de l'historique (propriétaire, éditeurs)
+ *
+ * Supprimer une proposition ne défait rien dans l'arbre : ce qu'elle a changé
+ * reste, avec sa trace au journal d'activité. Une proposition en attente ou à
+ * revoir ne se supprime pas : on la refuse.
  *
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
@@ -35,6 +43,13 @@ function allowed(operation: string, method: string, path: string): boolean {
   const pattern = op.path("\u0000").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&").replace("\u0000", ID);
   return new RegExp(`^${pattern}$`).test(path);
 }
+
+/**
+ * Propositions en train d'être appliquées : une seconde acceptation de la même
+ * (deux onglets, un lot relancé en revenant sur l'écran) est refusée tant que
+ * la première n'est pas finie, pour ne jamais l'appliquer deux fois.
+ */
+const applying = new Set<string>();
 
 function row(r: Record<string, unknown>) {
   return {
@@ -77,7 +92,10 @@ export const proposalRoutes =
       if (operation === "attach_media") {
         const f = body as Record<string, unknown>;
         try {
-          cleanImportPath(importFileOf(f));
+          // Plusieurs fichiers (images d'un même acte) : chacun doit être un chemin du dossier d'import.
+          const files = Array.isArray(f.files) && f.files.length ? f.files : [importFileOf(f)];
+          if (files.length > 20) throw new Error("too_many");
+          for (const file of files) cleanImportPath(file);
         } catch {
           return reply.code(400).send({ error: "import_path_invalid" });
         }
@@ -120,39 +138,71 @@ export const proposalRoutes =
       const p = row(found);
       if (p.status !== "pending" && p.status !== "failed") return reply.code(409).send({ error: "already_decided" });
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
-      // Rejoue l'appel avec la session de la personne qui accepte : mêmes droits, mêmes contrôles.
-      const response = await app.inject({
-        method: p.method as "POST" | "PATCH" | "DELETE",
-        url: p.path,
-        headers: {
-          cookie: request.headers.cookie ?? "",
-          "x-csrf-token": String(request.headers["x-csrf-token"] ?? ""),
-          "content-type": "application/json",
-        },
-        payload: JSON.stringify(p.body),
-      });
-      const result = response.headers["content-type"]?.toString().includes("json") ? (response.json() as unknown) : null;
-      const ok = response.statusCode < 300;
-      db()
-        .prepare("UPDATE proposals SET status = ?, decided_at = ?, decided_by = ?, result = ? WHERE id = ?")
-        .run(ok ? "accepted" : "failed", new Date().toISOString(), request.user!.username, JSON.stringify(result), p.id);
-      audit(db(), {
-        action: ok ? "proposal_accepted" : "proposal_failed",
-        userId: request.user!.id,
-        username: request.user!.username,
-        ip: request.ip,
-        detail: { id: p.id, operation: p.operation, summary: p.summary },
-      });
-      if (!ok) return reply.code(422).send({ error: (result as { error?: string } | null)?.error ?? "proposal_failed" });
-      return { ok: true, result };
+      if (applying.has(p.id)) return reply.code(409).send({ error: "already_deciding" });
+      applying.add(p.id);
+      try {
+        // Rejoue l'appel avec la session de la personne qui accepte : mêmes droits, mêmes contrôles.
+        const response = await app.inject({
+          method: p.method as "POST" | "PATCH" | "DELETE",
+          url: p.path,
+          headers: {
+            cookie: request.headers.cookie ?? "",
+            "x-csrf-token": String(request.headers["x-csrf-token"] ?? ""),
+            "content-type": "application/json",
+          },
+          payload: JSON.stringify(p.body),
+        });
+        const result = response.headers["content-type"]?.toString().includes("json") ? (response.json() as unknown) : null;
+        const ok = response.statusCode < 300;
+        db()
+          .prepare("UPDATE proposals SET status = ?, decided_at = ?, decided_by = ?, result = ? WHERE id = ?")
+          .run(ok ? "accepted" : "failed", new Date().toISOString(), request.user!.username, JSON.stringify(result), p.id);
+        audit(db(), {
+          action: ok ? "proposal_accepted" : "proposal_failed",
+          userId: request.user!.id,
+          username: request.user!.username,
+          ip: request.ip,
+          detail: { id: p.id, operation: p.operation, summary: p.summary },
+        });
+        if (!ok) return reply.code(422).send({ error: (result as { error?: string } | null)?.error ?? "proposal_failed" });
+        return { ok: true, result };
+      } finally {
+        applying.delete(p.id);
+      }
     });
 
     app.post<{ Params: { id: string } }>("/:id/reject", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
+      // En train d'être appliquée : la refuser maintenant la marquerait « refusée » alors qu'elle s'applique.
+      if (applying.has(request.params.id)) return reply.code(409).send({ error: "already_deciding" });
       const changed = db()
         .prepare("UPDATE proposals SET status = 'rejected', decided_at = ?, decided_by = ? WHERE id = ? AND status IN ('pending', 'failed')")
         .run(new Date().toISOString(), request.user!.username, request.params.id);
       if (changed.changes === 0) return reply.code(404).send({ error: "not_found" });
+      return { ok: true };
+    });
+
+    app.post("/purge", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const body = (request.body ?? {}) as Record<string, unknown>;
+      const decided = ["accepted", "rejected"];
+      const statuses = body.statuses === undefined ? decided : body.statuses;
+      if (!Array.isArray(statuses) || statuses.length === 0 || !statuses.every((v) => decided.includes(v as string))) return reply.code(400).send({ error: "invalid" });
+      const days = body.olderThanDays === undefined || body.olderThanDays === null ? 0 : Number(body.olderThanDays);
+      if (!Number.isInteger(days) || days < 0 || days > 36500) return reply.code(400).send({ error: "invalid" });
+      const before = days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
+      const where = `status IN (${statuses.map(() => "?").join(", ")})${before ? " AND COALESCE(decided_at, created_at) < ?" : ""}`;
+      const args = [...(statuses as string[]), ...(before ? [before] : [])];
+      const ids = (db().prepare(`SELECT id FROM proposals WHERE ${where}`).all(...args) as { id: string }[]).map((r) => r.id);
+      if (body.dryRun === true) return { count: ids.length, ids };
+      const removed = db().prepare(`DELETE FROM proposals WHERE ${where}`).run(...args);
+      return { count: Number(removed.changes) };
+    });
+
+    app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const removed = db().prepare("DELETE FROM proposals WHERE id = ? AND status IN ('accepted', 'rejected')").run(request.params.id);
+      if (removed.changes === 0) return reply.code(404).send({ error: "not_found" });
       return { ok: true };
     });
   };

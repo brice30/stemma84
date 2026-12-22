@@ -7,6 +7,11 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import {
+  ageAt,
+  birthFromAge,
+  parseGedcomDate,
+  ageDisagrees,
+  type ComputedAge,
   eventGaps,
   eventState,
   longDate,
@@ -17,6 +22,7 @@ import {
   type EvidenceKind,
   type Preferences,
   type ResearchState,
+  imageOrderIssue,
 } from "@stemma84/core";
 
 import { pendingByPerson } from "./pending.ts";
@@ -47,6 +53,8 @@ export interface RecordCitation {
   transcription: string | null;
   /** Images (ou PDF) de l'acte cité, montrées avec l'événement. */
   images: { id: string; fileName: string; mimeType: string }[];
+  /** Ordre attendu des images d'après leurs noms de fichier, quand il diffère de l’ordre actuel (sinon null). */
+  imageOrder: string[] | null;
 }
 
 /** « Mort, À vérifier » -> ["Mort", "À vérifier"]. */
@@ -70,6 +78,16 @@ export interface RecordEvent {
   placeDetailGps: string | null;
   tags: string[];
   details: string | null;
+  /** Âges déclarés dans l'acte, tels qu'enregistrés (« 35y », « ~40y », « majeur »). */
+  age: string | null;
+  husbandAge: string | null;
+  wifeAge: string | null;
+  /**
+   * Âge de chaque personne de l'événement : la personne, ou l'époux et l'épouse.
+   * `computed` vient des dates de naissance (ou de baptême) et de l'acte ;
+   * `disagrees` : l'âge déclaré s'en écarte trop.
+   */
+  ages: RecordAge[];
   notes: string | null;
   researchState: string;
   isPrivate: boolean;
@@ -78,9 +96,32 @@ export interface RecordEvent {
   citations: RecordCitation[];
 }
 
+export interface RecordAge {
+  role: "person" | "husband" | "wife";
+  personId: string | null;
+  stated: string | null;
+  computed: ComputedAge | null;
+  disagrees: boolean;
+}
+
+/** Événements où l'âge ne se calcule pas : la naissance et le baptême (quelques jours), la succession. */
+const NO_COMPUTED_AGE = ["BIRT", "CHR", "BAPM", "PROB"];
+
+/** Naissance déduite de l'âge écrit dans un acte, quand aucune date de naissance ni de baptême n'est connue. */
+export interface EstimatedBirth {
+  /** Date GEDCOM « CAL 1837 », « ABT 1837 », « CAL 12 FEB 1890 ». */
+  date: string;
+  /** L'acte d'où elle vient : son type, sa date et l'âge qu'il donne. */
+  eventId: string;
+  eventType: string;
+  eventDate: string;
+  age: string;
+}
+
 export interface PersonRecord {
   id: string;
   sex: string;
+  estimatedBirth: EstimatedBirth | null;
   /** Professions au fil de la vie (événements OCCU), dans l'ordre des dates, sans doublon. */
   occupations: string[];
   title: string | null;
@@ -129,6 +170,14 @@ export const UNION = ["MARR", "MARB", "MARC", "MARL"];
 const RANK = { missing: 0, entered: 1, complete: 2 } as const;
 
 /** Best state among the events of a kind (a sourced baptism makes the birth bar full). */
+/** Les images d'un acte cité, et l'ordre que donnent leurs noms quand il diffère. */
+function imagesAndOrder(rows: Row[]) {
+  return {
+    images: rows.map((m) => ({ id: String(m.id), fileName: String(m.path).split("/").pop()!, mimeType: String(m.mime_type) })),
+    imageOrder: imageOrderIssue(rows.map((m) => ({ id: String(m.id), originalName: m.original_name ? String(m.original_name) : null, path: String(m.path), view: m.view ? String(m.view) : null }))),
+  };
+}
+
 export function bestState(states: GaugeValue[]): GaugeValue {
   return states.reduce<GaugeValue>((best, s) => (RANK[s] > RANK[best] ? s : best), "missing");
 }
@@ -200,7 +249,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     return result;
   };
 
-  const imagesOf = db.prepare("SELECT id, path, mime_type FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at");
+  const imagesOf = db.prepare("SELECT id, path, mime_type, original_name, view FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid");
   const citationsFor = (column: "event_id" | "person_id" | "family_id", ownerId: string, onlyDirectOwner = false): RecordCitation[] =>
     (
       db
@@ -223,10 +272,33 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       quality: Number(c.quality),
       note: str(c.note),
       transcription: str(c.transcription),
-      images: (imagesOf.all(String(c.source_id)) as Row[]).map((m) => ({ id: String(m.id), fileName: String(m.path).split("/").pop()!, mimeType: String(m.mime_type) })),
+      ...imagesAndOrder(imagesOf.all(String(c.source_id)) as Row[]),
     }));
 
-  const toEvent = (e: Row): RecordEvent => {
+  /** Date de naissance d'une personne, ou de baptême à défaut, pour calculer son âge. */
+  const birthCache = new Map<string, string | null>();
+  const birthOf = (pid: string | null): string | null => {
+    if (!pid) return null;
+    if (!birthCache.has(pid)) {
+      const rows = db.prepare("SELECT type, date_gedcom FROM events WHERE person_id = ? AND deleted_at IS NULL AND date_gedcom IS NOT NULL").all(pid) as Row[];
+      const found = BIRTH.map((type) => rows.find((r) => r.type === type)).find(Boolean);
+      birthCache.set(pid, found ? String(found.date_gedcom) : null);
+    }
+    return birthCache.get(pid)!;
+  };
+
+  /** Personnes de l'événement dont on donne l'âge. */
+  type Subject = { role: RecordAge["role"]; personId: string | null; column: "age" | "husband_age" | "wife_age" };
+  const agesOf = (e: Row, subjects: Subject[]): RecordAge[] =>
+    subjects
+      .map(({ role, personId, column }) => {
+        const stated = str(e[column]);
+        const computed = NO_COMPUTED_AGE.includes(String(e.type)) ? null : ageAt(birthOf(personId), str(e.date_gedcom));
+        return { role, personId, stated, computed, disagrees: ageDisagrees(stated, computed) === true };
+      })
+      .filter((a) => a.stated || a.computed);
+
+  const toEvent = (e: Row, subjects: Subject[]): RecordEvent => {
     const citations = citationsFor("event_id", String(e.id));
     const facts = {
       date: str(e.date_gedcom),
@@ -265,6 +337,10 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       placeDetailGps: e.place_detail_latitude !== null && e.place_detail_longitude !== null ? `${e.place_detail_latitude}, ${e.place_detail_longitude}` : null,
       tags: tagList(e.tags),
       details: str(e.details),
+      age: str(e.age),
+      husbandAge: str(e.husband_age),
+      wifeAge: str(e.wife_age),
+      ages: agesOf(e, subjects),
       notes: str(e.notes),
       researchState: String(e.research_state),
       isPrivate: e.is_private === 1,
@@ -275,7 +351,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     };
   };
 
-  const eventsOf = (column: "person_id" | "family_id", ownerId: string): RecordEvent[] =>
+  const eventsOf = (column: "person_id" | "family_id", ownerId: string, subjects: Subject[]): RecordEvent[] =>
     (
       db
         .prepare(
@@ -287,7 +363,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
         .all(ownerId) as Row[]
     )
       .sort(byDate)
-      .map(toEvent);
+      .map((e) => toEvent(e, subjects));
 
   const notesOf = (column: "person_id" | "family_id", ownerId: string): RecordNote[] =>
     (db.prepare(`SELECT id, kind, title, text FROM notes WHERE ${column} = ? AND deleted_at IS NULL ORDER BY created_at`).all(ownerId) as Row[]).map((n) => ({
@@ -302,7 +378,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       .map((c) => ref(c.child_id))
       .filter((c): c is PersonRef => c !== null);
 
-  const events = eventsOf("person_id", id);
+  const events = eventsOf("person_id", id, [{ role: "person", personId: id, column: "age" }]);
 
   const parents = (
     db
@@ -329,12 +405,22 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
   const unionRows = db
     .prepare("SELECT id, kind, partner1_id, partner2_id FROM families WHERE (partner1_id = ? OR partner2_id = ?) AND deleted_at IS NULL")
     .all(id, id) as Row[];
+  /** L'époux et l'épouse d'un couple : partner1 est le mari en GEDCOM, mais le sexe connu l'emporte. */
+  const spouses = (f: Row): Subject[] => {
+    const a = ref(f.partner1_id);
+    const b = ref(f.partner2_id);
+    const [husband, wife] = a?.sex === "F" || b?.sex === "M" ? [b, a] : [a, b];
+    return [
+      { role: "husband", personId: husband?.id ?? null, column: "husband_age" },
+      { role: "wife", personId: wife?.id ?? null, column: "wife_age" },
+    ];
+  };
   const unions = unionRows
     .map((f) => ({
       familyId: String(f.id),
       kind: String(f.kind),
       partner: ref(f.partner1_id === id ? f.partner2_id : f.partner1_id),
-      events: eventsOf("family_id", String(f.id)),
+      events: eventsOf("family_id", String(f.id), spouses(f)),
       children: childrenOf(String(f.id)),
       notes: notesOf("family_id", String(f.id)),
     }))
@@ -367,9 +453,28 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
   }));
 
   const rawEvents = events.map((e) => ({ type: e.type, date_gedcom: e.date }));
+
+  // Sans naissance ni baptême datés : la naissance se déduit de l'âge écrit dans un acte
+  // (le sien, ou l'âge de l'époux ou de l'épouse au mariage). Le plus précis l'emporte :
+  // un acte daté au jour, puis le plus ancien (l'âge d'un jeune marié est plus sûr que celui d'un vieillard).
+  let estimatedBirth: EstimatedBirth | null = null;
+  if (!birthOf(id)) {
+    const candidates = [...events, ...unionEvents]
+      .flatMap((e) =>
+        e.ages
+          .filter((a) => a.personId === id && a.stated)
+          .map((a) => ({ e, age: a.stated!, date: e.date ? birthFromAge(a.stated, e.date) : null, exact: (() => { const d = parseGedcomDate(e.date); return Boolean(d && d.earliest !== null && d.earliest === d.latest); })() })),
+      )
+      .filter((c) => c.date)
+      .sort((a, b) => Number(b.exact) - Number(a.exact) || (a.e.dateSort ?? "9999").localeCompare(b.e.dateSort ?? "9999"));
+    const best = candidates[0];
+    if (best) estimatedBirth = { date: best.date!, eventId: best.e.id, eventType: best.e.type, eventDate: best.e.date!, age: best.age };
+  }
+
   return {
     id,
     sex: String(person.sex),
+    estimatedBirth,
     occupations: [...new Set(events.filter((e) => e.type === "OCCU" && e.label).map((e) => e.label!))],
     title: str(person.title),
     suffix: str(person.suffix),

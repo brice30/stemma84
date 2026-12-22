@@ -1,0 +1,46 @@
+{
+  "name": "stemma84-desktop",
+  "version": "0.18.0",
+  "productName": "Stemma84",
+  "private": true,
+  "description": "Stemma84 pour Windows : le serveur et l'interface sur le portable, pour travailler hors ligne et synchroniser.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Stemma84",
+  "main": "main.cjs",
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "start": "npm run bundle && electron .",
+    "dist": "npm run bundle && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "build": {
+    "appId": "org.stemma84.desktop",
+    "productName": "Stemma84",
+    "copyright": "Stemma84 — licence AGPL-3.0-or-later",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "loading.html", "package.json"],
+    "extraResources": [
+      { "from": "build/server", "to": "server" },
+      { "from": "build/web", "to": "web" },
+      { "from": "build/catalogues.db", "to": "catalogues.db" }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "Stemma84-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Stemma84",
+      "installerLanguages": ["fr_FR"],
+      "language": "1036",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

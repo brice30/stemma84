@@ -18,11 +18,12 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { dateSortKey, EVIDENCE_KINDS, longDate, parseDateInput, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
+import { dateSortKey, EVIDENCE_KINDS, imageOrderIssue, longDate, parseDateInput, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { standardTitleOf } from "../sources/titles.ts";
+import { sourceImages } from "./media.ts";
 
 const NATURES = ["original", "copy", "index", "transcription", "other"];
 const REPOSITORY_KINDS = ["AD", "AM", "AN", "SHD", "press", "private", "online", "other"];
@@ -193,14 +194,16 @@ export const sourceRoutes =
         isPrivate: s.is_private === 1,
         notes: str(s.notes),
         citations,
-        // Images (ou PDF) de l'acte, dans l'ordre d'ajout.
-        images: (db.prepare("SELECT id, path, original_name, mime_type, view FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at").all(request.params.id) as Record<string, string | null>[]).map((m) => ({
-          id: String(m.id),
-          fileName: String(m.path).split("/").pop()!,
-          originalName: m.original_name,
-          mimeType: String(m.mime_type),
+        // Images (ou PDF) de l'acte, dans leur ordre (recto puis verso, vues successives).
+        images: sourceImages(db, request.params.id).map((m) => ({
+          id: m.id,
+          fileName: m.path.split("/").pop()!,
+          originalName: m.originalName,
+          mimeType: m.mimeType,
           view: m.view,
         })),
+        // Ordre attendu d'après les noms de fichier quand il diffère de l'ordre actuel (sinon null).
+        imageOrder: imageOrderIssue(sourceImages(db, request.params.id)),
       };
     });
 

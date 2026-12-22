@@ -1,0 +1,351 @@
+/**
+ * Synchronisation, côté application Windows (serveur lancé avec STEMMA_DESKTOP=1).
+ * Le portable garde une copie complète de l'arbre et des images du serveur de
+ * référence ; on y travaille hors ligne, puis « Synchroniser » échange les
+ * modifications dans les deux sens. Règles : docs/synchronisation.md.
+ *
+ *   GET  /api/desktop/sync             état : relié ou non, modifications en attente, échange en cours
+ *   POST /api/desktop/sync/connect {url, key}
+ *                                      relie le portable et recopie l'arbre du serveur (sauvegarde avant)
+ *   POST /api/desktop/sync/run         envoie les modifications du portable, puis reçoit celles du serveur
+ *   POST /api/desktop/sync/recopy      recopie tout l'arbre du serveur (après une restauration sur le serveur)
+ *   POST /api/desktop/sync/disconnect  oublie le serveur (l'arbre reste sur le portable)
+ *
+ * Les échanges durent (images) : ils tournent en arrière-plan, l'interface lit
+ * leur avancement sur GET /api/desktop/sync.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { FastifyPluginAsync } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
+import type { ServerConfig } from "../config.ts";
+import type { Store } from "../db/store.ts";
+import type { BackupService } from "../backup/service.ts";
+import { requireRole } from "../auth/guard.ts";
+import { currentDevice, setDevice, transaction } from "../tree/write.ts";
+import { SYNC_KEY_PREFIX, SYNC_TABLES, followMediaPath, getMeta, isSyncTable, lastSeq, mediaFile, setMeta, treeEpoch, upsertRow, type Row, type SyncTable } from "./common.ts";
+
+/** Appel au serveur de référence ; remplacé dans les tests. */
+export type RemoteFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+let remoteFetch: RemoteFetch = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10 * 60_000) });
+export const setRemoteFetch = (f: RemoteFetch) => {
+  remoteFetch = f;
+};
+
+/** Erreur d'un échange, en code traduit par l'interface (sync.error.*). */
+class SyncError extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+export interface SyncJob {
+  kind: "copy" | "sync";
+  running: boolean;
+  /** Étape en cours : « download », « send », « receive », « files ». */
+  step: string;
+  done: number;
+  total: number;
+  error: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  result: { sent: number; received: number; conflicts: number; filesSent: number; filesReceived: number; missingFiles: number } | null;
+}
+
+/** Modifications du portable pas encore envoyées, regroupées par ligne. */
+export function localChanges(db: DatabaseSync, after: number) {
+  const entries = db
+    .prepare("SELECT seq, table_name, row_id, version, payload FROM change_log WHERE seq > ? ORDER BY seq")
+    .all(after) as { seq: number; table_name: string; row_id: string; version: string; payload: string | null }[];
+  const byRow = new Map<string, { table: SyncTable; id: string; columns: Record<string, unknown>; versions: Record<string, string> }>();
+  let maxSeq = after;
+  for (const e of entries) {
+    maxSeq = Math.max(maxSeq, Number(e.seq));
+    if (!isSyncTable(e.table_name)) continue;
+    const key = `${e.table_name}/${e.row_id}`;
+    let change = byRow.get(key);
+    if (!change) byRow.set(key, (change = { table: e.table_name, id: e.row_id, columns: {}, versions: {} }));
+    const payload = e.payload === null ? null : (JSON.parse(e.payload) as Record<string, unknown>);
+    for (const column of payload ? Object.keys(payload) : ["deleted_at"]) change.versions[column] = String(e.version);
+  }
+  // Les valeurs envoyées sont celles d'aujourd'hui (la dernière modification de chaque colonne).
+  const changes = [...byRow.values()].map((c) => {
+    const row = db.prepare(`SELECT * FROM ${c.table} WHERE id = ?`).get(c.id) as Row | undefined;
+    for (const column of Object.keys(c.versions)) c.columns[column] = row ? (row[column] ?? null) : null;
+    return { ...c, row: row ?? null };
+  });
+  return { changes: changes.filter((c) => c.row), maxSeq };
+}
+
+const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+export const syncClientRoutes =
+  (store: Store, config: ServerConfig, backups: BackupService): FastifyPluginAsync =>
+  async (app) => {
+    const db = () => store.realDb;
+    // Le portable déjà relié signe ses modifications de son nom d'appareil.
+    const tag = getMeta(db(), "device_tag");
+    if (tag) setDevice(tag);
+    let job: SyncJob | null = null;
+
+    const remote = async (pathAndQuery: string, init: { method?: string; body?: unknown } = {}) => {
+      const url = getMeta(db(), "remote_url");
+      const key = getMeta(db(), "remote_key");
+      if (!url || !key) throw new SyncError("not_connected");
+      return call(url, key, pathAndQuery, init);
+    };
+    const call = async (url: string, key: string, pathAndQuery: string, init: { method?: string; body?: unknown } = {}) => {
+      let response;
+      try {
+        response = await remoteFetch(`${url}${pathAndQuery}`, {
+          method: init.method ?? "GET",
+          headers: { authorization: `Bearer ${key}`, ...(init.body === undefined ? {} : { "content-type": "application/json" }) },
+          body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        });
+      } catch {
+        throw new SyncError("offline");
+      }
+      if (response.status === 401 || response.status === 403) {
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new SyncError(body.error === "forbidden" ? "forbidden" : "bad_key");
+      }
+      if (response.status === 404 && pathAndQuery.startsWith("/api/sync/")) throw new SyncError("server_too_old");
+      if (response.status === 409) throw new SyncError("server_replaced");
+      if (response.status >= 400) throw new SyncError("server_error");
+      return response;
+    };
+
+    /** Télécharge les images dont le fichier manque sur le portable. */
+    const fetchMissingFiles = async (j: SyncJob, url: string, key: string) => {
+      const rows = db().prepare("SELECT id, path, sha256 FROM media WHERE deleted_at IS NULL").all();
+      const missing = rows.filter((m) => {
+        const file = mediaFile(config.mediaDir, m.path);
+        return file && !existsSync(file);
+      });
+      j.step = "files";
+      j.done = 0;
+      j.total = missing.length;
+      let received = 0;
+      let failed = 0;
+      for (const m of missing) {
+        try {
+          const response = await call(url, key, `/api/media/${String(m.id)}/file`);
+          const data = Buffer.from(await response.arrayBuffer());
+          if (sha256(data) !== String(m.sha256)) throw new Error("sha256");
+          const file = mediaFile(config.mediaDir, m.path)!;
+          mkdirSync(path.dirname(file), { recursive: true });
+          writeFileSync(file, data);
+          received++;
+        } catch (error) {
+          if (error instanceof SyncError && error.code === "offline") throw error;
+          failed++;
+        }
+        j.done++;
+      }
+      return { received, failed };
+    };
+
+    /** Remplace l'arbre du portable par la copie du serveur (une sauvegarde est faite avant). */
+    const copyFromServer = async (j: SyncJob, url: string, key: string, by: { userId: string; username: string }) => {
+      j.step = "download";
+      const snapshot = (await (await call(url, key, "/api/sync/snapshot")).json()) as {
+        epoch: string;
+        seq: number;
+        device: { id: string; name: string; tag: string };
+        preferences: string | null;
+        tables: Record<string, Row[]>;
+      };
+      await backups.beforeOperation("Avant la copie de l'arbre du serveur", by);
+      await backups.exclusive(() =>
+        transaction(db(), () => {
+          const d = db();
+          d.exec("PRAGMA defer_foreign_keys = ON");
+          for (const table of [...SYNC_TABLES].reverse()) d.exec(`DELETE FROM ${table}`);
+          d.exec("DELETE FROM change_log");
+          for (const table of SYNC_TABLES) for (const row of snapshot.tables[table] ?? []) upsertRow(d, table, row);
+          if (snapshot.preferences) savePreferences(d, snapshot.preferences);
+          setMeta(d, "remote_url", url);
+          setMeta(d, "remote_key", key);
+          setMeta(d, "remote_epoch", snapshot.epoch);
+          setMeta(d, "pulled_seq", String(snapshot.seq));
+          setMeta(d, "pushed_seq", String(lastSeq(d)));
+          setMeta(d, "device_tag", snapshot.device.tag);
+          setMeta(d, "device_name", snapshot.device.name);
+          setMeta(d, "local_epoch", treeEpoch(d));
+          setMeta(d, "needs_copy", null);
+          setMeta(d, "last_sync_at", new Date().toISOString());
+        }),
+      );
+      setDevice(snapshot.device.tag);
+      const files = await fetchMissingFiles(j, url, key);
+      const received = Object.values(snapshot.tables).reduce((n, rows) => n + rows.length, 0);
+      return { sent: 0, received, conflicts: 0, filesSent: 0, filesReceived: files.received, missingFiles: files.failed };
+    };
+
+    /** Un échange : envoyer ce qui a changé ici, puis recevoir ce qui a changé sur le serveur. */
+    const synchronise = async (j: SyncJob) => {
+      const d = db();
+      const url = getMeta(d, "remote_url");
+      const key = getMeta(d, "remote_key");
+      if (!url || !key) throw new SyncError("not_connected");
+      if (getMeta(d, "needs_copy")) throw new SyncError("server_replaced");
+      // Arbre du portable remplacé (restauration, import) depuis la copie : on ne sait plus ce qui a changé.
+      if (getMeta(d, "local_epoch") !== treeEpoch(d)) throw new SyncError("local_replaced");
+      const epoch = getMeta(d, "remote_epoch");
+      const pulled = Number(getMeta(d, "pulled_seq") ?? 0);
+      const pushedBefore = Number(getMeta(d, "pushed_seq") ?? 0);
+
+      // 1. Envoyer.
+      j.step = "send";
+      const { changes, maxSeq } = localChanges(d, pushedBefore);
+      let pushResult: { conflicts: number; needFiles: string[] } = { conflicts: 0, needFiles: [] };
+      try {
+        pushResult = (await (await call(url, key, "/api/sync/push", { method: "POST", body: { epoch, since: pulled, changes } })).json()) as typeof pushResult;
+      } catch (error) {
+        if (error instanceof SyncError && error.code === "server_replaced") setMeta(d, "needs_copy", "1");
+        throw error;
+      }
+      setMeta(d, "pushed_seq", String(maxSeq));
+      // Images ajoutées sur le portable : leurs fichiers partent ensuite.
+      let filesSent = 0;
+      j.step = "files";
+      j.done = 0;
+      j.total = pushResult.needFiles.length;
+      for (const id of pushResult.needFiles) {
+        const m = d.prepare("SELECT path FROM media WHERE id = ?").get(id);
+        const file = m ? mediaFile(config.mediaDir, m.path) : null;
+        if (file && existsSync(file)) {
+          await call(url, key, `/api/sync/media/${id}`, { method: "POST", body: { data: readFileSync(file).toString("base64") } });
+          filesSent++;
+        }
+        j.done++;
+      }
+
+      // 2. Recevoir.
+      j.step = "receive";
+      let answer: { epoch: string; seq: number; rows: Record<string, Row[]>; preferences: string | null };
+      try {
+        answer = (await (await call(url, key, `/api/sync/changes?since=${pulled}&epoch=${encodeURIComponent(epoch ?? "")}`)).json()) as typeof answer;
+      } catch (error) {
+        if (error instanceof SyncError && error.code === "server_replaced") setMeta(d, "needs_copy", "1");
+        throw error;
+      }
+      let received = 0;
+      transaction(d, () => {
+        d.exec("PRAGMA defer_foreign_keys = ON");
+        // Une ligne modifiée ici pendant l'échange garde la valeur du portable : elle partira la prochaine fois.
+        const editedMeanwhile = d.prepare("SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq > ? LIMIT 1");
+        for (const table of SYNC_TABLES) {
+          for (const row of answer.rows[table] ?? []) {
+            if (editedMeanwhile.get(table, String(row.id), maxSeq)) continue;
+            if (table === "media") {
+              const old = d.prepare("SELECT path FROM media WHERE id = ?").get(String(row.id));
+              followMediaPath(config.mediaDir, (old?.path as string | undefined) ?? null, (row.path as string | null) ?? null);
+            }
+            upsertRow(d, table, row);
+            received++;
+          }
+        }
+        if (answer.preferences) savePreferences(d, answer.preferences);
+        setMeta(d, "pulled_seq", String(answer.seq));
+        setMeta(d, "last_sync_at", new Date().toISOString());
+      });
+      const files = await fetchMissingFiles(j, url, key);
+      return { sent: changes.length, received, conflicts: pushResult.conflicts, filesSent, filesReceived: files.received, missingFiles: files.failed };
+    };
+
+    /** Lance un échange en arrière-plan ; un seul à la fois. */
+    const start = (kind: SyncJob["kind"], work: (j: SyncJob) => Promise<SyncJob["result"]>) => {
+      if (job?.running) return false;
+      const j: SyncJob = { kind, running: true, step: "", done: 0, total: 0, error: null, startedAt: new Date().toISOString(), endedAt: null, result: null };
+      job = j;
+      void work(j).then(
+        (result) => {
+          j.result = result;
+          j.running = false;
+          j.endedAt = new Date().toISOString();
+          setMeta(db(), "last_result", JSON.stringify({ kind, at: j.endedAt, ...result }));
+        },
+        (error: unknown) => {
+          j.error = error instanceof SyncError ? error.code : "failed";
+          if (!(error instanceof SyncError)) app.log.error(error, "Synchronisation impossible");
+          j.running = false;
+          j.endedAt = new Date().toISOString();
+        },
+      );
+      return true;
+    };
+
+    app.addHook("preHandler", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+    });
+
+    app.get("/sync", async () => {
+      const d = db();
+      const pushed = Number(getMeta(d, "pushed_seq") ?? 0);
+      const pending = Number(
+        d.prepare(`SELECT COUNT(*) AS n FROM (SELECT DISTINCT table_name, row_id FROM change_log WHERE seq > ? AND table_name IN (${SYNC_TABLES.map(() => "?").join(", ")}))`).get(pushed, ...SYNC_TABLES)?.n ?? 0,
+      );
+      const lastResult = getMeta(d, "last_result");
+      return {
+        connected: Boolean(getMeta(d, "remote_url")),
+        server: getMeta(d, "remote_url"),
+        deviceName: getMeta(d, "device_name"),
+        device: currentDevice(),
+        lastSyncAt: getMeta(d, "last_sync_at"),
+        pending,
+        needsCopy: Boolean(getMeta(d, "needs_copy")) || (Boolean(getMeta(d, "remote_url")) && getMeta(d, "local_epoch") !== treeEpoch(d)),
+        lastResult: lastResult ? JSON.parse(lastResult) : null,
+        job,
+      };
+    });
+
+    app.post("/sync/connect", async (request, reply) => {
+      const body = (request.body ?? {}) as { url?: unknown; key?: unknown };
+      const key = typeof body.key === "string" ? body.key.trim() : "";
+      let url: string;
+      try {
+        const parsed = new URL(String(body.url ?? "").trim());
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+        url = parsed.origin;
+      } catch {
+        return reply.code(400).send({ error: "bad_url" });
+      }
+      if (!key.startsWith(SYNC_KEY_PREFIX)) return reply.code(400).send({ error: "bad_key" });
+      const by = { userId: request.user!.id, username: request.user!.username };
+      if (!start("copy", (j) => copyFromServer(j, url, key, by))) return reply.code(409).send({ error: "busy" });
+      return { ok: true };
+    });
+
+    app.post("/sync/run", async (_request, reply) => {
+      if (!getMeta(db(), "remote_url")) return reply.code(400).send({ error: "not_connected" });
+      if (!start("sync", synchronise)) return reply.code(409).send({ error: "busy" });
+      return { ok: true };
+    });
+
+    app.post("/sync/recopy", async (request, reply) => {
+      const url = getMeta(db(), "remote_url");
+      const key = getMeta(db(), "remote_key");
+      if (!url || !key) return reply.code(400).send({ error: "not_connected" });
+      const by = { userId: request.user!.id, username: request.user!.username };
+      if (!start("copy", (j) => copyFromServer(j, url, key, by))) return reply.code(409).send({ error: "busy" });
+      return { ok: true };
+    });
+
+    app.post("/sync/disconnect", async (_request, reply) => {
+      if (job?.running) return reply.code(409).send({ error: "busy" });
+      const d = db();
+      for (const k of ["remote_url", "remote_key", "remote_epoch", "pulled_seq", "needs_copy", "last_result", "device_name"]) setMeta(d, k, null);
+      return { ok: true };
+    });
+  };
+
+function savePreferences(db: DatabaseSync, value: string): void {
+  db.prepare(
+    `INSERT INTO preferences (id, value, updated_at, updated_by) VALUES (1, ?, ?, 'synchronisation')
+     ON CONFLICT(id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+  ).run(value, new Date().toISOString());
+}

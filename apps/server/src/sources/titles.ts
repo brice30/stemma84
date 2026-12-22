@@ -126,6 +126,10 @@ export function sourcesTouchedSince(db: DatabaseSync, since: number): Set<string
       case "sources":
         found.add(id);
         break;
+      case "media":
+        // Image ajoutée, déplacée ou remise dans l'ordre : ses noms de fichier suivent.
+        add("SELECT source_id AS id FROM media WHERE id = ? AND source_id IS NOT NULL", id);
+        break;
       case "citations":
         add("SELECT source_id AS id FROM citations WHERE id = ?", id);
         break;

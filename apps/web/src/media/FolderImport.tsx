@@ -9,6 +9,10 @@
  *   et l'image y est ajoutée.
  * - Plusieurs sources possibles : on choisit dans la liste.
  * - Déjà présente ou rien trouvé : la ligne n'est pas cochée.
+ *
+ * Les fichiers partent dans l'ordre de leurs noms (vue 9 avant vue 10), et le
+ * serveur range chaque image à sa place parmi celles de l'acte ; à la fin, l'ordre
+ * des images des actes reçus est contrôlé (GET /api/media/order-check).
  */
 import { useMemo, useState } from "react";
 import { IconFolderOpen, IconX } from "@tabler/icons-react";
@@ -67,7 +71,7 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
         const match = results[i]!;
         return { file, path: paths[i]!, match, chosen: "", checked: (match.status === "source" || match.status === "event") && file.size <= MAX_BYTES };
       });
-      next.sort((a, b) => STATUS_ORDER.indexOf(a.match.status) - STATUS_ORDER.indexOf(b.match.status) || a.path.localeCompare(b.path, "fr"));
+      next.sort((a, b) => STATUS_ORDER.indexOf(a.match.status) - STATUS_ORDER.indexOf(b.match.status) || a.path.localeCompare(b.path, "fr", { numeric: true }));
       setRows(next);
     } catch (e) {
       setError(errorText(e));
@@ -90,6 +94,9 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
     setError("");
     setNotice("");
     const sent: { name: string; notice?: string }[] = [];
+    const received = new Set<string>();
+    // Source créée pour un événement : les autres images du même acte (verso, vue suivante) y vont aussi.
+    const createdFor = new Map<string, string>();
     setProgress({ done: 0, total: toSend.length });
     let done = 0;
     const next = [...rows];
@@ -98,16 +105,19 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
       if (!toSend.includes(r)) continue;
       try {
         let sourceId = r.match.status === "ambiguous" ? r.chosen : r.match.sourceId;
-        if (r.match.status === "event") {
+        if (r.match.status === "event" && createdFor.has(r.match.eventId!)) sourceId = createdFor.get(r.match.eventId!)!;
+        else if (r.match.status === "event") {
           // Une source neuve, citée sur l'événement ; son titre se met ensuite à la norme tout seul.
           const cited = await api<{ sourceId: string }>("POST", "/api/citations", {
             eventId: r.match.eventId,
             newSource: { title: r.match.newSourceTitle, kind: r.match.newSourceKind ?? "civil", view: r.match.view ?? "" },
           });
           sourceId = cited.sourceId;
+          createdFor.set(r.match.eventId!, sourceId);
         }
         const answer = await api<{ notice?: string }>("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(r.file), fileName: r.file.name, view: r.match.view });
         sent.push({ name: r.file.name, notice: answer?.notice });
+        received.add(sourceId!);
         next[i] = { ...r, result: "done", checked: false };
       } catch (e) {
         next[i] = { ...r, result: "error" };
@@ -117,8 +127,18 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
       setProgress({ done, total: toSend.length });
       setRows([...next]);
     }
+    // Vérifie l'ordre des images des actes qui en ont reçu (le serveur range chaque image à sa place d'après son nom).
+    let order = "";
+    if (received.size) {
+      try {
+        const issues = await api<unknown[]>("GET", `/api/media/order-check?sources=${[...received].join(",")}`);
+        order = issues.length ? t("folder.orderIssues", { count: issues.length }) : t("folder.orderChecked");
+      } catch {
+        // Le contrôle est un plus : l'import est fait.
+      }
+    }
     setBusy(false);
-    setNotice(formatNotices(sent));
+    setNotice([formatNotices(sent), order].filter(Boolean).join("\n"));
     onDone();
   };
 

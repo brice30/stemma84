@@ -15,6 +15,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
+  IconAlertTriangle,
   IconBook2,
   IconCalendarEvent,
   IconCheck,
@@ -31,7 +32,7 @@ import {
   IconZoomQuestion,
 } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
+import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -56,8 +57,9 @@ import { SwipeRow, type SwipeActions } from "./SwipeRow.tsx";
 import { useUndoDelete } from "./UndoDelete.tsx";
 import { forgetHoverCards } from "./HoverCard.tsx";
 import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
-import { parseDateInput, suggestSourceTitle } from "@stemma84/core";
+import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { NoteText } from "../notes/NoteText.tsx";
 
 interface PersonRef {
   id: string;
@@ -93,6 +95,12 @@ interface RecordEvent {
   placeDetailGps?: string | null;
   tags?: string[];
   details: string | null;
+  /** Âges déclarés dans l'acte (forme enregistrée : « 35y », « ~40y »…). */
+  age?: string | null;
+  husbandAge?: string | null;
+  wifeAge?: string | null;
+  /** Âge de la personne, ou des époux : déclaré et calculé d'après la naissance. */
+  ages?: EventAge[];
   notes: string | null;
   researchState: string;
   isPrivate: boolean;
@@ -101,6 +109,64 @@ interface RecordEvent {
   gaps?: string[];
   citations: Citation[];
 }
+interface EventAge {
+  role: "person" | "husband" | "wife";
+  personId: string | null;
+  stated: string | null;
+  computed: ComputedAge | null;
+  disagrees: boolean;
+}
+
+/** Âges d'un événement dans son détail : écrit dans l'acte, calculé, et l'écart s'il y en a un. */
+function EventAges({ ages }: { ages: EventAge[] }) {
+  if (ages.length === 0) return null;
+  return (
+    <ul className="event-ages">
+      {ages.map((a) => (
+        <li key={a.role}>
+          {a.role !== "person" && <strong>{t(`age.${a.role}`)} : </strong>}
+          {a.stated && (
+            <span>
+              {t("age.stated")} : {ageText(a.stated)}
+            </span>
+          )}
+          {a.stated && a.computed && " · "}
+          {a.computed && (
+            <span className="hint" title={t("age.computedHint")}>
+              {t("age.computed")} : {computedAge(a.computed)}
+            </span>
+          )}
+          {a.disagrees && (
+            <span className="age-warning" role="note">
+              <IconAlertTriangle size={14} aria-hidden="true" /> {t("age.disagrees", { computed: computedAge(a.computed) })}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** « Naissance estimée vers 1837, d'après l'âge au décès (52 ans) », et en mode Modifier de quoi l'enregistrer. */
+function EstimatedBirth({ estimate, canSave, onSave }: { estimate: NonNullable<PersonRecordData["estimatedBirth"]>; canSave: boolean; onSave: () => void }) {
+  return (
+    <p className="estimated-birth">
+      <span>
+        <strong>{t("age.estimatedBirth")} :</strong> {dateText(estimate.date.replace(/^CAL /, "ABT "), false)}
+        <span className="hint">
+          {" "}
+          {t("age.estimatedFrom", { event: eventName(estimate.eventType, null).toLowerCase(), date: dateText(estimate.eventDate, false) ?? "", age: ageText(estimate.age) })}
+        </span>
+      </span>
+      {canSave && (
+        <button type="button" className="add-button small" onClick={onSave}>
+          <IconPlus size={14} /> {t("age.saveBirth")}
+        </button>
+      )}
+    </p>
+  );
+}
+
 interface Note {
   id: string;
   title: string | null;
@@ -109,6 +175,8 @@ interface Note {
 export interface PersonRecordData {
   id: string;
   sex: string;
+  /** Naissance déduite de l'âge écrit dans un acte (aucune naissance ni baptême daté). */
+  estimatedBirth?: { date: string; eventId: string; eventType: string; eventDate: string; age: string } | null;
   occupations: string[];
   title: string | null;
   sosa: number | null;
@@ -661,7 +729,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               <li key={r.id}>
                 <span className={`chip task-${r.status}`}>{t(`record.task.${r.status}` as "record.task.todo")}</span>{" "}
                 {[r.eventType && eventName(r.eventType, null), r.expectedDate && dateText(r.expectedDate, false), r.whereToSearch].filter(Boolean).join(" · ")}
-                {r.notes && <p className="pre">{r.notes}</p>}
+                {r.notes && <NoteText text={r.notes} />}
                 {r.url && <ExternalLink url={r.url} />}
               </li>
             ))}
@@ -672,7 +740,14 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       <div className="record-body">
         <div className="record-col">
           <Section title={t("record.events")}>
-            {record.events.length === 0 && <p className="hint">{t("record.noEvents")}</p>}
+            {record.estimatedBirth && (
+              <EstimatedBirth
+                estimate={record.estimatedBirth}
+                canSave={changing && !editing}
+                onSave={() => void api("POST", "/api/events", { personId: record.id, type: "BIRT", date: record.estimatedBirth!.date }).then(refresh, (e) => alert(errorText(e)))}
+              />
+            )}
+            {record.events.length === 0 && !record.estimatedBirth && <p className="hint">{t("record.noEvents")}</p>}
             {eventsOf(record.events, self, [main])}
           </Section>
 
@@ -864,6 +939,14 @@ function EventRow({
   const detailId = useId();
   const name = eventName(e.type, e.label);
   const shortDate = e.date ? dateText(e.date, false) : e.dateText;
+  // Sur la ligne : l'âge de la personne (celui de l'acte, sinon le calculé, en plus discret).
+  const ownAge = e.ages?.find((a) => a.role === "person");
+  const lineAge = ownAge && (
+    <span className={`event-age${ownAge.stated ? "" : " computed"}`} title={ownAge.stated ? t("age.stated") : t("age.computedHint")}>
+      {ownAge.stated ? ageText(ownAge.stated) : computedAge(ownAge.computed)}
+      {ownAge.disagrees && <IconAlertTriangle size={13} className="age-warning-icon" aria-label={t("age.disagrees", { computed: computedAge(ownAge.computed) })} />}
+    </span>
+  );
   const fullDate = e.date ? dateText(e.date) : e.dateText;
   const gapKeys = (e.gaps ?? []).map((g) => `record.gap.${g}`).filter(hasText);
   const stateText =
@@ -945,6 +1028,7 @@ function EventRow({
             listId={inline.listId}
             onSave={inline.savePlace}
           />
+          {lineAge}
           <span className="event-end">
             {flags}
             {imageFlag}
@@ -976,6 +1060,7 @@ function EventRow({
               {e.place.short}
             </span>
           )}
+          {lineAge}
           <span className="event-end">
             {flags}
             {imageFlag}
@@ -1017,8 +1102,9 @@ function EventRow({
               ))}
             </div>
           </div>
+          <EventAges ages={e.ages ?? []} />
           {e.details && <p className="pre">{e.details}</p>}
-          {e.notes && <p className="pre hint">{e.notes}</p>}
+          {e.notes && <NoteText text={e.notes} className="hint" />}
           {media}
           {citations}
         </div>
@@ -1101,7 +1187,7 @@ function NoteBlock({ note, editButton, swipe }: { note: Note; editButton?: React
           {editButton}
         </div>
       )}
-      <p className="pre">{note.text}</p>
+      <NoteText text={note.text} />
     </SwipeRow>
   );
 }

@@ -35,6 +35,7 @@ export type HelpTopic =
   | "settings.display"
   | "settings.security"
   | "settings.devices"
+  | "settings.sync"
   | "settings.activity";
 
 /** Ligne avec **gras** et `code`. */

@@ -8,6 +8,7 @@
  * - "replace": the current tree is deleted first. The caller takes a backup
  *   just before (see routes/gedcom.ts), so this can be undone by restoring it.
  */
+import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { IMPORT_TABLES, type ImportResult, type TableName } from "@stemma84/core";
 
@@ -49,6 +50,8 @@ export function storeImport(db: DatabaseSync, result: ImportResult, replace: boo
     }
     // Parents before children (places before events...), as listed in IMPORT_TABLES.
     for (const table of IMPORT_TABLES) insertRows(db, table, result.rows[table]);
+    // Nouvel arbre : un portable relié devra le recopier (voir sync/hub.ts).
+    db.prepare("INSERT INTO sync_meta (key, value) VALUES ('epoch', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(randomUUID());
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

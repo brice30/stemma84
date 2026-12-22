@@ -22,6 +22,7 @@ import { requestDatabase, type Store } from "../db/store.ts";
 import { readerDatabase } from "../privacy/reader-view.ts";
 import { sameSecret } from "../security/crypto.ts";
 import { mcpChallenge } from "../routes/oauth.ts";
+import { SYNC_KEY_PREFIX, findSyncDevice, type SyncDevice } from "../sync/common.ts";
 import {
   findApiToken,
   findSession,
@@ -70,6 +71,8 @@ declare module "fastify" {
     tokenId?: string;
     /** Copie expurgée de la base, pour un lecteur. */
     readerDb?: DatabaseSync;
+    /** Portable relié par sa clé de synchronisation (sync/hub.ts). */
+    syncDevice?: SyncDevice;
   }
 }
 
@@ -83,6 +86,15 @@ const PUBLIC_ROUTES = new Set([
 ]);
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** Ce qu'une clé de synchronisation permet (voir sync/hub.ts). */
+const SYNC_PATHS = [
+  /^GET \/api\/sync\/(snapshot|changes)$/,
+  /^POST \/api\/sync\/push$/,
+  /^POST \/api\/sync\/media\/[^/]+$/,
+  /^GET \/api\/media\/[^/]+\/file$/,
+  /^GET \/api\/auth\/status$/,
+];
 
 /** Reads one cookie from the Cookie header. */
 export function readCookie(
@@ -119,6 +131,15 @@ export function identify(
   const bearer = /^Bearer\s+(.+)$/i.exec(
     request.headers.authorization ?? "",
   )?.[1];
+  if (bearer?.startsWith(SYNC_KEY_PREFIX)) {
+    const device = findSyncDevice(db, bearer);
+    const user = device ? findUserById(db, device.userId) : null;
+    if (device && user) {
+      request.user = publicUser(user);
+      request.syncDevice = device;
+    }
+    return;
+  }
   if (bearer) {
     const token = findApiToken(db, bearer);
     const user = token ? findUserById(db, token.userId) : null;
@@ -176,6 +197,10 @@ export function registerGuard(
       ) {
         return reply.code(403).send({ error: "csrf" });
       }
+    }
+    // Une clé de synchronisation ne sert qu'à l'échange avec le portable et à la lecture des images.
+    if (request.syncDevice && !SYNC_PATHS.some((allowed) => allowed.test(`${request.method} ${path}`))) {
+      return reply.code(403).send({ error: "sync_key_only" });
     }
     // Un jeton ne modifie rien : il parle au serveur MCP, et une portée « propose »
     // peut en plus enregistrer des propositions, que l'utilisateur valide ensuite.

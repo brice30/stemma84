@@ -8,6 +8,7 @@
  * pour ne pas lui montrer les personnes vivantes.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "./database.ts";
@@ -52,6 +53,10 @@ export class Store {
       replace(this.file);
     } finally {
       this.#db = openDatabase(this.file);
+      // Arbre remplacé d'un bloc : le portable devra le recopier (voir sync/hub.ts).
+      this.#db
+        .prepare("INSERT INTO sync_meta (key, value) VALUES ('epoch', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .run(randomUUID());
     }
   }
 

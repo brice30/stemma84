@@ -360,9 +360,6 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   const details = [
     node.value && node.value !== "Y" && node.tag !== "EVEN" && node.tag !== "FACT" && node.tag !== "OCCU" ? node.value : null,
     childValue(node, "CAUS") ? `Cause : ${childValue(node, "CAUS")}` : null,
-    childValue(node, "AGE") ? `Âge : ${childValue(node, "AGE")}` : null,
-    childValue(child(node, "HUSB"), "AGE") ? `Âge de l'époux : ${childValue(child(node, "HUSB"), "AGE")}` : null,
-    childValue(child(node, "WIFE"), "AGE") ? `Âge de l'épouse : ${childValue(child(node, "WIFE"), "AGE")}` : null,
     childValue(node, "ADDR") ? `Adresse : ${childValue(node, "ADDR")}` : null,
   ].filter(Boolean);
   // EVEN and FACT carry their meaning in TYPE; for other events TYPE refines (religious marriage...).
@@ -383,6 +380,10 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
     place_detail_longitude: coordinate(childValue(submap, "LONG")),
     tags: tagsOf(node),
     details: details.length ? details.join("\n") : null,
+    // Âge déclaré dans l'acte, gardé tel que le fichier l'écrit (« 35y », « 35 ans »…).
+    age: childValue(node, "AGE")?.trim() || null,
+    husband_age: childValue(child(node, "HUSB"), "AGE")?.trim() || null,
+    wife_age: childValue(child(node, "WIFE"), "AGE")?.trim() || null,
     is_private: isPrivate(node),
     research_state: RESEARCH_STATES[childValue(node, "_FNA") ?? ""] ?? "done",
     notes: notesOf(ctx, node),

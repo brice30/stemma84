@@ -14,12 +14,15 @@ import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { ACCEPTED_TYPES, MAX_BYTES, Viewer, fileUrl, formatNotices, opensAsFile, readAsDataUrl, type SourceImage } from "../sources/SourceImages.tsx";
+import { MoveImage, OrderWarning, ThumbTools, isMediaDrag, useImageDrag } from "../sources/ImageOrder.tsx";
 
 interface CitedSource {
   sourceId: string;
   title: string;
   transcription: string | null;
   images: { id: string; fileName: string; mimeType: string }[];
+  /** Ordre attendu des images d'après leurs noms, quand il diffère (sinon null). */
+  imageOrder?: string[] | null;
 }
 
 export function ActMedia({
@@ -57,7 +60,15 @@ export function ActMedia({
   /** Image ouverte : sa source et sa place parmi les images de cette source. */
   const [open, setOpen] = useState<{ sourceId: string; index: number } | null>(null);
   const [over, setOver] = useState(false);
+  const [moving, setMoving] = useState<{ id: string; sourceId: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // En mode Modifier : glisser une image pour changer sa place, ou la poser sur une autre source de l'événement.
+  const drag = useImageDrag(
+    all.map((i) => ({ id: i.id, sourceId: i.sourceId })),
+    canAdd && all.length > 1,
+    onChanged,
+    setError,
+  );
 
   if (all.length === 0 && !canAdd) return null;
 
@@ -94,6 +105,8 @@ export function ActMedia({
     onChanged();
   };
   const drop = (e: DragEvent) => {
+    // Une image de l'acte glissée hors d'une vignette : rien (seuls les fichiers déposés s'ajoutent).
+    if (isMediaDrag(e)) return setOver(false);
     e.preventDefault();
     setOver(false);
     if (canAdd && !busy) void send([...e.dataTransfer.files]);
@@ -111,6 +124,7 @@ export function ActMedia({
       onDragOver={
         canAdd
           ? (e) => {
+              if (isMediaDrag(e)) return;
               e.preventDefault();
               setOver(true);
             }
@@ -119,10 +133,14 @@ export function ActMedia({
       onDragLeave={() => setOver(false)}
       onDrop={canAdd ? drop : undefined}
     >
+      {canEdit &&
+        unique
+          .filter((s) => s.imageOrder)
+          .map((s) => <OrderWarning key={s.sourceId} sourceId={s.sourceId} expected={s.imageOrder!} title={unique.length > 1 ? s.title : undefined} canEdit={canEdit} onChanged={onChanged} />)}
       {all.length > 0 && (
         <ul className="source-images small">
           {all.map((image) => (
-            <li key={image.id}>
+            <li key={image.id} {...drag.props({ id: image.id, sourceId: image.sourceId })}>
               {opensAsFile(image.mimeType) ? (
                 <a className="source-thumb pdf" href={fileUrl(image.id)} target="_blank" rel="noopener" title={image.title}>
                   {image.mimeType === "application/pdf" ? <IconFileTypePdf size={24} /> : <IconFile size={24} />}
@@ -133,9 +151,29 @@ export function ActMedia({
                   <img src={fileUrl(image.id)} alt={t("sourceImages.alt", { title: image.title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
                 </button>
               )}
+              {canAdd && (
+                <ThumbTools
+                  {...drag.edges({ id: image.id, sourceId: image.sourceId })}
+                  onEarlier={() => drag.step({ id: image.id, sourceId: image.sourceId }, -1)}
+                  onLater={() => drag.step({ id: image.id, sourceId: image.sourceId }, 1)}
+                  onMove={() => setMoving({ id: image.id, sourceId: image.sourceId })}
+                />
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {moving && (
+        <MoveImage
+          mediaId={moving.id}
+          currentSourceId={moving.sourceId}
+          suggestions={unique.map((s) => ({ sourceId: s.sourceId, title: s.title }))}
+          onDone={() => {
+            setMoving(null);
+            onChanged();
+          }}
+          onCancel={() => setMoving(null)}
+        />
       )}
       {canAdd && (
         <div className="act-media-add">
