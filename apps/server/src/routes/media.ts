@@ -14,6 +14,10 @@
  *                                     selon docs/nommage-des-medias.md (propriétaire et éditeurs)
  *   DELETE /api/sources/:id/images/:mediaId
  *                                     retire l'image de la source (le fichier reste)
+ *   GET    /api/media/:id/annotations -> {strokes} traits dessinés sur l'image d'un acte
+ *                                     (toute personne connectée)
+ *   PUT    /api/media/:id/annotations {strokes} remplace les traits (propriétaire et éditeurs ;
+ *                                     le fichier de l'image n'est jamais modifié)
  *
  * La photo est envoyée en JSON (base64) : toutes les requêtes qui modifient
  * passent ainsi par la même protection CSRF. Les formats sont reconnus à leur
@@ -305,6 +309,38 @@ export const sourceImageRoutes =
     );
   };
 
+/** Outils et couleurs des annotations ; le client propose les mêmes. */
+export const ANNOTATION_TOOLS = ["pen", "highlight"] as const;
+export const ANNOTATION_COLORS = ["red", "blue", "green", "yellow"] as const;
+const MAX_STROKES = 1000;
+const MAX_POINTS = 4000;
+const MAX_ANNOTATION_CHARS = 1_000_000;
+
+export interface AnnotationStroke {
+  tool: (typeof ANNOTATION_TOOLS)[number];
+  color: (typeof ANNOTATION_COLORS)[number];
+  /** Épaisseur, en part de la largeur de l'image. */
+  width: number;
+  /** x, y (0 à 1, en part de la largeur et de la hauteur de l'image) et pression (0 à 1), à la suite. */
+  points: number[];
+}
+
+const round4 = (n: number) => Math.round(n * 10000) / 10000;
+
+/** Vérifie et arrondit les traits envoyés ; Invalid si quelque chose ne va pas. */
+export function cleanAnnotations(v: unknown): AnnotationStroke[] {
+  if (!Array.isArray(v) || v.length > MAX_STROKES) throw new Invalid();
+  return v.map((raw) => {
+    const s = raw as Record<string, unknown>;
+    if (!ANNOTATION_TOOLS.includes(s.tool as never) || !ANNOTATION_COLORS.includes(s.color as never)) throw new Invalid();
+    if (typeof s.width !== "number" || !(s.width > 0 && s.width <= 0.1)) throw new Invalid();
+    const points = s.points;
+    if (!Array.isArray(points) || points.length < 3 || points.length % 3 !== 0 || points.length > MAX_POINTS * 3) throw new Invalid();
+    if (points.some((n) => typeof n !== "number" || !Number.isFinite(n) || n < -0.05 || n > 1.05)) throw new Invalid();
+    return { tool: s.tool as AnnotationStroke["tool"], color: s.color as AnnotationStroke["color"], width: round4(s.width), points: (points as number[]).map(round4) };
+  });
+}
+
 /** Un média de la médiathèque : image d'acte (rangée dans une source) ou portrait. */
 export interface MediaItem {
   id: string;
@@ -389,6 +425,27 @@ export const mediaRoutes =
           return { path: file.path, size: file.size };
         });
         return { results: matchMediaFiles(db, clean) };
+      }),
+    );
+    app.get<WithId>("/:id/annotations", async (request, reply) => {
+      const media = store.db.prepare("SELECT annotations FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
+      if (!media) return reply.code(404).send({ error: "not_found" });
+      let strokes: unknown = [];
+      try {
+        strokes = media.annotations ? JSON.parse(String(media.annotations)) : [];
+      } catch {
+        strokes = [];
+      }
+      return { strokes: Array.isArray(strokes) ? strokes : [] };
+    });
+    app.put<WithId>("/:id/annotations", { bodyLimit: MAX_ANNOTATION_CHARS * 2 }, async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const strokes = cleanAnnotations(body.strokes);
+        const json = strokes.length ? JSON.stringify(strokes) : null;
+        if (json && json.length > MAX_ANNOTATION_CHARS) throw new Invalid("too_large");
+        if (!db.prepare("SELECT 1 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(request.params.id)) return false;
+        updateRow(db, "media", request.params.id, { annotations: json });
+        return { ok: true, count: strokes.length };
       }),
     );
     app.get<WithId>("/:id/file", async (request, reply) => {

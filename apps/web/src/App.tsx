@@ -45,6 +45,7 @@ import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
 import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { api } from "./api.ts";
+import { HoverCard } from "./people/HoverCard.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -290,6 +291,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         </button>
       </nav>
       <main className="content">{screen()}</main>
+      <HoverCard />
     </div>
   );
 }

@@ -50,6 +50,7 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 ## Lire
 - Un clic sur un événement le **déplie** : date complète, lieu, détails, sources citées. Un second clic le replie.
 - Le **point** devant un événement dit s'il est complet (plein), à compléter (orange : le survol dit ce qui manque) ou vide.
+- Sur iPad, l'**Apple Pencil approché d'un nom**, sans toucher l'écran, montre une petite carte : années, naissance, décès, parents.
 - Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
 
 ## Modifier
@@ -60,6 +61,7 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 5. Le formulaire d'un événement montre le type, la date, le lieu et les images de l'acte ; le reste est sous **Plus de détails**. **Enregistrer et ajouter** (Maj+Entrée) enchaîne plusieurs événements.
 6. Dans tous les formulaires : **Entrée** enregistre, **Échap** annule (Ctrl+Entrée dans une zone de texte).
 7. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
+8. Sur tablette ou téléphone, **faites glisser vers la gauche** un événement, une note ou une citation : **Modifier** et **Supprimer** apparaissent, même hors du mode Modifier. Un glissement jusqu'au bord supprime directement. Après une suppression, **Annuler** reste proposé quelques secondes en bas de l'écran.
 
 ## Ajouter de la famille
 1. En mode Modifier, dans **Parents** : **Ajouter le père**, **Ajouter la mère**, **Ajouter un frère ou une sœur**.
@@ -137,6 +139,13 @@ Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic p
 2. Zoomez avec **−** et **+**, déplacez l'image en la faisant glisser.
 3. Les boutons **[illisible]**, **[?]**, **[sic]**, **[…]** insèrent ces signes à l'endroit du curseur.
 4. **Ctrl+S** ou **Enregistrer** enregistre.
+5. La visionneuse ouverte depuis l'image de l'acte, dans un événement de la fiche, permet aussi de transcrire. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte.
+
+## Annoter l'image
+1. Dans la visionneuse, cliquez sur **Annoter** : stylo, surligneur, gomme et quatre couleurs apparaissent sous la barre.
+2. Entourez, soulignez, surlignez. À l'Apple Pencil, le trait s'épaissit quand on appuie ; le doigt, lui, déplace l'image.
+3. **Annuler** (Ctrl+Z) défait le dernier trait. Tout s'enregistre seul ; l'image d'origine n'est jamais modifiée.
+4. **Terminer** pour quitter. L'œil de la barre masque ou montre les annotations.
 
 ## Citée par
 La liste des événements et des personnes qui citent la source, avec un lien vers chaque fiche. Supprimer une source retire aussi toutes ses citations.`,

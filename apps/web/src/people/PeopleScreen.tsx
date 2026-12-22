@@ -159,7 +159,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
         </div>
         <div className="people-rows">
           {shown.map((p) => (
-            <button key={p.id} id={`person-${p.id}`} className={`person-row ${p.id === selectedId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
+            <button key={p.id} id={`person-${p.id}`} data-person-id={p.id} className={`person-row ${p.id === selectedId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
               <span>
                 <span className="surname">{p.surname || t("people.unknownName")}</span> {p.given}
                 <span className="years">{years(p)}</span>

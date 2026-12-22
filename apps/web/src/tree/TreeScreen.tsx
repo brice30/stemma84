@@ -694,6 +694,7 @@ function PersonCard({
       type="button"
       className={`tree-card sex-${person.sex} size-${card.size}${card.central ? " central" : ""}${card.otherUnion ? " other-union" : ""}${selected ? " selected" : ""}`}
       style={{ left: card.x, top: card.y, width: card.w, height: card.h }}
+      data-person-id={person.id}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       title={`${nameOf(person)}${yearText(person.birthYear) || yearText(person.deathYear) ? ` (${yearText(person.birthYear) ?? ""}–${yearText(person.deathYear) ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t("tree.cardHint")}`}

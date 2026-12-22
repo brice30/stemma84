@@ -8,7 +8,8 @@
  * conseil de conversion en JPEG.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconFile, IconFileTypePdf, IconPhotoPlus, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 
@@ -175,6 +176,9 @@ const MARKS = ["[illisible]", "[?]", "[sic]", "[…]"];
  * et la transcription à côté. En mode « transcrire », le texte se tape à côté de
  * l'image, qui reste zoomable et déplaçable pendant la frappe ; Ctrl+S ou le
  * bouton enregistre, et rien n'est perdu en fermant sans enregistrer : on le demande.
+ *
+ * « Annoter » pose un calque de dessin sur l'image (stylo, surligneur, gomme ;
+ * voir Annotations.tsx) ; les traits se montrent ensuite à tous, et peuvent être masqués.
  */
 export function Viewer({
   images,
@@ -208,7 +212,25 @@ export function Viewer({
   const closeButton = useRef<HTMLButtonElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const picture = useRef<HTMLImageElement>(null);
   const image = images[index];
+  const [annotating, setAnnotating] = useState(false);
+  const [showMarks, setShowMarks] = useState(true);
+  const [tool, setTool] = useState<Tool>("pen");
+  const [color, setColor] = useState<Color>("red");
+  const marks = useAnnotations(image ? image.id : null, editable);
+  /** Place de l'image affichée dans la boîte qui défile : le calque d'annotations s'y pose. */
+  const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  useEffect(() => {
+    const img = picture.current;
+    if (!img) return;
+    const measure = () => setRect({ left: img.offsetLeft, top: img.offsetTop, width: img.offsetWidth, height: img.offsetHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(img);
+    if (box.current) observer.observe(box.current);
+    return () => observer.disconnect();
+  }, [image?.id, zoom, natural]);
   const dirty = draft !== saved;
 
   const go = useCallback(
@@ -258,12 +280,17 @@ export function Viewer({
       if (e.key === "Escape") close();
       // Pendant la frappe, les flèches déplacent le curseur dans le texte, pas l'image.
       if (e.target instanceof HTMLTextAreaElement) return;
+      if (annotating && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        marks.undo();
+        return;
+      }
       if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "ArrowRight") go(1);
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [go, close, save]);
+  }, [go, close, save, annotating, marks]);
 
   // Zoom : l'image entière, puis des tailles fixes ; le point au centre de l'écran reste au centre.
   const zoomTo = (next: number | null) => {
@@ -352,6 +379,16 @@ export function Viewer({
             </a>
           </>
         )}
+        {image && !annotating && marks.strokes.length > 0 && (
+          <button type="button" className="icon-button" onClick={() => setShowMarks((v) => !v)} aria-pressed={!showMarks} title={t(showMarks ? "annotate.hide" : "annotate.show")} aria-label={t(showMarks ? "annotate.hide" : "annotate.show")}>
+            {showMarks ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+          </button>
+        )}
+        {image && editable && (
+          <button type="button" className={annotating ? "primary" : "secondary"} aria-pressed={annotating} onClick={() => setAnnotating((v) => !v)}>
+            <IconScribble size={16} /> {t(annotating ? "annotate.done" : "annotate.start")}
+          </button>
+        )}
         {editable && !editing && (
           <button type="button" className="secondary" onClick={() => setEditing(true)}>
             <IconWriting size={16} /> {t("transcribe.start")}
@@ -361,24 +398,31 @@ export function Viewer({
           <IconX size={18} />
         </button>
       </div>
+      {annotating && (
+        <AnnotationTools tool={tool} color={color} onTool={setTool} onColor={setColor} onUndo={marks.undo} canUndo={marks.canUndo} status={marks.status} />
+      )}
       <div className={`viewer-body ${showText ? "with-text" : ""}${image ? "" : " text-only"}`}>
         {image && (
           <div
             ref={box}
             className={`viewer-image ${zoom !== null ? "zoomed" : ""}`}
-            onDoubleClick={() => zoomTo(zoom === null ? 1 : null)}
+            onDoubleClick={() => !annotating && zoomTo(zoom === null ? 1 : null)}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
           >
             <img
+              ref={picture}
               src={fileUrl(image.id)}
               alt={t("sourceImages.alt", { title, n: index + 1 })}
               style={size}
               draggable={false}
               onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             />
+            {natural && rect && (annotating || showMarks) && (
+              <AnnotationLayer rect={rect} natural={natural} strokes={marks.strokes} drawing={annotating ? { tool, color } : null} onChange={marks.change} />
+            )}
           </div>
         )}
         {showText && (

@@ -45,6 +45,7 @@ To link the person to their family, open the record and use the **Parents** and 
 ## Reading
 - Click an event to **unfold** it: full date, place, details, cited sources. Click again to fold it.
 - The **dot** before an event shows whether it is complete (filled), to complete (orange: hover to see what is missing) or empty.
+- On iPad, **holding the Apple Pencil over a name**, without touching the screen, shows a small card: years, birth, death, parents.
 - Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
 
 ## Editing
@@ -55,6 +56,7 @@ To link the person to their family, open the record and use the **Parents** and 
 5. The event form shows the type, the date, the place and the record images; the rest is under **More details**. **Save and add** (Shift+Enter) chains several events.
 6. In every form: **Enter** saves, **Esc** cancels (Ctrl+Enter in a text area).
 7. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
+8. On a tablet or phone, **swipe left** on an event, a note or a citation: **Edit** and **Delete** appear, even outside Edit mode. A swipe all the way across deletes at once. After a deletion, **Undo** stays at the bottom of the screen for a few seconds.
 
 ## Adding family
 1. In edit mode, under **Parents**: add the father, the mother, a brother or sister.
@@ -129,6 +131,13 @@ Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows
 2. Zoom with **−** and **+**, move the image by dragging it.
 3. The **[illegible]**, **[?]**, **[sic]**, **[…]** buttons insert these marks at the cursor.
 4. **Ctrl+S** or **Save** saves.
+5. The viewer opened from the record image, in an event of the person's record, lets you transcribe too. On iPad, the Apple Pencil writes by hand in the text box.
+
+## Annotating the image
+1. In the viewer, click **Annotate**: pen, highlighter, eraser and four colours appear under the bar.
+2. Circle, underline, highlight. With the Apple Pencil, the stroke gets thicker as you press; a finger moves the image instead.
+3. **Undo** (Ctrl+Z) removes the last stroke. Everything saves by itself; the original image is never changed.
+4. **Done** to stop. The eye in the bar hides or shows the annotations.
 
 ## Cited by
 The events and people citing the source, each with a link to the record. Deleting a source also removes all its citations.`,

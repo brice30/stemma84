@@ -26,7 +26,7 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 | `repositories` | dépôts : archives départementales, municipales, nationales, SHD, presse… |
 | `sources` | les documents : type, dépôt, cote, vue, numéro d'acte, permalien, transcription, certitude de 0 à 3, nature (original, copie, relevé…), auteur, classement, privée |
 | `citations` | ce que chaque source prouve, avec une fiabilité de 0 à 3 (comme la balise GEDCOM QUAY) et le type de preuve (directe ou indirecte) |
-| `media`, `media_links` | les fichiers, leur empreinte, et les personnes ou événements qu'ils montrent |
+| `media`, `media_links` | les fichiers, leur empreinte, les annotations dessinées sur l'image d'un acte (JSON, le fichier restant intact), et les personnes ou événements qu'ils montrent |
 | `research_tasks` | les recherches à faire |
 | `corrections` | les anomalies et erreurs à corriger |
 | `change_log` | le journal des modifications, pour la synchronisation |

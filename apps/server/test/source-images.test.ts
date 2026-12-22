@@ -124,4 +124,35 @@ describe("images des actes", () => {
     const served = (await b.request("GET", `/api/media/${a.json.mediaId}/file`)).response;
     expect(served.headers["content-type"]).toContain("image/tiff");
   });
+
+  it("garde les annotations dessinées sur l'image, sans toucher au fichier", async () => {
+    const source = await birthSource();
+    const mediaId = (await b.request("POST", `/api/sources/${source}/images`, { data: PNG, fileName: "acte.png" })).json.mediaId as string;
+    expect((await b.request("GET", `/api/media/${mediaId}/annotations`)).json).toEqual({ strokes: [] });
+
+    const stroke = { tool: "pen", color: "red", width: 0.004, points: [0.1, 0.2, 0.5, 0.123456, 0.25, 0.7] };
+    expect((await b.request("PUT", `/api/media/${mediaId}/annotations`, { strokes: [stroke] })).json).toEqual({ ok: true, count: 1 });
+    const read = (await b.request("GET", `/api/media/${mediaId}/annotations`)).json.strokes;
+    expect(read).toEqual([{ ...stroke, points: [0.1, 0.2, 0.5, 0.1235, 0.25, 0.7] }]);
+
+    // Outil, couleur ou points inconnus : refusés.
+    expect((await b.request("PUT", `/api/media/${mediaId}/annotations`, { strokes: [{ ...stroke, tool: "laser" }] })).status).toBe(400);
+    expect((await b.request("PUT", `/api/media/${mediaId}/annotations`, { strokes: [{ ...stroke, color: "#123456" }] })).status).toBe(400);
+    expect((await b.request("PUT", `/api/media/${mediaId}/annotations`, { strokes: [{ ...stroke, points: [0.1, 0.2] }] })).status).toBe(400);
+    expect((await b.request("PUT", `/api/media/${mediaId}/annotations`, { strokes: [{ ...stroke, points: [5, 0.2, 0.5] }] })).status).toBe(400);
+    expect((await b.request("PUT", "/api/media/inconnu/annotations", { strokes: [] })).status).toBe(404);
+
+    // Tout effacer.
+    await b.request("PUT", `/api/media/${mediaId}/annotations`, { strokes: [] });
+    expect((await b.request("GET", `/api/media/${mediaId}/annotations`)).json).toEqual({ strokes: [] });
+  });
+
+  it("donne la transcription de la source avec la citation de la fiche", async () => {
+    const source = await birthSource();
+    await b.request("PATCH", `/api/sources/${source}`, { transcription: "L'an mil huit cent vingt-cinq…" });
+    const people = (await b.request("GET", "/api/persons")).json;
+    const id = (Array.isArray(people) ? people : people.persons)[0].id;
+    const record = (await b.request("GET", `/api/persons/${id}`)).json;
+    expect(record.events[0].citations[0].transcription).toBe("L'an mil huit cent vingt-cinq…");
+  });
 });

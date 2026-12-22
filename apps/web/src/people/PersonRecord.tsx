@@ -52,6 +52,9 @@ import {
 } from "./editing.tsx";
 import { InlineField } from "./InlineField.tsx";
 import { ActMedia } from "./ActMedia.tsx";
+import { SwipeRow, type SwipeActions } from "./SwipeRow.tsx";
+import { useUndoDelete } from "./UndoDelete.tsx";
+import { forgetHoverCards } from "./HoverCard.tsx";
 import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
 import { parseDateInput, suggestSourceTitle } from "@stemma84/core";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -73,6 +76,7 @@ interface Citation {
   url: string | null;
   evidence: string;
   note: string | null;
+  transcription: string | null;
   /** Images de l'acte cité. */
   images: { id: string; fileName: string; mimeType: string }[];
 }
@@ -242,6 +246,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   const changing = canEdit && editMode;
   /** Fiche relue après une modification, sans toucher au formulaire ouvert. */
   const refresh = () => {
+    forgetHoverCards();
     setVersion((v) => v + 1);
     onChanged();
   };
@@ -250,6 +255,14 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     refresh();
   };
   const cancel = () => setEditing(null);
+  /** Suppressions par glissement : masquées tout de suite, annulables quelques secondes. */
+  const undoable = useUndoDelete(refresh);
+  const hidden = undoable.hiddenId;
+  // Autre fiche : la suppression en attente part sans attendre.
+  useEffect(() => undoable.commit, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Glissement sur tablette et téléphone : « Modifier » et « Supprimer », sans passer par le mode Modifier. */
+  const swipe = (onEdit: () => void, url: string, itemId: string, message: string): SwipeActions | null =>
+    canEdit && !editing ? { onEdit, onDelete: () => undoable.remove({ id: itemId, url, message }) } : null;
   /** Ouvre un formulaire en retenant la commande à qui rendre le curseur. */
   const open = (next: Exclude<Editing, null>, focusKey: string) => {
     returnFocus.current = focusKey;
@@ -285,9 +298,10 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     const surnames = people.map((p) => p.surname);
     return (
       <>
-        {list.length > 0 && (
+        {list.some((c) => c.id !== hidden) && (
           <Citations
-            citations={list}
+            citations={list.filter((c) => c.id !== hidden)}
+            swipe={(c) => swipe(() => open({ kind: "citation", id: c.id, target: key }, `cite-${c.id}`), `/api/citations/${c.id}`, c.id, t("undo.citation"))}
             onOpenSource={onOpenSource}
             renderEdit={(c) =>
               editing?.kind === "citation" && editing.id === c.id ? (
@@ -377,9 +391,12 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             onCancel={cancel}
           />
         )}
-        {list.length > 0 && (
+        {list.some((e) => e.id !== hidden) && (
           <ol className="event-rows">
-            {list.map((e) =>
+            {list
+              .filter((e) => e.id !== hidden)
+              .map((e) => ({ ...e, citations: e.citations.filter((c) => c.id !== hidden) }))
+              .map((e) =>
               isEditing("event", e.id) ? (
                 <li key={e.id} className="event-row editing">
                   <EventForm owner={owner} event={e} people={people} onSaved={saved} onCancel={cancel} />
@@ -391,11 +408,13 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                   open={expanded.has(e.id)}
                   onToggle={() => toggle(e.id)}
                   inline={changing ? inlineOf(e) : null}
+                  swipe={swipe(() => open({ kind: "event", id: e.id, owner }, `event-${e.id}`), `/api/events/${e.id}`, e.id, t("undo.event"))}
                   media={
                     <ActMedia
                       eventId={e.id}
                       sources={e.citations}
                       canAdd={changing && !editing}
+                      canEdit={canEdit}
                       newSourceTitle={actSourceTitle(e.type, people) || eventName(e.type, e.label)}
                       newSourceKind={KIND_OF_EVENT[e.type] ?? "civil"}
                       documentDate={dateForInput(e.date)}
@@ -420,11 +439,15 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   };
   const notesOf = (list: Note[], owner: Owner) => (
     <>
-      {list.map((n) =>
+      {list.filter((n) => n.id !== hidden).map((n) =>
         isEditing("note", n.id) ? (
           <NoteForm key={n.id} owner={owner} note={n} onSaved={saved} onCancel={cancel} />
         ) : (
-          <NoteBlock key={n.id} note={n} editButton={editButton(() => open({ kind: "note", id: n.id, owner }, `note-${n.id}`), t("edit.edit"), `note-${n.id}`)} />
+          <NoteBlock
+            key={n.id}
+            note={n}
+            swipe={swipe(() => open({ kind: "note", id: n.id, owner }, `note-${n.id}`), `/api/notes/${n.id}`, n.id, t("undo.note"))}
+            editButton={editButton(() => open({ kind: "note", id: n.id, owner }, `note-${n.id}`), t("edit.edit"), `note-${n.id}`)} />
         ),
       )}
       {editing?.kind === "note" && editing.id === "new" && JSON.stringify(editing.owner) === JSON.stringify(owner) && (
@@ -756,6 +779,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           )}
         </div>
       </div>
+      {undoable.bar}
     </div>
   );
 }
@@ -774,7 +798,7 @@ function PersonLink({ person, onOpen, hideSurname }: { person: PersonRef; onOpen
   const showSurname = !person.given || !hideSurname || person.surname !== hideSurname;
   return (
     <>
-      <button className={`name-link sex-${person.sex}`} onClick={() => onOpen(person.id)} title={`${person.given} ${person.surname}`.trim()}>
+      <button className={`name-link sex-${person.sex}`} data-person-id={person.id} onClick={() => onOpen(person.id)} title={`${person.given} ${person.surname}`.trim()}>
         {person.given}
         {showSurname && (
           <>
@@ -821,6 +845,7 @@ function EventRow({
   open,
   onToggle,
   inline,
+  swipe,
   media,
   editButton,
   citations,
@@ -829,6 +854,8 @@ function EventRow({
   open: boolean;
   onToggle: () => void;
   inline: InlineHandlers | null;
+  /** Glissement vers la gauche (tactile) : Modifier, Supprimer. */
+  swipe: SwipeActions | null;
   /** Images de l'acte (vignettes, et leur ajout en mode Modifier). */
   media: ReactNode;
   editButton: ReactNode;
@@ -886,6 +913,7 @@ function EventRow({
   const chevron = open ? <IconChevronDown size={14} className="chevron" aria-hidden="true" /> : <IconChevronRight size={14} className="chevron" aria-hidden="true" />;
   return (
     <li className={`event-row${open ? " open" : ""}`}>
+      <SwipeRow actions={swipe}>
       {inline ? (
         <div className="event-line event-line-edit">
           <button type="button" className="event-toggle" aria-expanded={open} aria-controls={detailId} onClick={onToggle} data-focus={`event-${e.id}`}>
@@ -956,6 +984,7 @@ function EventRow({
           </span>
         </button>
       )}
+      </SwipeRow>
       {open && (
         <div className="event-detail" id={detailId}>
           <div className="event-detail-head">
@@ -1002,9 +1031,12 @@ function Citations({
   citations,
   renderEdit,
   editButton,
+  swipe,
   onOpenSource,
 }: {
   citations: Citation[];
+  /** Glissement vers la gauche (tactile) : Modifier, Supprimer. */
+  swipe?: (c: Citation) => SwipeActions | null;
   renderEdit?: (c: Citation) => ReactNode;
   editButton?: (c: Citation) => ReactNode;
   onOpenSource?: (id: string) => void;
@@ -1020,7 +1052,8 @@ function Citations({
             </li>
           );
         return (
-          <li key={c.id}>
+          <li key={c.id} className="citation-row">
+            <SwipeRow actions={swipe?.(c) ?? null} contentClassName="citation-line">
             <IconBook2 size={15} className="icon" />
             <span>
               {onOpenSource ? (
@@ -1041,6 +1074,7 @@ function Citations({
               {c.url && <ExternalLink url={c.url} />}
               {editButton?.(c)}
             </span>
+            </SwipeRow>
           </li>
         );
       })}
@@ -1058,9 +1092,9 @@ function ExternalLink({ url }: { url: string }) {
   );
 }
 
-function NoteBlock({ note, editButton }: { note: Note; editButton?: ReactNode }) {
+function NoteBlock({ note, editButton, swipe }: { note: Note; editButton?: ReactNode; swipe: SwipeActions | null }) {
   return (
-    <div className="note">
+    <SwipeRow actions={swipe} className="note-swipe" contentClassName="note">
       {(note.title || editButton) && (
         <div className="note-head">
           {note.title && <h3>{note.title}</h3>}
@@ -1068,6 +1102,6 @@ function NoteBlock({ note, editButton }: { note: Note; editButton?: ReactNode })
         </div>
       )}
       <p className="pre">{note.text}</p>
-    </div>
+    </SwipeRow>
   );
 }

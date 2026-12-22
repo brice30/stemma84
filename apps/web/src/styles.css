@@ -1120,3 +1120,47 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
   .event-line-edit .icon-button, .chevron-button { min-width: 40px; min-height: 40px; }
   .inline-value { min-height: 2em; padding: 2px 4px; }
 }
+
+/* Glissement vers la gauche (tactile) : « Modifier » et « Supprimer » sous la ligne. */
+.swipe { position: relative; overflow: hidden; touch-action: pan-y; border-radius: var(--radius); }
+.swipe-content { position: relative; background: var(--surface); transition: transform 0.18s ease-out; }
+.swipe-content.dragging { transition: none; }
+.event-row.open .swipe-content, .swipe-content.note { background: var(--surface-muted); }
+.swipe-actions { position: absolute; inset: 0 0 0 auto; display: flex; width: 152px; }
+.swipe-actions button {
+  flex: 1; border: 0; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; font: inherit; font-size: 0.8rem; color: #fff; cursor: pointer;
+}
+.swipe-edit { background: var(--accent); }
+.swipe-delete { background: var(--danger); }
+.note-swipe { margin-top: 8px; }
+.note-swipe .note { margin-top: 0; }
+.citations li.citation-row { display: block; }
+.citation-line { display: flex; gap: 6px; align-items: flex-start; }
+.undo-bar {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-radius: var(--radius-card);
+  background: var(--text); color: var(--surface); box-shadow: 0 4px 16px rgb(15 23 42 / 25%); font-size: 0.92rem;
+}
+.undo-bar .link { color: var(--surface); font-weight: 600; text-decoration: underline; }
+
+/* Carte au survol du stylet (Apple Pencil approché d'un nom). */
+.hover-card {
+  position: fixed; z-index: 60; width: 290px; max-width: calc(100vw - 16px); padding: 10px 12px; border-radius: var(--radius-card);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 20px rgb(15 23 42 / 18%);
+  font-size: 0.88rem; display: flex; flex-direction: column; gap: 3px; pointer-events: none;
+}
+.hover-card .surname { font-weight: 600; }
+
+/* Annotations de l'image d'un acte : calque posé sur l'image, outils sous la barre. */
+.viewer-image { position: relative; }
+.annotation-layer { position: absolute; pointer-events: none; overflow: visible; }
+.annotation-layer.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.annotation-tools { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; }
+.annotation-tools .icon-button.active { background: var(--accent-soft); color: var(--accent-text); }
+.color-swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; }
+.color-swatch.active { box-shadow: 0 0 0 2px var(--text); }
+@media (pointer: coarse) {
+  .annotation-tools .icon-button { min-width: 40px; min-height: 40px; }
+  .color-swatch { width: 32px; height: 32px; }
+}

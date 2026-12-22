@@ -43,6 +43,8 @@ export interface RecordCitation {
   evidence: string;
   quality: number;
   note: string | null;
+  /** Transcription de la source, montrée à côté de l'image dans la visionneuse. */
+  transcription: string | null;
   /** Images (ou PDF) de l'acte cité, montrées avec l'événement. */
   images: { id: string; fileName: string; mimeType: string }[];
 }
@@ -203,7 +205,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     (
       db
         .prepare(
-          `SELECT c.id, c.source_id, c.evidence, c.quality, c.note, s.title, s.call_number, s.url, r.name AS repository
+          `SELECT c.id, c.source_id, c.evidence, c.quality, c.note, s.title, s.call_number, s.url, s.transcription, r.name AS repository
            FROM citations c JOIN sources s ON s.id = c.source_id
            LEFT JOIN repositories r ON r.id = s.repository_id
            WHERE c.${column} = ? AND c.deleted_at IS NULL ${onlyDirectOwner ? "AND c.event_id IS NULL" : ""}
@@ -220,6 +222,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       evidence: String(c.evidence),
       quality: Number(c.quality),
       note: str(c.note),
+      transcription: str(c.transcription),
       images: (imagesOf.all(String(c.source_id)) as Row[]).map((m) => ({ id: String(m.id), fileName: String(m.path).split("/").pop()!, mimeType: String(m.mime_type) })),
     }));
 

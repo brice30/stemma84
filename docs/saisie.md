@@ -33,6 +33,16 @@ Le bouton **Modifier**, en haut à droite, fait apparaître toutes les commandes
 
 En mode Modifier, la date et le lieu de chaque événement, le prénom et le nom en tête de fiche sont soulignés en pointillé : **un clic** les transforme en champ. **Entrée** enregistre, **Échap** annule, **Tab** enregistre et passe à la valeur suivante, et quitter le champ enregistre aussi. Une date illisible n'est pas enregistrée : le champ reste ouvert avec le message. Un lieu inconnu est créé, comme dans le formulaire. Une petite coche confirme l'enregistrement. Un événement sans date ni lieu montre « + date » et « + lieu ».
 
+### Glisser pour modifier ou supprimer (tablette, téléphone)
+
+Sur un écran tactile, au doigt ou au stylet (Apple Pencil compris), **faites glisser vers la gauche** la ligne d'un événement, une note ou une citation : deux boutons apparaissent à droite, **Modifier** (ouvre le formulaire) et **Supprimer**. Cela marche même hors du mode Modifier, pour qui a le droit de modifier l'arbre.
+
+- Un **glissement court** laisse les boutons ouverts ; toucher ailleurs les referme. Une seule ligne est ouverte à la fois.
+- Un **glissement long**, jusqu'au bord gauche, supprime directement.
+- Après une suppression, l'élément disparaît et un bandeau **« … supprimé · Annuler »** reste quelques secondes en bas de l'écran. Sans annulation, la suppression part ensuite ; elle part aussi tout de suite si l'on supprime autre chose, change de fiche ou quitte la page. Supprimer un événement retire aussi ses citations ; retirer une citation garde la source dans l'arbre.
+- Un mouvement surtout vertical fait défiler la fiche comme d'habitude, et rien ne démarre contre le bord gauche de l'écran, réservé au retour arrière de Safari.
+- À la souris, rien ne change : le crayon ✎ reste le chemin habituel.
+
 ### Les formulaires
 
 Le crayon ✎ ouvre le formulaire complet de l'élément :
@@ -156,6 +166,25 @@ Le bouton **Transcrire**, en haut de la fiche d'une source (propriétaire et éd
 - les flèches du clavier restent dans le texte ; les boutons ‹ › de la barre passent d'une image à l'autre.
 
 Sans image, la zone de texte s'ouvre seule. La visionneuse ouverte depuis une vignette a aussi son bouton **Transcrire**. Le filtre **Sans transcription** de l'écran Sources donne la liste des actes qui restent à transcrire.
+
+La même visionneuse s'ouvre depuis l'image de l'acte **dans un événement déplié** de la fiche : elle montre les images de cette source et sa transcription à côté, et qui peut modifier y transcrit sans passer par l'écran Sources. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte, et l'iPad convertit l'écriture en texte (fonction Griffonner d'iPadOS, sans réglage dans Stemma84).
+
+### Annoter l'image d'un acte
+
+Dans la visionneuse, **Annoter** (propriétaire et éditeurs) pose un calque de dessin sur l'image : on entoure un nom, on souligne une mention marginale, on surligne un passage. Le **fichier de l'image n'est jamais modifié** : les traits sont enregistrés à part et posés par-dessus à l'affichage.
+
+- Outils : **stylo** (trait fin ; à l'Apple Pencil, il s'épaissit quand on appuie), **surligneur** (large et translucide), **gomme** (toucher un trait l'efface), et quatre couleurs : rouge, bleu, vert, jaune.
+- **Annuler** (ou Ctrl+Z) défait le dernier geste. Les traits s'enregistrent tout seuls une seconde après le dernier ; l'état est affiché dans la barre des outils.
+- Dès qu'un stylet a servi, **le doigt ne dessine plus** : il déplace l'image zoomée, comme dans Notes sur iPad. Sans stylet, le doigt et la souris dessinent.
+- Le zoom reste disponible pendant l'annotation ; les traits suivent l'image.
+- **Terminer** quitte l'annotation. Les traits se montrent ensuite à tous, lecteurs compris ; l'œil de la barre les **masque** le temps de la lecture.
+- Les annotations ne sont pas exportées dans le fichier GEDCOM ; elles sont dans les sauvegardes.
+
+### Carte au survol de l'Apple Pencil
+
+Sur un iPad qui le permet (iPad Pro M2 ou plus récent, iPad Air M2 ou plus récent, avec l'Apple Pencil Pro ou l'Apple Pencil 2), approcher la pointe du stylet d'un nom sans toucher l'écran montre une petite carte : années, naissance (ou baptême), décès (ou sépulture), profession et parents. Cela marche sur les proches de la fiche, la liste des individus et les cartes de l'arbre. La carte s'en va quand le stylet s'éloigne ou touche l'écran. Ni la souris ni le doigt ne la font apparaître.
+
+Les autres gestes de l'Apple Pencil (pression du corps du stylet, double touche, rotation) ne sont pas transmis aux sites web par l'iPad : seule une application iPad pourrait s'en servir.
 
 ## L'arbre
 

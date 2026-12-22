@@ -4,6 +4,9 @@
  * l'acte » (bouton, ou fichier déposé sur la zone). L'image va dans la source
  * citée ; s'il y en a plusieurs, on choisit laquelle ; s'il n'y en a aucune, la
  * source de l'acte est créée avec son titre standard, comme depuis le formulaire.
+ *
+ * La visionneuse montre les images d'une source à la fois, avec sa transcription
+ * à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
  */
 import { useRef, useState, type DragEvent } from "react";
 import { IconFile, IconFileTypePdf, IconPhotoPlus } from "@tabler/icons-react";
@@ -15,6 +18,7 @@ import { ACCEPTED_TYPES, MAX_BYTES, Viewer, fileUrl, formatNotices, opensAsFile,
 interface CitedSource {
   sourceId: string;
   title: string;
+  transcription: string | null;
   images: { id: string; fileName: string; mimeType: string }[];
 }
 
@@ -22,6 +26,7 @@ export function ActMedia({
   eventId,
   sources,
   canAdd,
+  canEdit,
   newSourceTitle,
   newSourceKind,
   documentDate,
@@ -32,6 +37,8 @@ export function ActMedia({
   sources: CitedSource[];
   /** Mode Modifier : ajouter des images. */
   canAdd: boolean;
+  /** Droit de modifier : transcrire et annoter dans la visionneuse. */
+  canEdit: boolean;
   /** Titre et type de la source créée si l'événement n'en a pas. */
   newSourceTitle: string;
   newSourceKind: string;
@@ -47,7 +54,8 @@ export function ActMedia({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [open, setOpen] = useState<number | null>(null);
+  /** Image ouverte : sa source et sa place parmi les images de cette source. */
+  const [open, setOpen] = useState<{ sourceId: string; index: number } | null>(null);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
@@ -90,8 +98,12 @@ export function ActMedia({
     setOver(false);
     if (canAdd && !busy) void send([...e.dataTransfer.files]);
   };
-  const viewerImages: SourceImage[] = pictures.map((p) => ({ id: p.id, fileName: p.fileName, originalName: null, mimeType: p.mimeType, view: null }));
-  const current = open !== null ? pictures[open] : undefined;
+  const openSource = open ? unique.find((s) => s.sourceId === open.sourceId) : undefined;
+  const viewerImages: SourceImage[] = pictures
+    .filter((p) => p.sourceId === open?.sourceId)
+    .map((p) => ({ id: p.id, fileName: p.fileName, originalName: null, mimeType: p.mimeType, view: null }));
+  const openImage = (image: (typeof pictures)[number]) =>
+    setOpen({ sourceId: image.sourceId, index: pictures.filter((p) => p.sourceId === image.sourceId).indexOf(image) });
 
   return (
     <div
@@ -117,7 +129,7 @@ export function ActMedia({
                   <span>{image.fileName}</span>
                 </a>
               ) : (
-                <button type="button" className="source-thumb" onClick={() => setOpen(pictures.indexOf(image))} title={`${image.title} — ${t("sourceImages.open")}`}>
+                <button type="button" className="source-thumb" onClick={() => openImage(image)} title={`${image.title} — ${t("sourceImages.open")}`}>
                   <img src={fileUrl(image.id)} alt={t("sourceImages.alt", { title: image.title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
                 </button>
               )}
@@ -145,8 +157,18 @@ export function ActMedia({
       )}
       {error && <p className="error pre">{error}</p>}
       {notice && <p className="notice pre">{notice}</p>}
-      {current && open !== null && (
-        <Viewer images={viewerImages} index={open} title={current.title} transcription={null} onIndex={setOpen} onClose={() => setOpen(null)} />
+      {open && openSource && viewerImages[open.index] && (
+        <Viewer
+          images={viewerImages}
+          index={open.index}
+          title={openSource.title}
+          transcription={openSource.transcription}
+          onIndex={(index) => setOpen({ ...open, index })}
+          onClose={() => setOpen(null)}
+          sourceId={openSource.sourceId}
+          editable={canEdit}
+          onSaved={onChanged}
+        />
       )}
     </div>
   );
