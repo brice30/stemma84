@@ -36,7 +36,7 @@ export interface FieldChange {
 export interface RowChange {
   table: string;
   id: string;
-  kind: "create" | "update" | "delete";
+  kind: "create" | "update" | "delete" | "restore";
   subject: Ref;
   fields: FieldChange[];
 }
@@ -174,6 +174,79 @@ export function describeChanges(real: DatabaseSync, copy: DatabaseSync, since: n
     }
     if (existed && fields.length === 0) continue;
     out.push({ table: m.table, id: m.id, kind: existed ? "update" : "create", subject: describe(copy, m.table, m.id), fields });
+  }
+  return out;
+}
+
+/** Une ligne du journal des changements (change_log). */
+export interface LogEntry {
+  seq: number;
+  table_name: string;
+  row_id: string;
+  payload: string | null;
+  previous: string | null;
+}
+
+/**
+ * Ce qu'un groupe de lignes du journal a changé (une révision de l'historique),
+ * avec les valeurs d'avant gardées dans le journal. Les lignes sont désignées
+ * d'après leur état actuel. Une ligne est une création quand le journal n'a rien
+ * sur elle avant ce groupe.
+ */
+export function describeLog(db: DatabaseSync, entries: LogEntry[]): RowChange[] {
+  const firstSeq = new Map<string, number>();
+  const groups = new Map<string, { table: string; id: string; entries: LogEntry[] }>();
+  for (const e of entries) {
+    if (HIDDEN_TABLES.has(e.table_name)) continue;
+    const key = `${e.table_name}/${e.row_id}`;
+    if (!groups.has(key)) {
+      groups.set(key, { table: e.table_name, id: e.row_id, entries: [] });
+      firstSeq.set(key, e.seq);
+    }
+    groups.get(key)!.entries.push(e);
+  }
+  const earlier = db.prepare("SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq < ? LIMIT 1");
+  const ref = (column: string, value: unknown): Ref | null => (value && REFS[column] ? describe(db, REFS[column]!, String(value)) : null);
+  const out: RowChange[] = [];
+  for (const [key, g] of groups) {
+    const created = !earlier.get(g.table, g.id, firstSeq.get(key)!);
+    const deleted = g.entries.some((e) => e.payload === null);
+    if (deleted && !created) {
+      out.push({ table: g.table, id: g.id, kind: "delete", subject: describe(db, g.table, g.id), fields: [] });
+      continue;
+    }
+    if (deleted && created) continue;
+    // Avant : la première valeur d'avant connue de chaque colonne ; après : la dernière valeur écrite.
+    const before: Row = {};
+    const after: Row = {};
+    for (const e of g.entries) {
+      const prev = e.previous ? (JSON.parse(e.previous) as Row) : {};
+      const next = JSON.parse(e.payload!) as Row;
+      for (const [c, v] of Object.entries(next)) {
+        if (!(c in before)) before[c] = c in prev ? prev[c] : null;
+        after[c] = v;
+      }
+    }
+    const restored = "deleted_at" in after && after.deleted_at === null && before.deleted_at;
+    if (restored) {
+      out.push({ table: g.table, id: g.id, kind: "restore", subject: describe(db, g.table, g.id), fields: [] });
+      continue;
+    }
+    const fields: FieldChange[] = [];
+    for (const column of Object.keys(after)) {
+      if (HIDDEN.has(column)) continue;
+      const b = created ? null : before[column];
+      const a = after[column];
+      if (created ? a === null || a === "" || a === undefined : same(a, b)) continue;
+      const field: FieldChange = { column, before: b ?? null, after: a ?? null };
+      if (REFS[column]) {
+        field.beforeRef = created ? null : ref(column, b);
+        field.afterRef = ref(column, a);
+      }
+      fields.push(field);
+    }
+    if (!created && fields.length === 0) continue;
+    out.push({ table: g.table, id: g.id, kind: created ? "create" : "update", subject: describe(db, g.table, g.id), fields });
   }
   return out;
 }

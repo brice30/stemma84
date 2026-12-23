@@ -29,7 +29,7 @@
  * la liste le montre « déjà dans l'arbre ».
  */
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, openSync, readSync, closeSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyPluginAsync } from "fastify";
@@ -41,7 +41,9 @@ import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
 import { insertRow, exists } from "../tree/write.ts";
 import { edit, Invalid, text } from "./edit.ts";
 import { createSource } from "./sources.ts";
-import { documentType, MAX_SOURCE_IMAGE_BYTES, previewAnswer, sourceImages, storeSourceImage, type PreviewQuery } from "./media.ts";
+import { convertFirst, documentType, MAX_SOURCE_IMAGE_BYTES, preconvertedPages, previewAnswer, previewFailure, sourceImages, storeSourceImage, type PreviewQuery } from "./media.ts";
+import { ServerBusy, type ImageJobs } from "../media/image-jobs.ts";
+import { CONVERTED_TYPES } from "../media/decode.ts";
 import { PreviewError } from "../media/preview.ts";
 
 /** Fichiers pris en compte : images et PDF. */
@@ -148,8 +150,19 @@ export function prepareImportDir(importDir: string): void {
   }
 }
 
+/** Les premiers octets d'un fichier : de quoi reconnaître son format. */
+function fileStart(file: string): Buffer {
+  const fd = openSync(file, "r");
+  try {
+    const head = Buffer.alloc(64);
+    return head.subarray(0, readSync(fd, head, 0, 64, 0));
+  } finally {
+    closeSync(fd);
+  }
+}
+
 export const mediaImportRoutes =
-  (store: Store, mediaDir: string, importDir: string): FastifyPluginAsync =>
+  (store: Store, mediaDir: string, importDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
     prepareImportDir(importDir);
 
@@ -193,14 +206,13 @@ export const mediaImportRoutes =
         return reply.code(400).send({ error: "invalid" });
       }
       if (!existsSync(file) || !statSync(file).isFile()) return reply.code(404).send({ error: "import_file_missing" });
-      const data = readFileSync(file);
-      const type = documentType(data);
+      // Le début du fichier suffit à reconnaître son format : il n'est pas lu en entier ici.
+      const type = documentType(fileStart(file));
       if (!type) return reply.code(422).send({ error: "not_document" });
       try {
-        return previewAnswer(data, type.mime, request.query);
+        return await previewAnswer(images, file, type.mime, request.query);
       } catch (e) {
-        if (e instanceof PreviewError) return reply.code(422).send({ error: e.message, mimeType: type.mime });
-        throw e;
+        return previewFailure(reply, e, type.mime);
       }
     });
 
@@ -221,6 +233,29 @@ export const mediaImportRoutes =
 
     app.post("/attach", async (request, reply) => {
       let imported: string[] = [];
+      // Les TIFF et BMP sont convertis d'abord, dans la file d'attente des images (voir convertFirst).
+      const converted = new Map<string, Awaited<ReturnType<typeof convertFirst>>>();
+      if (request.user && (request.user.role === "owner" || request.user.role === "editor")) {
+        const b = (request.body ?? {}) as Record<string, unknown>;
+        const names = Array.isArray(b.files) && b.files.length ? b.files.slice(0, 20) : [importFileOf(b)];
+        for (const name of names) {
+          let file: string;
+          try {
+            file = importPath(importDir, name);
+            if (!existsSync(file) || !statSync(file).isFile() || statSync(file).size > MAX_SOURCE_IMAGE_BYTES) continue;
+          } catch {
+            continue;
+          }
+          const type = documentType(fileStart(file));
+          if (!type || !CONVERTED_TYPES.has(type.mime)) continue;
+          try {
+            converted.set(file, await convertFirst(images, readFileSync(file)));
+          } catch (e) {
+            if (e instanceof ServerBusy) return reply.code(503).header("Retry-After", "15").send({ error: "server_busy" });
+            throw e;
+          }
+        }
+      }
       const outcome = await edit(store, request, reply, (db, body, prefs) => {
         // Un fichier, ou les fichiers d'un même acte dans leur ordre (20 au plus).
         const names = Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)];
@@ -271,7 +306,7 @@ export const mediaImportRoutes =
         }
         // Plusieurs fichiers : chacun garde la vue de son nom (« view » ne vaut que pour ceux qui n'en ont pas).
         const viewOf = (f: (typeof files)[number]) => (files.length > 1 ? (viewFromFileName(path.basename(f.file)) ?? view) : view);
-        const stored = files.map((f) => storeSourceImage(db, mediaDir, sourceId!, f.data, f.type, path.basename(f.file), viewOf(f)));
+        const stored = files.map((f) => storeSourceImage(db, mediaDir, sourceId!, f.data, f.type, path.basename(f.file), viewOf(f), preconvertedPages(converted.get(f.file))));
         imported = files.map((f) => f.file);
         const notice = stored.map((s) => s.notice).find(Boolean);
         const order = imageOrderIssue(sourceImages(db, sourceId));

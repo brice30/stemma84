@@ -31,7 +31,7 @@ import { requireRole } from "../auth/guard.ts";
 import { audit } from "../auth/audit.ts";
 import { randomToken, sha256 } from "../security/crypto.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
-import { logChange, nextVersion, transaction, updateRow } from "../tree/write.ts";
+import { beginRevision, endRevision, logChange, nextVersion, transaction, updateRow } from "../tree/write.ts";
 import { SYNC_KEY_PREFIX, isSyncTable, lastSeq, mediaFile, followMediaPath, readTables, tableColumns, treeEpoch, upsertRow, type Row, type SyncDevice, type SyncTable } from "./common.ts";
 
 /** Colonnes tenues par chaque appareil lui-même, jamais échangées une à une. */
@@ -321,10 +321,17 @@ export const syncHubRoutes =
           const since = checkEpoch(d, body.epoch, body.since);
           const changes = readChanges(d, body.changes);
           const before = lastChangeSeq(d);
-          const outcome = applyPush(d, mediaDir, device, since, changes);
-          // Les titres standard des sources suivent, comme après une saisie (voir sources/titles.ts).
-          touchedSources = sourcesTouchedSince(d, before);
-          refreshSourceTitles(d, touchedSources);
+          // L'historique montre ce que le portable a envoyé, comme une révision de plus.
+          beginRevision({ kind: "sync", userId: device.userId, username: device.name });
+          let outcome: ReturnType<typeof applyPush>;
+          try {
+            outcome = applyPush(d, mediaDir, device, since, changes);
+            // Les titres standard des sources suivent, comme après une saisie (voir sources/titles.ts).
+            touchedSources = sourcesTouchedSince(d, before);
+            refreshSourceTitles(d, touchedSources);
+          } finally {
+            endRevision();
+          }
           d.prepare("UPDATE sync_devices SET last_sync_at = ? WHERE id = ?").run(new Date().toISOString(), device.id);
           return outcome;
         });

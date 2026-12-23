@@ -33,6 +33,7 @@ import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
 import { cleanImportPath, importFileOf, sourcesOfEvent } from "./media-import.ts";
 import { requireRole } from "../auth/guard.ts";
+import { PROPOSAL_HEADER } from "./edit.ts";
 import { requestDatabase } from "../db/store.ts";
 import { memoryCopy } from "../privacy/reader-view.ts";
 import { lastChangeSeq } from "../sources/titles.ts";
@@ -158,6 +159,8 @@ export const proposalRoutes =
             cookie: request.headers.cookie ?? "",
             "x-csrf-token": String(request.headers["x-csrf-token"] ?? ""),
             "content-type": "application/json",
+            // L'historique dira « proposition de l'IA », avec son résumé.
+            [PROPOSAL_HEADER]: p.id,
           },
           payload: JSON.stringify(p.body),
         });

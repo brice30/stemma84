@@ -1,7 +1,8 @@
 /**
- * Lecture et conversion des images d'actes, en JavaScript pur (pas de module
- * natif : le même code tourne dans l'image Docker, Intel et ARM, et dans
- * l'application Windows).
+ * Lecture et conversion des images d'actes en JavaScript pur. Le travail courant
+ * (aperçus, conversion au classement) passe d'abord par sharp (sharp-ops.ts), plus
+ * rapide et bien plus économe ; ce code sert quand sharp n'est pas disponible, pour
+ * le BMP que sharp ne lit pas, et pour la conversion des anciens TIFF au démarrage.
  *
  * Formats « bons », gardés tels quels au classement : JPEG, PNG, WebP (et le PDF,
  * qui n'est pas une image). Les autres images sont converties en JPEG au moment
@@ -35,7 +36,8 @@ const CONVERSION_QUALITY = 90;
 /** Au-delà (en millions de pixels), l'image n'est pas convertie : trop de mémoire. */
 const MAX_MEGAPIXELS = 150;
 
-function tiffPages(data: Buffer): Pixels[] {
+/** Les pages d'un TIFF, une à une : une seule est en mémoire à la fois si l'appelant ne les garde pas. */
+export function* tiffPageList(data: Buffer): Generator<Pixels> {
   let ifds: UTIF.IFD[];
   try {
     ifds = UTIF.decode(data);
@@ -47,7 +49,7 @@ function tiffPages(data: Buffer): Pixels[] {
     const kind = ifd.t254 as number[] | undefined;
     return !(kind && (kind[0]! & 1) === 1);
   });
-  const out: Pixels[] = [];
+  let count = 0;
   for (const ifd of pages) {
     try {
       UTIF.decodeImage(data, ifd);
@@ -56,10 +58,38 @@ function tiffPages(data: Buffer): Pixels[] {
     }
     if (!ifd.width || !ifd.height) continue;
     if (ifd.width * ifd.height > MAX_MEGAPIXELS * 1e6) throw new ImageReadError("image_too_large");
-    out.push({ width: ifd.width, height: ifd.height, data: UTIF.toRGBA8(ifd) });
+    const page = { width: ifd.width, height: ifd.height, data: UTIF.toRGBA8(ifd) };
+    // Les données décodées de la page restent sinon attachées au TIFF lu.
+    delete (ifd as { data?: unknown }).data;
+    count++;
+    yield page;
   }
-  if (out.length === 0) throw new ImageReadError("image_unreadable");
-  return out;
+  if (count === 0) throw new ImageReadError("image_unreadable");
+}
+
+function tiffPages(data: Buffer): Pixels[] {
+  return [...tiffPageList(data)];
+}
+
+/**
+ * La première page en RVB (3 octets par pixel) : un quart de mémoire de moins que
+ * le RVBA pour les gros scans. null : format que l'on ne sait pas lire.
+ */
+export function decodeRgb(data: Buffer, mimeType: string): { width: number; height: number; data: Uint8Array; channels: 3 | 4 } | null {
+  if (mimeType === "image/jpeg") {
+    try {
+      const image = jpeg.decode(data, { useTArray: true, maxResolutionInMP: MAX_MEGAPIXELS, maxMemoryUsageInMB: 1024, formatAsRGBA: false });
+      return { width: image.width, height: image.height, data: image.data, channels: 3 };
+    } catch {
+      throw new ImageReadError("image_unreadable");
+    }
+  }
+  if (mimeType === "image/tiff") {
+    const first = tiffPageList(data).next();
+    return first.done ? null : { ...first.value, channels: 4 };
+  }
+  const page = decodePages(data, mimeType)?.[0];
+  return page ? { ...page, channels: 4 } : null;
 }
 
 function bmpPixels(data: Buffer): Pixels {

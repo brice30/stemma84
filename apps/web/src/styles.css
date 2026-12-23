@@ -906,8 +906,8 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .place-events li { display: flex; gap: 8px; align-items: baseline; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 /* Choix de la langue sous les écrans de connexion */
-.auth-version { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
-.language-links { margin-top: 12px; font-size: 0.9rem; color: var(--muted); text-align: center; }
+.auth-version { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-muted); text-align: center; }
+.language-links { margin-top: 12px; font-size: 0.9rem; color: var(--text-muted); text-align: center; }
 
 /* Suivi → Propositions de l'IA */
 .nav-count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 0.75rem; font-weight: 600; text-align: center; }
@@ -916,20 +916,20 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .proposal-reason { margin: 6px 0; white-space: pre-wrap; }
 .proposal-status { font-size: 0.8rem; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); white-space: nowrap; }
 .proposal-status.status-failed { background: var(--warn-soft); }
-.proposal-status.status-rejected { color: var(--muted); }
+.proposal-status.status-rejected { color: var(--text-muted); }
 .proposal .hint svg { vertical-align: -2px; }
 .proposal details { margin: 6px 0 10px; font-size: 0.9rem; }
-.proposal-fields th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 8px; width: 30%; }
+.proposal-fields th { text-align: left; font-weight: 500; color: var(--text-muted); padding: 4px 8px; width: 30%; }
 .proposal-fields td { word-break: break-word; }
 /* Aperçu d'une proposition : avant / après, champ par champ. */
 .proposal-diff { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .proposal-diff section + section { margin-top: 10px; }
 .proposal-diff h4 { margin: 0 0 4px; font-size: 0.95em; }
 .proposal-diff table { width: 100%; }
-.proposal-diff th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 8px; width: 25%; vertical-align: top; }
+.proposal-diff th { text-align: left; font-weight: 500; color: var(--text-muted); padding: 3px 8px; width: 25%; vertical-align: top; }
 .proposal-diff td { padding: 3px 8px; vertical-align: top; white-space: pre-wrap; word-break: break-word; max-width: 0; }
 .proposal-diff thead th { font-size: 0.85em; }
-.proposal-diff .diff-before { color: var(--muted); text-decoration: line-through; }
+.proposal-diff .diff-before { color: var(--text-muted); text-decoration: line-through; }
 .proposal-diff .diff-after { font-weight: 500; }
 .diff-kind { display: inline-block; font-size: 0.8em; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); margin-right: 4px; }
 .diff-kind.create { border-color: var(--success, #2e7d32); color: var(--success, #2e7d32); }
@@ -946,9 +946,9 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 
 /* Réglages → Comptes et partage */
 .accounts-table { margin-bottom: 12px; }
-.accounts-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 8px; }
+.accounts-table th { text-align: left; font-weight: 500; color: var(--text-muted); padding: 4px 8px; }
 .accounts-table .row-actions { justify-content: flex-end; }
-.row-muted td { color: var(--muted); }
+.row-muted td { color: var(--text-muted); }
 .role-choice { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
 .role-choice legend { margin-bottom: 4px; }
 .role-choice .radio, .form .role-choice label.radio { display: flex; flex-direction: row; gap: 8px; align-items: baseline; }
@@ -1286,3 +1286,41 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .inline-text:hover { border-color: var(--border); }
 .inline-text-edit { width: 100%; font: inherit; }
 @media (max-width: 800px) { .task-board { grid-template-columns: repeat(4, 75vw); } }
+
+/* Historique des modifications (HistoryScreen). */
+.revision-list { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.revision { border: 1px solid var(--border); border-radius: 6px; }
+.revision.undone .revision-title { text-decoration: line-through; color: var(--text-muted); }
+.revision-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.revision-head:hover { background: var(--accent-soft); }
+.revision-date { font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: 0.9em; }
+.revision-title { flex: 1; min-width: 12em; }
+.revision-kind { font-size: 0.78em; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); }
+.revision-kind.kind-proposal { color: var(--accent-text); border-color: var(--accent); }
+.revision-kind.kind-undo { color: var(--warn); border-color: var(--warn); }
+.revision-detail { padding: 0 10px 10px; }
+.record-history { margin-top: 16px; }
+.record-history summary { cursor: pointer; font-weight: 500; }
+.diff-kind.restore { border-color: var(--accent); color: var(--accent-text); }
+
+/* Chronologie (ChronologyScreen). */
+.chrono-filters { margin: 10px 0; }
+.chrono-person { flex: 1 1 260px; }
+.chrono-zoom { display: inline-flex; gap: 4px; margin-left: auto; }
+.filter-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+.chrono-strip { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); touch-action: none; user-select: none; cursor: grab; }
+.chrono-strip:active { cursor: grabbing; }
+.chrono-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); padding: 2px 4px; font-size: 0.78em; color: var(--text-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.chrono-item { position: absolute; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateX(-5px); }
+.chrono-item.labelled { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0 6px 0 4px; }
+.chrono-item:hover, .chrono-item:focus-visible { z-index: 2; outline: 2px solid var(--accent); }
+.chrono-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+.chrono-dot.type-DEAT, .chrono-dot.type-BURI { background: var(--text-muted); }
+.chrono-dot.type-MARR { background: var(--warn); }
+.chrono-item.overflow .chrono-dot { background: var(--text); }
+.chrono-label { overflow: hidden; text-overflow: ellipsis; }
+.chrono-details { position: relative; margin-top: 10px; padding-right: 36px; }
+.chrono-close { position: absolute; top: 6px; right: 6px; }
+
+/* Mode édition de l'arbre (TreeScreen) : bouton bien visible quand il est actif. */
+.tree-edit-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }

@@ -11,7 +11,7 @@
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSitemap, IconStarFilled, IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX } from "@tabler/icons-react";
+import { IconSitemap, IconStarFilled, IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
@@ -30,6 +30,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 
 const UP_KEY = "stemma84.tree.up";
 const MODE_KEY = "stemma84.tree.mode";
+const EDIT_KEY = "stemma84.tree.edit";
 const SPAN_KEY = "stemma84.tree.span";
 const SPANS = [180, 240, 360];
 /** Vues de l'arbre : ancêtres en cartes, sablier, descendants, éventail, parenté, frise. */
@@ -78,6 +79,30 @@ export function TreeScreen({
   const [down, setDown] = useState(() => clamp(Number(localStorage.getItem(DOWN_KEY)) || 3, 1, MAX_DOWN));
   const wantsDown = mode === "hourglass" || mode === "descendants";
   const [span, setSpan] = useState(() => (SPANS.includes(Number(localStorage.getItem(SPAN_KEY))) ? Number(localStorage.getItem(SPAN_KEY)) : 240));
+  /**
+   * Mode édition (comme dans Gramps Web) : les « + » des cartes, pour ajouter un
+   * parent, un conjoint ou un enfant depuis le graphique, ne sont montrés qu'alors.
+   * Bouton crayon ou touche E ; le choix est gardé d'une visite à l'autre.
+   */
+  const [editMode, setEditModeState] = useState(() => localStorage.getItem(EDIT_KEY) === "1");
+  const setEditMode = (on: boolean) => {
+    setEditModeState(on);
+    localStorage.setItem(EDIT_KEY, on ? "1" : "0");
+    if (!on) setAddMenu(null);
+  };
+  const editing = canEdit && editMode;
+  useEffect(() => {
+    if (!canEdit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "e" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (target?.closest(".tree-panel, .tree-form")) return;
+      setEditMode(!editMode);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canEdit, editMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState("");
   const [unionIndex, setUnionIndex] = useState(0);
   const [adding, setAdding] = useState<Adding | null>(null);
@@ -120,12 +145,12 @@ export function TreeScreen({
 
   const cardLayout = useMemo(() => {
     if (!tree) return null;
-    if (mode === "cards") return layoutTree(tree, up, unionIndex, canEdit);
-    if (mode === "hourglass") return layoutTree(tree, up, unionIndex, canEdit, down);
+    if (mode === "cards") return layoutTree(tree, up, unionIndex, editing);
+    if (mode === "hourglass") return layoutTree(tree, up, unionIndex, editing, down);
     if (mode === "descendants") return layoutTree(tree, 0, unionIndex, false, down, false);
     return null;
-  }, [tree, mode, up, down, unionIndex, canEdit]);
-  const fan = useMemo(() => (tree && mode === "fan" ? fanLayout(tree, up, span, canEdit) : null), [tree, mode, up, span, canEdit]);
+  }, [tree, mode, up, down, unionIndex, editing]);
+  const fan = useMemo(() => (tree && mode === "fan" ? fanLayout(tree, up, span, editing) : null), [tree, mode, up, span, editing]);
 
   // Arbre compact : toute la descendance d'un ancêtre de départ, la personne centrale servant de référence.
   const [topId, setTopId] = useState<string | null>(null);
@@ -390,6 +415,18 @@ export function TreeScreen({
           <button type="button" className="secondary" onClick={() => onOpenPerson(root.id)}>
             <IconUser size={16} /> {t("tree.openRecord")}
           </button>
+          {canEdit && (
+            <button
+              type="button"
+              className={`secondary tree-edit-toggle${editMode ? " on" : ""}`}
+              aria-pressed={editMode}
+              aria-keyshortcuts="E"
+              onClick={() => setEditMode(!editMode)}
+              title={t(editMode ? "tree.editOnHint" : "tree.editOffHint")}
+            >
+              <IconPencil size={16} /> {t(editMode ? "tree.editOn" : "tree.editOff")}
+            </button>
+          )}
           <span className="segmented tree-modes" role="group" aria-label={t("tree.display")}>
             {MODES.map((m) => {
               const Icon = MODE_ICONS[m];
@@ -481,7 +518,7 @@ export function TreeScreen({
             </select>
           </label>
         )}
-        {canEdit && (
+        {editing && (
           <>
             <button type="button" className="secondary" onClick={() => setAdding({ relation: "child", base: root, familyId: union?.familyId })}>
               <IconUserPlus size={16} /> {t("tree.addChild")}
@@ -612,7 +649,7 @@ export function TreeScreen({
                   onClick={() => onCardClick(card.personId)}
                   onDoubleClick={() => onCardDoubleClick(card.personId)}
                 />
-                {canEdit && (
+                {editing && (
                   <button
                     type="button"
                     className={`tree-card-add${panelId === card.personId || addMenu?.id === card.personId || card.central ? " shown" : ""}`}

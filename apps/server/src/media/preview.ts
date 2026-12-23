@@ -44,7 +44,7 @@ export interface Preview {
 
 export const DEFAULT_SIDE = 1568;
 /** Au-delà, un fichier renvoyé tel quel serait trop lourd pour l'assistant. */
-const MAX_PASSTHROUGH_BYTES = 3.5 * 1024 * 1024;
+export const MAX_PASSTHROUGH_BYTES = 3.5 * 1024 * 1024;
 
 export class PreviewError extends Error {}
 
@@ -122,7 +122,7 @@ function shrink(src: Pixels, maxSide: number): Pixels {
   return { width, height, data };
 }
 
-function rotate(src: Pixels, angle: 0 | 90 | 180 | 270): Pixels {
+export function rotate(src: Pixels, angle: 0 | 90 | 180 | 270): Pixels {
   if (angle === 0) return src;
   const turned = angle !== 180;
   const width = turned ? src.height : src.width;
@@ -138,7 +138,7 @@ function rotate(src: Pixels, angle: 0 | 90 | 180 | 270): Pixels {
 }
 
 /** Niveaux de gris, puis étirement entre le 1 % le plus sombre et le 1 % le plus clair. */
-function enhance(src: Pixels): Pixels {
+export function enhance(src: Pixels): Pixels {
   const count = src.width * src.height;
   const grey = new Uint8Array(count);
   const histogram = new Uint32Array(256);

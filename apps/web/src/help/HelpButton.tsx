@@ -26,6 +26,8 @@ export type HelpTopic =
   | "research"
   | "corrections"
   | "proposals"
+  | "history"
+  | "chronology"
   | "checks"
   | "gedcom"
   | "calendar"

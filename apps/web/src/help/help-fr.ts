@@ -101,8 +101,10 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 - **Individu principal** recentre l'arbre sur vous ; **Définir comme individu principal** fait de la personne au centre le point de départ (Sosa 1).
 
 ## Ajouter des proches
+- Passez d'abord en **mode édition** : bouton **Modifier l'arbre** (crayon) en haut, ou touche **E**. Le bouton devient **Mode édition**, en couleur, tant qu'il est actif ; le choix est retenu. Hors de ce mode, l'arbre se consulte sans risque de clic malheureux.
 - Les cases **« + » en pointillés** sont les parents inconnus : un clic pour les créer ou les choisir dans l'arbre.
 - Le petit **+** rond au coin d'une carte propose Père, Mère, Conjoint, Enfant, Frère ou sœur.
+- Pour chacun : **une nouvelle personne** (nom, prénom, sexe, et si vous les connaissez date et lieu de naissance et de décès), ou **quelqu'un déjà dans l'arbre**, à chercher par son nom. Pour un enfant, le lien (biologique, adopté…) ; pour un conjoint, le type d'union et le mariage. L'ajout est enregistré aussitôt.
 - Les boutons **Ajouter un enfant** et **Ajouter un conjoint** sont au-dessus de l'arbre ; la liste **Union** choisit le couple qui reçoit l'enfant.`,
 
   // ---------------------------------------------------------------------------
@@ -239,6 +241,37 @@ Une recherche ne disparaît jamais toute seule : quand l'acte est trouvé, passe
 Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
   // ---------------------------------------------------------------------------
+  "help.chronology.title": "La chronologie",
+  "help.chronology.body": `Tous les événements datés de l'arbre (naissances, mariages, décès…) sur une frise, du plus ancien au plus récent.
+
+## Se déplacer
+- **Glisser** (souris ou doigt) déplace la frise ; **+** et **−**, la molette ou un pincement zooment ; le bouton **Tout voir** revient à l'ensemble.
+- De loin, chaque événement est un point ; en zoomant, son libellé apparaît (type d'acte, personne). Les événements trop serrés se rangent sur plusieurs lignes, et un compteur **+N** regroupe le reste.
+- Un **clic sur un point** montre ses événements et ceux de la même date, avec un lien vers chaque personne.
+
+## Filtrer
+- **Une personne** : ses seuls événements, ou ceux de tous ses **ancêtres** ou de tous ses **descendants** (elle comprise).
+- **Un lieu** : tout ce qui s'y est passé.
+- La pastille montre le filtre ; sa croix revient à tout l'arbre.
+- Depuis la fiche d'une personne ou la carte d'un lieu, **Afficher sur la chronologie** ouvre la frise déjà filtrée.
+
+Seuls les événements datés y figurent ; une date approximative (« vers 1790 ») est placée à son année.`,
+
+  "help.history.title": "L'historique des modifications",
+  "help.history.body": `Chaque enregistrement fait dans l'arbre devient une **révision** : qui l'a fait, quand, d'où (saisie, proposition de l'IA acceptée, annulation, synchronisation avec l'application Windows), et les fiches touchées.
+
+## Consulter
+1. **Suivi → Historique des modifications** liste les révisions, les plus récentes d'abord. Filtrez par période, et par personne quand plusieurs comptes modifient l'arbre.
+2. Un clic sur une révision montre chaque fiche **ajoutée**, **modifiée**, **supprimée** ou **remise**, champ par champ : avant (barré) et après.
+3. La fiche d'une personne a aussi son historique, limité à ses changements (ses noms, ses événements, ses notes, ses recherches).
+
+## Annuler
+- **Annuler cette modification** défait la révision : ce qu'elle a ajouté est retiré, ce qu'elle a supprimé est remis, les champs reprennent leur valeur d'avant.
+- Si une fiche a été modifiée depuis, l'annulation propre n'est pas possible : **Forcer l'annulation** écrase ces changements plus récents. À faire en connaissance de cause.
+- Une annulation est une révision comme une autre : l'annuler rétablit la modification de départ.
+
+L'historique commence avec la version 0.22 : les changements d'avant, et ceux d'un import GEDCOM, n'y figurent pas. Les fichiers des images ne sont jamais effacés par une annulation.`,
+
   "help.proposals.title": "Les propositions de l'IA",
   "help.proposals.body": `Quand un assistant comme Claude est branché sur Stemma84, il ne modifie jamais l'arbre lui-même : il **propose**, et vous décidez ici.
 

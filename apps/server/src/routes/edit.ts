@@ -35,7 +35,7 @@ import {
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { readPreferences } from "./preferences.ts";
-import { deleteRow, exists, insertRow, transaction, updateRow, type Values } from "../tree/write.ts";
+import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, updateRow, type RevisionInfo, type Values } from "../tree/write.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 
 export type Body = Record<string, unknown>;
@@ -191,21 +191,51 @@ export function deleteEvent(db: DatabaseSync, id: string): boolean {
 }
 
 /** Runs a change for an editor; turns Invalid into 400 / 404 / 422 answers. */
-export function edit(store: Store, request: FastifyRequest, reply: FastifyReply, work: (db: DatabaseSync, body: Body, prefs: Preferences) => unknown) {
+/**
+ * Une proposition de l'IA acceptée est rejouée avec cet en-tête (routes/proposals.ts) :
+ * la révision dit alors « proposition de l'IA », avec son résumé.
+ */
+export const PROPOSAL_HEADER = "x-stemma-proposal";
+
+/** Qui fait la modification, et pourquoi : pour l'historique (révisions). */
+function revisionOf(store: Store, request: FastifyRequest, meta?: RevisionInfo): RevisionInfo {
+  const user = { userId: request.user?.id ?? null, username: request.user?.username ?? null };
+  if (meta) return { ...user, ...meta };
+  const proposal = request.headers[PROPOSAL_HEADER];
+  if (typeof proposal === "string" && proposal) {
+    const p = store.realDb.prepare("SELECT summary FROM proposals WHERE id = ?").get(proposal) as { summary: string } | undefined;
+    if (p) return { ...user, kind: "proposal", summary: p.summary };
+  }
+  return user;
+}
+
+export function edit(
+  store: Store,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  work: (db: DatabaseSync, body: Body, prefs: Preferences) => unknown,
+  meta?: RevisionInfo,
+) {
   if (!requireRole(request, reply, "owner", "editor")) return;
   const body = (request.body ?? {}) as Body;
   if (typeof body !== "object" || Array.isArray(body)) return reply.code(400).send({ error: "invalid" });
   try {
     let touched = new Set<string>();
     const result = transaction(store.db, () => {
-      const since = lastChangeSeq(store.db);
-      const outcome = work(store.db, body, readPreferences(store));
-      // Les titres des sources suivent les noms, les événements et les citations.
-      if (outcome !== false) {
-        touched = sourcesTouchedSince(store.db, since);
-        refreshSourceTitles(store.db, touched);
+      // Tout ce que cet enregistrement change forme une révision de l'historique.
+      beginRevision(revisionOf(store, request, meta));
+      try {
+        const since = lastChangeSeq(store.db);
+        const outcome = work(store.db, body, readPreferences(store));
+        // Les titres des sources suivent les noms, les événements et les citations.
+        if (outcome !== false) {
+          touched = sourcesTouchedSince(store.db, since);
+          refreshSourceTitles(store.db, touched);
+        }
+        return outcome;
+      } finally {
+        endRevision();
       }
-      return outcome;
     });
     // Après l'enregistrement : les noms des images suivent (voir renameSourceImages).
     if (result !== false && touched.size) store.onSourcesChanged?.(touched);

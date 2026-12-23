@@ -95,8 +95,10 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 - **Main person** recentres the tree on you; the person in the centre can also be set as the main person (Sosa 1).
 
 ## Adding relatives
+- First switch to **edit mode**: the **Edit the tree** button (pencil) at the top, or the **E** key. The button turns into a coloured **Edit mode** while it is on; the choice is remembered. Outside this mode the tree is safe to browse.
 - The **dotted "+" boxes** are unknown parents: click to create them or pick them from the tree.
 - The small round **+** in a card's corner offers Father, Mother, Spouse, Child, Brother or sister.
+- For each: **a new person** (name, sex, and if known birth and death date and place), or **someone already in the tree**, searched by name. For a child, the link (biological, adopted…); for a partner, the kind of union and the marriage. It is saved at once.
 - The **Add a child** and **Add a spouse** buttons are above the tree; the **Union** list picks the couple the child is added to.`,
 
   "help.sources.title": "Sources",
@@ -225,6 +227,37 @@ A research task never disappears by itself: once the record is found, set it to 
 5. **Purge…** deletes the corrections marked “Fixed” or “Dropped”, all of them or the oldest; **Choose in the table** lets you delete only some.
 
 Open corrections count in the orange badge of the record.`,
+
+  "help.chronology.title": "The timeline",
+  "help.chronology.body": `Every dated event of the tree (births, marriages, deaths…) on a timeline, from oldest to newest.
+
+## Moving around
+- **Drag** (mouse or finger) to move; **+** and **−**, the wheel or a pinch zoom; **Show all** goes back to the whole.
+- From afar each event is a dot; zoomed in, its label appears (event type, person). Crowded events stack on several rows, and a **+N** counter groups the rest.
+- **Click a dot** to see its events and those of the same date, with a link to each person.
+
+## Filtering
+- **A person**: only their events, or those of all their **ancestors** or **descendants** (themselves included).
+- **A place**: everything that happened there.
+- The chip shows the filter; its cross goes back to the whole tree.
+- From a person's record or a place's card, **Show on the timeline** opens the timeline already filtered.
+
+Only dated events appear; an approximate date ("about 1790") is placed at its year.`,
+
+  "help.history.title": "Change history",
+  "help.history.body": `Every save in the tree becomes a **revision**: who made it, when, where it came from (editing, an accepted AI proposal, an undo, a sync with the Windows app), and the records touched.
+
+## Browsing
+1. **Follow-up → Change history** lists the revisions, newest first. Filter by period, and by user when several accounts edit the tree.
+2. Click a revision to see each record **added**, **changed**, **removed** or **restored**, field by field: before (struck through) and after.
+3. A person's record has its own history too, limited to their changes (names, events, notes, research).
+
+## Undoing
+- **Undo this change** reverses the revision: what it added is removed, what it deleted is put back, fields get their previous values.
+- If a record has changed since, a clean undo is not possible: **Force the undo** overwrites those newer changes. Do it knowingly.
+- An undo is a revision like any other: undoing it brings the original change back.
+
+The history starts with version 0.22: earlier changes, and those of a GEDCOM import, are not in it. Image files are never erased by an undo.`,
 
   "help.proposals.title": "AI proposals",
   "help.proposals.body": `When an assistant such as Claude is connected to Stemma84, it never changes the tree itself: it **proposes**, and you decide here.

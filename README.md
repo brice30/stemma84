@@ -12,7 +12,9 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 
 - **Import et export GEDCOM** 5.5.1 (7.0 prévu), en conservant les balises propres à Heredis et aux autres logiciels.
 - **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
-- **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche.
+- **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).
+- **Chronologie** : tous les événements datés sur une frise que l'on zoome et fait glisser, filtrée sur une personne, ses ancêtres, ses descendants ou un lieu.
+- **Historique des modifications** : qui a changé quoi et quand, champ par champ, avec annulation (pour tout l'arbre ou pour une personne).
 - **Saisie rapide** sur la fiche, âge écrit dans l'acte et naissance estimée, notes mises en forme, calendrier républicain.
 - **Lieux et carte** : catalogue des communes, parcours d'une personne, fonds IGN, état-major et Cassini.
 - **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription. La cote et la vue sont proposées d'après le permalien ; les images d'un acte se rangent dans l'ordre et se déplacent d'un glisser.
@@ -41,6 +43,7 @@ Voir [docs/installation.md](docs/installation.md) : Docker (Synology, Proxmox, s
 | [docs/catalogues.md](docs/catalogues.md) | Règles de saisie, dictionnaires, catalogues livrés à l'installation |
 | [docs/interface.md](docs/interface.md) | Organisation des écrans, liste des individus, vue arbre |
 | [docs/saisie.md](docs/saisie.md) | Saisir les personnes, les événements, les sources et leurs images, suivre les recherches |
+| [docs/historique.md](docs/historique.md) | Historique des modifications : qui a changé quoi, annuler |
 | [docs/ia-mcp.md](docs/ia-mcp.md) | Travailler avec Claude : brancher l'IA, ce qu'elle lit, ses propositions |
 | [docs/nommage-des-medias.md](docs/nommage-des-medias.md) | Règles de renommage et de classement des fichiers |
 | [docs/preferences.md](docs/preferences.md) | Préférences de l'arbre, contrôles de cohérence, événement complet |

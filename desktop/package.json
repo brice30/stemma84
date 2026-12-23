@@ -1,6 +1,6 @@
 {
   "name": "stemma84-desktop",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "productName": "Stemma84",
   "private": true,
   "description": "Stemma84 pour Windows : le serveur et l'interface sur le portable, pour travailler hors ligne et synchroniser.",

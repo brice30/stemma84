@@ -13,6 +13,7 @@
  * proposent les événements qui manquent ; un formulaire fermé rend le curseur à
  * la commande qui l'avait ouvert.
  */
+import { HistoryList } from "../research/HistoryScreen.tsx";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   IconAlertTriangle,
@@ -28,6 +29,7 @@ import {
   IconPencil,
   IconPhoto,
   IconSitemap,
+  IconTimeline,
   IconPlus,
   IconZoomQuestion,
 } from "@tabler/icons-react";
@@ -232,6 +234,8 @@ interface Props {
   onOpenSource?: (id: string) => void;
   /** Ouvre l'arbre centré sur la personne (bouton « Arbre » ou touche A). */
   onOpenTree?: (id: string) => void;
+  /** Ouvre la chronologie filtrée sur cette personne. */
+  onOpenChronology?: (id: string) => void;
   /** Ouvrir directement en mode Modifier. */
   startEditing?: boolean;
 }
@@ -253,7 +257,7 @@ const rememberEditMode = (on: boolean) => {
   }
 };
 
-export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource, onOpenTree, startEditing }: Props) {
+export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpenSource, onOpenTree, onOpenChronology, startEditing }: Props) {
   const [record, setRecord] = useState<PersonRecordData | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
@@ -708,6 +712,11 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               <IconSitemap size={16} /> {t("nav.tree")}
             </button>
           )}
+          {onOpenChronology && (
+            <button className="secondary mode-button" onClick={() => onOpenChronology(record.id)} title={t("chrono.show")}>
+              <IconTimeline size={16} /> {t("nav.chronology")}
+            </button>
+          )}
           {modeButton}
         </div>
       </div>
@@ -854,8 +863,20 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           )}
         </div>
       </div>
+      {canEdit && <PersonHistory personId={record.id} onOpen={onOpen} onUndone={refresh} />}
       {undoable.bar}
     </div>
+  );
+}
+
+/** Historique des modifications de la personne, chargé quand on l'ouvre. */
+function PersonHistory({ personId, onOpen, onUndone }: { personId: string; onOpen: (id: string) => void; onUndone: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="record-history" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>{t("history.personTitle")}</summary>
+      {open && <HistoryList canEdit personId={personId} onOpenPerson={onOpen} onUndone={onUndone} />}
+    </details>
   );
 }
 

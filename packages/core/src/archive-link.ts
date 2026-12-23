@@ -6,6 +6,8 @@
  *
  *   …/viewer/medias/collections/E/5E1234/FRAD030_5E1234_0071.jpg
  *   …/visualiseur?s=FRAD030_5E1234_0001.jpg&e=FRAD030_5E1234_0071.jpg   (e : l'image montrée)
+ *   …/viewer?s=…_0214.jpg&e=…_0314.jpg&img=…_0275.jpg   (Gard : s et e bornent le registre,
+ *                                                         img est la vue de l'acte)
  *
  * ou des paramètres nommés : « cote=5 E 1234 », « vue=71 », « page=71 »,
  * « #vue/71 ». Un lien « ark: » seul ne dit rien : on ne renvoie alors rien.
@@ -85,9 +87,11 @@ export function readArchiveLink(url: string | null | undefined): ArchiveLinkClue
   readParams(parsed.hash);
 
   let found: ArchiveLinkClues = { callNumber: null, view: null, departmentCode: null };
-  // 1. Le nom de l'image montrée : paramètre « e » (fin de la plage affichée) d'abord, sinon le dernier nom de l'adresse.
+  // 1. Le nom de l'image montrée : paramètre « img » ou « image » (la vue affichée, quand la plage s–e
+  //    donne le début et la fin du registre), puis « e » (fin de la plage affichée), sinon le dernier nom de l'adresse.
   const names = [...decode(raw).matchAll(IMAGE)];
-  const shown = params.get("e") ? [...params.get("e")!.matchAll(IMAGE)].at(-1) : undefined;
+  const named = (key: string) => (params.get(key) ? [...params.get(key)!.matchAll(IMAGE)].at(-1) : undefined);
+  const shown = named("img") ?? named("image") ?? named("e");
   const image = shown ?? names.at(-1);
   if (image) found = fromImageName(image[1]!, image[2]!);
 

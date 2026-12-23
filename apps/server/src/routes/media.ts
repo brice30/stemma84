@@ -35,9 +35,9 @@
  * d'un acte, aussi PDF, TIFF et BMP. Le TIFF et le BMP sont convertis en JPEG
  * au moment où ils sont rangés (media/decode.ts) : l'original n'est pas gardé.
  */
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { buildMediaName, compactCallNumber, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
@@ -47,8 +47,9 @@ import { edit, Invalid } from "./edit.ts";
 import { sourceSubject } from "../sources/titles.ts";
 import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
 import { deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
-import { makePreview, parseRegion, PreviewError } from "../media/preview.ts";
-import { ImageReadError, toStorable } from "../media/decode.ts";
+import { MAX_PASSTHROUGH_BYTES, parseRegion, PreviewError } from "../media/preview.ts";
+import { CONVERTED_TYPES, ImageReadError, toStorable } from "../media/decode.ts";
+import { ImageJobError, ServerBusy, type ImageJobs, type StorablePage } from "../media/image-jobs.ts";
 
 /** Taille maximale d'une photo : 10 Mo (un peu plus en base64). */
 export const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024;
@@ -144,12 +145,14 @@ export function storeSourceImage(
   type: { mime: string; ext: string },
   fileName: string,
   view: string | null,
+  /** Pages déjà converties par la file d'attente des images (convertFirst) ; sinon converties ici. */
+  preconverted?: StorablePage[],
 ): { mediaId: string; path: string; mediaIds?: string[]; pages?: number; notice?: "converted" | "converted_pages" } {
   // Un TIFF ou un BMP est converti en JPEG (une image par page) avant d'être rangé.
   let pages: { data: Buffer; type: { mime: string; ext: string } }[];
   let convertedFrom: string | undefined;
   try {
-    const converted = toStorable(data, type.mime);
+    const converted = preconverted ?? toStorable(data, type.mime);
     convertedFrom = converted[0]?.convertedFrom;
     pages = converted.length ? converted.map((p) => ({ data: p.data, type: { mime: p.mime, ext: p.ext } })) : [{ data, type }];
   } catch (e) {
@@ -553,10 +556,27 @@ export const portraitRoutes =
   };
 
 export const sourceImageRoutes =
-  (store: Store, mediaDir: string): FastifyPluginAsync =>
+  (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
-    app.post<WithId>("/:id/images", { bodyLimit: Math.ceil(MAX_SOURCE_IMAGE_BYTES * 1.4) + 4096 }, async (request, reply) =>
-      edit(store, request, reply, (db, body) => {
+    app.post<WithId>("/:id/images", { bodyLimit: Math.ceil(MAX_SOURCE_IMAGE_BYTES * 1.4) + 4096 }, async (request, reply) => {
+      // Conversion d'un TIFF ou d'un BMP d'abord, dans la file d'attente des images (seulement pour qui peut enregistrer).
+      let converted: Awaited<ReturnType<typeof convertFirst>>;
+      if (request.user && (request.user.role === "owner" || request.user.role === "editor")) {
+        const raw = (request.body as { data?: unknown } | undefined)?.data;
+        let data: Buffer | null = null;
+        try {
+          data = decodeUpload(raw, MAX_SOURCE_IMAGE_BYTES);
+        } catch {
+          // L'enregistrement signalera l'erreur.
+        }
+        try {
+          converted = await convertFirst(images, data);
+        } catch (e) {
+          if (e instanceof ServerBusy) return reply.code(503).header("Retry-After", "15").send({ error: "server_busy" });
+          throw e;
+        }
+      }
+      return edit(store, request, reply, (db, body) => {
         const sourceId = request.params.id;
         if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) return false;
         const data = decodeUpload(body.data, MAX_SOURCE_IMAGE_BYTES);
@@ -564,9 +584,9 @@ export const sourceImageRoutes =
         if (!type) throw new Invalid("not_document");
         const view = typeof body.view === "string" && body.view.trim() ? body.view.trim().slice(0, 50) : null;
         const fileName = typeof body.fileName === "string" ? body.fileName : "";
-        return storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view);
-      }),
-    );
+        return storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view, preconvertedPages(converted));
+      });
+    });
 
     // Reprend une page déjà dans l'arbre (rangée pour un autre acte, ou un portrait) comme image de cette source :
     // copiée sous le nom de cet acte. Refusée si la source a déjà ce fichier (already_attached).
@@ -737,23 +757,70 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
  * Paramètres : max (plus grand côté), region (« gauche,haut,largeur,hauteur »
  * en fractions de 0 à 1), rotate (0, 90, 180, 270), enhance (1 : gris contrasté).
  */
-export function previewAnswer(data: Buffer, mimeType: string, query: PreviewQuery): Record<string, unknown> {
+export async function previewAnswer(images: ImageJobs, file: string, mimeType: string, query: PreviewQuery): Promise<Record<string, unknown>> {
   const rotate = Number(query.rotate ?? 0);
   if (![0, 90, 180, 270].includes(rotate)) throw new PreviewError("invalid_region");
-  const preview = makePreview(data, mimeType, {
+  const options = {
     maxSide: query.max ? Number(query.max) || undefined : undefined,
     region: parseRegion(query.region),
     rotate: rotate as 0 | 90 | 180 | 270,
     enhance: query.enhance === "1" || query.enhance === "true",
-  });
+  };
+  const bytes = statSync(file).size;
+  if (!DECODABLE.has(mimeType)) {
+    // Un WebP ou un GIF léger est montré tel quel ; le reste (PDF) ne s'affiche pas.
+    const plain = !options.region && !options.rotate && !options.enhance;
+    if (plain && (mimeType === "image/webp" || mimeType === "image/gif") && bytes <= MAX_PASSTHROUGH_BYTES)
+      return { mimeType, data: readFileSync(file).toString("base64"), width: 0, height: 0, original: { width: 0, height: 0 }, bytes };
+    throw new PreviewError("preview_unsupported");
+  }
+  const preview = await images.preview(file, mimeType, options);
   return {
     mimeType: preview.mimeType,
     data: preview.data.toString("base64"),
     width: preview.width,
     height: preview.height,
     original: preview.original,
-    bytes: data.length,
+    bytes,
   };
+}
+
+/** Formats que la file d'attente sait réduire et recadrer. */
+const DECODABLE = new Set(["image/jpeg", "image/png", "image/tiff", "image/bmp"]);
+
+/** Réponse d'un aperçu qui n'a pas pu se faire. */
+export function previewFailure(reply: FastifyReply, e: unknown, mimeType: string) {
+  if (e instanceof ServerBusy) return reply.code(503).header("Retry-After", "15").send({ error: "server_busy" });
+  if (e instanceof PreviewError) return reply.code(422).send({ error: e.message, mimeType });
+  if (e instanceof ImageJobError) {
+    if (e.message === "image_failed" || e.message === "image_timeout") return reply.code(503).header("Retry-After", "15").send({ error: e.message });
+    return reply.code(422).send({ error: e.message, mimeType });
+  }
+  throw e;
+}
+
+/**
+ * Un TIFF ou un BMP envoyé est converti par la file d'attente des images (dans le
+ * processus à part), avant l'enregistrement : rien de lourd dans le serveur.
+ * undefined : rien à convertir. Une erreur connue (fichier illisible) est rendue
+ * telle quelle, pour que l'enregistrement la signale (Invalid).
+ */
+export async function convertFirst(images: ImageJobs, data: Buffer | null): Promise<StorablePage[] | { error: string } | undefined> {
+  if (!data) return undefined;
+  const type = documentType(data);
+  if (!type || !CONVERTED_TYPES.has(type.mime)) return undefined;
+  try {
+    return await images.storable(data, type.mime);
+  } catch (e) {
+    if (e instanceof ImageJobError) return { error: e.message };
+    throw e;
+  }
+}
+
+/** Les pages converties pour storeSourceImage, ou l'erreur du fichier. */
+export function preconvertedPages(value: StorablePage[] | { error: string } | undefined): StorablePage[] | undefined {
+  if (value && !Array.isArray(value)) throw new Invalid(["image_too_large", "image_unreadable", "image_too_large_for_server"].includes(value.error) ? value.error : "image_failed");
+  return value;
 }
 export interface PreviewQuery {
   max?: string;
@@ -763,7 +830,7 @@ export interface PreviewQuery {
 }
 
 export const mediaRoutes =
-  (store: Store, mediaDir: string): FastifyPluginAsync =>
+  (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
     app.get("/", async () => listMedia(store.db));
     app.get<{ Querystring: { sources?: string } }>("/order-check", async (request) => {
@@ -830,10 +897,9 @@ export const mediaRoutes =
       }
       if (!existsSync(file)) return reply.code(404).send({ error: "media_file_missing" });
       try {
-        return previewAnswer(readFileSync(file), String(media.mime_type), request.query);
+        return await previewAnswer(images, file, String(media.mime_type), request.query);
       } catch (e) {
-        if (e instanceof PreviewError) return reply.code(422).send({ error: e.message, mimeType: String(media.mime_type) });
-        throw e;
+        return previewFailure(reply, e, String(media.mime_type));
       }
     });
     app.get<WithId>("/:id/file", async (request, reply) => {
@@ -850,6 +916,8 @@ export const mediaRoutes =
         .header("Content-Type", String(media.mime_type))
         .header("Cache-Control", "private, max-age=86400")
         .header("X-Content-Type-Options", "nosniff")
-        .send(readFileSync(file));
+        .header("Content-Length", String(statSync(file).size))
+        // En flux : un gros scan n'est pas chargé en entier dans la mémoire du serveur.
+        .send(createReadStream(file));
     });
   };

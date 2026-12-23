@@ -21,6 +21,19 @@ services:
     # serveur, qui s'arrête proprement en quelques secondes.
     init: true
     stop_grace_period: 20s
+    # Mémoire maximale du conteneur. Stemma84 lit cette limite au démarrage et s'y
+    # adapte (nombre d'images d'actes traitées en même temps, dans des processus à
+    # part). Le serveur prend environ 150 à 300 Mo, chaque image en cours une
+    # centaine de plus : 1g laisse de la marge, même pour de très grands scans.
+    mem_limit: 1g
+    # Vérifie toutes les 30 s que le serveur répond (Container Manager affiche
+    # « sain » ou « défaillant »).
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8484/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     ports:
       - "8484:8484"
     volumes:
@@ -30,6 +43,11 @@ services:
     environment:
       - TZ=Europe/Paris
       - STEMMA_BACKUP_DIR=/backups
+      # Facultatif : mémoire réservée au traitement d'une image, en Mo, à la place
+      # du calcul automatique (d'après mem_limit, ou la moitié de la mémoire du NAS).
+      # - STEMMA_IMAGE_MEMORY_MB=1024
+      # Facultatif : taille du cache des images sur disque (data/cache), en Mo.
+      # - STEMMA_IMAGE_CACHE_MB=1024
       # Once the server is reachable from the Internet, fill in these two
       # (empty, they change nothing):
       # address of your reverse proxy, as the container sees it, for example

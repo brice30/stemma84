@@ -8,6 +8,14 @@ describe("archive links", () => {
     expect(readArchiveLink("https://archives.example.org/viewer/medias/collections/E/5E1234/FRAD030_5E1234_0071.jpg")).toEqual({ callNumber: "5 E 1234", view: "71", departmentCode: "30" });
     expect(readArchiveLink("https://archives.example.org/v?s=FRAD030_5E1234_0001.jpg&e=FRAD030_5E1234_0071.jpg")).toMatchObject({ callNumber: "5 E 1234", view: "71" });
     expect(readArchiveLink("https://archives.example.org/v?cote=4%20E%2098&vue=12")).toMatchObject({ callNumber: "4 E 98", view: "12" });
+    // Gard : s et e bornent le registre (première et dernière vue), img est la vue de l'acte. Cote fictive.
+    expect(
+      readArchiveLink("https://v-earchives.gard.fr/viewer?s=FRAD030_135_05MI999999_0214.jpg&e=FRAD030_135_05MI999999_0314.jpg&img=FRAD030_135_05MI999999_0275.jpg"),
+    ).toMatchObject({ view: "275", departmentCode: "30" });
+    // C'est cette vue que find_leads propose (corrections.linkClues, fromLink.view), pas celle de « e ».
+    expect(
+      linkSuggestion({ url: "https://v-earchives.gard.fr/viewer?s=FRAD030_135_05MI999999_0214.jpg&e=FRAD030_135_05MI999999_0314.jpg&img=FRAD030_135_05MI999999_0275.jpg", callNumber: null, view: "314" })?.view,
+    ).toBe("275");
     expect(readArchiveLink("https://archives.example.org/v?cote=2E1-9#vue/3")).toMatchObject({ callNumber: "2 E 1-9", view: "3" });
     expect(readArchiveLink("https://archives.example.org/v/FRAD084_3E_12_0045.jpg")).toEqual({ callNumber: "3 E 12", view: "45", departmentCode: "84" });
   });

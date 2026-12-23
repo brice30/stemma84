@@ -131,6 +131,22 @@ Le dossier **`import`** du dossier de données (`docker/stemma84/data/import` su
 | `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré |
 | `STEMMA_SESSION_DAYS` | durée de « rester connecté » sans visite | `30` |
 | `STEMMA_PUBLIC_URL` | adresse publique du site (`https://genealogie.example.org`), annoncée au connecteur Claude (voir [ia-mcp.md](ia-mcp.md)) | déduite de chaque requête |
+| `STEMMA_IMAGE_MEMORY_MB` | mémoire réservée au traitement des images d'actes (Mo) | calculée : limite du conteneur moins 250 Mo, ou la moitié de la mémoire de la machine |
+| `STEMMA_IMAGE_ENGINE` | `js` : traiter les images en JavaScript pur plutôt qu'avec sharp | sharp |
+| `STEMMA_IMAGE_CACHE_MB` | taille du cache des images sur disque (`<données>/cache`) | `1024` |
+
+### Mémoire et images d'actes
+
+Ouvrir un scan pour l'IA (outil `view_image`) ou convertir un TIFF se fait avec **sharp** (libvips), qui réduit l'image dès sa lecture : une page entière de 28 millions de pixels revient en une fraction de seconde, avec une centaine de Mo de mémoire. Pour qu'un petit NAS ne soit jamais débordé :
+
+- les images sont traitées dans des **processus à part** ; s'il en tombe un, seule l'image en cours échoue, le site et les autres outils continuent de répondre ;
+- au démarrage, Stemma84 lit ce dont il dispose (`mem_limit` du conteneur, sinon la moitié de la mémoire du NAS, et le nombre de cœurs) et en déduit combien d'images traiter **en même temps** : autant que de cœurs moins un (un cœur reste au site et aux autres applications), 4 au plus. Sur un NAS à 2 cœurs, c'est une à la fois ; le journal l'indique (« Images : … moteur sharp, 1 image(s) à la fois … ») ;
+- les autres demandes attendent leur tour 30 secondes au plus (sous le délai d'un reverse proxy), puis l'IA reçoit « serveur occupé, réessayez » ;
+- un aperçu déjà fait est gardé dans `<données>/cache` (1 Go au plus) : la même demande revient aussitôt. Ce dossier peut être effacé à tout moment ; il n'est pas sauvegardé. Les fichiers d'origine ne sont jamais modifiés.
+
+Si sharp ne peut pas se charger (machine imprévue), ou avec `STEMMA_IMAGE_ENGINE=js`, Stemma84 se rabat sur un décodage en JavaScript pur, beaucoup plus lent et gourmand (près d'un Go pour un grand scan) : une image à la fois, et une image trop grande pour la mémoire est refusée avec un message clair.
+
+Le fichier `docker-compose.yml` d'exemple fixe `mem_limit: 1g` et un contrôle de santé. Docker ne redémarre pas de lui-même un conteneur « défaillant » ; `restart: unless-stopped` le relance s'il s'arrête.
 
 ## Premier lancement
 

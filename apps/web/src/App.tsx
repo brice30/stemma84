@@ -26,6 +26,8 @@ import {
   IconUsers,
   IconZoomQuestion,
   IconRefresh,
+  IconHistory,
+  IconTimeline,
 } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { User } from "./api.ts";
@@ -45,6 +47,8 @@ import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
 import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
+import { HistoryScreen } from "./research/HistoryScreen.tsx";
+import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
 import { api } from "./api.ts";
 import { HoverCard } from "./people/HoverCard.tsx";
@@ -58,6 +62,7 @@ const NAV: NavEntry[] = [
   { key: "nav.home", icon: IconHome },
   { key: "nav.people", icon: IconUsers },
   { key: "nav.tree", icon: IconSitemap },
+  { key: "nav.chronology", icon: IconTimeline },
   { key: "nav.sources", icon: IconBooks },
   { key: "nav.media", icon: IconPhoto },
   { key: "nav.places", icon: IconMapPin },
@@ -68,6 +73,7 @@ const NAV: NavEntry[] = [
       { key: "nav.research", icon: IconZoomQuestion },
       { key: "nav.corrections", icon: IconChecklist },
       { key: "nav.proposals", icon: IconRobot },
+      { key: "nav.revisions", icon: IconHistory },
     ],
   },
   {
@@ -91,6 +97,9 @@ interface View {
   edit?: boolean;
   sourceId?: string;
   treePersonId?: string;
+  /** Chronologie filtrée sur une personne ou un lieu. */
+  chronoPersonId?: string;
+  chronoPlaceId?: string;
   settingsTab?: SettingsTab;
 }
 
@@ -188,6 +197,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             initialEdit={view.edit}
             onOpenSource={openSource}
             onOpenTree={openTree}
+            onOpenChronology={(id) => go({ screen: "nav.chronology", chronoPersonId: id })}
           />
         );
       case "nav.gedcom":
@@ -209,6 +219,10 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return <DashboardScreen key={treeVersion} role={user.role} onNavigate={openScreen} onOpenPerson={openPerson} />;
       case "nav.tree":
         return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id, edit) => openPerson(id, edit)} />;
+      case "nav.chronology":
+        return (
+          <ChronologyScreen key={`${treeVersion}-${view.chronoPersonId ?? ""}-${view.chronoPlaceId ?? ""}`} initialPersonId={view.chronoPersonId} initialPlaceId={view.chronoPlaceId} onOpenPerson={openPerson} />
+        );
       case "nav.research":
         return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.media":
@@ -216,11 +230,13 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.places":
         return (
           <Suspense fallback={<p className="hint">{t("common.loading")}</p>}>
-            <PlacesScreen key={treeVersion} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} />
+            <PlacesScreen key={treeVersion} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
           </Suspense>
         );
       case "nav.proposals":
         return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onDecided={() => setProposalsDecided((n) => n + 1)} />;
+      case "nav.revisions":
+        return <HistoryScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.corrections":
         return <CorrectionsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenChecks={() => openScreen("nav.checks")} />;
       default:
@@ -280,7 +296,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
                 <Icon size={19} stroke={1.75} className="icon" aria-hidden="true" /> {t(key)}
               </span>
               {children
-                .filter(({ key: child }) => child !== "nav.proposals" || canEdit)
+                .filter(({ key: child }) => (child !== "nav.proposals" && child !== "nav.revisions") || canEdit)
                 .map(({ key: child, icon: ChildIcon }) => (
                   <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
                     <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}

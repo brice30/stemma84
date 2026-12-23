@@ -12,7 +12,7 @@
  *   comprises), ou à la main, puis un clic sur la carte pour le placer.
  */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { IconCurrentLocation, IconMapPinPlus, IconMapPins, IconPencil, IconTrash, IconWand, IconX } from "@tabler/icons-react";
+import { IconCurrentLocation, IconMapPinPlus, IconMapPins, IconPencil, IconTrash, IconWand, IconX, IconTimeline } from "@tabler/icons-react";
 import { fold } from "@stemma84/core";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
@@ -66,7 +66,7 @@ const BASE_KEY = "stemma84.places.base";
 
 const gpsText = (p: { latitude: number | null; longitude: number | null }) => (p.latitude !== null && p.longitude !== null ? `${p.latitude}, ${p.longitude}` : "");
 
-export function PlacesScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOpenPerson: (id: string) => void }) {
+export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenChronology?: (placeId: string) => void }) {
   const [data, setData] = useState<MapData | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -451,6 +451,11 @@ export function PlacesScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOp
                   <h3>
                     <IconMapPins size={16} /> {t("places.eventsHere", { count: detail.events.length })}
                   </h3>
+                  {onOpenChronology && detail.events.length > 0 && (
+                    <button type="button" className="secondary small" onClick={() => onOpenChronology(detail.id)}>
+                      <IconTimeline size={15} /> {t("chrono.show")}
+                    </button>
+                  )}
                   <ul className="place-events">
                     {detail.events.map((e) => (
                       <li key={e.id}>

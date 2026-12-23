@@ -46,11 +46,12 @@ interface Props {
   initialEdit?: boolean;
   onOpenSource?: (id: string) => void;
   onOpenTree?: (id: string) => void;
+  onOpenChronology?: (id: string) => void;
   /** Une fiche est ouverte (clic dans la liste ou lien vers un proche) : elle entre dans l'historique. */
   onSelect?: (id: string) => void;
 }
 
-export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpenSource, onOpenTree, onSelect }: Props) {
+export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpenSource, onOpenTree, onOpenChronology, onSelect }: Props) {
   const [people, setPeople] = useState<PersonListItem[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -185,6 +186,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
               onOpen={open}
               onOpenSource={onOpenSource}
               onOpenTree={onOpenTree}
+              onOpenChronology={onOpenChronology}
               canEdit={canEdit}
               onChanged={refresh}
               onDeleted={() => {

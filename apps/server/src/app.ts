@@ -21,6 +21,7 @@ import { checkRoutes } from "./routes/checks.ts";
 import { mediaRoutes, portraitRoutes, renameSourceImages, sourceImageRoutes } from "./routes/media.ts";
 import { convertedSummary, convertStoredImages } from "./media/convert-stored.ts";
 import { mediaImportRoutes } from "./routes/media-import.ts";
+import { ImageJobs } from "./media/image-jobs.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -29,6 +30,8 @@ import { tokenRoutes } from "./routes/tokens.ts";
 import { mcpRoutes } from "./routes/mcp.ts";
 import { oauthApiRoutes, oauthRoutes } from "./routes/oauth.ts";
 import { proposalRoutes } from "./routes/proposals.ts";
+import { revisionRoutes } from "./routes/revisions.ts";
+import { timelineRoutes } from "./routes/timeline.ts";
 import { backupRoutes } from "./routes/backups.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
@@ -113,6 +116,8 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(oauthRoutes(store, config));
   await app.register(oauthApiRoutes(store, config), { prefix: "/api/oauth" });
   await app.register(proposalRoutes(store), { prefix: "/api/proposals" });
+  await app.register(revisionRoutes(store), { prefix: "/api/revisions" });
+  await app.register(timelineRoutes(store), { prefix: "/api/timeline" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
   await app.register(gedcomRoutes(store, backups), { prefix: "/api/gedcom" });
@@ -128,9 +133,16 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(placeRoutes(store), { prefix: "/api/places" });
   await app.register(placeMapRoutes(store), { prefix: "/api/places" });
   await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
-  await app.register(mediaImportRoutes(store, config.mediaDir, config.importDir), { prefix: "/api/media/import" });
-  await app.register(mediaRoutes(store, config.mediaDir), { prefix: "/api/media" });
-  await app.register(sourceImageRoutes(store, config.mediaDir), { prefix: "/api/sources" });
+  // Une image à la fois, dans un processus à part, avec un cache sur disque (media/image-jobs.ts).
+  const images = new ImageJobs({ cacheDir: path.join(config.dataDir, "cache", "images"), cacheMb: config.imageCacheMb });
+  app.addHook("onClose", async () => images.close());
+  if (process.env.NODE_ENV !== "test") {
+    const c = images.capacity;
+    app.log.info(`Images : ${c.memoryMb} Mo de mémoire (${c.memorySource === "container" ? "limite du conteneur" : c.memorySource === "setting" ? "STEMMA_IMAGE_MEMORY_MB" : "machine"}), ${c.cpus} cœur(s) ; moteur ${c.engine}, ${images.slots} image(s) à la fois, ${c.maxMegapixels} millions de pixels au plus.`);
+  }
+  await app.register(mediaImportRoutes(store, config.mediaDir, config.importDir, images), { prefix: "/api/media/import" });
+  await app.register(mediaRoutes(store, config.mediaDir, images), { prefix: "/api/media" });
+  await app.register(sourceImageRoutes(store, config.mediaDir, images), { prefix: "/api/sources" });
   await app.register(researchRoutes(store), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });

@@ -6,6 +6,34 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.22.0
+
+**Historique des modifications**
+- **Suivi → Historique des modifications** liste chaque enregistrement fait dans l'arbre : qui, quand, d'où (saisie, proposition de l'IA acceptée, annulation, synchronisation), et les fiches touchées. Filtres par période et par personne qui a modifié.
+- Un clic montre ce qui a changé, fiche par fiche, champ par champ (avant / après).
+- **Annuler cette modification** la défait. Si une fiche a changé depuis, l'annulation doit être forcée, en connaissance de cause. Une annulation s'annule à son tour.
+- La fiche d'une personne a son propre historique, en bas.
+- L'historique commence avec cette version.
+
+**Chronologie**
+- Nouvel écran **Chronologie** : tous les événements datés de l'arbre sur une frise que l'on fait glisser et que l'on zoome (boutons, molette, pincement). Les libellés apparaissent en zoomant ; un clic sur un point montre les événements de cette date.
+- Filtre sur une personne (elle seule, ses ancêtres ou ses descendants) ou sur un lieu. **Afficher sur la chronologie** depuis la fiche d'une personne ou la carte d'un lieu.
+
+**Compléter l'arbre depuis le graphique**
+- Un **mode édition** (bouton crayon ou touche E) montre les « + » des cartes ; hors de ce mode, l'arbre se consulte sans risque de clic malheureux.
+- En ajoutant un proche nouveau, on saisit aussi sa naissance et son décès (date et lieu), quel que soit son lien.
+
+**Images d'actes : plus rapides, et le serveur ne tombe plus**
+- Les scans s'ouvrent environ dix fois plus vite pour l'IA (`view_image`) : une page entière ou une partie agrandie revient en une fraction de seconde. Le traitement passe par sharp (libvips), qui réduit l'image dès sa lecture.
+- Le serveur ne tombe plus quand l'IA ouvre beaucoup de scans, l'un après l'autre ou en parallèle : chaque image ne demande plus qu'une centaine de Mo, au lieu de près d'un Go, et se traite dans un processus à part. Le site et les autres outils continuent de répondre pendant ce temps.
+- Stemma84 s'adapte à la machine (mémoire et cœurs) pour choisir combien d'images traiter en même temps ; sur un NAS à 2 cœurs, une à la fois. Une demande qui attend trop longtemps reçoit « serveur occupé, réessayez » au lieu d'une coupure.
+- Une partie déjà vue d'un scan revient immédiatement (cache sur disque, dans `data/cache`).
+- La conversion des TIFF au classement bénéficie des mêmes améliorations ; les images affichées dans l'interface sont envoyées en flux.
+- Docker : le fichier `docker-compose.yml` d'exemple fixe une limite de mémoire (`mem_limit: 1g`) et un contrôle de santé. Voir [installation.md](installation.md#mémoire-et-images-dactes).
+
+**Pistes de l'IA**
+- Liens des Archives du Gard : la vue proposée d'après le lien est celle de l'acte (paramètre `img=`), et non plus la dernière vue du registre (`e=`).
+
 ## 0.21.0
 
 **Aperçu des propositions de l'IA**

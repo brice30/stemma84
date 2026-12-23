@@ -887,9 +887,13 @@ export function RelativeForm({
   const [sex, setSex] = useState(() => suggestedSex(relation, baseSex));
   const [kind, setKind] = useState("married");
   const [childRelation, setChildRelation] = useState("biological");
-  /** Naissance du nouvel enfant, ou mariage avec le conjoint. */
-  const [eventDate, setEventDate] = useState("");
-  const [eventPlace, setEventPlace] = useState("");
+  /** Naissance et décès d'une nouvelle personne ; mariage d'un nouveau couple marié. */
+  const [birthDate, setBirthDate] = useState("");
+  const [birthPlace, setBirthPlace] = useState("");
+  const [deathDate, setDeathDate] = useState("");
+  const [deathPlace, setDeathPlace] = useState("");
+  const [marriageDate, setMarriageDate] = useState("");
+  const [marriagePlace, setMarriagePlace] = useState("");
   const places = usePlaces();
   const next = useRef(false);
   const { busy, error, run } = useSave(() => {
@@ -911,12 +915,20 @@ export function RelativeForm({
   })();
   const label = (p: ListedPerson) => `${p.given} ${p.surname}`.trim() + (yearText(p.birthYear) || yearText(p.deathYear) ? ` (${yearText(p.birthYear) ?? "?"} – ${yearText(p.deathYear) ?? ""})` : "");
 
-  /** L'événement saisi avec le lien : la naissance d'un nouvel enfant, le mariage d'un nouveau couple marié. */
-  const eventType =
-    (relation === "child" || relation === "sibling") && mode === "new" ? "BIRT" : relation === "partner" && !familyId && kind === "married" ? "MARR" : null;
-  const dateOk = eventType === null || parseDateInput(eventDate) !== null;
+  /**
+   * Les événements saisis avec le lien (comme dans Gramps Web) : naissance et décès
+   * d'une nouvelle personne, quel que soit son lien ; mariage d'un nouveau couple marié.
+   */
+  const isNew = mode === "new";
+  const marriage = relation === "partner" && !familyId && kind === "married";
+  const events = [
+    ...(isNew ? [{ type: "BIRT", date: birthDate, place: birthPlace }, { type: "DEAT", date: deathDate, place: deathPlace }] : []),
+    ...(marriage ? [{ type: "MARR", date: marriageDate, place: marriagePlace }] : []),
+  ];
+  const dateOk = events.every((e) => parseDateInput(e.date) !== null);
   const ready = dateOk && (mode === "existing" ? chosen !== null : given.trim() !== "" || surname.trim() !== "");
-  const dirty = given.trim() !== "" || surname !== initialSurname || query.trim() !== "" || eventDate.trim() !== "" || eventPlace.trim() !== "";
+  const dirty =
+    given.trim() !== "" || surname !== initialSurname || query.trim() !== "" || [birthDate, birthPlace, deathDate, deathPlace, marriageDate, marriagePlace].some((v) => v.trim() !== "");
   const canChain = (relation === "child" || relation === "sibling") && Boolean(onSavedAndNext);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -931,18 +943,20 @@ export function RelativeForm({
         ...(relation === "partner" ? { kind } : {}),
         ...(relation === "child" || relation === "sibling" ? { childRelation } : {}),
       });
-      if (!eventType || (!eventDate.trim() && !eventPlace.trim())) return;
-      // Le lien est fait : si l'événement échoue, on le dit, sans défaire l'ajout.
-      try {
-        await api("POST", "/api/events", {
-          ...(eventType === "MARR" ? { familyId: linked.familyId } : { personId: linked.personId }),
-          type: eventType,
-          date: eventDate,
-          ...placeBody(places, eventPlace),
-        });
-        forgetPlaces();
-      } catch (err) {
-        alert(t(eventType === "MARR" ? "link.marriageFailed" : "link.birthFailed", { error: errorText(err) }));
+      // Le lien est fait : si un événement échoue, on le dit, sans défaire l'ajout.
+      for (const ev of events) {
+        if (!ev.date.trim() && !ev.place.trim()) continue;
+        try {
+          await api("POST", "/api/events", {
+            ...(ev.type === "MARR" ? { familyId: linked.familyId } : { personId: linked.personId }),
+            type: ev.type,
+            date: ev.date,
+            ...placeBody(places, ev.place),
+          });
+          forgetPlaces();
+        } catch (err) {
+          alert(t(ev.type === "MARR" ? "link.marriageFailed" : ev.type === "DEAT" ? "link.deathFailed" : "link.birthFailed", { error: errorText(err) }));
+        }
       }
     });
   };
@@ -1033,10 +1047,22 @@ export function RelativeForm({
           </Field>
         )}
       </div>
-      {eventType && (
+      {isNew && (
+        <>
+          <div className="form-grid">
+            <DateField label={t("link.birthDate")} value={birthDate} onChange={setBirthDate} />
+            <PlaceField label={t("link.birthPlace")} value={birthPlace} onChange={setBirthPlace} />
+          </div>
+          <div className="form-grid">
+            <DateField label={t("link.deathDate")} value={deathDate} onChange={setDeathDate} />
+            <PlaceField label={t("link.deathPlace")} value={deathPlace} onChange={setDeathPlace} />
+          </div>
+        </>
+      )}
+      {marriage && (
         <div className="form-grid">
-          <DateField label={t(eventType === "MARR" ? "link.marriageDate" : "link.birthDate")} value={eventDate} onChange={setEventDate} />
-          <PlaceField label={t(eventType === "MARR" ? "link.marriagePlace" : "link.birthPlace")} value={eventPlace} onChange={setEventPlace} />
+          <DateField label={t("link.marriageDate")} value={marriageDate} onChange={setMarriageDate} />
+          <PlaceField label={t("link.marriagePlace")} value={marriagePlace} onChange={setMarriagePlace} />
         </div>
       )}
       {error && <p className="error">{error}</p>}

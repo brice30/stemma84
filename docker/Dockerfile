@@ -17,6 +17,10 @@ RUN npm run build --workspace @stemma84/web
 # Small heap: the build must also succeed on NAS with little memory.
 RUN NODE_OPTIONS=--max-old-space-size=192 npm run catalogues --workspace @stemma84/server
 RUN npm prune --omit=dev
+# sharp (traitement des images d'actes) est un module natif, livré compilé pour
+# Alpine Intel et ARM : on vérifie ici qu'il se charge, plutôt que de découvrir
+# sur le NAS qu'il faut se rabattre sur le JavaScript pur, bien plus gourmand.
+RUN node -e "require('sharp'); console.log('sharp', require('sharp/package.json').version)"
 
 # --- Stage 2: what actually runs --------------------------------------------
 FROM node:24-alpine
@@ -54,7 +58,7 @@ VOLUME /data
 COPY docker/entrypoint.sh /usr/local/bin/stemma84-entrypoint
 RUN chmod 755 /usr/local/bin/stemma84-entrypoint
 EXPOSE 8484
-HEALTHCHECK --interval=30s --timeout=5s \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${STEMMA_PORT}/api/health" || exit 1
 ENTRYPOINT ["stemma84-entrypoint"]
 CMD ["node", "apps/server/src/index.ts"]
