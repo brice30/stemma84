@@ -34,12 +34,13 @@ export interface ServerOptions {
 /** Ce que l'assistant lit en se connectant : à quoi sert ce serveur et comment s'en servir. */
 const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial français : actes d'état civil et registres paroissiaux, dates du calendrier républicain possibles).
 - Commencez par search_persons pour trouver une personne et son identifiant, puis get_person pour sa fiche complète (événements, sources citées, parents, unions, enfants).
-- Les sources (actes) ont une transcription, une cote et une vue : get_source. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections.
+- Les sources (actes) ont une transcription, une cote et une vue : get_source.
+- Lire et transcrire un acte : vous voyez les images vous-même, sans que l'utilisateur ait à les ouvrir. list_media liste les images de l'arbre avec leurs noms (filtre untranscribed : les actes pas encore transcrits) ; get_source donne celles d'un acte ; list_import_files celles du dossier d'import. view_image montre d'abord la page entière réduite ; lisez ensuite l'écriture partie par partie (region, en bandes horizontales d'un quart ou d'un cinquième de la page, plus petites pour un passage difficile ; enhance pour une encre pâle, rotate pour une page de travers). Transcrivez ligne à ligne, sans moderniser l'orthographe, avec les conventions de Stemma84 : [illisible], [?] après un mot douteux, [sic], […] pour un passage omis. Une page porte souvent plusieurs actes : ne transcrivez que celui de la source. Proposez ensuite update_source avec transcription, et dans la raison la cote, la vue et ce qui reste douteux. Si la source a déjà une transcription, montrez les différences au lieu de la remplacer sans le dire. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections.
 - Pour proposer des recherches et des corrections, partez de find_leads, puis vérifiez dans les actes (get_source, get_person) :
   · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
   Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
-- Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée ; un événement qui a déjà une source est refusé : prenez alors sourceId). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Le TIFF et le BMP sont acceptés : signalez à l'utilisateur que le TIFF ne s'affichera pas dans la plupart des navigateurs et que le BMP est très lourd, et conseillez de les convertir en JPEG. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
+- Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée ; un événement qui a déjà une source est refusé : prenez alors sourceId). Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Le TIFF et le BMP sont acceptés : Stemma84 les convertit en JPEG en les rangeant (un TIFF de plusieurs pages donne une image par page) ; rien à signaler à l'utilisateur. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
 - Ordre des images d'un acte (recto puis verso, vues successives) : check_image_order liste les actes dont les images ne suivent pas les noms des fichiers d'origine, avec l'ordre attendu ; get_source donne les images d'un acte dans leur ordre (images, avec originalName et view) et imageOrder quand l'ordre semble faux. Vérifiez les noms (une vue 0071 avant 0072, un recto avant le verso), puis proposez reorder_images (toutes les images de la source, dans le bon ordre). Une image rangée dans le mauvais acte se déplace avec move_image.
 - Une page de registre porte souvent plusieurs actes (un baptême et une sépulture sur la même vue). Chaque acte a alors sa propre image, copie de la même page rangée sous son nom : images[].otherActs (get_source) dit quels autres actes partagent la page. Quand get_source donne pageSuggestions (même cote, même vue, déjà rangée pour un autre acte) et que vous lisez l'acte sur cette page, proposez reuse_image (targetId = la source, mediaId) plutôt que de demander un nouveau fichier. attach_media accepte aussi un fichier identique à une image d'un autre acte ; il n'est refusé que si la source visée a déjà cette page (already_attached). Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
 - Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
@@ -321,7 +322,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_source",
     {
       title: "Une source",
-      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, ce qui la cite (événements, personnes), et ses images dans leur ordre (images : id, originalName = nom du fichier d'origine, fileName, view, otherActs = les autres actes, sourceId et title, rangés sur la même page) ; imageOrder : l'ordre attendu d'après les noms quand il diffère de l'ordre actuel, sinon null ; pageSuggestions : les pages déjà dans l'arbre pour la même cote et la même vue, rangées dans un autre acte (mediaId, fileName, view, sourceId, title), à reprendre avec reuse_image si l'acte y figure.",
+      description: "Une source complète : titre, type, dépôt, cote, vue, date, lien, transcription, notes, ce qui la cite (événements, personnes), et ses images dans leur ordre (images : id, à passer à view_image pour la lire, originalName = nom du fichier d'origine, fileName, view, otherActs = les autres actes, sourceId et title, rangés sur la même page) ; imageOrder : l'ordre attendu d'après les noms quand il diffère de l'ordre actuel, sinon null ; pageSuggestions : les pages déjà dans l'arbre pour la même cote et la même vue, rangées dans un autre acte (mediaId, fileName, view, sourceId, title), à reprendre avec reuse_image si l'acte y figure.",
       inputSchema: { id: z.string() },
       annotations: readOnly,
     },
@@ -382,11 +383,91 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     {
       title: "Fichiers du dossier d'import",
       description:
-        "Les images d'actes (JPEG, PNG, WebP, TIFF, BMP, PDF) que l'utilisateur a copiées dans le dossier d'import du serveur, à rattacher aux sources : chemin, taille, date, proposed (une proposition attend déjà) et match, ce que Stemma84 lit dans le nom du fichier. match.status : source (sourceId trouvé), event (eventId sans source), ambiguous (candidates), none (rien), known (déjà dans l'arbre). Par pages de 200 au plus : offset et limit.",
+        "Les images d'actes (JPEG, PNG, WebP, TIFF, BMP, PDF) que l'utilisateur a copiées dans le dossier d'import du serveur, à rattacher aux sources : chemin, taille, date, proposed (une proposition attend déjà) et match, ce que Stemma84 lit dans le nom du fichier. view_image (importFile = le chemin) montre le fichier, pour vérifier l'acte avant de proposer. match.status : source (sourceId trouvé), event (eventId sans source), ambiguous (candidates), none (rien), known (déjà dans l'arbre). Par pages de 200 au plus : offset et limit.",
       inputSchema: { offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() },
       annotations: readOnly,
     },
     async ({ offset, limit }) => call("GET", `/api/media/import?${q({ offset, limit })}`),
+  );
+
+  server.registerTool(
+    "list_media",
+    {
+      title: "Images de l'arbre (médiathèque)",
+      description:
+        "Les images et documents rangés dans l'arbre : images d'actes (dans leur source) et portraits. Pour chacun : id (à passer à view_image), fileName (nom du fichier d'origine), storedName (nom du fichier rangé, qui dit le dépôt, la cote, la vue, le type d'acte et la personne), mimeType, sizeBytes, source (id, title, view), people (personnes de l'acte), otherActs (autres actes de la même page). Recherche sans accents sur les noms de fichiers, le titre de la source et les noms des personnes ; filtre par sourceId ou par kind. Par pages : offset et limit.",
+      inputSchema: {
+        query: z.string().max(200).optional().describe("Mots à chercher : nom, cote, type d'acte, nom de fichier…"),
+        kind: z.enum(["act", "portrait"]).optional(),
+        sourceId: z.string().optional().describe("Seulement les images de cette source"),
+        untranscribed: z.boolean().optional().describe("Seulement les images d'actes dont la source n'a pas encore de transcription"),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+      },
+      annotations: readOnly,
+    },
+    async ({ query, kind, sourceId, untranscribed, offset = 0, limit = 50 }) => {
+      const { status, data } = await api("GET", "/api/media");
+      if (status >= 400) return failure(`Stemma84 a refusé la demande (${status}).`);
+      type Item = { kind: string; fileName: string; storedName?: string; source: { id: string; title: string } | null; people: { surname: string; given: string }[] };
+      let items = data as Item[];
+      if (untranscribed) {
+        const sources = await api("GET", "/api/sources");
+        const done = new Set(((sources.data ?? []) as { id: string; hasTranscription: boolean }[]).filter((s) => s.hasTranscription).map((s) => s.id));
+        items = items.filter((m) => m.source && !done.has(m.source.id));
+      }
+      const words = fold(query ?? "").split(/\s+/).filter(Boolean);
+      items = items.filter(
+        (m) =>
+          (!kind || m.kind === kind) &&
+          (!sourceId || m.source?.id === sourceId) &&
+          words.every((w) => fold(`${m.fileName} ${m.storedName ?? ""} ${m.source?.title ?? ""} ${m.people.map((p) => `${p.given} ${p.surname}`).join(" ")}`).includes(w)),
+      );
+      return text({ total: items.length, offset, items: items.slice(offset, offset + limit) });
+    },
+  );
+
+  server.registerTool(
+    "view_image",
+    {
+      title: "Ouvrir une image",
+      description:
+        "Montre une image d'acte pour la lire ou la transcrire : une image de l'arbre (mediaId : list_media, ou images[].id de get_source) ou un fichier du dossier d'import (importFile : le chemin de list_import_files). Sans region, l'image entière réduite (environ 1 500 pixels de côté) : de quoi voir la page et situer les actes. Pour lire l'écriture, demandez ensuite une partie : region = { left, top, width, height } en fractions de 0 à 1 de la largeur et de la hauteur (par exemple { left: 0, top: 0.5, width: 1, height: 0.25 } : le quart de la page sous le milieu, à pleine largeur) ; plus la partie est petite, plus elle est agrandie. rotate tourne l'image (90, 180, 270, sens des aiguilles d'une montre) ; enhance passe en gris contrasté pour une encre pâle. Le JPEG, le PNG, le TIFF (première page) et le BMP se recadrent ; un WebP léger s'affiche tel quel ; le PDF ne s'affiche pas.",
+      inputSchema: {
+        mediaId: z.string().optional(),
+        importFile: z.string().optional(),
+        region: z.object({ left: z.number().min(0).max(1), top: z.number().min(0).max(1), width: z.number().min(0.02).max(1), height: z.number().min(0.02).max(1) }).optional(),
+        maxSide: z.number().int().min(400).max(2000).optional().describe("Plus grand côté de l'image renvoyée (1568 par défaut)"),
+        rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+        enhance: z.boolean().optional(),
+      },
+      annotations: readOnly,
+    },
+    async ({ mediaId, importFile, region, maxSide, rotate, enhance }) => {
+      if (!mediaId === !importFile) return failure("view_image : donnez mediaId (une image de l'arbre) ou importFile (un fichier du dossier d'import), l'un des deux.");
+      const params = q({
+        max: maxSide,
+        region: region ? [region.left, region.top, region.width, region.height].join(",") : undefined,
+        rotate,
+        enhance: enhance ? 1 : undefined,
+      });
+      const path = mediaId ? `/api/media/${encodeURIComponent(mediaId)}/preview?${params}` : `/api/media/import/preview?${q({ path: importFile })}&${params}`;
+      const { status, data } = await api("GET", path);
+      const answer = (data ?? {}) as { error?: string; mimeType?: string; data?: string; width?: number; height?: number; original?: { width: number; height: number } };
+      if (status >= 400) {
+        if (answer.error === "preview_unsupported")
+          return failure(`Ce fichier (${answer.mimeType}) ne peut pas être affiché : le PDF et un WebP lourd ne le sont pas.`);
+        return failure(`Stemma84 a refusé la demande (${status}, ${answer.error ?? "erreur"}).`);
+      }
+      const size = answer.original?.width ? `Original ${answer.original.width} × ${answer.original.height} pixels ; ` : "";
+      const part = region ? `partie left ${region.left}, top ${region.top}, width ${region.width}, height ${region.height}` : "image entière";
+      return {
+        content: [
+          { type: "text" as const, text: `${size}${part}, renvoyée en ${answer.width || "?"} × ${answer.height || "?"} pixels.` },
+          { type: "image" as const, data: String(answer.data), mimeType: String(answer.mimeType) },
+        ],
+      };
+    },
   );
 
   server.registerTool(

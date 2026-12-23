@@ -132,7 +132,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 
 ## Ajouter les images de l'acte
 1. Remplissez d'abord le dépôt, la cote et la vue (crayon ✎) : ils servent à nommer le fichier.
-2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP ou PDF, 30 Mo au plus). Le TIFF et le BMP sont acceptés, mais mieux vaut les convertir en JPEG : le TIFF ne s'affiche pas dans la plupart des navigateurs (il s'ouvre comme un fichier), le BMP pèse très lourd.
+2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au plus). Un TIFF ou un BMP est converti en JPEG au moment d'être rangé, en pleine résolution ; un TIFF de plusieurs pages donne une image par page.
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
 Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.
@@ -377,10 +377,13 @@ Demandez « Propose-moi des recherches et des corrections ». Claude part des pi
 
 Vos notes, notes de recherche comprises, restent des notes : Claude s'en sert comme pistes sans les transformer.
 
+## Lire et transcrire les actes
+Claude ouvre lui-même les images des actes, sans que vous ayez à les afficher : celles de l'arbre (médiathèque, images des sources) et celles du dossier d'import. Demandez par exemple « Transcris l'acte de baptême de … » ou « Liste les actes qui ont une image mais pas de transcription ». Il regarde la page entière, puis l'agrandit partie par partie pour lire l'écriture, et propose la transcription : elle n'est enregistrée qu'après votre accord. Les images rangées sont en JPEG ou en PNG (les TIFF et BMP sont convertis au classement) ; Claude lit aussi un TIFF ou un BMP du dossier d'import. Le PDF ne se lit pas.
+
 ## Sécurité
 - Un jeton ne modifie jamais rien directement : ses propositions attendent votre accord dans **Suivi → Propositions de l'IA**.
 - Il n'atteint que l'arbre : ni les comptes, ni les sauvegardes, ni les réglages.
-- Ce que Claude lit (personnes vivantes comprises) part dans la conversation, chez Anthropic.
+- Ce que Claude lit (personnes vivantes comprises, et les images des actes qu'il ouvre) part dans la conversation, chez Anthropic.
 - **Retirer** coupe l'accès aussitôt. Créez un jeton par ordinateur, pour pouvoir en retirer un seul.`,
 
   // ---------------------------------------------------------------------------

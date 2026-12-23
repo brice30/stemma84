@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import jpeg from "jpeg-js";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -322,6 +323,36 @@ describe("serveur MCP", () => {
     const after = JSON.parse(textOf(await client.callTool({ name: "get_source", arguments: { id: burial } })));
     expect(after.images[0].otherActs).toEqual([{ sourceId: baptism, title: "Baptême (fictif)" }]);
     expect(after.pageSuggestions).toEqual([]);
+    await client.close();
+  });
+
+  it("liste les images de l'arbre et du dossier d'import, et les ouvre pour les lire", async () => {
+    const width = 2400, height = 1600;
+    const pixels = Buffer.alloc(width * height * 4, 255);
+    const page = Buffer.from(jpeg.encode({ width, height, data: pixels }, 80).data);
+    const source = (await owner.request("POST", "/api/sources", { title: "Baptême (fictif)", callNumber: "GG 9", view: "12" })).json.id as string;
+    const stored = (await owner.request("POST", `/api/sources/${source}/images`, { data: `data:image/jpeg;base64,${page.toString("base64")}`, fileName: "GG9_0012.jpg" })).json;
+    writeFileSync(path.join(t.config.importDir, "vue_0013.jpg"), page);
+    const client = await connect(await token("read"));
+
+    const list = JSON.parse(textOf(await client.callTool({ name: "list_media", arguments: { query: "bapteme", untranscribed: true } })));
+    expect(list.total).toBe(1);
+    expect(list.items[0]).toMatchObject({ id: stored.mediaId, fileName: "GG9_0012.jpg", source: { id: source } });
+    expect(list.items[0].storedName).toMatch(/\.jpg$/);
+
+    const whole = (await client.callTool({ name: "view_image", arguments: { mediaId: stored.mediaId } })) as { content: { type: string; text?: string; data?: string; mimeType?: string }[] };
+    expect(whole.content[0]!.text).toContain("2400 × 1600");
+    expect(whole.content[1]).toMatchObject({ type: "image", mimeType: "image/jpeg" });
+    const decoded = jpeg.decode(Buffer.from(whole.content[1]!.data!, "base64"));
+    expect([decoded.width, decoded.height]).toEqual([1568, 1045]);
+
+    const part = (await client.callTool({ name: "view_image", arguments: { mediaId: stored.mediaId, region: { left: 0, top: 0.5, width: 0.5, height: 0.25 } } })) as typeof whole;
+    expect(jpeg.decode(Buffer.from(part.content[1]!.data!, "base64")).width).toBe(1200);
+    const imported = (await client.callTool({ name: "view_image", arguments: { importFile: "vue_0013.jpg", enhance: true } })) as typeof whole;
+    expect(imported.content[1]).toMatchObject({ type: "image" });
+
+    expect((await client.callTool({ name: "view_image", arguments: {} })).isError).toBe(true);
+    expect((await client.callTool({ name: "view_image", arguments: { mediaId: "inconnue" } })).isError).toBe(true);
     await client.close();
   });
 

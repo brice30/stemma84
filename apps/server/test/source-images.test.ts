@@ -139,21 +139,14 @@ describe("images des actes", () => {
     expect(existsSync(old)).toBe(false);
   });
 
-  it("accepte le TIFF et le BMP, avec un avertissement", async () => {
+  it("refuse un TIFF ou un BMP illisible (les bons sont convertis en JPEG : image-convert.test.ts)", async () => {
     const source = await birthSource();
     const tiff = Buffer.concat([Buffer.from([0x49, 0x49, 0x2a, 0x00, 8, 0, 0, 0]), Buffer.alloc(16)]).toString("base64");
     const bmp = Buffer.concat([Buffer.from("BM"), Buffer.alloc(40)]).toString("base64");
-    const a = await b.request("POST", `/api/sources/${source}/images`, { data: tiff, fileName: "scan.tif" });
-    expect(a.status).toBe(200);
-    expect(a.json).toMatchObject({ notice: "tiff_no_preview" });
-    expect(a.json.path).toMatch(/\.tif$/);
-    const c = await b.request("POST", `/api/sources/${source}/images`, { data: bmp, fileName: "scan.bmp" });
-    expect(c.json).toMatchObject({ notice: "bmp_convert" });
-    expect(c.json.path).toMatch(/\.bmp$/);
+    expect((await b.request("POST", `/api/sources/${source}/images`, { data: tiff, fileName: "scan.tif" })).json.error).toBe("image_unreadable");
+    expect((await b.request("POST", `/api/sources/${source}/images`, { data: bmp, fileName: "scan.bmp" })).json.error).toBe("image_unreadable");
     const plain = await b.request("POST", `/api/sources/${source}/images`, { data: PNG, fileName: "scan.png" });
     expect(plain.json.notice).toBeUndefined();
-    const served = (await b.request("GET", `/api/media/${a.json.mediaId}/file`)).response;
-    expect(served.headers["content-type"]).toContain("image/tiff");
   });
 
   it("garde les annotations dessinées sur l'image, sans toucher au fichier", async () => {

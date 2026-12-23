@@ -118,6 +118,19 @@ Si vous avez installé Claude Code en ligne de commande, `claude mcp add --trans
 - « Relis le contrôle des données et propose des corrections. »
 - « Propose-moi des recherches et des corrections. »
 - « Rattache les images du dossier d'import à leurs sources. »
+- « Transcris l'acte de baptême de Jean DUPONT. » ; « Quels actes ont une image mais pas de transcription ? »
+
+### Lire et transcrire les images des actes
+
+Claude voit les images lui-même, par le connecteur : vous n'avez pas à les ouvrir dans Stemma84, ni à les lui envoyer.
+
+- **list_media** liste les images de l'arbre avec leurs noms : le nom du fichier d'origine et celui du fichier rangé (dépôt, cote, vue, type d'acte, personne), la source, les personnes de l'acte et les autres actes de la même page. Il cherche dans ces noms et filtre par source, par sorte (actes ou portraits), ou les actes **pas encore transcrits**. **get_source** donne les images d'un acte ; **list_import_files** celles du dossier d'import.
+- **view_image** ouvre une image : la page entière réduite (environ 1 500 pixels de côté), puis une **partie agrandie** pour lire l'écriture (`region` : gauche, haut, largeur, hauteur, en fractions de la page). Il peut aussi tourner l'image et passer en gris contrasté pour une encre pâle.
+- Claude transcrit ligne à ligne, sans moderniser l'orthographe, avec les signes de la saisie de Stemma84 : [illisible], [?], [sic], […]. Une page porte souvent plusieurs actes : il ne transcrit que celui de la source.
+- La transcription arrive comme une **proposition** (update_source) : rien n'est enregistré sans votre accord. Si la source en a déjà une, Claude montre les différences.
+- Formats : les images rangées sont en JPEG ou en PNG, puisque Stemma84 convertit les TIFF et les BMP en les rangeant. Dans le dossier d'import, Claude lit aussi un TIFF (sa première page) ou un BMP. Un WebP léger s'affiche tel quel ; le PDF ne s'affiche pas.
+
+Les images ouvertes par Claude font partie de la conversation, comme le reste (voir « Ce qui part chez Anthropic »).
 
 ### Les recherches et corrections que Claude propose
 
@@ -180,13 +193,14 @@ Le propriétaire et les éditeurs peuvent accepter ou refuser. Les propositions 
 
 ## Ce qui part chez Anthropic
 
-Ce que Claude lit dans votre arbre (fiches, sources, transcriptions) fait partie de la conversation et est donc envoyé à Anthropic, comme tout ce que vous tapez dans Claude. Le jeton agit au nom du propriétaire : il voit aussi **les personnes vivantes** et les données privées. Pour un usage où cela ne convient pas, ne branchez pas Claude, ou demandez-lui de ne travailler que sur une branche ancienne.
+Ce que Claude lit dans votre arbre (fiches, sources, transcriptions, images des actes qu'il ouvre) fait partie de la conversation et est donc envoyé à Anthropic, comme tout ce que vous tapez dans Claude. Le jeton agit au nom du propriétaire : il voit aussi **les personnes vivantes** et les données privées. Pour un usage où cela ne convient pas, ne branchez pas Claude, ou demandez-lui de ne travailler que sur une branche ancienne.
 
 ## Pour les développeurs
 
 - Les outils sont dans [apps/mcp](../apps/mcp/src/index.ts) (paquet `@stemma84/mcp`, SDK MCP officiel). Ils n'accèdent jamais à la base : chaque outil appelle l'API HTTP avec le jeton de l'utilisateur.
 - Le serveur les publie à `POST /api/mcp` ([routes/mcp.ts](../apps/server/src/routes/mcp.ts)), transport « Streamable HTTP » sans session, réponses JSON. Les appels internes passent par la même API (`app.inject`), donc par les mêmes contrôles que le navigateur.
 - Le dossier d'import (`<données>/import`) est lu par `GET /api/media/import` et rangé par `POST /api/media/import/attach`, l'opération `attach_media` ([routes/media-import.ts](../apps/server/src/routes/media-import.ts)).
+- Les images pour l'IA : `GET /api/media` (list_media) et `GET /api/media/:id/preview` ou `GET /api/media/import/preview?path=` (view_image). L'aperçu est un JSON avec l'image en base64. Paramètres : `max`, `region=gauche,haut,largeur,hauteur`, `rotate`, `enhance=1`. La réduction et le recadrage ([media/preview.ts](../apps/server/src/media/preview.ts)) sont écrits en JavaScript pur (jpeg-js, pngjs), sans module natif, pour tourner dans Docker (Intel et ARM) comme dans l'application Windows.
 - L'ordre des images : `GET /api/media/order-check` (outil check_image_order), `POST /api/sources/:id/images/order` (reorder_images) et `POST /api/media/:id/place` (move_image), dans [routes/media.ts](../apps/server/src/routes/media.ts).
 - Un jeton ne peut faire que des lectures, plus `POST /api/mcp` ; un jeton « propositions » peut en plus `POST /api/proposals` ([auth/guard.ts](../apps/server/src/auth/guard.ts)).
 - Une proposition est un appel de l'API mis en attente (table `proposals`, migrations 011 et 013 ; champs permis par opération : `OPERATION_FIELDS` du paquet MCP). Le serveur vérifie que la méthode et le chemin correspondent exactement à l'une des opérations prévues (`OPERATIONS` du paquet MCP), puis l'acceptation rejoue l'appel avec la session de la personne qui accepte ([routes/proposals.ts](../apps/server/src/routes/proposals.ts)).

@@ -19,6 +19,7 @@ import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
 import { mediaRoutes, portraitRoutes, renameSourceImages, sourceImageRoutes } from "./routes/media.ts";
+import { convertedSummary, convertStoredImages } from "./media/convert-stored.ts";
 import { mediaImportRoutes } from "./routes/media-import.ts";
 import { registerSecurityHeaders } from "./security/headers.ts";
 import { healthRoutes } from "./routes/health.ts";
@@ -78,6 +79,16 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
     }
   };
   store.onSourcesChanged = renameImages;
+  // TIFF et BMP rangés avant la conversion au classement : convertis en JPEG (pas dans l'application Windows,
+  // qui les reçoit par la synchronisation). Le renommage qui suit donne aux pages leur nom.
+  if (!config.desktop) {
+    try {
+      const result = convertStoredImages(store.realDb, config.mediaDir);
+      if ((result.converted || result.failed) && process.env.NODE_ENV !== "test") console.info(convertedSummary(result));
+    } catch {
+      // Une conversion ratée ne doit pas empêcher le démarrage.
+    }
+  }
   renameImages();
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",

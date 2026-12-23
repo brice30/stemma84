@@ -32,8 +32,8 @@
  * La photo est envoyée en JSON (base64) : toutes les requêtes qui modifient
  * passent ainsi par la même protection CSRF. Les formats sont reconnus à leur
  * contenu et non à leur nom : JPEG, PNG et WebP pour une photo ; pour l'image
- * d'un acte, aussi PDF, TIFF et BMP (ces deux derniers avec un avertissement,
- * voir formatNotice).
+ * d'un acte, aussi PDF, TIFF et BMP. Le TIFF et le BMP sont convertis en JPEG
+ * au moment où ils sont rangés (media/decode.ts) : l'original n'est pas gardé.
  */
 import type { FastifyPluginAsync } from "fastify";
 import { createHash } from "node:crypto";
@@ -47,6 +47,8 @@ import { edit, Invalid } from "./edit.ts";
 import { sourceSubject } from "../sources/titles.ts";
 import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
 import { deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
+import { makePreview, parseRegion, PreviewError } from "../media/preview.ts";
+import { ImageReadError, toStorable } from "../media/decode.ts";
 
 /** Taille maximale d'une photo : 10 Mo (un peu plus en base64). */
 export const MAX_PORTRAIT_BYTES = 10 * 1024 * 1024;
@@ -79,14 +81,13 @@ export function documentType(data: Buffer): { mime: string; ext: string } | null
 }
 
 /**
- * Avertissement pour un format accepté mais peu pratique, ou null :
- * - tiff_no_preview : la plupart des navigateurs n'affichent pas le TIFF (Safari, oui) ;
- *   l'image s'ouvre comme un fichier, sans aperçu ;
- * - bmp_convert : le BMP s'affiche, mais n'est pas compressé (fichiers très lourds).
- * Dans les deux cas, mieux vaut convertir en JPEG.
+ * Ce que l'utilisateur doit savoir du classement, ou null :
+ * - converted : un TIFF ou un BMP, rangé en JPEG ;
+ * - converted_pages : un TIFF de plusieurs pages, rangé en une image JPEG par page.
  */
-export function formatNotice(mime: string): "tiff_no_preview" | "bmp_convert" | null {
-  return mime === "image/tiff" ? "tiff_no_preview" : mime === "image/bmp" ? "bmp_convert" : null;
+export function formatNotice(convertedFrom: string | undefined, pages: number): "converted" | "converted_pages" | null {
+  if (!convertedFrom) return null;
+  return pages > 1 ? "converted_pages" : "converted";
 }
 
 /** Lit le fichier envoyé en base64 (ou en « data URL ») et vérifie sa taille. */
@@ -136,6 +137,38 @@ export function sourceImagePath(db: DatabaseSync, sourceId: string, view: string
  * renommer ou retirer l'une ne touche pas l'autre.
  */
 export function storeSourceImage(
+  db: DatabaseSync,
+  mediaDir: string,
+  sourceId: string,
+  data: Buffer,
+  type: { mime: string; ext: string },
+  fileName: string,
+  view: string | null,
+): { mediaId: string; path: string; mediaIds?: string[]; pages?: number; notice?: "converted" | "converted_pages" } {
+  // Un TIFF ou un BMP est converti en JPEG (une image par page) avant d'être rangé.
+  let pages: { data: Buffer; type: { mime: string; ext: string } }[];
+  let convertedFrom: string | undefined;
+  try {
+    const converted = toStorable(data, type.mime);
+    convertedFrom = converted[0]?.convertedFrom;
+    pages = converted.length ? converted.map((p) => ({ data: p.data, type: { mime: p.mime, ext: p.ext } })) : [{ data, type }];
+  } catch (e) {
+    if (e instanceof ImageReadError) throw new Invalid(e.message);
+    throw e;
+  }
+  const stored = pages.map((page) => storeOneImage(db, mediaDir, sourceId, page.data, page.type, fileName, view));
+  if (stored.length > 1) {
+    // Les pages se suivent, à la place de la première.
+    const ids = stored.map((s) => s.mediaId);
+    const rest = sourceImages(db, sourceId).map((i) => i.id).filter((id) => !ids.includes(id));
+    const at = Math.min(rest.length, sourceImages(db, sourceId).findIndex((i) => i.id === ids[0]));
+    setImageOrder(db, sourceId, [...rest.slice(0, at), ...ids, ...rest.slice(at)]);
+  }
+  const notice = formatNotice(convertedFrom, stored.length);
+  return { ...stored[0]!, ...(stored.length > 1 ? { mediaIds: stored.map((s) => s.mediaId), pages: stored.length } : {}), ...(notice ? { notice } : {}) };
+}
+
+function storeOneImage(
   db: DatabaseSync,
   mediaDir: string,
   sourceId: string,
@@ -531,8 +564,7 @@ export const sourceImageRoutes =
         if (!type) throw new Invalid("not_document");
         const view = typeof body.view === "string" && body.view.trim() ? body.view.trim().slice(0, 50) : null;
         const fileName = typeof body.fileName === "string" ? body.fileName : "";
-        const notice = formatNotice(type.mime);
-        return { ...storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view), ...(notice ? { notice } : {}) };
+        return storeSourceImage(db, mediaDir, sourceId, data, type, fileName, view);
       }),
     );
 
@@ -615,7 +647,10 @@ export function cleanAnnotations(v: unknown): AnnotationStroke[] {
 export interface MediaItem {
   id: string;
   kind: "act" | "portrait";
+  /** Nom du fichier d'origine (tel qu'envoyé ou importé). */
   fileName: string;
+  /** Nom du fichier rangé dans le dossier des médias (docs/nommage-des-medias.md). */
+  storedName: string;
   mimeType: string;
   sizeBytes: number;
   addedAt: string;
@@ -685,6 +720,7 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
       id,
       kind: sourceId ? "act" : "portrait",
       fileName: String(m.original_name || path.basename(String(m.path))),
+      storedName: path.basename(String(m.path)),
       mimeType: String(m.mime_type),
       sizeBytes: Number(m.size_bytes),
       addedAt: String(m.created_at),
@@ -693,6 +729,37 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
       otherActs: sourceId ? (actsOf.get(String(m.sha256)) ?? []).filter((a) => a.sourceId !== sourceId) : [],
     }];
   });
+}
+
+/**
+ * Aperçu pour l'IA (outil MCP view_image), en JSON : l'image en base64 (JPEG
+ * réduit, ou une partie agrandie), sa taille et celle de l'original.
+ * Paramètres : max (plus grand côté), region (« gauche,haut,largeur,hauteur »
+ * en fractions de 0 à 1), rotate (0, 90, 180, 270), enhance (1 : gris contrasté).
+ */
+export function previewAnswer(data: Buffer, mimeType: string, query: PreviewQuery): Record<string, unknown> {
+  const rotate = Number(query.rotate ?? 0);
+  if (![0, 90, 180, 270].includes(rotate)) throw new PreviewError("invalid_region");
+  const preview = makePreview(data, mimeType, {
+    maxSide: query.max ? Number(query.max) || undefined : undefined,
+    region: parseRegion(query.region),
+    rotate: rotate as 0 | 90 | 180 | 270,
+    enhance: query.enhance === "1" || query.enhance === "true",
+  });
+  return {
+    mimeType: preview.mimeType,
+    data: preview.data.toString("base64"),
+    width: preview.width,
+    height: preview.height,
+    original: preview.original,
+    bytes: data.length,
+  };
+}
+export interface PreviewQuery {
+  max?: string;
+  region?: string;
+  rotate?: string;
+  enhance?: string;
 }
 
 export const mediaRoutes =
@@ -752,6 +819,23 @@ export const mediaRoutes =
         return { ok: true, count: strokes.length };
       }),
     );
+    app.get<{ Params: { id: string }; Querystring: PreviewQuery }>("/:id/preview", async (request, reply) => {
+      const media = store.db.prepare("SELECT path, mime_type FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
+      if (!media) return reply.code(404).send({ error: "not_found" });
+      let file: string;
+      try {
+        file = insideFolder(mediaDir, String(media.path));
+      } catch {
+        return reply.code(404).send({ error: "not_found" });
+      }
+      if (!existsSync(file)) return reply.code(404).send({ error: "media_file_missing" });
+      try {
+        return previewAnswer(readFileSync(file), String(media.mime_type), request.query);
+      } catch (e) {
+        if (e instanceof PreviewError) return reply.code(422).send({ error: e.message, mimeType: String(media.mime_type) });
+        throw e;
+      }
+    });
     app.get<WithId>("/:id/file", async (request, reply) => {
       const media = store.db.prepare("SELECT path, mime_type FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
       if (!media) return reply.code(404).send({ error: "not_found" });

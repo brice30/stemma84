@@ -45,14 +45,14 @@ export const opensAsFile = (mimeType: string) => mimeType === "application/pdf" 
 /** Formats que le serveur accepte pour l'image d'un acte (sélecteur de fichiers). */
 export const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp,image/tiff,image/bmp,application/pdf,.tif,.tiff,.bmp";
 
-/** Conseils pour les fichiers acceptés mais peu pratiques (TIFF, BMP), d'après la réponse du serveur. */
+/** Ce que le serveur a fait des fichiers envoyés : un TIFF ou un BMP est rangé en JPEG (une image par page). */
 export function formatNotices(sent: { name: string; notice?: string }[]): string {
   const names = (notice: string) => sent.filter((s) => s.notice === notice).map((s) => s.name);
-  const tiff = names("tiff_no_preview");
-  const bmp = names("bmp_convert");
+  const converted = names("converted");
+  const pages = names("converted_pages");
   return [
-    tiff.length ? t("sourceImages.tiffNotice", { files: tiff.join(", ") }) : "",
-    bmp.length ? t("sourceImages.bmpNotice", { files: bmp.join(", ") }) : "",
+    converted.length ? t("sourceImages.convertedNotice", { files: converted.join(", ") }) : "",
+    pages.length ? t("sourceImages.convertedPagesNotice", { files: pages.join(", ") }) : "",
   ]
     .filter(Boolean)
     .join("\n");

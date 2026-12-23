@@ -14,8 +14,9 @@ data/
 sauvegardes/
 media/
 medias/
-# … sauf le code de l'écran Médias (aucune donnée dedans).
+# … sauf le code de l'écran Médias et celui qui lit et convertit les images (aucune donnée dedans).
 !apps/web/src/media/
+!apps/server/src/media/
 *.db
 *.db-journal
 *.db-wal

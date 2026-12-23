@@ -41,7 +41,8 @@ import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
 import { insertRow, exists } from "../tree/write.ts";
 import { edit, Invalid, text } from "./edit.ts";
 import { createSource } from "./sources.ts";
-import { documentType, formatNotice, MAX_SOURCE_IMAGE_BYTES, sourceImages, storeSourceImage } from "./media.ts";
+import { documentType, MAX_SOURCE_IMAGE_BYTES, previewAnswer, sourceImages, storeSourceImage, type PreviewQuery } from "./media.ts";
+import { PreviewError } from "../media/preview.ts";
 
 /** Fichiers pris en compte : images et PDF. */
 const DOCUMENT_FILE = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
@@ -182,6 +183,27 @@ export const mediaImportRoutes =
       };
     });
 
+    // Aperçu pour l'IA d'un fichier du dossier d'import (voir previewAnswer dans media.ts).
+    app.get<{ Querystring: PreviewQuery & { path?: string } }>("/preview", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      let file: string;
+      try {
+        file = importPath(importDir, request.query.path);
+      } catch {
+        return reply.code(400).send({ error: "invalid" });
+      }
+      if (!existsSync(file) || !statSync(file).isFile()) return reply.code(404).send({ error: "import_file_missing" });
+      const data = readFileSync(file);
+      const type = documentType(data);
+      if (!type) return reply.code(422).send({ error: "not_document" });
+      try {
+        return previewAnswer(data, type.mime, request.query);
+      } catch (e) {
+        if (e instanceof PreviewError) return reply.code(422).send({ error: e.message, mimeType: type.mime });
+        throw e;
+      }
+    });
+
     app.get<{ Querystring: { path?: string } }>("/file", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
       let file: string;
@@ -251,11 +273,11 @@ export const mediaImportRoutes =
         const viewOf = (f: (typeof files)[number]) => (files.length > 1 ? (viewFromFileName(path.basename(f.file)) ?? view) : view);
         const stored = files.map((f) => storeSourceImage(db, mediaDir, sourceId!, f.data, f.type, path.basename(f.file), viewOf(f)));
         imported = files.map((f) => f.file);
-        const notice = files.map((f) => formatNotice(f.type.mime)).find(Boolean);
+        const notice = stored.map((s) => s.notice).find(Boolean);
         const order = imageOrderIssue(sourceImages(db, sourceId));
         return {
           ...stored[0]!,
-          ...(stored.length > 1 ? { mediaIds: stored.map((s) => s.mediaId) } : {}),
+          ...(stored.length > 1 || stored[0]!.mediaIds ? { mediaIds: stored.flatMap((s) => s.mediaIds ?? [s.mediaId]) } : {}),
           sourceId,
           sourceCreated: created,
           // L'ordre des images de l'acte ne suit pas leurs noms (choisi à la main avant) : à vérifier.

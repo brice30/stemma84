@@ -6,6 +6,18 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.20.0
+
+**Claude lit les images des actes**
+- Par le connecteur, Claude ouvre lui-même les images de l'arbre et du dossier d'import, sans que vous ayez à les afficher dans Stemma84.
+- list_media liste les images avec leurs noms, leur source et leurs personnes ; il trouve aussi les actes qui ont une image mais pas encore de transcription.
+- view_image montre la page entière, puis une partie agrandie pour lire l'écriture ; l'image peut être tournée ou contrastée.
+- Claude propose la transcription ; elle n'est enregistrée qu'après votre accord.
+
+**TIFF et BMP convertis en JPEG**
+- Stemma84 vérifie le format de chaque image au moment de la ranger : un TIFF ou un BMP devient un JPEG en pleine résolution, qui s'affiche partout et que Claude peut lire. Un TIFF de plusieurs pages donne une image par page.
+- Les TIFF et BMP déjà dans l'arbre sont convertis une fois, au démarrage. L'original n'est pas gardé : la copie de qualité reste aux archives, à l'adresse du permalien.
+
 ## 0.19.0
 
 **Sources**
