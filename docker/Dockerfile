@@ -20,7 +20,7 @@ RUN npm prune --omit=dev
 # sharp (traitement des images d'actes) est un module natif, livré compilé pour
 # Alpine Intel et ARM : on vérifie ici qu'il se charge, plutôt que de découvrir
 # sur le NAS qu'il faut se rabattre sur le JavaScript pur, bien plus gourmand.
-RUN node -e "require('sharp'); console.log('sharp', require('sharp/package.json').version)"
+RUN node -e "const s = require('sharp'); console.log('sharp', s.versions.sharp, 'libvips', s.versions.vips)"
 
 # --- Stage 2: what actually runs --------------------------------------------
 FROM node:24-alpine
