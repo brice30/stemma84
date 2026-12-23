@@ -35,8 +35,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Classic builder, without BuildKit: the one some NAS use (Synology).
+      # En cas d'échec, la fin du journal est recopiée en annotation : elle se lit
+      # sur la page de la vérification, sans avoir à se connecter.
       - name: Construire l'image
-        run: DOCKER_BUILDKIT=0 docker build -f docker/Dockerfile -t stemma84:test .
+        run: |
+          set -o pipefail
+          if ! DOCKER_BUILDKIT=0 docker build -f docker/Dockerfile -t stemma84:test . 2>&1 | tee build.log; then
+            echo "::error title=Construction de l'image::$(tail -n 40 build.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi
       # Start it as docker-compose.yml does, with data and backup folders that
       # Docker creates as root, and check the server answers and can write.
       - name: Démarrer et vérifier
