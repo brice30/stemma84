@@ -125,6 +125,7 @@ If a source is cited by two events of the same type for different people (two ma
 ## Adding images of the record
 1. First fill in the archive, reference and image number (pencil ✎): they are used to name the file.
 2. Click **Add images** and choose the photos or scans (JPEG, PNG, WebP, TIFF, BMP or PDF, 30 MB at most). A TIFF or BMP is converted to JPEG when it is stored, at full resolution; a multi-page TIFF gives one image per page.
+   **Choose from media** takes an image already in the tree instead (the same page as another record, for example): search it by file name, record, person or view, then **Choose**. It stays in its record, and a copy is stored in this one under its name. The same button exists on an event in Edit mode and in the new event form.
 3. The files are copied, renamed and stored automatically in the media folder.
 
 Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, the arrows change image, Esc closes.
@@ -192,7 +193,9 @@ Base maps come from the Internet: those services see the area shown, never the n
 2. Or **+ New research** to add one by hand: person, record, commune, register, estimated image, link to the online archives.
 
 ## Working
-- Click a **column title** to sort (click again to reverse).
+- **List** or **Board** (top right): the board shows one column per status; drag a card to another column to change its status. The choice is remembered by your browser.
+- By default, the order follows the work: status (finished ones last), then priority. Click a **column title** to sort otherwise (click again to reverse).
+- **Done**: research marked “Found” or “Not found” hides itself 14 days after its last change (adjustable, or never). **Show the N older ones** brings it back.
 - The **status badges** (To do, In progress, Found, Not found) filter; the lists filter by record type and département.
 - The **status is changed right in the table**; the pencil opens the whole line.
 - The person's name opens their record.
@@ -215,10 +218,11 @@ A research task never disappears by itself: once the record is found, set it to 
 - Or from **Data check** (button at the top): each problem found is noted here in one click, with its explanation.
 
 ## Following up
-1. The status goes from **To fix** to **In progress**, then **Fixed** or **Dropped**; it is changed right in the table.
-2. Fix the record (the person's name opens it), note how you checked, and set the correction to "Fixed".
-3. Sorting, filters and tick boxes work as in Research.
-4. **Purge…** deletes the corrections marked “Fixed” or “Dropped”, all of them or the oldest; **Choose in the table** lets you delete only some.
+1. The status goes from **To fix** to **In progress**, then **Fixed** or **Dropped**; it is changed right in the table, or by dragging the card in the **Board** view.
+2. The **problem** and the **suggested fix** are edited in place: click, type, Enter (Esc cancels).
+3. Fix the record (the person's name opens it), note how you checked, and set the correction to "Fixed".
+4. Sorting, filters, list or board, hidden done items and tick boxes work as in Research.
+5. **Purge…** deletes the corrections marked “Fixed” or “Dropped”, all of them or the oldest; **Choose in the table** lets you delete only some.
 
 Open corrections count in the orange badge of the record.`,
 
@@ -227,9 +231,10 @@ Open corrections count in the orange badge of the record.`,
 
 ## Deciding
 1. Read the proposal: what it does, **why** (the record, reference, image, reasoning), and the details of the fields.
-2. **Accept** applies it with your account, exactly like typing it yourself (same checks, logged).
-3. **Reject** discards it; it stays visible among the processed proposals, and the assistant sees it.
-4. If Stemma84 refuses the change (an unreadable date, for example), the proposal is marked **to review** with the reason: fix and retry, or reject it.
+2. **Preview** shows, before deciding, what would change in the tree: each record touched, field by field, before and after (automatic changes included, such as a place created or a source title recomputed). Nothing is saved. If the proposal would fail, the preview says so in advance.
+3. **Accept** applies it with your account, exactly like typing it yourself (same checks, logged).
+4. **Reject** discards it; it stays visible among the processed proposals, and the assistant sees it.
+5. If Stemma84 refuses the change (an unreadable date, for example), the proposal is marked **to review** with the reason: fix and retry, or reject it.
 
 ## Several at once
 Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others. You can switch screens meanwhile: the menu shows the progress (“3/10”). Do not close the tab before the end.

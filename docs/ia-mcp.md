@@ -180,6 +180,8 @@ Chaque opération n'accepte que ses propres champs, listés dans la description 
 
 **Suivi → Propositions de l'IA** (le menu affiche le nombre de propositions en attente). Chaque proposition dit **ce qu'elle fait**, **pourquoi** (l'acte, la cote, la vue, le raisonnement), quel jeton l'a faite, et le détail des champs.
 
+- **Aperçu** montre ce que l'accepter changerait : chaque fiche touchée (ajoutée, modifiée ou retirée), champ par champ, avant et après, changements automatiques compris (lieu créé, titre de source recalculé). La proposition est jouée « à blanc » sur une copie de l'arbre en mémoire : rien n'est enregistré, et une proposition qui échouerait le dit d'avance. Pour une image (rattacher, réutiliser), l'aperçu dit dans quelle source elle sera rangée ; l'image se voit avec **Voir l'image**.
+
 - **Accepter** applique la modification avec votre compte, exactement comme une saisie à la main : mêmes contrôles (une date illisible est refusée), modification versionnée et inscrite au journal.
 - Si Stemma84 refuse la saisie, la proposition passe **« à revoir »** avec la raison : vous pouvez la réessayer (après avoir corrigé la fiche) ou la refuser.
 - **Refuser** l'écarte ; elle reste visible dans « propositions déjà traitées ». L'assistant voit le sort de ses propositions et évite de les refaire.

@@ -18,8 +18,8 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription. La cote et la vue sont proposées d'après le permalien ; les images d'un acte se rangent dans l'ordre et se déplacent d'un glisser.
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)).
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
-- **Tableau des recherches à faire** et **liste des corrections**, triables et filtrables comme un tableur, avec actions groupées et purge des lignes terminées.
-- **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Toute modification proposée est validée par l'utilisateur (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
+- **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, terminées masquées après quelques jours et purge.
+- **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Claude lit aussi les images des actes pour les transcrire. Toute modification proposée est validée par l'utilisateur, avec un aperçu avant / après (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
 - **Partage en lecture seule** avec la famille, personnes vivantes masquées.
 - **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
 - **Accès sécurisé** : comptes, double authentification, partage révocable.

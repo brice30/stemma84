@@ -4,7 +4,8 @@
  * under the field); the server reads them the same way (parseDateInput).
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { IconCheck, IconChevronDown, IconChevronRight, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
+import { IconLibraryPhoto, IconCheck, IconChevronDown, IconChevronRight, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
+import { MediaPicker } from "../media/MediaPicker.tsx";
 import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { ACCEPTED_TYPES, MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
@@ -487,6 +488,9 @@ export function EventForm({
   const set = (patch: Partial<typeof v>) => setV((old) => ({ ...old, ...patch }));
   /** Images ou PDF de l'acte, joints à une source créée pour lui à l'enregistrement. */
   const [files, setFiles] = useState<File[]>([]);
+  // Images déjà dans l'arbre, choisies pour l'acte (rangées aussi dans sa source à l'enregistrement).
+  const [picked, setPicked] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
   // Nouvel événement : l'état de recherche proposé est celui des préférences, pour que le formulaire montre ce qui sera enregistré.
   useEffect(() => {
     if (event) return;
@@ -564,7 +568,7 @@ export function EventForm({
       let eventId = event?.id;
       if (event) await api("PATCH", `/api/events/${event.id}`, body);
       else eventId = (await api<{ id: string }>("POST", "/api/events", { ...owner, ...body })).id;
-      if (files.length === 0 || !eventId) return;
+      if ((files.length === 0 && picked.length === 0) || !eventId) return;
       // L'événement est enregistré : un fichier refusé ne doit pas le faire saisir une seconde fois.
       const title = actSourceTitle(v.type, people) || typeName(v.type);
       const draft = { ...emptySource(title, KIND_OF_EVENT[v.type] ?? "civil"), documentDate: v.date };
@@ -576,6 +580,13 @@ export function EventForm({
           await api("POST", `/api/sources/${sourceId}/images`, { data: await readAsDataUrl(file), fileName: file.name });
         } catch (err) {
           failed.push(`${file.name} : ${err instanceof Error && err.message === "too_large" ? t("error.too_large") : errorText(err)}`);
+        }
+      }
+      for (const mediaId of picked) {
+        try {
+          await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
+        } catch (err) {
+          failed.push(errorText(err));
         }
       }
       if (failed.length > 0) alert(`${t("edit.actFilesFailed")}\n${failed.join("\n")}`);
@@ -593,7 +604,7 @@ export function EventForm({
     e.preventDefault();
     e.currentTarget.requestSubmit(saveNextButton.current);
   };
-  const dirty = JSON.stringify(v) !== JSON.stringify(initial) || files.length > 0;
+  const dirty = JSON.stringify(v) !== JSON.stringify(initial) || files.length > 0 || picked.length > 0;
 
   // Âge écrit dans l'acte ; l'âge calculé d'après la naissance est donné en exemple.
   const computedFor = (role: "person" | "husband" | "wife") => {
@@ -639,7 +650,29 @@ export function EventForm({
         {!event && v.type !== "OCCU" && (
           <Field label={t("edit.actFiles")} wide hint={files.length > 0 ? t("edit.actFilesChosen", { count: files.length }) : t("edit.actFilesHint")}>
             <input type="file" multiple accept={ACCEPTED_TYPES} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+            <button type="button" className="secondary small" onClick={() => setPicking((p) => !p)} title={t("picker.openHint")}>
+              <IconLibraryPhoto size={14} /> {t("picker.open")}
+            </button>
+            {picked.length > 0 && (
+              <span className="hint">
+                {" "}
+                {t("picker.picked", { count: picked.length })}{" "}
+                <button type="button" className="link" onClick={() => setPicked([])}>
+                  {t("picker.clear")}
+                </button>
+              </span>
+            )}
           </Field>
+        )}
+        {!event && picking && (
+          <MediaPicker
+            busy={false}
+            onPick={(id) => {
+              setPicked((p) => (p.includes(id) ? p : [...p, id]));
+              setPicking(false);
+            }}
+            onCancel={() => setPicking(false)}
+          />
         )}
       </div>
       <button type="button" className="link details-toggle" aria-expanded={showDetails} onClick={toggleDetails}>

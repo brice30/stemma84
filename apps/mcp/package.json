@@ -1,6 +1,6 @@
 {
   "name": "@stemma84/mcp",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "MCP tools of Stemma84: let an AI assistant read the tree and propose changes, through the HTTP API only.",
   "license": "AGPL-3.0-or-later",
   "type": "module",

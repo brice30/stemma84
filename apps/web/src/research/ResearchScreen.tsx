@@ -7,6 +7,10 @@
  * d'un coup une recherche pour chaque acte sans source. Des cases à cocher
  * permettent de changer le statut ou la priorité de plusieurs recherches, ou de
  * les supprimer, en une fois.
+ *
+ * Comme le tableau des tâches de Gramps Web (taskViews.tsx) : liste ou tableau
+ * par statut (glisser une carte change son statut), tri par statut puis
+ * priorité, et les terminées masquées seules après quelques jours.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh , IconTrash } from "@tabler/icons-react";
@@ -22,7 +26,8 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource, plainNote } from "../notes/format.ts";
 
-export const STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
+import { byStatusThen, DoneHiding, isOldDone, LayoutSwitch, StatusPicker, STATUSES, TaskBoard, useTaskPrefs } from "./taskViews.tsx";
+export { STATUSES };
 const EVENT_TYPES = ["BIRT", "BAPM", "MARR", "MARB", "MARC", "DIV", "DEAT", "BURI", "CENS", "MILI", "WILL", "PROB", "RESI", "OCCU", "EVEN"];
 
 export interface Task {
@@ -50,6 +55,8 @@ export interface Task {
   resultSourceId: string | null;
   resultSourceTitle: string | null;
   notes: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** Première ligne utile de la note (les lignes « Projet : », « Type : »… de l'import Heredis sont sautées). */
@@ -109,7 +116,10 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const [notice, setNotice] = useState("");
   const [version, setVersion] = useState(0);
   const [query, setQuery] = useState("");
-  const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
+  // Tous les statuts : les terminées anciennes sont masquées par le réglage « Terminées ».
+  const [statuses, setStatuses] = useState<string[]>([...STATUSES]);
+  const [prefs, setPrefs] = useTaskPrefs("research");
+  const [showOld, setShowOld] = useState(false);
   const [department, setDepartment] = useState("");
   const [eventType, setEventType] = useState("");
   const [editing, setEditing] = useState<Task | "new" | null>(null);
@@ -124,7 +134,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const refresh = () => setVersion((v) => v + 1);
 
   const departments = useMemo(() => [...new Set((tasks ?? []).map((r) => r.departmentCode).filter((d): d is string => Boolean(d)))].sort(), [tasks]);
-  const shown = useMemo(() => {
+  const matching = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     return (tasks ?? []).filter(
       (r) =>
@@ -134,15 +144,26 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         words.every((w) => fold([r.people.map((p) => p.name).join(" "), r.whereToSearch, r.register, r.notes, r.landmark, r.toCompare, r.foundCallNumber].join(" ")).includes(w)),
     );
   }, [tasks, query, statuses, department, eventType]);
+  const oldCount = matching.filter((r) => isOldDone(r, prefs.hideDays)).length;
+  // Tri par défaut : statut (terminées en dernier), puis priorité, puis ancienneté.
+  const shown = useMemo(
+    () =>
+      matching
+        .filter((r) => showOld || !isOldDone(r, prefs.hideDays))
+        .sort(byStatusThen<Task>((a, b) => a.priority - b.priority || a.createdAt.localeCompare(b.createdAt))),
+    [matching, showOld, prefs.hideDays],
+  );
 
   if (error) return <p className="error">{error}</p>;
   if (!tasks) return <p className="hint">{t("common.loading")}</p>;
+  const statusLabel = (s: string) => t(`record.task.${s}` as "record.task.todo");
   const chosen = shown.filter((r) => checked.has(r.id)).map((r) => r.id);
 
   const setStatus = async (task: Task, status: string) => {
     try {
       await api("PATCH", `/api/research/${task.id}`, { status });
-      setTasks((list) => list?.map((r) => (r.id === task.id ? { ...r, status } : r)) ?? null);
+      // Une recherche que l'on vient de terminer reste visible : sa modification est récente.
+      setTasks((list) => list?.map((r) => (r.id === task.id ? { ...r, status, updatedAt: new Date().toISOString() } : r)) ?? null);
     } catch (e) {
       setError(errorText(e));
     }
@@ -175,18 +196,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
       key: "status",
       label: t("research.status"),
       sort: (r) => STATUSES.indexOf(r.status as "todo"),
-      render: (r) =>
-        canEdit ? (
-          <select className={`status-select task-${r.status}`} value={r.status} onChange={(e) => void setStatus(r, e.target.value)} aria-label={t("research.status")}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`record.task.${s}` as "record.task.todo")}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className={`chip task-${r.status}`}>{t(`record.task.${r.status}` as "record.task.todo")}</span>
-        ),
+      render: (r) => <StatusPicker status={r.status} canEdit={canEdit} label={statusLabel} onChange={(s) => void setStatus(r, s)} />,
     },
     {
       key: "tools",
@@ -246,6 +256,9 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             setDepartment("");
             setEventType("");
             setStatuses(["found", "not_found"]);
+            // Toutes les terminées, anciennes comprises, dans la liste où on les coche.
+            setShowOld(true);
+            setPrefs({ layout: "list" });
             setChecked(new Set(ids));
           }}
         />
@@ -288,16 +301,48 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             </option>
           ))}
         </select>
+        <DoneHiding days={prefs.hideDays} onDays={(hideDays) => setPrefs({ hideDays })} hidden={oldCount} showing={showOld} onShow={setShowOld} />
+        <LayoutSwitch value={prefs.layout} onChange={(layout) => setPrefs({ layout })} />
       </div>
-      <DataTable
-        rows={shown}
-        columns={columns}
-        initialSort={{ key: "priority" }}
-        selection={canEdit ? { ids: checked, onChange: setChecked } : undefined}
-        selectedId={editing && editing !== "new" ? editing.id : null}
-        empty={tasks.length === 0 ? t("research.empty") : t("research.noneShown")}
-      />
-      {canEdit && (
+      {prefs.layout === "board" ? (
+        <TaskBoard
+          rows={shown}
+          statusLabel={statusLabel}
+          canEdit={canEdit}
+          onMove={(r, s) => void setStatus(r, s)}
+          empty={t("tasks.emptyColumn")}
+          card={(r) => (
+            <>
+              <div className="task-card-head">
+                <span className={`priority-badge p${r.priority}`} title={t(`research.priority.${r.priority}` as "research.priority.1")}>
+                  {r.priority}
+                </span>
+                <strong>
+                  <People people={r.people} onOpenPerson={onOpenPerson} />
+                </strong>
+                {canEdit && (
+                  <button type="button" className="icon-button" onClick={() => setEditing(r)} title={t("edit.edit")} aria-label={t("edit.edit")}>
+                    <IconPencil size={14} />
+                  </button>
+                )}
+              </div>
+              <p>{subjectOf(r)}</p>
+              <p className="hint">
+                {[(r.expectedDate ? dateText(r.expectedDate, false) : r.expectedDateText) ?? "", r.whereToSearch, r.departmentCode && `(${r.departmentCode})`, r.register].filter(Boolean).join(" · ")}
+              </p>
+            </>
+          )}
+        />
+      ) : (
+        <DataTable
+          rows={shown}
+          columns={columns}
+          selection={canEdit ? { ids: checked, onChange: setChecked } : undefined}
+          selectedId={editing && editing !== "new" ? editing.id : null}
+          empty={tasks.length === 0 ? t("research.empty") : t("research.noneShown")}
+        />
+      )}
+      {canEdit && prefs.layout === "list" && (
         <BulkBar
           endpoint="/api/research"
           ids={chosen}

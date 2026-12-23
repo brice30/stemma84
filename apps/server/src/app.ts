@@ -7,7 +7,7 @@ import path from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
 import type { ServerConfig } from "./config.ts";
-import type { Store } from "./db/store.ts";
+import { requestDatabase, type Store } from "./db/store.ts";
 import type { BackupService } from "./backup/service.ts";
 import { registerGuard } from "./auth/guard.ts";
 import { refreshSourceTitles } from "./sources/titles.ts";
@@ -72,6 +72,8 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   transaction(store.db, () => refreshSourceTitles(store.db));
   // Noms des images d'actes : suivent ce que montre leur source (rattrape aussi les anciens noms).
   const renameImages = (ids?: Set<string>) => {
+    // Aperçu d'une proposition (essai à blanc sur une copie de la base) : rien à renommer.
+    if (requestDatabase.getStore()) return;
     try {
       renameSourceImages(store.realDb, config.mediaDir, ids);
     } catch {

@@ -337,6 +337,7 @@ export const researchRoutes =
           resultSourceTitle: str(r.result_source_title),
           notes: str(r.notes),
           createdAt: String(r.created_at),
+          updatedAt: String(r.updated_at),
         };
       });
     });
@@ -414,6 +415,7 @@ export const correctionRoutes =
           checkedOn: str(c.checked_on),
           status: String(c.status),
           createdAt: String(c.created_at),
+          updatedAt: String(c.updated_at),
         };
       });
     });

@@ -4,6 +4,11 @@
  * colonne, filtre par statut, recherche dans le texte. Le propriétaire et les
  * éditeurs ajoutent, modifient et changent le statut dans le tableau, ligne par
  * ligne ou pour toutes les lignes cochées.
+ *
+ * Comme le tableau des tâches de Gramps Web (taskViews.tsx) : liste ou tableau
+ * par statut (glisser une carte change son statut), tri par statut, les
+ * terminées masquées seules après quelques jours, et le problème et la
+ * correction proposée modifiables sur place, d'un clic.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconPencil, IconPlus, IconSearch, IconShieldCheck , IconTrash } from "@tabler/icons-react";
@@ -15,7 +20,8 @@ import { BulkBar } from "./BulkBar.tsx";
 import { PurgeDone } from "./PurgeDone.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
-import { eventLabel, People, STATUSES, StatusFilter } from "./ResearchScreen.tsx";
+import { eventLabel, People, StatusFilter } from "./ResearchScreen.tsx";
+import { byStatusThen, DoneHiding, InlineText, isOldDone, LayoutSwitch, StatusPicker, STATUSES, TaskBoard, useTaskPrefs } from "./taskViews.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Correction {
@@ -31,6 +37,7 @@ interface Correction {
   checkedOn: string | null;
   status: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -40,7 +47,10 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
   const [query, setQuery] = useState("");
-  const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
+  // Tous les statuts : les terminées anciennes sont masquées par le réglage « Terminées ».
+  const [statuses, setStatuses] = useState<string[]>([...STATUSES]);
+  const [prefs, setPrefs] = useTaskPrefs("corrections");
+  const [showOld, setShowOld] = useState(false);
   const [editing, setEditing] = useState<Correction | "new" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [purging, setPurging] = useState(false);
@@ -50,12 +60,18 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
       .then(setList)
       .catch((e) => setError(errorText(e)));
   }, [version]);
-  const shown = useMemo(() => {
+  const matching = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     return (list ?? []).filter(
       (c) => statuses.includes(c.status) && words.every((w) => fold([c.people.map((p) => p.name).join(" "), c.subject, c.problem, c.proposedFix, c.reference, c.checkedOn].join(" ")).includes(w)),
     );
   }, [list, query, statuses]);
+  const oldCount = matching.filter((c) => isOldDone(c, prefs.hideDays)).length;
+  // Tri par défaut : statut (terminées en dernier), puis ordre d'arrivée.
+  const shown = useMemo(
+    () => matching.filter((c) => showOld || !isOldDone(c, prefs.hideDays)).sort(byStatusThen<Correction>((a, b) => a.createdAt.localeCompare(b.createdAt))),
+    [matching, showOld, prefs.hideDays],
+  );
 
   if (error) return <p className="error">{error}</p>;
   if (!list) return <p className="hint">{t("common.loading")}</p>;
@@ -64,35 +80,34 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   const setStatus = async (c: Correction, status: string) => {
     try {
       await api("PATCH", `/api/corrections/${c.id}`, { status });
-      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, status } : x)) ?? null);
+      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, status, updatedAt: new Date().toISOString() } : x)) ?? null);
     } catch (e) {
       setError(errorText(e));
     }
   };
+  /** Le problème ou la correction proposée, modifié sur place. */
+  const saveText = async (c: Correction, field: "problem" | "proposedFix", value: string) => {
+    try {
+      await api("PATCH", `/api/corrections/${c.id}`, { [field]: value });
+      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, [field]: value, updatedAt: new Date().toISOString() } : x)) ?? null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const statusLabel = (s: string) => t(`corrections.status.${s}` as "corrections.status.todo");
 
   const columns: Column<Correction>[] = [
     { key: "who", label: t("research.who"), sort: (c) => c.people.map((p) => p.name).join(" "), render: (c) => <People people={c.people} onOpenPerson={onOpenPerson} /> },
     { key: "about", label: t("corrections.about"), sort: (c) => c.subject ?? eventLabel(c.eventType), render: (c) => [c.subject, c.eventType && [eventLabel(c.eventType), c.eventDate].filter(Boolean).join(" ")].filter(Boolean).join(" · ") },
-    { key: "problem", label: t("corrections.problem"), sort: (c) => c.problem, render: (c) => <span className="pre">{c.problem}</span>, className: "wide-cell" },
-    { key: "fix", label: t("corrections.proposedFix"), sort: (c) => c.proposedFix, render: (c) => <span className="pre">{c.proposedFix ?? ""}</span>, className: "wide-cell" },
+    { key: "problem", label: t("corrections.problem"), sort: (c) => c.problem, render: (c) => <InlineText value={c.problem} canEdit={canEdit} onSave={(v) => saveText(c, "problem", v)} />, className: "wide-cell" },
+    { key: "fix", label: t("corrections.proposedFix"), sort: (c) => c.proposedFix, render: (c) => <InlineText value={c.proposedFix ?? ""} canEdit={canEdit} onSave={(v) => saveText(c, "proposedFix", v)} />, className: "wide-cell" },
     { key: "reference", label: t("corrections.reference"), sort: (c) => c.reference, render: (c) => c.reference ?? "" },
     { key: "checked", label: t("corrections.checkedOn"), sort: (c) => c.checkedOn, render: (c) => c.checkedOn ?? "" },
     {
       key: "status",
       label: t("research.status"),
       sort: (c) => STATUSES.indexOf(c.status as "todo"),
-      render: (c) =>
-        canEdit ? (
-          <select className={`status-select task-${c.status}`} value={c.status} onChange={(e) => void setStatus(c, e.target.value)} aria-label={t("research.status")}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`corrections.status.${s}` as "corrections.status.todo")}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className={`chip task-${c.status}`}>{t(`corrections.status.${c.status}` as "corrections.status.todo")}</span>
-        ),
+      render: (c) => <StatusPicker status={c.status} canEdit={canEdit} label={statusLabel} onChange={(s) => void setStatus(c, s)} />,
     },
     {
       key: "tools",
@@ -144,6 +159,9 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
             setPurging(false);
             setQuery("");
             setStatuses(["found", "not_found"]);
+            // Toutes les terminées, anciennes comprises, dans la liste où on les coche.
+            setShowOld(true);
+            setPrefs({ layout: "list" });
             setChecked(new Set(ids));
           }}
         />
@@ -169,16 +187,44 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("corrections.search")} aria-label={t("corrections.search")} />
         </label>
         <StatusFilter value={statuses} onChange={setStatuses} labels="corrections" />
+        <DoneHiding days={prefs.hideDays} onDays={(hideDays) => setPrefs({ hideDays })} hidden={oldCount} showing={showOld} onShow={setShowOld} />
+        <LayoutSwitch value={prefs.layout} onChange={(layout) => setPrefs({ layout })} />
       </div>
-      <DataTable
-        rows={shown}
-        columns={columns}
-        initialSort={{ key: "status" }}
-        selection={canEdit ? { ids: checked, onChange: setChecked } : undefined}
-        selectedId={editing && editing !== "new" ? editing.id : null}
-        empty={list.length === 0 ? t("corrections.empty") : t("research.noneShown")}
-      />
-      {canEdit && (
+      {prefs.layout === "board" ? (
+        <TaskBoard
+          rows={shown}
+          statusLabel={statusLabel}
+          canEdit={canEdit}
+          onMove={(c, s) => void setStatus(c, s)}
+          empty={t("tasks.emptyColumn")}
+          card={(c) => (
+            <>
+              <div className="task-card-head">
+                <strong>
+                  <People people={c.people} onOpenPerson={onOpenPerson} />
+                </strong>
+                {canEdit && (
+                  <button type="button" className="icon-button" onClick={() => setEditing(c)} title={t("edit.edit")} aria-label={t("edit.edit")}>
+                    <IconPencil size={14} />
+                  </button>
+                )}
+              </div>
+              {(c.subject || c.eventType) && <p className="hint">{[c.subject, c.eventType && [eventLabel(c.eventType), c.eventDate].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</p>}
+              <InlineText value={c.problem} canEdit={canEdit} onSave={(v) => saveText(c, "problem", v)} />
+              {c.proposedFix && <p className="hint pre">→ {c.proposedFix}</p>}
+            </>
+          )}
+        />
+      ) : (
+        <DataTable
+          rows={shown}
+          columns={columns}
+          selection={canEdit ? { ids: checked, onChange: setChecked } : undefined}
+          selectedId={editing && editing !== "new" ? editing.id : null}
+          empty={list.length === 0 ? t("corrections.empty") : t("research.noneShown")}
+        />
+      )}
+      {canEdit && prefs.layout === "list" && (
         <BulkBar
           endpoint="/api/corrections"
           ids={chosen}

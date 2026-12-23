@@ -133,6 +133,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 ## Ajouter les images de l'acte
 1. Remplissez d'abord le dépôt, la cote et la vue (crayon ✎) : ils servent à nommer le fichier.
 2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au plus). Un TIFF ou un BMP est converti en JPEG au moment d'être rangé, en pleine résolution ; un TIFF de plusieurs pages donne une image par page.
+   **Choisir dans les médias** prend plutôt une image déjà dans l'arbre (la même page qu'un autre acte, par exemple) : recherchez-la par nom de fichier, acte, personne ou vue, puis **Choisir**. Elle reste dans son acte, et une copie est rangée dans celui-ci sous son nom. Le même bouton existe sur un événement en mode Modifier et dans le formulaire d'un nouvel événement.
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
 Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.
@@ -203,7 +204,9 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 2. Ou **+ Nouvelle recherche** pour en ajouter une à la main : personne, acte, commune, registre, vue estimée, lien vers les archives en ligne.
 
 ## Travailler
-- Un clic sur le **titre d'une colonne** trie le tableau (un second clic inverse l'ordre).
+- **Liste** ou **Tableau** (en haut à droite) : le tableau range les recherches en une colonne par statut ; glissez une carte dans une autre colonne pour changer son statut. Le choix est retenu par votre navigateur.
+- Par défaut, l'ordre est celui du travail : statut (les terminées en dernier), puis priorité. Un clic sur le **titre d'une colonne** trie autrement (un second clic inverse l'ordre).
+- **Terminées** : les recherches « Trouvé » ou « Introuvable » se masquent seules 14 jours après leur dernière modification (délai réglable, ou jamais). **Afficher les N plus anciennes** les fait revenir.
 - Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent ; les listes filtrent par acte et par département.
 - Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne entière.
 - Le nom de la personne ouvre sa fiche.
@@ -227,10 +230,11 @@ Une recherche ne disparaît jamais toute seule : quand l'acte est trouvé, passe
 - Ou depuis **Contrôle des données** (bouton en haut) : chaque problème trouvé se note ici d'un clic, avec son explication.
 
 ## Suivre
-1. Le statut va de **À corriger** à **En cours**, puis **Corrigée** ou **Sans suite** ; il se change directement dans le tableau.
-2. Corrigez la fiche (le nom de la personne l'ouvre), puis notez comment vous avez vérifié et passez la correction à « Corrigée ».
-3. Tri, filtres et cases à cocher fonctionnent comme dans les recherches.
-4. **Purger…** supprime les corrections « Corrigée » ou « Sans suite », toutes ou les plus anciennes ; **Choisir dans le tableau** permet de n'en supprimer que certaines.
+1. Le statut va de **À corriger** à **En cours**, puis **Corrigée** ou **Sans suite** ; il se change directement dans le tableau, ou en glissant la carte dans la vue **Tableau**.
+2. Le **problème** et la **correction proposée** se modifient sur place : un clic, la saisie, Entrée (Échap annule).
+3. Corrigez la fiche (le nom de la personne l'ouvre), puis notez comment vous avez vérifié et passez la correction à « Corrigée ».
+4. Tri, filtres, liste ou tableau, terminées masquées et cases à cocher fonctionnent comme dans les recherches.
+5. **Purger…** supprime les corrections « Corrigée » ou « Sans suite », toutes ou les plus anciennes ; **Choisir dans le tableau** permet de n'en supprimer que certaines.
 
 Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
@@ -240,9 +244,10 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
 ## Décider
 1. Lisez la proposition : ce qu'elle fait, **pourquoi** (l'acte, la cote, la vue, le raisonnement), et le détail des champs.
-2. **Accepter** l'applique avec votre compte, exactement comme une saisie à la main (mêmes contrôles, inscrite au journal).
-3. **Refuser** l'écarte ; elle reste visible dans les propositions déjà traitées, et l'assistant le voit.
-4. Si Stemma84 refuse la saisie (une date illisible, par exemple), la proposition passe **à revoir** avec la raison : corrigez puis réessayez, ou refusez-la.
+2. **Aperçu** montre, avant de décider, ce qui changerait dans l'arbre : chaque fiche touchée, champ par champ, avant et après (changements automatiques compris, comme un lieu créé ou un titre de source recalculé). Rien n'est enregistré. Si la proposition échouait, l'aperçu le dit d'avance.
+3. **Accepter** l'applique avec votre compte, exactement comme une saisie à la main (mêmes contrôles, inscrite au journal).
+4. **Refuser** l'écarte ; elle reste visible dans les propositions déjà traitées, et l'assistant le voit.
+5. Si Stemma84 refuse la saisie (une date illisible, par exemple), la proposition passe **à revoir** avec la raison : corrigez puis réessayez, ou refusez-la.
 
 ## Plusieurs à la fois
 Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres. Vous pouvez changer d'écran pendant ce temps : le menu montre l'avancement (« 3/10 »). Ne fermez pas l'onglet avant la fin.

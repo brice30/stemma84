@@ -6,6 +6,8 @@
  *   GET  /?status=pending  les propositions, les plus récentes d'abord (propriétaire, éditeurs, jetons)
  *   POST /:id/accept       applique la proposition (propriétaire, éditeurs)
  *   POST /:id/reject       la refuse (propriétaire, éditeurs)
+ *   POST /:id/preview      ce que l'accepter changerait, sans rien enregistrer : la proposition
+ *                          est jouée sur une copie de l'arbre (voir proposal-preview.ts)
  *   POST /purge            {statuses?, olderThanDays?, dryRun?} supprime de l'historique les
  *                          propositions décidées (acceptées, refusées ; les deux par défaut),
  *                          toutes ou celles décidées depuis plus de N jours (propriétaire, éditeurs)
@@ -31,6 +33,13 @@ import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
 import { cleanImportPath, importFileOf, sourcesOfEvent } from "./media-import.ts";
 import { requireRole } from "../auth/guard.ts";
+import { requestDatabase } from "../db/store.ts";
+import { memoryCopy } from "../privacy/reader-view.ts";
+import { lastChangeSeq } from "../sources/titles.ts";
+import { describe, describeChanges } from "./proposal-preview.ts";
+
+/** Opérations qui écrivent un fichier d'image : pas d'essai à blanc (voir proposal-preview.ts). */
+const NOT_SIMULATED = new Set(["attach_media", "reuse_image"]);
 
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
 /** Morceau de chemin : un identifiant (UUID, ou ce qu'un import a pu créer). */
@@ -168,6 +177,47 @@ export const proposalRoutes =
         return { ok: true, result };
       } finally {
         applying.delete(p.id);
+      }
+    });
+
+    app.post<{ Params: { id: string } }>("/:id/preview", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const found = db().prepare("SELECT * FROM proposals WHERE id = ?").get(request.params.id);
+      if (!found) return reply.code(404).send({ error: "not_found" });
+      const p = row(found);
+      if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
+      if (NOT_SIMULATED.has(p.operation)) {
+        // Où l'image serait rangée : la source donnée, ou celle de l'acte visé.
+        const sourceId = p.operation === "reuse_image" ? p.path.split("/")[3] : typeof p.body.sourceId === "string" ? p.body.sourceId : null;
+        const eventId = typeof p.body.eventId === "string" ? p.body.eventId : null;
+        return {
+          simulated: false,
+          source: sourceId && db().prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId) ? describe(db(), "sources", sourceId) : null,
+          event: eventId && db().prepare("SELECT 1 FROM events WHERE id = ? AND deleted_at IS NULL").get(eventId) ? describe(db(), "events", eventId) : null,
+          changes: [],
+        };
+      }
+      const copy = memoryCopy(db());
+      try {
+        const since = lastChangeSeq(copy);
+        // Le même appel que l'acceptation, mais toute la requête voit la copie.
+        const response = await requestDatabase.run(copy, () =>
+          app.inject({
+            method: p.method as "POST" | "PATCH" | "DELETE",
+            url: p.path,
+            headers: {
+              cookie: request.headers.cookie ?? "",
+              "x-csrf-token": String(request.headers["x-csrf-token"] ?? ""),
+              "content-type": "application/json",
+            },
+            payload: JSON.stringify(p.body),
+          }),
+        );
+        const result = response.headers["content-type"]?.toString().includes("json") ? (response.json() as { error?: string } | null) : null;
+        if (response.statusCode >= 300) return { simulated: true, ok: false, error: result?.error ?? "proposal_failed", changes: [] };
+        return { simulated: true, ok: true, changes: describeChanges(db(), copy, since) };
+      } finally {
+        copy.close();
       }
     });
 

@@ -9,7 +9,8 @@
  * à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
  */
 import { useRef, useState, type DragEvent } from "react";
-import { IconFile, IconFileTypePdf, IconPhotoPlus } from "@tabler/icons-react";
+import { IconFile, IconFileTypePdf, IconLibraryPhoto, IconPhotoPlus } from "@tabler/icons-react";
+import { MediaPicker } from "../media/MediaPicker.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
@@ -62,6 +63,7 @@ export function ActMedia({
   const [over, setOver] = useState(false);
   const [moving, setMoving] = useState<{ id: string; sourceId: string; mode: "move" | "share" } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
   // En mode Modifier : glisser une image pour changer sa place, ou la poser sur une autre source de l'événement.
   const drag = useImageDrag(
     all.map((i) => ({ id: i.id, sourceId: i.sourceId })),
@@ -72,6 +74,30 @@ export function ActMedia({
 
   if (all.length === 0 && !canAdd) return null;
 
+  /** La source où ranger l'image : celle choisie, ou une nouvelle, citée par l'événement. */
+  const targetSource = async (): Promise<string> => {
+    const existing = unique.find((s) => s.sourceId === target)?.sourceId ?? unique[0]?.sourceId;
+    if (existing) return existing;
+    setBusy(t("act.creatingSource"));
+    const draft = { ...emptySource(newSourceTitle, newSourceKind), documentDate };
+    return (await api<{ sourceId: string }>("POST", "/api/citations", { eventId, newSource: await sourceBody(draft) })).sourceId;
+  };
+  /** Une image déjà dans l'arbre, rangée aussi dans l'acte. */
+  const pick = async (mediaId: string) => {
+    setError("");
+    setNotice("");
+    try {
+      const sourceId = await targetSource();
+      setBusy(t("picker.attaching"));
+      await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
+      setPicking(false);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setBusy("");
+    onChanged();
+  };
+
   const send = async (files: File[]) => {
     if (files.length === 0) return;
     setError("");
@@ -79,12 +105,7 @@ export function ActMedia({
     const errors: string[] = [];
     const sent: { name: string; notice?: string }[] = [];
     try {
-      let sourceId = unique.find((s) => s.sourceId === target)?.sourceId ?? unique[0]?.sourceId;
-      if (!sourceId) {
-        setBusy(t("act.creatingSource"));
-        const draft = { ...emptySource(newSourceTitle, newSourceKind), documentDate };
-        sourceId = (await api<{ sourceId: string }>("POST", "/api/citations", { eventId, newSource: await sourceBody(draft) })).sourceId;
-      }
+      const sourceId = await targetSource();
       for (const [n, file] of files.entries()) {
         setBusy(t("sourceImages.sending", { n: n + 1, total: files.length }));
         try {
@@ -192,8 +213,14 @@ export function ActMedia({
           <button type="button" className="add-button small" onClick={() => input.current?.click()} disabled={Boolean(busy)}>
             <IconPhotoPlus size={14} /> {busy || t("act.addImage")}
           </button>
+          <button type="button" className="add-button small" onClick={() => setPicking((v) => !v)} disabled={Boolean(busy)} title={t("picker.openHint")}>
+            <IconLibraryPhoto size={14} /> {t("picker.open")}
+          </button>
           <span className="hint">{t(unique.length === 0 ? "act.addHintNew" : "act.addHint")}</span>
         </div>
+      )}
+      {canAdd && picking && (
+        <MediaPicker excludeSourceId={unique.length === 1 ? unique[0]!.sourceId : undefined} busy={Boolean(busy)} onPick={(id) => void pick(id)} onCancel={() => setPicking(false)} />
       )}
       {error && <p className="error pre">{error}</p>}
       {notice && <p className="notice pre">{notice}</p>}

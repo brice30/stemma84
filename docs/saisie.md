@@ -127,7 +127,7 @@ En mode Modifier, l'icône photo sous le rond des initiales permet de choisir un
 
 Les images de l'acte font partie de l'événement. Déplié, un événement montre les vignettes des images de ses sources (un clic ouvre la visionneuse, un PDF ou un TIFF s'ouvre dans un nouvel onglet), et une petite icône sur la ligne signale qu'il y en a. En mode Modifier, **Ajouter l'image de l'acte**, ou un fichier déposé sur l'événement déplié, range l'image dans la source citée (on choisit laquelle si l'événement en cite plusieurs). S'il n'en cite aucune, Stemma84 crée la source de l'acte (« Acte de naissance - DUPONT Jean », nature proposée selon l'acte, date reprise de l'événement), la cite sur l'événement et y range les fichiers, nommés comme décrit plus bas.
 
-Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui fait de même à l'enregistrement. On complète ensuite la source (dépôt, cote, vue) depuis le crayon de la citation. Si un fichier est refusé (trop gros, format inconnu), l'événement reste enregistré et un message dit lequel.
+Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui fait de même à l'enregistrement. **Choisir dans les médias**, à côté (et sur l'événement en mode Modifier), prend une image déjà dans l'arbre au lieu d'en envoyer une : voir plus bas. On complète ensuite la source (dépôt, cote, vue) depuis le crayon de la citation. Si un fichier est refusé (trop gros, format inconnu), l'événement reste enregistré et un message dit lequel.
 
 Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union.
 
@@ -208,6 +208,8 @@ Pour écrire un titre à soi, décochez **Titre automatique** dans le formulaire
 ### Les images de l'acte
 
 Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de l'acte : JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au maximum par fichier, plusieurs à la fois si besoin (recto et verso, plusieurs vues). Chaque fichier est copié dans le dossier des médias, rangé et renommé automatiquement d'après la source : dépôt, cote, vue, type d'acte et personnes de l'événement qui correspond au titre (`naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg`, voir [nommage-des-medias.md](nommage-des-medias.md)). Il vaut donc mieux citer la source et remplir le dépôt, la cote et la vue **avant** d'ajouter l'image. Le nom d'origine du fichier est conservé dans la base. Une même image n'est pas ajoutée deux fois à une source.
+
+**Une image déjà dans l'arbre.** **Choisir dans les médias** ouvre la médiathèque en vignettes, avec une recherche dans le nom du fichier, le titre de l'acte, les personnes et la vue. **Choisir** range l'image dans l'acte : elle reste dans le sien, et une copie est rangée dans celui-ci sous son nom, comme pour une page qui porte plusieurs actes. Les images de l'acte lui-même ne sont pas proposées.
 
 **TIFF et BMP convertis en JPEG.** Stemma84 vérifie le format de chaque image au moment de la ranger. Un TIFF ou un BMP est converti en JPEG, en pleine résolution et en qualité 90 : la différence ne se voit pas, et le fichier est 5 à 10 fois plus léger. Il s'affiche alors partout (vignette, visionneuse, transcription, annotations) et Claude peut le lire. Un TIFF de plusieurs pages devient une image par page, dans l'ordre. L'original n'est pas gardé : la copie de qualité reste aux archives, à l'adresse du permalien. Les TIFF et BMP rangés avant la version 0.20 sont convertis une fois, au démarrage du serveur. Un fichier illisible (abîmé, ou variante rare du format) est refusé avec un message, ou laissé tel quel s'il était déjà rangé. Cela vaut pour tous les chemins : ajout depuis une fiche, rattachement d'un dossier, dossier d'import, propositions de Claude. Le PDF reste un PDF.
 
@@ -342,6 +344,8 @@ Deux écrans servent au suivi, comme un tableur, mais reliés à l'arbre ; ils s
 - Une **correction**, c'est une erreur ou un doute déjà dans l'arbre, à vérifier puis à corriger.
 
 Ni l'une ni l'autre ne disparaît toute seule : quand c'est fait, on passe son statut à « Trouvé » ou « Corrigée ».
+
+Les deux écrans se présentent au choix en **liste** (le tableau, triable) ou en **tableau par statut**, une colonne par statut, où l'on glisse une carte pour changer son statut (comme le tableau des tâches de Gramps Web). Par défaut, l'ordre suit le travail : statut, les terminées en dernier, puis priorité. Les terminées se masquent seules 14 jours après leur dernière modification ; le délai se règle (ou jamais), et **Afficher les N plus anciennes** les fait revenir. Ces choix sont retenus par le navigateur. Dans Corrections, le problème et la correction proposée se modifient sur place, d'un clic.
 
 ### Les recherches à faire
 

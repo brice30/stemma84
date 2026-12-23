@@ -6,6 +6,20 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.21.0
+
+**Aperçu des propositions de l'IA**
+- Un bouton **Aperçu** sur chaque proposition montre, avant de l'accepter, ce qui changerait dans l'arbre : chaque fiche touchée, champ par champ, avant et après.
+- Les changements automatiques sont montrés aussi (lieu créé, titre de source recalculé). Rien n'est enregistré, et une proposition qui échouerait le dit d'avance.
+
+**Recherches et Corrections façon tableau des tâches**
+- Au choix, la liste ou un tableau par statut : on glisse une carte d'une colonne à l'autre pour changer son statut.
+- Tri par défaut : statut, les terminées en dernier, puis priorité. Les terminées se masquent seules après 14 jours (réglable), avec « Afficher les N plus anciennes ».
+- Dans Corrections, le problème et la correction proposée se modifient sur place, d'un clic.
+
+**Choisir une image déjà dans l'arbre**
+- **Choisir dans les médias**, à côté de l'envoi d'un fichier, sur une source, sur un événement et dans le formulaire d'un nouvel événement : recherche par fichier, acte, personne ou vue, puis un clic pour l'attribuer à l'acte.
+
 ## 0.20.0
 
 **Claude lit les images des actes**

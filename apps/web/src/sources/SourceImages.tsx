@@ -8,7 +8,8 @@
  * conseil de conversion en JPEG.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
+import { MediaPicker } from "../media/MediaPicker.tsx";
 import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
@@ -100,11 +101,13 @@ export function SourceImages({
   const [open, setOpen] = useState<number | null>(null);
   const [moving, setMoving] = useState<{ id: string; mode: "move" | "share" } | null>(null);
   const [reusing, setReusing] = useState("");
+  const [picking, setPicking] = useState(false);
   const reuse = async (mediaId: string) => {
     setReusing(mediaId);
     setError("");
     try {
       await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
+      setPicking(false);
       onChanged();
     } catch (e) {
       setError(errorText(e));
@@ -257,10 +260,14 @@ export function SourceImages({
           <input ref={input} type="file" multiple accept={ACCEPTED_TYPES} hidden onChange={(e) => void send(e.target.files)} />
           <button type="button" className="secondary" onClick={() => input.current?.click()} disabled={Boolean(busy)}>
             <IconPhotoPlus size={16} /> {busy || t("sourceImages.add")}
+          </button>{" "}
+          <button type="button" className="secondary" onClick={() => setPicking((v) => !v)} disabled={Boolean(busy)} title={t("picker.openHint")}>
+            <IconLibraryPhoto size={16} /> {t("picker.open")}
           </button>
           <span className="hint add-hint">{t("sourceImages.addHint")}</span>
         </p>
       )}
+      {picking && <MediaPicker excludeSourceId={sourceId} busy={reusing !== ""} onPick={(id) => void reuse(id)} onCancel={() => setPicking(false)} />}
       {error && <p className="error pre">{error}</p>}
       {notice && <p className="notice pre">{notice}</p>}
       {open !== null && pictures[open] && (

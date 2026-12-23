@@ -9,6 +9,10 @@
  * d'accepter : l'aperçu n'est chargé qu'à la demande, pour ne pas lire des
  * centaines de fichiers d'un coup.
  *
+ * « Aperçu » montre, avant d'accepter, ce que la proposition changerait champ
+ * par champ (avant / après), ou qu'elle échouerait : elle est jouée à blanc sur
+ * une copie de l'arbre, rien n'est enregistré (ProposalPreview).
+ *
  * Chaque proposition montre ce qu'elle fait (phrase de l'IA), pourquoi (l'acte
  * ou le raisonnement), qui l'a faite (nom du jeton) et le détail des champs.
  * Accepter l'applique par l'API avec votre compte, comme une saisie à la main :
@@ -16,7 +20,8 @@
  * avec l'erreur, et peut être réessayée ou refusée.
  */
 import { useCallback, useEffect, useState } from "react";
-import { IconCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
+import { IconCheck, IconEye, IconEyeOff, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
+import { ProposalPreview } from "./ProposalPreview.tsx";
 import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
@@ -97,6 +102,15 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
   const [list, setList] = useState<Proposal[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [purging, setPurging] = useState(false);
+  // Propositions dont l'aperçu est ouvert (chargé à l'ouverture).
+  const [previewing, setPreviewing] = useState<Set<string>>(new Set());
+  const togglePreview = (id: string) =>
+    setPreviewing((old) => {
+      const next = new Set(old);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -191,6 +205,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
             <IconPhoto size={16} /> {t("proposals.showImage")}
           </a>
         )}
+        {previewing.has(p.id) && (p.status === "pending" || failed) && <ProposalPreview id={p.id} />}
         <details>
           <summary>{t("proposals.details")}</summary>
           <table className="table proposal-fields">
@@ -223,6 +238,9 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
               </button>
               <button className="secondary" disabled={working} onClick={() => void decide(p, "reject")}>
                 <IconX size={16} /> {t("proposals.reject")}
+              </button>
+              <button className="secondary" onClick={() => togglePreview(p.id)} title={t("proposals.previewHint")}>
+                {previewing.has(p.id) ? <IconEyeOff size={16} /> : <IconEye size={16} />} {previewing.has(p.id) ? t("proposals.hidePreview") : t("proposals.preview")}
               </button>
             </>
           )}
