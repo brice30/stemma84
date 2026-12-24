@@ -530,6 +530,13 @@ function PlaceForm({
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<CatalogueCommune[]>([]);
   const savedId = useRef("");
+  const countryInput = useRef<HTMLInputElement>(null);
+  // Lieu pris à tort pour une commune française (Vienne en Autriche placée en Isère) :
+  // on retire ce qui vient de la France, puis on tape le pays et on place le lieu sur la carte.
+  const abroad = () => {
+    set({ postalCode: "", departmentCode: "", departmentName: "", regionName: "", country: "", gps: "" });
+    countryInput.current?.focus();
+  };
   const { busy, error, run } = useSave(() => onSaved(savedId.current));
 
   // Un clic sur la carte remplit les coordonnées.
@@ -618,8 +625,13 @@ function PlaceForm({
         <Field label={t("places.field.regionName")}>
           <input value={v.regionName} onChange={(e) => set({ regionName: e.target.value })} />
         </Field>
-        <Field label={t("places.field.country")}>
-          <input value={v.country} onChange={(e) => set({ country: e.target.value })} />
+        <Field label={t("places.field.country")} hint={t("places.abroadHint")}>
+          <input ref={countryInput} value={v.country} onChange={(e) => set({ country: e.target.value })} />
+          {fold(v.country || "france") === "france" && (
+            <button type="button" className="link" onClick={abroad}>
+              {t("places.abroad")}
+            </button>
+          )}
         </Field>
       </div>
       <Field label={t("places.gps")} hint={t("edit.placeDetailGpsHint")}>

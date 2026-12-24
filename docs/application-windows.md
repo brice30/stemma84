@@ -1,6 +1,10 @@
 # Application Windows
 
-L'application Windows met Stemma84 sur un portable, pour travailler **sans connexion** puis [synchroniser](synchronisation.md) avec le serveur. C'est la même interface et le même serveur que sur le NAS : rien à réapprendre.
+L'application Windows met Stemma84 sur un PC. Elle s'emploie de deux façons :
+- **seule** (autonome) : la base de données est sur le PC, sans serveur ;
+- **reliée** à un serveur (NAS) : on travaille **sans connexion** puis on [synchronise](synchronisation.md).
+
+C'est la même interface et le même serveur que sur le NAS : rien à réapprendre.
 
 ## Installer
 
@@ -11,13 +15,56 @@ L'application Windows met Stemma84 sur un portable, pour travailler **sans conne
 
 Pour mettre à jour, on télécharge et on lance l'installateur de la nouvelle version. Les données restent en place.
 
+### Sur un PC sans connexion Internet
+
+L'installateur contient tout : l'application, son serveur, l'interface, le traitement des images et les catalogues de référence. Il ne télécharge rien, ni pendant l'installation ni ensuite.
+
+1. Sur un PC connecté, télécharger `Stemma84-Setup-<version>.exe` et le copier sur une clé USB.
+2. Sur le PC sans connexion, lancer le fichier depuis la clé (ou après l'avoir copié).
+3. Hors ligne, Windows ne peut pas consulter SmartScreen : il affiche un avertissement (« éditeur inconnu » ou « SmartScreen est inaccessible »). Choisir **Exécuter** ou **Exécuter quand même**.
+
+Rien d'autre n'est à installer : ni Node.js, ni Visual C++, ni .NET, ni navigateur.
+
+### Installation silencieuse (sans questions)
+
+Pour installer sans aucune fenêtre (plusieurs PC, script) :
+
+```powershell
+.\Stemma84-Setup-<version>.exe /S
+```
+
+Pour choisir le dossier, ajouter `/D=` en dernier, avec le chemin complet, sans guillemets même s'il contient des espaces :
+
+```powershell
+.\Stemma84-Setup-<version>.exe /S /D=C:\Programmes\Stemma84
+```
+
+Sans `/D=`, l'application va dans `%LOCALAPPDATA%\Programs\Stemma84`. Le raccourci du bureau est créé de même. Une mise à jour se fait par la même commande.
+
 ## Premier lancement
 
-1. L'application demande de **créer un compte**, comme sur un serveur neuf. Ce compte local protège l'arbre si le portable est perdu ou volé ; choisissez un vrai mot de passe.
-2. Réglages → **Synchronisation** : coller l'adresse du serveur et la clé de ce portable (voir [synchronisation.md](synchronisation.md), « Relier un portable »).
-3. L'arbre et toutes les images sont copiés. Cela peut prendre un moment s'il y a beaucoup d'images.
+L'application demande de **créer un compte**, comme sur un serveur neuf. Ce compte local protège l'arbre si le PC est perdu ou volé ; choisissez un vrai mot de passe. Il ne passe par aucun service en ligne.
 
-Il faut ensuite que la version du serveur sache synchroniser (0.18.0 ou plus récente).
+Ensuite, au choix :
+
+**Seule, sans serveur**
+- Saisir l'arbre directement, ou importer un fichier GEDCOM (écran **Import / export GEDCOM**) venu d'un autre logiciel ou d'une clé USB.
+- Les sauvegardes automatiques se font sur le PC, dans le dossier des données (voir plus bas). Copiez-les de temps en temps sur un autre support (clé USB, disque externe) : si le disque du PC lâche, elles disparaissent avec lui.
+- On peut relier l'application à un serveur plus tard. L'arbre du serveur remplace alors celui du PC, qui est d'abord sauvegardé.
+
+**Reliée à un serveur**
+1. Réglages → **Synchronisation** : coller l'adresse du serveur et la clé de ce portable (voir [synchronisation.md](synchronisation.md), « Relier un portable »).
+2. L'arbre et toutes les images sont copiés. Cela peut prendre un moment s'il y a beaucoup d'images.
+
+Il faut que la version du serveur sache synchroniser (0.18.0 ou plus récente).
+
+## Ce qui demande Internet
+
+Tout le reste marche sans connexion. Seuls ces points en ont besoin :
+- les **fonds de carte** de l'écran Lieux (OpenStreetMap, IGN) : hors ligne, le fond reste vide, un message le dit, et les lieux restent placés ;
+- la **synchronisation** avec un serveur ;
+- **Claude** (IA), qui travaille depuis Internet ;
+- les liens vers les sites d'archives et le menu **Aide → Documentation en ligne** (l'aide de chaque écran, elle, est dans l'application).
 
 ## Où sont les données
 

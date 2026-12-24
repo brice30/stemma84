@@ -21,7 +21,7 @@
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
- * recherche, une correction, rattacher une image du dossier d'import ; jamais
+ * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ; jamais
  * de suppression). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la

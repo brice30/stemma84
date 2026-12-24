@@ -94,6 +94,32 @@ describe("serveur MCP", () => {
     expect((await owner.request("GET", `/api/sources/${cited.sourceId}`)).json.citations).toHaveLength(0);
   });
 
+  it("crée et corrige les lieux, et range un événement dans le bon homonyme", async () => {
+    const { jean } = await family();
+    // Lieu rangé à tort en France.
+    const wrong = (await owner.request("POST", "/api/places", { name: "Bourg-Exemple", departmentCode: "30", departmentName: "Gard", gps: "43.9, 4.1" })).json.id as string;
+    const client = await connect(await token("propose"));
+    for (const args of [
+      { operation: "create_place", fields: { name: "Ville-Exemple", country: "Autriche", gps: "48.2, 16.37" }, summary: "Nouveau lieu", reason: "Essai" },
+      { operation: "update_place", targetId: wrong, fields: { country: "Autriche", departmentCode: "", departmentName: "", gps: "" }, summary: "Lieu en Autriche", reason: "Essai" },
+      { operation: "create_event", fields: { personId: jean, type: "RESI", date: "1880", placeName: "Bourg-Exemple", placeCountry: "Autriche" }, summary: "Domicile", reason: "Essai" },
+    ]) {
+      expect((await client.callTool({ name: "propose_change", arguments: args })).isError).toBeFalsy();
+    }
+    await client.close();
+    // Dans l'ordre où elles ont été faites : le lieu corrigé avant le domicile.
+    const pending = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[];
+    const order = ["create_place", "update_place", "create_event"];
+    for (const p of [...pending].sort((x, y) => order.indexOf(x.operation) - order.indexOf(y.operation))) {
+      expect((await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).status).toBe(200);
+    }
+    const places = (await owner.request("GET", "/api/places")).json as { id: string; short: string }[];
+    expect(places.map((p) => p.short).sort()).toEqual(["Bourg-Exemple (Autriche)", "Ville-Exemple (Autriche)"]);
+    // Le domicile va dans le lieu corrigé, sans en créer un autre.
+    const map = (await owner.request("GET", "/api/places/map")).json;
+    expect(map.events.filter((e: { placeId: string }) => e.placeId === wrong)).toHaveLength(1);
+  });
+
   it("liste les dépôts et crée celui d'un acte proposé quand il manque", async () => {
     const { jean } = await family();
     const client = await connect(await token("propose"));

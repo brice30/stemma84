@@ -5,7 +5,7 @@
  *
  * `from` et `to` (années, facultatives) limitent à une période ce qui est daté :
  * nombre d'événements, naissances et décès par période, âge à la première union,
- * écart d'âge entre conjoints (année du mariage), origine des ancêtres (année de
+ * écart d'âge entre conjoints (année du mariage ou du PACS), origine des ancêtres (année de
  * naissance) et communes les plus présentes. Sans dates, rien n'est compté dans
  * une période choisie. Les tuiles de synthèse (individus, sources…) restent
  * sur tout l'arbre.
@@ -38,6 +38,13 @@ const DAY = 24 * 3600_000;
 const ACTS = ["BIRT", "CHR", "BAPM", "MARR", "DEAT", "BURI"];
 
 const inList = (list: string[]) => list.map(() => "?").join(",");
+/**
+ * Union d'un couple, pour l'âge à la première union et l'écart entre conjoints :
+ * le mariage, ou le PACS. Le PACS n'a pas de balise GEDCOM à lui : c'est un
+ * événement de couple « EVEN » dont le type (TYPE PACS chez Heredis) donne le libellé.
+ */
+const PACS = (e: string) => `(${e}.type = 'EVEN' AND (lower(${e}.label) LIKE '%pacs%' OR lower(${e}.label) LIKE '%pacte civil%'))`;
+const UNION_EVENT = (e: string) => `(${e}.type = 'MARR' OR ${PACS(e)})`;
 const yearOf = (sort: unknown) => {
   const y = Number(String(sort ?? "").slice(0, 4));
   return Number.isFinite(y) && y > 0 ? y : null;
@@ -138,19 +145,20 @@ export const dashboardRoutes =
              UNION ALL SELECT MAX(updated_at) FROM citations)`,
         )
         .get() as Row;
-      const count = (types: string[]) =>
+      // `pacs` : compter aussi les PACS (tuile des unions).
+      const count = (types: string[], pacs = false) =>
         num(
           (
             db
               .prepare(
-                `SELECT COUNT(*) AS n FROM events e WHERE e.deleted_at IS NULL AND e.type IN (${inList(types)})
+                `SELECT COUNT(*) AS n FROM events e WHERE e.deleted_at IS NULL AND (e.type IN (${inList(types)})${pacs ? ` OR ${PACS("e")}` : ""})
                    AND (e.person_id IS NULL OR EXISTS (SELECT 1 FROM persons p WHERE p.id = e.person_id AND p.deleted_at IS NULL))
                    AND (e.family_id IS NULL OR EXISTS (SELECT 1 FROM families f WHERE f.id = e.family_id AND f.deleted_at IS NULL))${ep.sql}`,
               )
               .get(...types, ...ep.params) as Row
           ).n,
         );
-      const events = { birth: count(["BIRT"]), baptism: count(["BAPM", "CHR"]), union: count(UNION), death: count(["DEAT"]), burial: count(["BURI", "CREM"]) };
+      const events = { birth: count(["BIRT"]), baptism: count(["BAPM", "CHR"]), union: count(UNION, true), death: count(["DEAT"]), burial: count(["BURI", "CREM"]) };
 
       const usedPlaces = `SELECT DISTINCT place_id FROM events WHERE place_id IS NOT NULL AND deleted_at IS NULL`;
       const placesRow = db
@@ -223,13 +231,13 @@ export const dashboardRoutes =
         }
       }
 
-      // Âge moyen à la première union, par demi-siècle de l'union.
+      // Âge moyen à la première union (mariage ou PACS), par demi-siècle de l'union.
       const firstUnions = db
         .prepare(
           `SELECT p.id, p.sex, MIN(e.date_sort) AS married,
                   (SELECT MIN(b.date_sort) FROM events b WHERE b.person_id = p.id AND b.deleted_at IS NULL AND b.type = 'BIRT' AND b.date_sort IS NOT NULL) AS born
            FROM persons p JOIN families f ON (f.partner1_id = p.id OR f.partner2_id = p.id) AND f.deleted_at IS NULL
-             JOIN events e ON e.family_id = f.id AND e.deleted_at IS NULL AND e.type = 'MARR' AND e.date_sort IS NOT NULL
+             JOIN events e ON e.family_id = f.id AND e.deleted_at IS NULL AND ${UNION_EVENT("e")} AND e.date_sort IS NOT NULL
            WHERE p.deleted_at IS NULL AND p.sex IN ('M', 'F') GROUP BY p.id`,
         )
         .all() as Row[];
@@ -250,13 +258,13 @@ export const dashboardRoutes =
         .sort(([a], [b]) => a - b)
         .map(([from, b]) => ({ from, to: from + 49, men: average(b.men), menCount: b.men.length, women: average(b.women), womenCount: b.women.length }));
 
-      // Écart d'âge entre conjoints, par demi-siècle du mariage : de combien d'années
+      // Écart d'âge entre conjoints, par demi-siècle de l'union : de combien d'années
       // le mari est l'aîné (négatif : l'épouse est l'aînée). Couples homme-femme
-      // dont les deux naissances et le mariage sont datés.
+      // dont les deux naissances et l'union (mariage ou PACS, le plus ancien) sont datées.
       const couples = db
         .prepare(
           `SELECT f.id,
-                  (SELECT MIN(e.date_sort) FROM events e WHERE e.family_id = f.id AND e.deleted_at IS NULL AND e.type = 'MARR' AND e.date_sort IS NOT NULL) AS married,
+                  (SELECT MIN(e.date_sort) FROM events e WHERE e.family_id = f.id AND e.deleted_at IS NULL AND ${UNION_EVENT("e")} AND e.date_sort IS NOT NULL) AS married,
                   (SELECT MIN(b.date_sort) FROM events b WHERE b.person_id = m.id AND b.deleted_at IS NULL AND b.type = 'BIRT' AND b.date_sort IS NOT NULL) AS man,
                   (SELECT MIN(b.date_sort) FROM events b WHERE b.person_id = w.id AND b.deleted_at IS NULL AND b.type = 'BIRT' AND b.date_sort IS NOT NULL) AS woman
            FROM families f

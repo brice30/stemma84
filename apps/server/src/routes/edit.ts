@@ -22,6 +22,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import {
   dateSortKey,
+  fold,
   parseAgeInput,
   formatGivenNames,
   formatPlaceName,
@@ -38,6 +39,7 @@ import { readPreferences } from "./preferences.ts";
 import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, updateRow, type RevisionInfo, type Values } from "../tree/write.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 import { eventsWithCitationChanges, followCitations } from "../research/auto.ts";
+import { catalogueCommune } from "../catalogues/lookup.ts";
 
 export type Body = Record<string, unknown>;
 
@@ -135,7 +137,12 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
   return v;
 }
 
-/** The place chosen in the list, or a place typed by hand (found by name, or created). */
+/**
+ * The place chosen in the list, or a place typed by hand (found by name, or created).
+ * placeDepartment or placeCountry say which of the places of that name was chosen
+ * while typing (Vienne (38) or Vienne in Austria): the place of the tree that matches,
+ * or a new one, filled from the catalogue of communes for a French department.
+ */
 function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | null {
   const id = text(body.placeId, 100);
   if (id) {
@@ -145,6 +152,33 @@ function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | nu
   const typed = text(body.placeName, 200);
   if (!typed) return null;
   const name = names(prefs).place(typed);
+  const department = text(body.placeDepartment, 20)?.toUpperCase() ?? null;
+  if (department && !/^(\d{2,3}|2[AB])$/.test(department)) throw new Invalid("bad_department");
+  const country = department ? null : text(body.placeCountry, 100);
+  if (department) {
+    const found = db
+      .prepare("SELECT id FROM places WHERE name = ? COLLATE NOCASE AND department_code = ? AND deleted_at IS NULL ORDER BY created_at LIMIT 1")
+      .get(name, department);
+    if (found) return String(found.id);
+    const c = catalogueCommune(name, department);
+    return insertRow(db, "places", {
+      name,
+      department_code: department,
+      department_name: c?.departmentName ?? null,
+      region_name: c?.regionName ?? null,
+      postal_code: c?.postalCode ?? null,
+      country: c?.country ?? "France",
+      latitude: c?.latitude ?? null,
+      longitude: c?.longitude ?? null,
+      keep_case: 0,
+    });
+  }
+  if (country) {
+    const candidates = db.prepare("SELECT id, country FROM places WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL ORDER BY created_at").all(name);
+    const found = candidates.find((p) => fold(String(p.country ?? "")) === fold(country));
+    if (found) return String(found.id);
+    return insertRow(db, "places", { name, country, keep_case: 0 });
+  }
   const found = db.prepare("SELECT id FROM places WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL ORDER BY created_at LIMIT 1").get(name);
   if (found) return String(found.id);
   return insertRow(db, "places", { name, country: "France", keep_case: 0 });
@@ -369,7 +403,7 @@ export const placeRoutes =
           regionName: p.region_name ?? undefined,
           country: p.country ?? undefined,
         };
-        return { id: p.id!, short: placeShortLabel(parts), full: placeFullLabel(parts) };
+        return { id: p.id!, name: p.name!, short: placeShortLabel(parts), full: placeFullLabel(parts) };
       }),
     );
   };

@@ -104,6 +104,35 @@ describe("tableau de bord", () => {
     expect((await b.request("GET", "/api/dashboard?from=abc")).json.period.from).toBeNull();
   });
 
+  it("compte les couples pacsés dans l'écart entre conjoints et l'âge à la première union", async () => {
+    const man = (await b.request("POST", "/api/persons", { given: "Hugo", surname: "Exemple", sex: "M" })).json.id as string;
+    const partner = await relative(man, "partner", { given: "Léa", surname: "Modèle", sex: "F" });
+    await b.request("POST", "/api/events", { personId: man, type: "BIRT", date: "1975" });
+    await b.request("POST", "/api/events", { personId: partner.personId, type: "BIRT", date: "1978" });
+    // PACS comme l'écrit Heredis (EVEN, TYPE PACS), puis mariage plus tard : l'union compte dès le PACS.
+    await b.request("POST", "/api/events", { familyId: partner.familyId, type: "EVEN", label: "PACS", date: "2003" });
+    await b.request("POST", "/api/events", { familyId: partner.familyId, type: "MARR", date: "2012" });
+    // Un autre couple, seulement pacsé (libellé écrit en entier).
+    const other = (await b.request("POST", "/api/persons", { given: "Marc", surname: "Fictif", sex: "M" })).json.id as string;
+    const wife = await relative(other, "partner", { given: "Inès", surname: "Inventé", sex: "F" });
+    await b.request("POST", "/api/events", { personId: other, type: "BIRT", date: "1980" });
+    await b.request("POST", "/api/events", { personId: wife.personId, type: "BIRT", date: "1982" });
+    await b.request("POST", "/api/events", { familyId: wife.familyId, type: "EVEN", label: "Pacte civil de solidarité", date: "2010" });
+    // Un événement de couple qui n'est pas une union ne compte pas.
+    const third = (await b.request("POST", "/api/persons", { given: "Noé", surname: "Essai", sex: "M" })).json.id as string;
+    const third2 = await relative(third, "partner", { given: "Zoé", surname: "Essai", sex: "F" });
+    await b.request("POST", "/api/events", { personId: third, type: "BIRT", date: "1970" });
+    await b.request("POST", "/api/events", { personId: third2.personId, type: "BIRT", date: "1971" });
+    await b.request("POST", "/api/events", { familyId: third2.familyId, type: "EVEN", label: "Déménagement", date: "2005" });
+
+    const d = (await b.request("GET", "/api/dashboard")).json;
+    // Tuile des unions : 1 mariage et 2 PACS (le déménagement ne compte pas).
+    expect(d.events.union).toBe(3);
+    expect(d.spouseGap).toEqual([{ from: 2000, to: 2049, count: 2, average: 2.5, manOlder: 2, womanOlder: 0, sameYear: 0 }]);
+    // Hugo pacsé à 28 ans, Marc à 30 ; Léa à 25, Inès à 28.
+    expect(d.unionAge).toEqual([{ from: 2000, to: 2049, men: 29, menCount: 2, women: 26.5, womenCount: 2 }]);
+  });
+
   it("trouve la région d'un département", () => {
     expect(regionOfDepartment("30")).toBe("Occitanie");
     expect(regionOfDepartment("7")).toBe("Auvergne-Rhône-Alpes");

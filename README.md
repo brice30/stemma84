@@ -28,7 +28,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Partage en lecture seule** avec la famille, personnes vivantes masquées.
 - **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
 - **Accès sécurisé** : comptes, double authentification, partage révocable.
-- **Travail hors ligne** sur PC (application Windows), synchronisé ensuite avec le serveur.
+- **Application Windows** : installable et utilisable sur un PC sans Internet, seule (sans serveur) ou synchronisée ensuite avec le serveur.
 - **Interface en français et en anglais**, aide intégrée sur chaque écran.
 
 ## Installation

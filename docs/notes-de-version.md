@@ -6,6 +6,22 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.25.2
+
+**Application Windows, seule et hors ligne**
+- L'application Windows peut servir seule, sans serveur : sa base de données est sur le PC (`%APPDATA%\Stemma84\donnees\stemma84.db`), créée au premier lancement, avec son propre arbre (saisi ou importé d'un GEDCOM) et ses sauvegardes. L'installateur contient tout et ne télécharge rien. La synchronisation avec un serveur reste possible plus tard.
+- Installation silencieuse, sans questions : `Stemma84-Setup-<version>.exe /S` (et `/D=` pour choisir le dossier).
+- Écran Lieux : sans connexion, un message dit que le fond de carte est indisponible ; les lieux restent placés.
+- Voir [application-windows.md](application-windows.md).
+
+**Lieux homonymes (Vienne en France ou en Autriche)**
+- En saisissant un événement, le champ **Lieu** propose sous lui tous les lieux possibles du nom tapé : ceux de l'arbre, les communes du catalogue (créées avec département, région et coordonnées) et « dans un autre pays » (on tape le pays). Avant, un nom inconnu devenait toujours un lieu en France.
+- Écran Lieux, **Modifier** : le bouton **Ce lieu n'est pas en France** retire le département, la région, le code postal et les coordonnées d'un lieu étranger pris pour une commune française ; on tape le pays et on le place sur la carte. Tous ses événements suivent.
+- Claude peut proposer un lieu (**create_place**), en corriger un (**update_place**), et préciser dans un événement le département ou le pays du lieu, pour ne pas confondre les homonymes. Voir [ia-mcp.md](ia-mcp.md).
+
+**Tableau de bord**
+- La tuile des unions compte aussi les PACS. L'écart d'âge entre conjoints et l'âge à la première union comptent aussi les couples pacsés : l'union est le PACS ou le mariage, le plus ancien des deux. Le PACS est reconnu à son libellé (« PACS » ou « Pacte civil de solidarité »), tel qu'Heredis l'exporte. Voir [saisie.md](saisie.md).
+
 ## 0.25.1
 
 **Propositions de l'IA**

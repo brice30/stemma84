@@ -49,6 +49,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Une page de registre porte souvent plusieurs actes (un baptême et une sépulture sur la même vue). Chaque acte a alors sa propre image, copie de la même page rangée sous son nom : images[].otherActs (get_source) dit quels autres actes partagent la page. Quand get_source donne pageSuggestions (même cote, même vue, déjà rangée pour un autre acte) et que vous lisez l'acte sur cette page, proposez reuse_image (targetId = la source, mediaId) plutôt que de demander un nouveau fichier. attach_media accepte aussi un fichier identique à une image d'un autre acte ; il n'est refusé que si la source visée a déjà cette page (already_attached). Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
 - Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
 - Dépôts d'archives : list_repositories donne ceux de l'arbre (nom, type, département, nombre de sources). Quand l'acte que vous proposez vient d'un dépôt absent de l'arbre (des archives municipales, un autre département, un service d'archives militaires), ne laissez pas la source sans dépôt : mettez newRepository {name, kind, departmentCode} dans create_source, update_source ou le newSource de cite_source ; le dépôt est créé à l'acceptation, ou repris s'il existe déjà sous ce nom. Nommez-le comme le service se nomme (« Archives départementales du Gard », « Archives municipales de Nîmes », « Service historique de la Défense »). Pour corriger un dépôt existant (site, adresse électronique, département) : update_repository.
+- Lieux : list_places donne ceux de l'arbre. Plusieurs lieux portent souvent le même nom (Vienne en Isère, Vienne en Autriche ; Saint-Martin dans bien des départements) : dans create_event et update_event, passez placeId quand le lieu est déjà dans l'arbre ; sinon placeName avec placeDepartment (en France) ou placeCountry (ailleurs), d'après l'acte, pour ne pas le confondre avec un homonyme. create_place crée un lieu seul ; update_place corrige un lieu existant (pays, département, coordonnées), par exemple un lieu étranger rangé à tort en France.
 - Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
 - Registres matricules (source de type military, événement MILI) : une fiche occupe souvent une moitié de double page ; regardez la page entière, puis lisez la fiche par bandes (état civil et signalement en haut, détail des services au milieu, localités successives à droite ou en bas). Transcrivez-la dans la source, puis proposez deux notes de la personne, à part des autres (create_note, ou update_note si elles existent déjà : get_person les montre) :
   · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
@@ -95,9 +96,9 @@ export const OPERATIONS = {
     path: () => "/api/events",
     target: false,
     fields:
-      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label",
+      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDepartment (code du département français, « 38 ») ou placeCountry (« Autriche ») pour dire lequel des lieux de ce nom (créé s'il manque), placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label",
   },
-  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
+  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDepartment ou placeCountry, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
   create_note: { method: "POST", path: () => "/api/notes", target: false, fields: "personId ou familyId, title, text" },
   update_note: { method: "PATCH", path: (id: string) => `/api/notes/${id}`, target: true, fields: "title, text" },
   create_source: {
@@ -123,6 +124,20 @@ export const OPERATIONS = {
     path: () => "/api/repositories",
     target: false,
     fields: "name (« Archives départementales du Gard »), kind (AD, AM, AN, SHD, press, private, online, other), departmentCode (« 30 », pour AD et AM), website, email. Un dépôt du même nom existe déjà : il est repris, sans doublon",
+  },
+  create_place: {
+    method: "POST",
+    path: () => "/api/places",
+    target: false,
+    fields:
+      "name (« Vienne »), country (« France » par défaut, sinon « Autriche », « Italie »…), departmentCode (« 38 », en France seulement), departmentName, regionName, postalCode, gps (« 48.2082, 16.3738 »). Un lieu de même nom, département et code postal existe déjà : il est repris, sans doublon",
+  },
+  update_place: {
+    method: "PATCH",
+    path: (id: string) => `/api/places/${id}`,
+    target: true,
+    fields:
+      "name, country, departmentCode, departmentName, regionName, postalCode, gps (\"\" retire le lieu de la carte) ; targetId = le lieu (list_places). Pour un lieu pris à tort pour une commune française (Vienne en Autriche rangée en Isère) : country, departmentCode \"\", departmentName \"\", regionName \"\", postalCode \"\" et gps",
   },
   update_repository: {
     method: "PATCH",
@@ -184,7 +199,7 @@ const SOURCE_FIELDS = [
   "page", "pressColumn", "articleGenre", "newRepository",
 ] as const;
 const EVENT_FIELDS = [
-  "type", "label", "date", "time", "placeId", "placeName", "placeDetail", "placeDetailGps", "tags", "age", "husbandAge", "wifeAge", "details", "notes", "researchState", "isPrivate",
+  "type", "label", "date", "time", "placeId", "placeName", "placeDepartment", "placeCountry", "placeDetail", "placeDetailGps", "tags", "age", "husbandAge", "wifeAge", "details", "notes", "researchState", "isPrivate",
 ] as const;
 const RESEARCH_FIELDS = [
   "eventType", "expectedDate", "departmentCode", "whereToSearch", "register", "estimatedView", "landmark", "toCompare",
@@ -210,6 +225,8 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   delete_citation: [],
   create_repository: ["name", "kind", "departmentCode", "website", "email"],
   update_repository: ["name", "kind", "departmentCode", "website", "email"],
+  create_place: ["name", "country", "departmentCode", "departmentName", "regionName", "postalCode", "gps"],
+  update_place: ["name", "country", "departmentCode", "departmentName", "regionName", "postalCode", "gps"],
   create_research: ["personId", "familyId", "eventId", ...RESEARCH_FIELDS],
   update_research: RESEARCH_FIELDS,
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],

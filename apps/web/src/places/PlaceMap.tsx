@@ -7,7 +7,8 @@
  *
  * Fonds de carte : OpenStreetMap, et ceux de l'IGN (Géoplateforme, sans clé) :
  * Plan IGN, carte de l'état-major (1820-1866), carte de Cassini (XVIIIe siècle).
- * Les tuiles viennent d'Internet : la carte reste vide hors connexion.
+ * Les tuiles viennent d'Internet : hors connexion (application Windows sans réseau),
+ * le fond reste vide, les points restent affichés et un message le dit.
  */
 import { useEffect, useRef } from "react";
 import L from "leaflet";
@@ -15,6 +16,7 @@ import "leaflet/dist/leaflet.css";
 import { MarkerClusterGroup } from "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import { HeatLayer } from "leaflet.heat";
+import { t } from "../i18n.ts";
 
 export const BASES = ["osm", "ign", "etatmajor", "cassini"] as const;
 export type Base = (typeof BASES)[number];
@@ -79,6 +81,7 @@ export function PlaceMap({
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const tiles = useRef<L.TileLayer | null>(null);
+  const offline = useRef<L.Control | null>(null);
   const layer = useRef<L.Layer | null>(null);
   const line = useRef<L.LayerGroup | null>(null);
   const fitted = useRef("");
@@ -107,6 +110,28 @@ export function PlaceMap({
     tiles.current?.remove();
     const spec = TILES[base];
     tiles.current = L.tileLayer(spec.url, { minZoom: spec.minZoom, maxZoom: spec.maxZoom, attribution: spec.attribution, crossOrigin: true }).addTo(m);
+    // Aucune tuile reçue pour ce fond : sans doute pas de connexion. Une tuile isolée qui manque
+    // (bord d'une carte ancienne) ne compte pas dès qu'une autre est arrivée.
+    let loaded = 0;
+    const hideOffline = () => {
+      offline.current?.remove();
+      offline.current = null;
+    };
+    hideOffline();
+    tiles.current.on("tileload", () => {
+      loaded++;
+      hideOffline();
+    });
+    tiles.current.on("tileerror", () => {
+      if (loaded > 0 || offline.current) return;
+      const notice = new L.Control({ position: "bottomleft" });
+      notice.onAdd = () => {
+        const div = L.DomUtil.create("div", "map-offline");
+        div.textContent = t("places.mapOffline");
+        return div;
+      };
+      offline.current = notice.addTo(m);
+    });
     m.setMinZoom(spec.minZoom);
     m.setMaxZoom(spec.maxZoom);
   }, [base]);

@@ -886,6 +886,7 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .places-map-area { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .place-map { flex: 1; min-height: 560px; border-radius: 10px; border: 1px solid var(--border); z-index: 0; }
 .place-map.picking { cursor: crosshair; }
+.place-map .map-offline { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 13px; max-width: 320px; }
 .place-map.picking .leaflet-interactive { cursor: crosshair; }
 .places-picking {
   position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
@@ -972,6 +973,9 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .catalogue-results { list-style: none; margin: 0; padding: 4px; border: 1px solid var(--border); border-radius: 8px; max-height: 240px; overflow: auto; }
 .catalogue-results button { width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
 .catalogue-results button:hover { background: var(--surface-muted); }
+.place-choices { display: grid; gap: 4px; margin-top: 4px; }
+.place-abroad { display: flex; gap: 6px; padding: 4px; }
+.place-abroad input { flex: 1; min-width: 0; }
 .gps-field { display: flex; gap: 6px; }
 .gps-field input { flex: 1; min-width: 0; }
 .gps-field button.active { border-color: var(--accent); color: var(--accent-text); }

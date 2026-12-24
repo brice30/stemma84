@@ -1,6 +1,9 @@
 // Carte des lieux : création des lieux, événements par lieu, parcours d'une personne,
 // ancêtres et descendants, placement d'après le catalogue. Données fictives.
 import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { completePlaces } from "../src/routes/places.ts";
 import { browser, testServer } from "./helpers.ts";
@@ -76,6 +79,43 @@ describe("lieux et carte", () => {
     expect(descendants.events.map((e: { year: number }) => e.year).sort()).toEqual([1825, 1826]);
     expect((await b.request("GET", `/api/places/map?person=${jean}&scope=cousins`)).status).toBe(400);
     expect((await b.request("GET", "/api/places/journey?id=inconnu")).status).toBe(404);
+  });
+
+  it("crée le lieu choisi pendant la frappe : commune du catalogue ou autre pays, sans confondre les homonymes", async () => {
+    // Catalogue fictif : une seule commune « Bourg-Exemple », dans le Gard.
+    const dir = mkdtempSync(path.join(tmpdir(), "stemma-catalogue-"));
+    const file = path.join(dir, "catalogues.db");
+    const catalogue = new DatabaseSync(file);
+    catalogue.exec(`CREATE TABLE communes (name TEXT, folded TEXT, kind TEXT, department_code TEXT, department_name TEXT, region_name TEXT, country TEXT, postal_codes TEXT, latitude REAL, longitude REAL);
+      INSERT INTO communes VALUES ('Bourg-Exemple', 'bourg-exemple', 'current', '30', 'Gard', 'Occitanie', 'France', '30999', 43.9, 4.1);`);
+    catalogue.close();
+    const before = process.env.STEMMA_CATALOGUES;
+    process.env.STEMMA_CATALOGUES = file;
+    try {
+      const jean = await person("Jean", "Fictif");
+      // La commune du catalogue : département, région, code postal et coordonnées remplis.
+      const fr = (await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "1850", placeName: "Bourg-Exemple", placeDepartment: "30" })).json.id as string;
+      // Le même nom dans un autre pays : un autre lieu, sans coordonnées françaises.
+      const abroad = (await b.request("POST", "/api/events", { personId: jean, type: "DEAT", date: "1900", placeName: "Bourg-Exemple", placeCountry: "Autriche" })).json.id as string;
+      // Choisis de nouveau : les mêmes lieux, sans doublon.
+      const again = (await b.request("POST", "/api/events", { personId: jean, type: "RESI", date: "1880", placeName: "bourg-exemple", placeCountry: "autriche" })).json.id as string;
+      const places = (await b.request("GET", "/api/places")).json as { id: string; short: string }[];
+      expect(places.map((p) => p.short).sort()).toEqual(["Bourg-Exemple (30)", "Bourg-Exemple (Autriche)"]);
+      const map = (await b.request("GET", "/api/places/map")).json;
+      const byShort = Object.fromEntries(map.places.map((p: { short: string }) => [p.short, p]));
+      expect(byShort["Bourg-Exemple (30)"]).toMatchObject({ departmentName: "Gard", regionName: "Occitanie", postalCode: "30999", country: "France", latitude: 43.9, longitude: 4.1 });
+      expect(byShort["Bourg-Exemple (Autriche)"]).toMatchObject({ departmentCode: null, country: "Autriche", latitude: null, longitude: null });
+      // Décès et domicile dans le lieu autrichien, naissance dans la commune du Gard.
+      const eventsAt = (short: string) => map.events.filter((e: { placeId: string }) => e.placeId === byShort[short].id).length;
+      expect(eventsAt("Bourg-Exemple (Autriche)")).toBe(2);
+      expect(eventsAt("Bourg-Exemple (30)")).toBe(1);
+      expect([fr, abroad, again].every(Boolean)).toBe(true);
+      expect((await b.request("POST", "/api/events", { personId: jean, type: "BURI", placeName: "Bourg-Exemple", placeDepartment: "Gard" })).json).toEqual({ error: "bad_department" });
+    } finally {
+      if (before === undefined) delete process.env.STEMMA_CATALOGUES;
+      else process.env.STEMMA_CATALOGUES = before;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("place les communes d'après le catalogue, sauf les homonymes sans département", () => {

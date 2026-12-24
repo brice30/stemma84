@@ -18,7 +18,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { fileURLToPath } from "node:url";
 import { fold, longDate, placeFullLabel, placeShortLabel, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, insertRow, updateRow, type Values } from "../tree/write.ts";
@@ -264,7 +263,8 @@ export function journey(db: DatabaseSync, personId: string) {
 }
 
 /** Le catalogue des communes, construit à l'installation (voir docs/catalogues.md). */
-export const DEFAULT_CATALOGUE = fileURLToPath(new URL("../../catalogues/catalogues.db", import.meta.url));
+export { DEFAULT_CATALOGUE } from "../catalogues/lookup.ts";
+import { DEFAULT_CATALOGUE } from "../catalogues/lookup.ts";
 
 /**
  * Place les lieux sans coordonnées d'après le catalogue des communes : même

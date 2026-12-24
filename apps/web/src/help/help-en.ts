@@ -198,6 +198,9 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
 1. **Place the known communes** gives their coordinates at once to the French communes recognised without ambiguity.
 2. For the others (same names, hamlets, abroad): open the place, edit it, then click on the map at the right spot.
 3. **Add a place**: search the commune in the catalogue (current and former communes), or type it by hand.
+4. A foreign place taken for a French commune (Vienna in Austria put in Isère): edit it, **This place is not in France**, type the country, then click on the map. All its events follow.
+
+When entering an event, the **Place** field offers below it the possible places for the name typed: those of the tree, the communes of the catalogue, and "in another country".
 
 Base maps come from the Internet: those services see the area shown, never the names in the tree.`,
 
@@ -480,6 +483,8 @@ From then on, Stemma84 asks for the current code at each sign-in.`,
 
   "help.settings.sync.title": "Synchronising a laptop (offline work)",
   "help.settings.sync.body": `The **Windows app** keeps a full copy of the tree and the images on a laptop, to work without a connection (at the archives), then send everything back to the server.
+
+Synchronising is **optional**: without a server, the Windows app works on its own, with its own tree (entered by hand or imported from a GEDCOM file) and its backups.
 
 **On the server** (owner):
 1. In **Laptops**, name the laptop and click **Add a laptop**.

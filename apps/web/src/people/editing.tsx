@@ -16,9 +16,17 @@ import { noteSource } from "../notes/format.ts";
 
 export interface Place {
   id: string;
+  name: string;
   short: string;
   full: string;
 }
+
+/**
+ * Lieux nouveaux choisis pendant la frappe, par leur libellé : une commune du
+ * catalogue (« Vienne (38) ») ou un lieu d'un autre pays (« Vienne (Autriche) »).
+ * placeBody les envoie au serveur, qui crée le lieu au bon endroit.
+ */
+const chosenNewPlaces = new Map<string, { name: string; department?: string; country?: string }>();
 
 /** Places of the tree, read once and shared by every place field. */
 let placesCache: Promise<Place[]> | null = null;
@@ -170,13 +178,57 @@ export function DateField({
   );
 }
 
-/** Lieu tapé ou choisi parmi ceux de l'arbre ; un nom inconnu crée le lieu à l'enregistrement. */
+interface CatalogueMatch {
+  name: string;
+  departmentCode: string | null;
+  departmentName: string | null;
+  country: string;
+  currentName: string | null;
+}
+
+/**
+ * Lieu tapé ou choisi parmi ceux de l'arbre ; un nom inconnu crée le lieu à l'enregistrement.
+ * Tant que le lieu tapé n'est pas reconnu, les lieux possibles de ce nom sont proposés
+ * sous le champ : ceux de l'arbre, les communes du catalogue (Vienne en Isère,
+ * Vienne-en-Val…) et « dans un autre pays » (Vienne en Autriche).
+ */
 export function PlaceField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const places = usePlaces();
   const listId = useId();
-  const chosen = places.find((p) => p.short === value.trim());
+  const typed = value.trim();
+  const chosen = places.find((p) => p.short === typed);
+  const pending = chosenNewPlaces.get(typed);
+  const known = Boolean(chosen || pending);
+  const [communes, setCommunes] = useState<CatalogueMatch[]>([]);
+  const [abroad, setAbroad] = useState(false);
+  const [country, setCountry] = useState("");
+
+  useEffect(() => {
+    setAbroad(false);
+    if (known || typed.length < 2) {
+      setCommunes([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      api<CatalogueMatch[]>("GET", `/api/places/catalogue?q=${encodeURIComponent(typed)}`)
+        .then((list) => setCommunes(list.slice(0, 8)))
+        .catch(() => setCommunes([]));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [typed, known]);
+
+  const folded = fold(typed);
+  // Lieux de l'arbre de ce nom, et communes du catalogue qui n'y sont pas encore.
+  const inTree = known || typed.length < 2 ? [] : places.filter((p) => fold(p.name) === folded || fold(p.name).startsWith(folded)).slice(0, 8);
+  const newCommunes = communes.filter((c) => !places.some((p) => p.short === communeLabel(c)));
+  const pickNew = (labelText: string, place: { name: string; department?: string; country?: string }) => {
+    chosenNewPlaces.set(labelText, place);
+    onChange(labelText);
+  };
+  const nameOnly = typed.replace(/\s*\([^)]*\)\s*$/, "");
+
   return (
-    <Field label={label} wide hint={value.trim() && !chosen ? t("edit.placeNew") : t("edit.placeHint")}>
+    <Field label={label} wide hint={typed && !known ? t("edit.placeNew") : pending ? t("edit.placeChosenNew") : t("edit.placeHint")}>
       <input value={value} onChange={(e) => onChange(e.target.value)} list={listId} autoComplete="off" />
       <datalist id={listId}>
         {places.map((p) => (
@@ -185,14 +237,69 @@ export function PlaceField({ label, value, onChange }: { label: string; value: s
           </option>
         ))}
       </datalist>
+      {!known && typed.length >= 2 && (
+        <div className="place-choices">
+          <span className="hint">{t("edit.placeChoices")}</span>
+          <ul className="catalogue-results">
+            {inTree.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => onChange(p.short)}>
+                  <strong>{p.short}</strong> <span className="hint">{p.full} · {t("edit.placeInTree")}</span>
+                </button>
+              </li>
+            ))}
+            {newCommunes.map((c, i) => (
+              <li key={`${c.name}-${c.departmentCode}-${i}`}>
+                <button type="button" onClick={() => pickNew(communeLabel(c), { name: c.name, department: c.departmentCode ?? undefined, country: c.country })}>
+                  <strong>{communeLabel(c)}</strong> <span className="hint">{c.departmentName ?? c.country}</span>
+                  {c.currentName && <span className="hint"> · {t("places.formerCommune", { name: c.currentName })}</span>}
+                </button>
+              </li>
+            ))}
+            <li>
+              {abroad ? (
+                <span className="place-abroad">
+                  <input
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder={t("edit.placeCountry")}
+                    aria-label={t("edit.placeCountry")}
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (country.trim()) pickNew(`${nameOnly} (${country.trim()})`, { name: nameOnly, country: country.trim() });
+                      }
+                    }}
+                  />
+                  <button type="button" className="secondary" disabled={!country.trim()} onClick={() => pickNew(`${nameOnly} (${country.trim()})`, { name: nameOnly, country: country.trim() })}>
+                    {t("edit.placeAbroadOk")}
+                  </button>
+                </span>
+              ) : (
+                <button type="button" onClick={() => setAbroad(true)}>
+                  {t("edit.placeAbroad", { name: nameOnly })}
+                </button>
+              )}
+            </li>
+          </ul>
+        </div>
+      )}
     </Field>
   );
 }
 
-/** Le lieu tel que le serveur l'attend : celui de l'arbre s'il est reconnu, sinon le nom tapé. */
+/** Libellé court d'une commune du catalogue, comme celui d'un lieu de l'arbre : « Vienne (38) ». */
+const communeLabel = (c: CatalogueMatch) =>
+  c.departmentCode && fold(c.country) === "france" ? `${c.name} (${c.departmentCode})` : `${c.name} (${c.country})`;
+
+/** Le lieu tel que le serveur l'attend : celui de l'arbre s'il est reconnu, celui choisi pendant la frappe, sinon le nom tapé. */
 export const placeBody = (places: Place[], typed: string) => {
   const chosen = places.find((p) => p.short === typed.trim());
-  return chosen ? { placeId: chosen.id } : { placeName: typed };
+  if (chosen) return { placeId: chosen.id };
+  const pending = chosenNewPlaces.get(typed.trim());
+  if (pending) return { placeName: pending.name, placeDepartment: pending.department, placeCountry: pending.country };
+  return { placeName: typed };
 };
 
 export function Field({ label, hint, children, wide }: { label: string; hint?: ReactNode; children: ReactNode; wide?: boolean }) {
@@ -833,7 +940,9 @@ interface ListedPerson {
   deathYear: string | null;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+function fold(s: string): string {
+  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
 
 /** « de Pierre », « d'Anne » : élision devant une voyelle. */
 const ofName = (name: string) => (/^[aeiouyàâäéèêëîïôöùûü]/i.test(name) ? `d'${name}` : `de ${name}`);

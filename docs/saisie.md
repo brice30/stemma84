@@ -364,17 +364,17 @@ C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même.
 
 L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 
-- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements, sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
+- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements (dont les unions : mariages, bans, contrats et PACS), sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
 - **naissances et décès par quart de siècle**, en barres, avec les chiffres au survol et un tableau dépliable ;
 - **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts montre les implexes ;
 - **actes sourcés par génération** d'ancêtres directs ;
-- **âge moyen à la première union**, hommes et femmes, par demi-siècle ;
-- **écart d'âge entre conjoints**, par demi-siècle du mariage : de combien d'années le mari est en moyenne l'aîné (négatif : l'épouse), et la part des couples où c'est le mari ou l'épouse qui est l'aîné ;
+- **âge moyen à la première union** (mariage ou PACS), hommes et femmes, par demi-siècle ;
+- **écart d'âge entre conjoints**, par demi-siècle de l'union (mariage ou PACS, le plus ancien des deux) : de combien d'années l'homme est en moyenne l'aîné (négatif : la femme), et la part des couples où c'est l'un ou l'autre qui est l'aîné. Un PACS se saisit comme un événement du couple de type « Événement » avec « PACS » pour libellé, comme Heredis l'exporte (`EVEN`, `TYPE PACS`) ;
 - **origine des ancêtres par région** : la région actuelle du lieu de naissance (ou de baptême) de chaque ancêtre de l'individu principal, d'après la région du lieu ou son département ; un lieu hors de France compte pour son pays ;
 - **recherches à faire par département**, **noms**, **prénoms**, **professions** et **communes** les plus fréquents ;
 - les **anniversaires** des 30 prochains jours (personnes sans décès connu nées il y a moins de 110 ans ; propriétaire et éditeurs seulement) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
 
-**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année du mariage), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
+**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année du mariage ou du PACS), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
 
 **Personnaliser** : chaque tuile et chaque tableau prend des flèches pour le déplacer et une croix pour le retirer ; la liste **Ajouter un bloc** remet un bloc retiré, **Disposition par défaut** revient à l'ordre d'origine. La disposition et la période sont gardées dans le navigateur (chacun la sienne, sur chaque appareil).
 
@@ -510,7 +510,12 @@ Seule l'interface change : les noms, les lieux, les titres de sources, les notes
 
 ## Les lieux
 
-Le champ **Lieu** propose les lieux déjà présents dans l'arbre. Un nom qui n'y figure pas crée un nouveau lieu (« Nouveau lieu : il sera ajouté à l'arbre »). Le même nom tapé deux fois donne le même lieu. La **précision du lieu** (hameau, rue, maison) reste propre à l'événement.
+Le champ **Lieu** propose les lieux déjà présents dans l'arbre. Tant que le nom tapé n'est pas un lieu de l'arbre, les **lieux possibles** de ce nom s'affichent sous le champ :
+- les lieux de l'arbre qui portent ce nom (« Vienne (38) », « Vienne (Autriche) ») ;
+- les communes du catalogue (Vienne en Isère, Vienne-en-Val…), créées avec leur département, leur région et leurs coordonnées ;
+- **« Vienne dans un autre pays… »** : on tape le pays (Autriche), et le lieu est créé hors de France, sans coordonnées (à placer ensuite sur la carte, écran Lieux).
+
+Sans choix dans la liste, un nom qui n'est pas dans l'arbre crée un nouveau lieu en France, comme avant. Le même nom tapé deux fois donne le même lieu. La **précision du lieu** (hameau, rue, maison) reste propre à l'événement.
 
 ### L'écran Lieux et la carte
 
@@ -523,7 +528,9 @@ Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre
 - Un clic sur un point ou sur un lieu de la liste ouvre sa fiche : adresse complète, coordonnées, et tout ce qui s'y est passé, avec un lien vers la fiche de chaque personne.
 - Une précision de lieu qui a ses propres coordonnées GPS (lieu-dit, rue) a son propre point.
 
-**Ajouter un lieu** : chercher la commune dans le catalogue (communes actuelles et disparues) remplit le nom, le département, la région et les coordonnées. On peut aussi tout saisir à la main, puis **Cliquer sur la carte** à l'endroit du lieu. **Modifier** corrige un lieu ; **Supprimer** n'apparaît que pour un lieu qui ne sert à aucun événement.
+**Ajouter un lieu** : chercher la commune dans le catalogue (communes actuelles et disparues) remplit le nom, le département, la région et les coordonnées. On peut aussi tout saisir à la main, puis **Cliquer sur la carte** à l'endroit du lieu. **Modifier** corrige un lieu, pour tous ses événements à la fois ; **Supprimer** n'apparaît que pour un lieu qui ne sert à aucun événement.
+
+**Un lieu étranger rangé en France** (Vienne en Autriche pris pour Vienne en Isère) : **Modifier**, puis **Ce lieu n'est pas en France** retire le code postal, le département, la région et les coordonnées ; tapez le pays, puis **Cliquer sur la carte** à l'endroit du lieu.
 
 **Placer les communes connues** donne leurs coordonnées aux lieux qui n'en ont pas, d'après le catalogue, quand le nom et le département désignent une seule commune. Les homonymes sans département, les lieux hors de France et les lieux-dits restent à placer à la main (case « Seulement les lieux sans coordonnées »).
 

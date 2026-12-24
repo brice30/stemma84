@@ -208,6 +208,9 @@ Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_00
 1. **Placer les communes connues** donne d'un coup leurs coordonnées aux communes françaises reconnues sans ambiguïté.
 2. Pour les autres (homonymes, lieux-dits, étranger) : ouvrez le lieu, **Modifier**, puis **Cliquer sur la carte** à l'endroit voulu.
 3. **Ajouter un lieu** : cherchez la commune dans le catalogue (communes actuelles et disparues), ou saisissez-la à la main.
+4. Un lieu étranger pris pour une commune française (Vienne en Autriche placée en Isère) : **Modifier**, **Ce lieu n'est pas en France**, tapez le pays, puis **Cliquer sur la carte**. Tous ses événements suivent.
+
+En saisissant un événement, le champ **Lieu** propose sous lui les lieux possibles du nom tapé : ceux de l'arbre, les communes du catalogue, et « dans un autre pays ».
 
 Les fonds de carte viennent d'Internet : ces services voient la zone affichée, jamais les noms de l'arbre.`,
 
@@ -503,6 +506,8 @@ En plus du mot de passe, un code à 6 chiffres donné par une application de vot
   // ---------------------------------------------------------------------------
   "help.settings.sync.title": "Synchroniser un portable (travail hors ligne)",
   "help.settings.sync.body": `L'**application Windows** garde sur un portable une copie complète de l'arbre et des images, pour travailler sans connexion (en salle d'archives), puis tout renvoyer au serveur.
+
+La synchronisation est **facultative** : sans serveur, l'application Windows fonctionne seule, avec son propre arbre (créé à la main ou importé d'un fichier GEDCOM) et ses sauvegardes.
 
 **Sur le serveur** (propriétaire) :
 1. Dans **Portables**, donnez un nom au portable et cliquez sur **Ajouter un portable**.

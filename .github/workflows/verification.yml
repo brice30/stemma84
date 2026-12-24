@@ -148,6 +148,15 @@ jobs:
         run: |
           npm ci
           npm run dist
+      # L'installateur doit marcher sur un PC sans Internet : il embarque toute l'application
+      # (cible « nsis », pas « nsis-web » qui la téléchargerait). Un fichier trop petit trahirait l'inverse.
+      - name: Vérifier que l'installateur contient tout
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          size=$(stat -c %s "desktop/release/Stemma84-Setup-$version.exe")
+          echo "Taille de l'installateur : $size octets"
+          if [ "$size" -lt 80000000 ]; then echo "Installateur trop petit : il ne contient pas toute l'application."; exit 1; fi
       - name: Joindre à la version
         shell: bash
         env:
