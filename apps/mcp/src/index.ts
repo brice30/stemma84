@@ -20,6 +20,10 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { MILITARY_NOTE, PHYSICAL_FIELDS, PHYSICAL_NOTE, SERVICE_FIELDS } from "@stemma84/core";
+
+/** Rubriques d'une note de registre matricule, telles que Stemma84 les relit (packages/core/src/military.ts). */
+const rubrics = (fields: readonly { fr: string }[]) => fields.map((f) => `« **${f.fr}** : … »`).join(", ");
 
 /** Appel de l'API HTTP de Stemma84 avec le jeton de l'utilisateur. */
 export type ApiCaller = (method: "GET" | "POST", path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
@@ -45,6 +49,10 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Une page de registre porte souvent plusieurs actes (un baptême et une sépulture sur la même vue). Chaque acte a alors sa propre image, copie de la même page rangée sous son nom : images[].otherActs (get_source) dit quels autres actes partagent la page. Quand get_source donne pageSuggestions (même cote, même vue, déjà rangée pour un autre acte) et que vous lisez l'acte sur cette page, proposez reuse_image (targetId = la source, mediaId) plutôt que de demander un nouveau fichier. attach_media accepte aussi un fichier identique à une image d'un autre acte ; il n'est refusé que si la source visée a déjà cette page (already_attached). Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
 - Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
 - Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
+- Registres matricules (source de type military, événement MILI) : une fiche occupe souvent une moitié de double page ; regardez la page entière, puis lisez la fiche par bandes (état civil et signalement en haut, détail des services au milieu, localités successives à droite ou en bas). Transcrivez-la dans la source, puis proposez deux notes de la personne, à part des autres (create_note, ou update_note si elles existent déjà : get_person les montre) :
+  · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
+  · note « ${PHYSICAL_NOTE.fr} » : ${rubrics(PHYSICAL_FIELDS)}.
+  Une rubrique par ligne, son nom en gras suivi de « : », dans cet ordre ; une rubrique de plusieurs lignes (détail des services, localités) continue sur les lignes suivantes, sans ligne vide ; omettez une rubrique que la fiche ne donne pas. Recopiez les mentions comme elles sont écrites. Gardez ce qu'une note existante contient d'autre. Proposez aussi l'événement MILI (date d'incorporation, corps dans details) s'il manque, avec la source citée, et signalez dans la raison les résidences (RESI) et la profession que la fiche apporte, sans les créer sans les vérifier.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;

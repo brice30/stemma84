@@ -132,6 +132,10 @@ Claude voit les images lui-même, par le connecteur : vous n'avez pas à les ouv
 
 Les images ouvertes par Claude font partie de la conversation, comme le reste (voir « Ce qui part chez Anthropic »).
 
+### Les registres matricules
+
+Claude lit aussi les fiches matricules : la page entière d'abord (souvent deux fiches sur une double page), puis la fiche par bandes. Il transcrit la fiche dans la source, puis propose les deux notes de la personne, rangées comme le formulaire **Registre matricule** les écrit : **Service militaire** (classe, numéro, bureau, instruction, conseil de révision, services, campagnes, blessures, décorations, localités) et **Description physique** (le signalement). Si les notes existent déjà, il propose de les compléter en gardant leur contenu. Il propose aussi l'événement **Service militaire** s'il manque, et signale les résidences et la profession que la fiche apporte, à vérifier avant de les ajouter. Voir [saisie.md](saisie.md#le-registre-matricule).
+
 ### Les recherches et corrections que Claude propose
 
 L'outil **find_leads** donne à Claude les pistes que Stemma84 repère lui-même. Claude les vérifie dans les actes, puis propose :

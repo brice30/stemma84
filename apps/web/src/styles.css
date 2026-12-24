@@ -1334,3 +1334,7 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 
 /* Mode édition de l'arbre (TreeScreen) : bouton bien visible quand il est actif. */
 .tree-edit-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Registre matricule (MilitaryForm) : trois groupes de rubriques. */
+.military-group { border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px 12px; margin: 10px 0; }
+.military-group legend { padding: 0 6px; font-weight: 600; color: var(--text-muted); }

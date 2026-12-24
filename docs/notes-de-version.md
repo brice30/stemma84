@@ -6,6 +6,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.23.0
+
+**Registres matricules**
+- Sur la fiche d'une personne, en mode Modifier, **Registre matricule** ouvre un formulaire qui suit la fiche matricule. Ce qu'on y saisit va dans deux notes, montrées à part sous **Service militaire** : la note **Service militaire** (classe, numéro, bureau de recrutement, instruction, conseil de révision, services, campagnes, blessures, décorations, localités successives) et la note **Description physique** (le signalement).
+- Le formulaire crée aussi l'événement **Service militaire** (date d'incorporation, lieu, corps) s'il manque.
+- Les notes déjà nommées « Service militaire » ou « Description physique » sont reprises, sans perdre ce qu'elles contiennent d'autre. Elles restent du texte ordinaire, gardé tel quel par l'export GEDCOM.
+- Claude (MCP) sait lire une fiche matricule et proposer ces deux notes, rangées de la même façon, et l'événement Service militaire. Voir [saisie.md](saisie.md#le-registre-matricule).
+
 ## 0.22.1
 
 **Chronologie redessinée, sur le modèle de Gramps Web**

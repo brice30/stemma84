@@ -62,6 +62,7 @@ import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
 import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { NoteText } from "../notes/NoteText.tsx";
+import { MilitaryForm, militaryNotes } from "./MilitaryForm.tsx";
 
 interface PersonRef {
   id: string;
@@ -215,6 +216,7 @@ type Editing =
   | { kind: "identity" }
   | { kind: "event"; id: string; owner: Owner; type?: string; chooseType?: boolean }
   | { kind: "note"; id: string; owner: Owner }
+  | { kind: "military" }
   | { kind: "relative"; relation: Relation; familyId?: string }
   | { kind: "citation"; id: string; target: string }
   | null;
@@ -531,6 +533,8 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   if (error) return <p className="error">{error}</p>;
   if (!record) return <p className="hint">{t("record.loading")}</p>;
   const self: Owner = { personId: record.id };
+  /** Notes « Service militaire » et « Description physique » (registre matricule), montrées à part. */
+  const military = militaryNotes(record.notes);
 
   const main = record.names[0] ?? { given: "", surname: "" };
   const fullName = `${main.given} ${main.surname}`.trim();
@@ -766,9 +770,33 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             </Section>
           )}
 
-          {(record.notes.length > 0 || changing) && (
+          {(military.service || military.physical || changing) && (
+            <Section title={t("military.section")}>
+              {editing?.kind === "military" ? (
+                <MilitaryForm personId={record.id} notes={record.notes} hasServiceEvent={record.events.some((e) => e.type === "MILI")} onSaved={saved} onCancel={cancel} />
+              ) : (
+                <>
+                  {[military.service, military.physical].map(
+                    (n) =>
+                      n &&
+                      n.id !== hidden && (
+                        <NoteBlock
+                          key={n.id}
+                          note={n}
+                          swipe={swipe(() => open({ kind: "military" }, "military"), `/api/notes/${n.id}`, n.id, t("undo.note"))}
+                          editButton={editButton(() => open({ kind: "military" }, "military"), t("edit.edit"), "military")}
+                        />
+                      ),
+                  )}
+                  {addButton(military.service || military.physical ? t("military.edit") : t("military.add"), () => open({ kind: "military" }, "military"), "military")}
+                </>
+              )}
+            </Section>
+          )}
+
+          {(military.others.length > 0 || changing) && (
             <Section title={t("record.notes")}>
-              {notesOf(record.notes, self)}
+              {notesOf(military.others, self)}
               {addButton(t("edit.addNote"), () => open({ kind: "note", id: "new", owner: self }, "note-new-self"), "note-new-self")}
             </Section>
           )}

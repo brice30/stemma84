@@ -14,3 +14,4 @@ export * from "./gedcom/export.ts";
 export * from "./regions.ts";
 export * from "./media-order.ts";
 export * from "./archive-link.ts";
+export * from "./military.ts";

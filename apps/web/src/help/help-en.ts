@@ -60,6 +60,13 @@ To link the person to their family, open the record and use the **Parents** and 
 7. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
 8. On a tablet or phone, **swipe left** on an event, a note or a citation: **Edit** and **Delete** appear, even outside Edit mode. A swipe all the way across deletes at once. After a deletion, **Undo** stays at the bottom of the screen for a few seconds.
 
+## Military register
+In Edit mode, **Military register** (**Military service** section) opens a form that follows the French military register (registre matricule):
+- the **Military service** note: class, service number, recruiting office, level of education, draft board decision, details of service, campaigns, wounds, decorations, successive addresses;
+- the **Physical description** note: hair, eyebrows, eyes, forehead, nose, mouth, chin, face, complexion, height, distinguishing marks;
+- if the person has none yet, the **Military service** event (date of enlistment, place, unit).
+Both notes show apart from the other notes, one field per line. A note already titled "Military service" or "Physical description" is reused: whatever it holds outside the fields is kept. Leave empty what the record does not give; cite the source on the event.
+
 ## Adding family
 1. In edit mode, under **Parents**: add the father, the mother, a brother or sister.
 2. Under **Unions**: add a spouse, then a child under the union.

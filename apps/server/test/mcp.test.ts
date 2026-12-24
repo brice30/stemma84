@@ -59,6 +59,11 @@ describe("serveur MCP", () => {
     expect(tools).toContain("search_persons");
     expect(tools).toContain("get_source");
     expect(tools).not.toContain("propose_change");
+    // Consignes des registres matricules : les rubriques des deux notes, telles que Stemma84 les relit.
+    const instructions = client.getInstructions() ?? "";
+    expect(instructions).toContain("note « Service militaire »");
+    expect(instructions).toContain("« **Classe** : … »");
+    expect(instructions).toContain("« **Cheveux** : … »");
 
     const found = JSON.parse(textOf(await client.callTool({ name: "search_persons", arguments: { query: "fictif jean" } })));
     expect(found.persons).toEqual([expect.objectContaining({ id: jean, name: "FICTIF Jean", birth: "1825" })]);

@@ -65,6 +65,13 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 7. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
 8. Sur tablette ou téléphone, **faites glisser vers la gauche** un événement, une note ou une citation : **Modifier** et **Supprimer** apparaissent, même hors du mode Modifier. Un glissement jusqu'au bord supprime directement. Après une suppression, **Annuler** reste proposé quelques secondes en bas de l'écran.
 
+## Registre matricule
+En mode Modifier, **Registre matricule** (rubrique **Service militaire**) ouvre un formulaire qui suit la fiche matricule :
+- la note **Service militaire** : classe, numéro matricule, bureau de recrutement, degré d'instruction, décision du conseil de révision, détail des services, campagnes, blessures, décorations, localités successives ;
+- la note **Description physique** : cheveux, sourcils, yeux, front, nez, bouche, menton, visage, teint, taille, marques particulières ;
+- si la personne n'en a pas encore, l'événement **Service militaire** (date d'incorporation, lieu, corps).
+Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une note déjà nommée « Service militaire » ou « Description physique » est reprise : ce qu'elle contient hors des rubriques est gardé. Laissez vide ce que la fiche ne donne pas ; citez la source sur l'événement.
+
 ## Ajouter de la famille
 1. En mode Modifier, dans **Parents** : **Ajouter le père**, **Ajouter la mère**, **Ajouter un frère ou une sœur**.
 2. Dans **Unions** : **Ajouter un conjoint**, puis sous l'union **Ajouter un enfant**.

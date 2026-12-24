@@ -15,6 +15,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).
 - **Chronologie** : tous les événements datés sur une frise que l'on zoome et fait glisser, filtrée sur une personne, ses ancêtres, ses descendants ou un lieu.
 - **Historique des modifications** : qui a changé quoi et quand, champ par champ, avec annulation (pour tout l'arbre ou pour une personne).
+- **Registres matricules** : un formulaire qui suit la fiche matricule, rangée dans deux notes (service militaire, description physique) ; Claude sait les lire et les proposer.
 - **Saisie rapide** sur la fiche, âge écrit dans l'acte et naissance estimée, notes mises en forme, calendrier républicain.
 - **Lieux et carte** : catalogue des communes, parcours d'une personne, fonds IGN, état-major et Cassini.
 - **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription. La cote et la vue sont proposées d'après le permalien ; les images d'un acte se rangent dans l'ordre et se déplacent d'un glisser.

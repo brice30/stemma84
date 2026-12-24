@@ -1,6 +1,6 @@
 {
   "name": "@stemma84/server",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "description": "HTTP API, database and media storage of Stemma84. Also serves the web app.",
   "license": "AGPL-3.0-or-later",
   "type": "module",

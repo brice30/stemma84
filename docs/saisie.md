@@ -119,6 +119,27 @@ Une ligne vide sépare deux paragraphes ; un simple retour à la ligne est gard�
 
 **Notes importées en HTML.** Heredis écrit ses notes en HTML : jusqu'ici, on voyait les balises (`<div><ul><li style=…>`). Elles s'affichent maintenant mises en forme, avec leurs listes, leur gras et leurs liens. À la première modification, la note est enregistrée sous la forme ci-dessus. Le HTML n'est jamais affiché tel quel : ni script, ni style, ni lien autre que `http` ou `https`. À l'export GEDCOM, une note part telle qu'elle est enregistrée (avec ses `**`, `-`, `[…](…)`), lisible dans n'importe quel logiciel.
 
+### Le registre matricule
+
+Un registre matricule (fiche du recrutement militaire) se range dans **deux notes** de la personne, à part des autres notes, sous la rubrique **Service militaire** de la fiche :
+
+- la note **Service militaire** : classe, numéro matricule, bureau de recrutement, degré d'instruction, décision du conseil de révision, détail des services (incorporation, corps, grades, libération…), campagnes, blessures, décorations, localités successives ;
+- la note **Description physique** : le signalement, c'est-à-dire cheveux, sourcils, yeux, front, nez, bouche, menton, visage, teint, taille, marques particulières.
+
+En mode Modifier, **Registre matricule** ouvre un formulaire avec ces rubriques. S'il n'existe pas encore, il crée aussi l'événement **Service militaire** (date d'incorporation, lieu, corps d'affectation) ; la source « Registre matricule » se cite sur cet événement, avec ses images, comme pour un acte.
+
+Chaque note reste un texte ordinaire, lisible dans n'importe quel logiciel et gardé tel quel par l'export GEDCOM : une rubrique par ligne, son nom en gras.
+
+```
+**Classe** : 1912
+**Numéro matricule** : 1234
+**Détail des services** :
+Incorporé au 00e régiment d'infanterie le 10 octobre 1913.
+Passé au 00e régiment d'infanterie le 2 mars 1915.
+```
+
+Une rubrique de plusieurs lignes se poursuit jusqu'à la rubrique suivante (ou une ligne vide). Une note dont le titre est déjà « Service militaire » ou « Description physique » (par exemple importée de Heredis) est reprise par le formulaire : les lignes qu'il ne sait pas ranger dans une rubrique sont gardées, à la fin. Les rubriques sont décrites dans [packages/core/src/military.ts](../packages/core/src/military.ts).
+
 ### La photo
 
 En mode Modifier, l'icône photo sous le rond des initiales permet de choisir une image (JPEG, PNG ou WebP, 10 Mo au maximum) pour illustrer la personne. Elle remplace les initiales ; un clic dessus l'ouvre en grand. On peut la changer ou la retirer : retirer la photo ne supprime pas le fichier, qui reste dans le dossier des médias, rangé dans `portraits/` sous le nom de la personne (`portraits/DUPONT_Jean-Pierre.jpg`).
