@@ -242,20 +242,28 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
   // ---------------------------------------------------------------------------
   "help.chronology.title": "La chronologie",
-  "help.chronology.body": `Tous les événements datés de l'arbre (naissances, mariages, décès…) sur une frise, du plus ancien au plus récent.
+  "help.chronology.body": `Tous les événements datés de l'arbre (naissances, mariages, décès…) sur une ligne de temps horizontale, du plus ancien à gauche au plus récent à droite. Au départ, elle montre les dix derniers événements.
+
+## Lire la frise
+- Chaque événement est un **point** sur la ligne, de la couleur de son type : bleu pour une naissance, orange pour un décès, vert pour un mariage, jaune pour un baptême, rose pour une inhumation, gris pour le reste.
+- Sa forme dit la précision de la date : un **rond plein** pour une date sûre, un **rond vide** pour une date approximative (vers, estimée, calculée), un **triangle vers la gauche** pour « avant », **vers la droite** pour « après » ou « entre ».
+- La **zone ombrée** au-dessus de la ligne montre où les événements se concentrent dans la période affichée.
+- Quand il reste assez peu d'événements à l'écran, leurs **étiquettes** apparaissent (« Naissance de … » et la date), reliées à leur point par un trait fin. Sinon, zoomez : « Zoomez pour voir le détail des événements » le rappelle en bas.
+- Le survol d'un point donne son résumé et son lieu.
 
 ## Se déplacer
-- **Glisser** (souris ou doigt) déplace la frise ; **+** et **−**, la molette ou un pincement zooment ; le bouton **Tout voir** revient à l'ensemble.
-- De loin, chaque événement est un point ; en zoomant, son libellé apparaît (type d'acte, personne). Les événements trop serrés se rangent sur plusieurs lignes, et un compteur **+N** regroupe le reste.
-- Un **clic sur un point** montre ses événements et ceux de la même date, avec un lien vers chaque personne.
+- **Glisser** (souris ou doigt), ou les **flèches** du clavier, déplace la frise.
+- La **molette**, un **pincement**, les touches **+** et **−** ou les boutons en bas à droite zooment ; le bouton du milieu revient à la vue de départ. Les graduations passent des années aux mois puis aux jours.
+- Un **clic sur un point** affiche son étiquette et celles de la même date, même de loin ; un clic sur le fond les retire.
+- Un **clic sur une étiquette** ouvre le détail, sous la frise : les événements de cette date, leur lieu, et un lien vers chaque personne.
 
 ## Filtrer
-- **Une personne** : ses seuls événements, ou ceux de tous ses **ancêtres** ou de tous ses **descendants** (elle comprise).
-- **Un lieu** : tout ce qui s'y est passé.
+- **Filtrer sur une personne** : ses seuls événements (ceux de ses unions compris), ou ceux de tous ses **ancêtres** ou de tous ses **descendants**.
+- **Filtrer sur un lieu** : tout ce qui s'y est passé.
 - La pastille montre le filtre ; sa croix revient à tout l'arbre.
 - Depuis la fiche d'une personne ou la carte d'un lieu, **Afficher sur la chronologie** ouvre la frise déjà filtrée.
 
-Seuls les événements datés y figurent ; une date approximative (« vers 1790 ») est placée à son année.`,
+Seuls les événements datés y figurent ; une année seule (« 1790 ») est placée au milieu de l'année.`,
 
   "help.history.title": "L'historique des modifications",
   "help.history.body": `Chaque enregistrement fait dans l'arbre devient une **révision** : qui l'a fait, quand, d'où (saisie, proposition de l'IA acceptée, annulation, synchronisation avec l'application Windows), et les fiches touchées.

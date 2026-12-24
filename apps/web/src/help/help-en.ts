@@ -229,20 +229,28 @@ A research task never disappears by itself: once the record is found, set it to 
 Open corrections count in the orange badge of the record.`,
 
   "help.chronology.title": "The timeline",
-  "help.chronology.body": `Every dated event of the tree (births, marriages, deaths…) on a timeline, from oldest to newest.
+  "help.chronology.body": `Every dated event of the tree (births, marriages, deaths…) on a horizontal time line, oldest on the left, newest on the right. It starts on the last ten events.
+
+## Reading it
+- Each event is a **dot** on the line, coloured by type: blue for a birth, orange for a death, green for a marriage, yellow for a baptism, pink for a burial, grey for the rest.
+- Its shape tells how precise the date is: a **filled circle** for a sure date, a **hollow circle** for an approximate one (about, estimated, calculated), a **left triangle** for "before", a **right triangle** for "after" or "between".
+- The **shaded area** above the line shows where events gather in the period shown.
+- When few enough events remain on screen, their **labels** appear ("Birth of …" and the date), linked to their dot by a thin line. Otherwise zoom in: "Zoom in to see event details" reminds you at the bottom.
+- Hovering a dot gives its summary and place.
 
 ## Moving around
-- **Drag** (mouse or finger) to move; **+** and **−**, the wheel or a pinch zoom; **Show all** goes back to the whole.
-- From afar each event is a dot; zoomed in, its label appears (event type, person). Crowded events stack on several rows, and a **+N** counter groups the rest.
-- **Click a dot** to see its events and those of the same date, with a link to each person.
+- **Drag** (mouse or finger), or the keyboard **arrows**, to move.
+- The **wheel**, a **pinch**, the **+** and **−** keys or the buttons at the bottom right zoom; the middle button goes back to the starting view. Ticks go from years to months to days.
+- **Click a dot** to show its label and those of the same date, even from afar; click the background to remove them.
+- **Click a label** to open the details below the timeline: the events of that date, their place, and a link to each person.
 
 ## Filtering
-- **A person**: only their events, or those of all their **ancestors** or **descendants** (themselves included).
-- **A place**: everything that happened there.
+- **Filter on a person**: only their events (their unions included), or those of all their **ancestors** or **descendants**.
+- **Filter on a place**: everything that happened there.
 - The chip shows the filter; its cross goes back to the whole tree.
 - From a person's record or a place's card, **Show on the timeline** opens the timeline already filtered.
 
-Only dated events appear; an approximate date ("about 1790") is placed at its year.`,
+Only dated events appear; a year alone ("1790") is placed in the middle of the year.`,
 
   "help.history.title": "Change history",
   "help.history.body": `Every save in the tree becomes a **revision**: who made it, when, where it came from (editing, an accepted AI proposal, an undo, a sync with the Windows app), and the records touched.

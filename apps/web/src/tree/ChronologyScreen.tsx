@@ -1,20 +1,29 @@
 /**
  * Chronologie : tous les événements datés de l'arbre sur une frise horizontale,
- * comme celle de Gramps Web.
+ * sur le modèle de celle de Gramps Web.
  *
- * - On se déplace en glissant (souris ou doigt) ; on zoome avec les boutons + et −,
- *   la molette, ou en pinçant sur un écran tactile.
- * - De loin, chaque événement est un point ; en zoomant, son libellé apparaît
- *   (type, personne). Les événements trop serrés se rangent sur plusieurs lignes ;
- *   au-delà, un compteur « +N » les regroupe.
- * - Un clic sur un point montre ses événements et ceux de la même date.
+ * - Une seule ligne de temps au milieu de l'écran, graduée dessous (années, puis
+ *   mois et jours en zoomant). Chaque événement y est un point, de la couleur de
+ *   son type (naissance, décès, mariage, baptême, inhumation, autre). Une date
+ *   « avant » est un triangle vers la gauche, « après » ou « entre » vers la
+ *   droite ; une date approximative (vers, estimée, calculée) est un rond vide.
+ * - Au-dessus de la ligne, une zone ombrée montre où les événements se
+ *   concentrent dans la période affichée.
+ * - Quand il reste assez peu d'événements à l'écran, leurs étiquettes
+ *   apparaissent (« Naissance de … » et la date), reliées à leur point par un
+ *   trait fin, rangées au-dessus et au-dessous de la ligne pour ne pas se
+ *   chevaucher. Un clic sur un point montre son étiquette et celles de la même
+ *   date ; un clic sur une étiquette ouvre le détail, avec les personnes.
+ * - On se déplace en glissant (souris ou doigt) ou avec les flèches du clavier ;
+ *   on zoome avec la molette, un pincement, les touches + et − ou les boutons en
+ *   bas à droite. Au départ, la frise montre les dix derniers événements.
  * - Filtres : une personne (elle seule, ses ancêtres ou ses descendants), ou un
  *   lieu ; une pastille montre le filtre, la croix revient à tout l'arbre.
  *
  * Les données viennent de GET /api/timeline (routes/timeline.ts).
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent } from "react";
-import { IconMinus, IconPlus, IconX, IconZoomReset } from "@tabler/icons-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { IconArrowsHorizontal, IconMapPin, IconUser, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
@@ -25,6 +34,7 @@ interface TimelineEvent {
   id: string;
   type: string;
   label: string | null;
+  date: string;
   dateText: string | null;
   sort: string;
   place: string | null;
@@ -37,60 +47,192 @@ interface Place {
   short: string;
   full: string;
 }
+/** Personne choisie comme filtre : son identifiant et son nom. */
+interface Chosen {
+  id: string;
+  name: string;
+}
+/** Période affichée, en années décimales. */
+interface Domain {
+  start: number;
+  end: number;
+}
+
+const DAYS_PER_YEAR = 365.25;
+/** Bornes du zoom : au plus mille ans à l'écran, au moins deux semaines. */
+const MAX_SPAN = 1000;
+const MIN_SPAN = 14 / DAYS_PER_YEAR;
+const MARGIN = 20;
+const DOT_RADIUS = 6;
+const FONT = 13;
+/** Deux lignes de texte et leur interligne. */
+const LABEL_HEIGHT = 36;
+const LEVEL_GAP = 4;
+const LABEL_H_GAP = 8;
+/** Hauteur maximale de la zone de densité, au-dessus de la ligne. */
+const DENSITY_HEIGHT = 48;
+const DENSITY_SAMPLES = 200;
+/** Place minimale d'une étiquette : au-delà de largeur / 90 événements visibles, pas d'étiquettes. */
+const MIN_LABEL_WIDTH = 90;
+const INITIAL_EVENTS = 10;
+
+/** Couleurs des types d'événements, dans un ordre fixe lisible par les daltoniens ; gris pour les autres. */
+const TYPE_COLORS: Record<string, string> = {
+  BIRT: "#2a78d6",
+  DEAT: "#eb6834",
+  MARR: "#1baf7a",
+  BAPM: "#eda100",
+  CHR: "#eda100",
+  BURI: "#e87ba4",
+};
+const OTHER_COLOR = "#999999";
+export const colorOf = (type: string) => TYPE_COLORS[type] ?? OTHER_COLOR;
 
 /** « 1825-03-12 » → 1825,19 (mois ou jour 00 : milieu de l'année ou du mois). */
 export function yearOf(sort: string): number {
   const [y, m, d] = sort.split("-").map(Number) as [number, number?, number?];
   if (!m) return y + 0.5;
-  return y + (m - 1) / 12 + (d ? (d - 1) / 365 : 1 / 24);
-}
-/** Pas des graduations, d'après la place d'une année à l'écran. */
-export function tickStep(pxPerYear: number): number {
-  for (const step of [1, 2, 5, 10, 20, 25, 50, 100, 200, 500]) if (step * pxPerYear >= 70) return step;
-  return 1000;
+  return y + (m - 1) / 12 + (d ? (d - 1) / DAYS_PER_YEAR : 1 / 24);
 }
 
-const LABEL_WIDTH = 170;
-const LANES = 8;
-const LANE_HEIGHT = 34;
-/** À partir de cette place par an, les libellés s'affichent. */
-const LABELS_FROM = 40;
-
-interface Placed {
-  key: string;
-  x: number;
-  lane: number;
-  events: TimelineEvent[];
-  overflow?: number;
+/** Forme du point d'après la date GEDCOM : avant, après (ou entre), approximative, ou exacte. */
+export function dateShape(date: string): { shape: "circle" | "before" | "after"; hollow: boolean } {
+  const d = date.trim().toUpperCase();
+  const shape = /^(BEF|TO)\b/.test(d) ? "before" : /^(AFT|FROM|BET)\b/.test(d) ? "after" : "circle";
+  return { shape, hollow: /^(ABT|EST|CAL|INT)\b/.test(d) };
 }
 
-/** Range les groupes (une date chacun) sur des lignes, sans chevauchement. */
-function placeGroups(groups: { key: string; x: number; events: TimelineEvent[] }[], width: number): Placed[] {
-  const laneEnd: number[] = Array(LANES).fill(-Infinity);
-  const out: Placed[] = [];
-  let pending: Placed | null = null;
-  for (const g of groups) {
-    const lane = laneEnd.findIndex((end) => end <= g.x);
-    if (lane >= 0) {
-      laneEnd[lane] = g.x + width;
-      out.push({ ...g, lane });
-      pending = null;
-    } else if (pending && g.x - pending.x < width) {
-      // Plus de ligne libre : regroupé avec le compteur précédent.
-      pending.overflow = (pending.overflow ?? 0) + g.events.length;
-      pending.events = [...pending.events, ...g.events];
-    } else {
-      pending = { ...g, lane: LANES, overflow: g.events.length };
-      out.push(pending);
+/** Graduations : années (de 1 à 1000 ans d'écart), sinon mois, sinon jours ; au moins 100 px entre deux. */
+export function ticksFor(domain: Domain, width: number): { at: number; unit: "year" | "month" | "day" }[] {
+  const span = domain.end - domain.start;
+  const wanted = Math.max(2, Math.floor(width / 100));
+  const raw = span / wanted;
+  const out: { at: number; unit: "year" | "month" | "day" }[] = [];
+  if (raw >= 1) {
+    const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => s >= raw) ?? 1000;
+    for (let y = Math.ceil(domain.start / step) * step; y <= domain.end; y += step) out.push({ at: y, unit: "year" });
+    return out;
+  }
+  if (raw >= 1 / 12) {
+    const step = [1, 2, 3, 6].find((s) => s / 12 >= raw) ?? 6;
+    let m = Math.ceil((domain.start * 12) / step) * step;
+    for (; m / 12 <= domain.end; m += step) out.push({ at: m / 12, unit: m % 12 === 0 ? "year" : "month" });
+    return out;
+  }
+  const stepDays = [1, 2, 5, 10, 15].find((s) => s / DAYS_PER_YEAR >= raw) ?? 15;
+  const first = new Date(Date.UTC(Math.floor(domain.start), 0, 1));
+  first.setUTCDate(1 + Math.floor((domain.start - Math.floor(domain.start)) * DAYS_PER_YEAR));
+  for (let d = first; ; d = new Date(d.getTime() + 86400000)) {
+    const at = fractionalYear(d);
+    if (at > domain.end) break;
+    const day = d.getUTCDate();
+    if (at >= domain.start && (day === 1 || (day - 1) % stepDays === 0) && day <= 29)
+      out.push({ at, unit: day === 1 ? (d.getUTCMonth() === 0 ? "year" : "month") : "day" });
+  }
+  return out;
+}
+
+function fractionalYear(d: Date): number {
+  const y = d.getUTCFullYear();
+  return y + (d.getTime() - Date.UTC(y, 0, 1)) / ((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) || 1);
+}
+
+function dateOfYear(at: number): Date {
+  const y = Math.floor(at);
+  return new Date(Date.UTC(y, 0, 1) + (at - y) * (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)));
+}
+
+/** Période de départ : les dix derniers événements, avec une marge de 10 % (un mois au moins). */
+export function initialDomain(years: number[]): Domain {
+  if (years.length === 0) {
+    const now = new Date().getFullYear();
+    return { start: now - 100, end: now };
+  }
+  const recent = years.slice(Math.max(0, years.length - INITIAL_EVENTS));
+  const first = recent[0]!;
+  const last = recent[recent.length - 1]!;
+  const pad = Math.max((last - first) * 0.1, 1 / 12);
+  return { start: first - pad, end: last + pad };
+}
+
+/** Densité des événements (noyau d'Epanechnikov, largeur 5 % de la période) : le tracé de la zone ombrée. */
+function densityPath(years: number[], domain: Domain, x: (y: number) => number, baseline: number): string {
+  const span = domain.end - domain.start;
+  const bandwidth = span * 0.05;
+  if (!bandwidth || years.length === 0) return "";
+  const near = years.filter((y) => y >= domain.start - bandwidth && y <= domain.end + bandwidth);
+  if (near.length === 0) return "";
+  const values: number[] = [];
+  let max = 0;
+  for (let i = 0; i <= DENSITY_SAMPLES; i++) {
+    const at = domain.start + (i * span) / DENSITY_SAMPLES;
+    let v = 0;
+    for (const y of near) {
+      const u = (at - y) / bandwidth;
+      if (Math.abs(u) <= 1) v += 1 - u * u;
+    }
+    values.push(v);
+    if (v > max) max = v;
+  }
+  if (!max) return "";
+  let path = `M ${x(domain.start)},${baseline}`;
+  values.forEach((v, i) => (path += ` L ${x(domain.start + (i * span) / DENSITY_SAMPLES).toFixed(1)},${(baseline - (v / max) * DENSITY_HEIGHT).toFixed(1)}`));
+  return `${path} L ${x(domain.end)},${baseline} Z`;
+}
+
+function dotPath(shape: "circle" | "before" | "after", cx: number, cy: number): string {
+  const r = DOT_RADIUS;
+  const s = r * 1.3;
+  if (shape === "before") return `M ${cx + s},${cy - s} L ${cx - s},${cy} L ${cx + s},${cy + s} Z`;
+  if (shape === "after") return `M ${cx - s},${cy - s} L ${cx + s},${cy} L ${cx - s},${cy + s} Z`;
+  return `M ${cx - r},${cy} a ${r},${r} 0 1,0 ${2 * r},0 a ${r},${r} 0 1,0 ${-2 * r},0`;
+}
+
+/** Largeur d'un texte à l'écran, pour ranger les étiquettes sans chevauchement. */
+let measurer: CanvasRenderingContext2D | null = null;
+function textWidth(text: string, bold: boolean): number {
+  measurer ??= document.createElement("canvas").getContext("2d");
+  if (!measurer) return text.length * 7;
+  measurer.font = `${bold ? 600 : 400} ${FONT}px system-ui, sans-serif`;
+  return measurer.measureText(text).width;
+}
+
+/**
+ * Range les étiquettes, de droite à gauche : chacune prend le premier étage libre,
+ * en alternant au-dessus et au-dessous de la ligne (étage 0 au-dessus, puis
+ * dessous, puis étage 1 au-dessus…).
+ */
+export function arrangeLabels(items: { cx: number; width: number }[]): { side: "above" | "below"; level: number }[] {
+  const order = items.map((_, i) => i).sort((a, b) => items[b]!.cx - items[a]!.cx);
+  // Bord gauche le plus à gauche déjà occupé à chaque étage (on place de droite à gauche).
+  const above: number[] = [];
+  const below: number[] = [];
+  const out: { side: "above" | "below"; level: number }[] = Array(items.length);
+  for (const i of order) {
+    const { cx, width } = items[i]!;
+    const right = cx + 6 + width;
+    for (let level = 0; ; level++) {
+      if ((above[level] ?? Infinity) >= right + LABEL_H_GAP) {
+        above[level] = cx;
+        out[i] = { side: "above", level };
+        break;
+      }
+      if ((below[level] ?? Infinity) >= right + LABEL_H_GAP) {
+        below[level] = cx;
+        out[i] = { side: "below", level };
+        break;
+      }
     }
   }
   return out;
 }
 
-/** Personne choisie comme filtre : son identifiant et son nom. */
-interface Chosen {
-  id: string;
-  name: string;
+/** « Naissance de Jean », « Mariage d'Anne et Paul ». */
+function summaryOf(e: TimelineEvent): string {
+  const type = eventName(e.type, e.label);
+  const names = e.people.map((p) => p.name).join(t("chrono.and"));
+  if (!names) return type;
+  return t(/^[aeiouyàâäéèêëîïôöùûüh]/i.test(names) ? "chrono.summaryVowel" : "chrono.summary", { type, names });
 }
 
 export function ChronologyScreen({ onOpenPerson, initialPersonId, initialPlaceId }: { onOpenPerson: (id: string) => void; initialPersonId?: string; initialPlaceId?: string }) {
@@ -98,16 +240,20 @@ export function ChronologyScreen({ onOpenPerson, initialPersonId, initialPlaceId
   const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState("");
   const [person, setPerson] = useState<Chosen | null>(null);
+  const [choosingPerson, setChoosingPerson] = useState(false);
   const [scope, setScope] = useState<Scope>("self");
   const [places, setPlaces] = useState<Place[]>([]);
   const [placeId, setPlaceId] = useState(initialPlaceId ?? "");
-  const [view, setView] = useState<{ start: number; pxPerYear: number } | null>(null);
-  const [width, setWidth] = useState(900);
-  const [chosen, setChosen] = useState<TimelineEvent[] | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; start: number; moved: boolean } | null>(null);
-  const pinch = useRef<Map<number, number>>(new Map());
-  const pinchStart = useRef<{ distance: number; pxPerYear: number; start: number; center: number } | null>(null);
+  const [domain, setDomain] = useState<Domain | null>(null);
+  const [size, setSize] = useState({ width: 900, height: 420 });
+  /** Date du point cliqué : ses étiquettes restent affichées. */
+  const [clicked, setClicked] = useState<string | null>(null);
+  /** Événements dont le détail est ouvert (clic sur une étiquette). */
+  const [opened, setOpened] = useState<TimelineEvent[] | null>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const pointers = useRef<Map<number, number>>(new Map());
+  const gesture = useRef<{ x: number; domain: Domain; moved: boolean; distance?: number; center?: number } | null>(null);
+  const animation = useRef(0);
 
   useEffect(() => void api<Place[]>("GET", "/api/places").then(setPlaces, () => setPlaces([])), []);
   // Ouverte depuis une fiche (« Afficher sur la chronologie ») : la personne est déjà choisie.
@@ -125,227 +271,319 @@ export function ChronologyScreen({ onOpenPerson, initialPersonId, initialPlaceId
       q.set("scope", scope);
     }
     if (placeId) q.set("place", placeId);
-    setEvents(null);
-    setChosen(null);
+    setClicked(null);
+    setOpened(null);
     api<{ events: TimelineEvent[]; truncated: boolean }>("GET", `/api/timeline?${q.toString()}`)
       .then((r) => {
         setEvents(r.events);
         setTruncated(r.truncated);
-        setView(null);
+        setDomain(null);
       })
       .catch((e: unknown) => setError(errorText(e)));
   }, [person, scope, placeId]);
 
-  // Largeur de la frise : suit la fenêtre.
+  // Taille de la frise : toute la place disponible, suivie au redimensionnement.
   useEffect(() => {
-    const el = box.current;
+    const el = area.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setWidth(el.clientWidth || 900));
+    const observer = new ResizeObserver(() => setSize({ width: el.clientWidth || 900, height: el.clientHeight || 420 }));
     observer.observe(el);
     return () => observer.disconnect();
-  }, [events]);
+  }, [events !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const span = useMemo(() => {
-    if (!events?.length) return null;
-    const first = Math.floor(yearOf(events[0]!.sort));
-    const last = Math.ceil(yearOf(events[events.length - 1]!.sort));
-    return { first: first - 2, last: Math.max(last + 2, first + 10) };
-  }, [events]);
-  const fit = useMemo(() => (span ? { start: span.first, pxPerYear: width / (span.last - span.first) } : null), [span, width]);
-  const v = view ?? fit;
+  const years = useMemo(() => (events ?? []).map((e) => yearOf(e.sort)), [events]);
+  const start = useMemo(() => initialDomain(years), [years]);
+  const d = domain ?? start;
+  const innerWidth = Math.max(10, size.width - 2 * MARGIN);
+  const x = (y: number) => ((y - d.start) / (d.end - d.start)) * innerWidth;
+  const axisY = Math.round(size.height / 2);
 
-  const zoom = (factor: number, at = width / 2) => {
-    if (!v) return;
-    const pxPerYear = Math.min(2000, Math.max(0.5, v.pxPerYear * factor));
-    const year = v.start + at / v.pxPerYear;
-    setView({ pxPerYear, start: year - at / pxPerYear });
+  const clamp = (next: Domain): Domain => {
+    const span = Math.min(MAX_SPAN, Math.max(MIN_SPAN, next.end - next.start));
+    const mid = (next.start + next.end) / 2;
+    return next.end - next.start === span ? next : { start: mid - span / 2, end: mid + span / 2 };
+  };
+  /** Change la période, en douceur pour les boutons et le clavier. */
+  const animateTo = (target: Domain) => {
+    cancelAnimationFrame(animation.current);
+    const from = d;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / 250);
+      const e = 1 - (1 - k) ** 3;
+      setDomain({ start: from.start + (target.start - from.start) * e, end: from.end + (target.end - from.end) * e });
+      if (k < 1) animation.current = requestAnimationFrame(step);
+    };
+    animation.current = requestAnimationFrame(step);
+  };
+  const zoomAround = (factor: number, at: number, base = d): Domain => {
+    const pivot = base.start + (at / innerWidth) * (base.end - base.start);
+    return clamp({ start: pivot - (pivot - base.start) / factor, end: pivot + (base.end - pivot) / factor });
+  };
+  const pan = (fraction: number) => {
+    const shift = (d.end - d.start) * fraction;
+    animateTo({ start: d.start + shift, end: d.end + shift });
   };
 
-  const placed = useMemo(() => {
-    if (!events || !v) return [];
-    const end = v.start + width / v.pxPerYear;
-    const labels = v.pxPerYear >= LABELS_FROM;
-    const groups: { key: string; x: number; events: TimelineEvent[] }[] = [];
-    for (const e of events) {
-      const y = yearOf(e.sort);
-      if (y < v.start - 50 / v.pxPerYear || y > end) continue;
-      const last = groups[groups.length - 1];
-      if (last && last.key === e.sort) last.events.push(e);
-      else groups.push({ key: e.sort, x: (y - v.start) * v.pxPerYear, events: [e] });
-    }
-    return placeGroups(groups, labels ? LABEL_WIDTH : 12);
-  }, [events, v, width]);
+  // Molette : zoom autour du pointeur. Écouteur natif, pour pouvoir empêcher le défilement de la page.
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    const onWheel = (e: globalThis.WheelEvent) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      cancelAnimationFrame(animation.current);
+      setDomain((cur) => zoomAround(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - rect.left - MARGIN, cur ?? start));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
+  const visible = useMemo(() => (events ?? []).filter((e) => {
+    const y = yearOf(e.sort);
+    return y >= d.start && y <= d.end;
+  }), [events, d.start, d.end]);
+  const threshold = Math.max(5, Math.floor(innerWidth / MIN_LABEL_WIDTH));
+  const showAll = visible.length > 0 && visible.length <= threshold;
+  const labelled = showAll ? visible : clicked ? (events ?? []).filter((e) => e.sort === clicked) : [];
+  const labels = useMemo(() => {
+    const items = labelled.map((e) => {
+      const summary = summaryOf(e);
+      const date = e.dateText ?? e.date;
+      return { e, summary, date, cx: x(yearOf(e.sort)), width: Math.max(textWidth(summary, true), textWidth(date, false)) };
+    });
+    const places = arrangeLabels(items);
+    return items.map((item, i) => ({ ...item, ...places[i]! }));
+  }, [labelled, d.start, d.end, innerWidth]); // eslint-disable-line react-hooks/exhaustive-deps
+  const densityTop = axisY - DENSITY_HEIGHT;
+  const labelAbove = densityTop - LEVEL_GAP - LABEL_HEIGHT;
+  const labelBelow = axisY + 44;
 
   if (error) return <p className="error">{error}</p>;
 
-  const ticks: number[] = [];
-  if (v) {
-    const step = tickStep(v.pxPerYear);
-    for (let y = Math.ceil(v.start / step) * step; y < v.start + width / v.pxPerYear; y += step) ticks.push(y);
-  }
-  const labels = Boolean(v && v.pxPerYear >= LABELS_FROM);
-  const typeOf = (e: TimelineEvent) => eventName(e.type, e.label);
+  const fmt = {
+    year: new Intl.DateTimeFormat(undefined, { year: "numeric", timeZone: "UTC" }),
+    month: new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric", timeZone: "UTC" }),
+    day: new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", timeZone: "UTC" }),
+  };
+  const tickText = (at: number, unit: "year" | "month" | "day") => (unit === "year" ? String(Math.round(at)) : fmt[unit].format(dateOfYear(at + 1e-6)));
 
   const pointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button")) return;
-    pinch.current.set(e.pointerId, e.clientX);
-    if (pinch.current.size === 2 && v) {
-      const [a, b] = [...pinch.current.values()] as [number, number];
-      const rect = box.current!.getBoundingClientRect();
-      pinchStart.current = { distance: Math.abs(a - b) || 1, pxPerYear: v.pxPerYear, start: v.start, center: (a + b) / 2 - rect.left };
-      drag.current = null;
-      return;
-    }
-    if (v) drag.current = { x: e.clientX, start: v.start, moved: false };
+    if ((e.target as Element).closest("button, .chrono-label")) return;
+    pointers.current.set(e.pointerId, e.clientX);
+    cancelAnimationFrame(animation.current);
+    const rect = area.current!.getBoundingClientRect();
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()] as [number, number];
+      gesture.current = { x: 0, domain: d, moved: true, distance: Math.abs(a - b) || 1, center: (a + b) / 2 - rect.left - MARGIN };
+    } else gesture.current = { x: e.clientX, domain: d, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const pointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (pinch.current.has(e.pointerId)) pinch.current.set(e.pointerId, e.clientX);
-    if (pinchStart.current && pinch.current.size === 2) {
-      const [a, b] = [...pinch.current.values()] as [number, number];
-      const s = pinchStart.current;
-      const pxPerYear = Math.min(2000, Math.max(0.5, (s.pxPerYear * Math.abs(a - b)) / s.distance));
-      const year = s.start + s.center / s.pxPerYear;
-      setView({ pxPerYear, start: year - s.center / pxPerYear });
+    if (!pointers.current.has(e.pointerId) || !gesture.current) return;
+    pointers.current.set(e.pointerId, e.clientX);
+    const g = gesture.current;
+    if (g.distance !== undefined && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()] as [number, number];
+      setDomain(zoomAround(Math.abs(a - b) / g.distance, g.center!, g.domain));
       return;
     }
-    if (!drag.current || !v) return;
-    const dx = e.clientX - drag.current.x;
-    if (Math.abs(dx) > 3) drag.current.moved = true;
-    setView({ pxPerYear: v.pxPerYear, start: drag.current.start - dx / v.pxPerYear });
+    const dx = e.clientX - g.x;
+    if (Math.abs(dx) > 3) g.moved = true;
+    const shift = (dx / innerWidth) * (g.domain.end - g.domain.start);
+    setDomain({ start: g.domain.start - shift, end: g.domain.end - shift });
   };
   const pointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    pinch.current.delete(e.pointerId);
-    if (pinch.current.size < 2) pinchStart.current = null;
-    drag.current = null;
+    pointers.current.delete(e.pointerId);
+    const g = gesture.current;
+    if (pointers.current.size === 0) {
+      // Un clic sans glisser sur le fond efface les étiquettes du point cliqué.
+      if (g && !g.moved && !(e.target as Element).closest(".chrono-dot")) setClicked(null);
+      gesture.current = null;
+    }
   };
-  const wheel = (e: WheelEvent<HTMLDivElement>) => {
-    const rect = box.current!.getBoundingClientRect();
-    zoom(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - rect.left);
+  const keyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const actions: Record<string, () => void> = {
+      ArrowLeft: () => pan(-0.2),
+      ArrowRight: () => pan(0.2),
+      "+": () => animateTo(zoomAround(2, innerWidth / 2)),
+      "=": () => animateTo(zoomAround(2, innerWidth / 2)),
+      "-": () => animateTo(zoomAround(0.5, innerWidth / 2)),
+    };
+    const action = actions[e.key];
+    if (!action) return;
+    e.preventDefault();
+    action();
   };
+
+  const placeName = places.find((p) => p.id === placeId)?.short ?? "";
 
   return (
     <div className="card chronology">
-      <h1>
-        {t("nav.chronology")} <HelpButton topic="chronology" />
-      </h1>
-      <p className="hint">{t("chrono.intro")}</p>
-      <div className="filters chrono-filters">
+      <div className="chrono-bar">
+        <h1>
+          {t("nav.chronology")} <HelpButton topic="chronology" />
+        </h1>
         {person ? (
-          <span className="filter-chip on">
-            {t("chrono.personChip", { name: person.name })}
+          <span className="filter-chip">
+            <IconUser size={14} aria-hidden="true" /> {person.name}
             <button type="button" className="icon-button" onClick={() => setPerson(null)} title={t("chrono.clear")} aria-label={t("chrono.clear")}>
               <IconX size={14} />
             </button>
           </span>
-        ) : (
+        ) : choosingPerson ? (
           <span className="chrono-person">
-            <PersonPicker value={null} onChange={(p) => setPerson(p ? { id: p.id, name: `${p.given} ${p.surname}`.trim() } : null)} />
+            <PersonPicker
+              value={null}
+              onChange={(p) => {
+                setChoosingPerson(false);
+                if (p) setPerson({ id: p.id, name: `${p.given} ${p.surname}`.trim() });
+              }}
+            />
           </span>
+        ) : (
+          <button type="button" className="secondary small" onClick={() => setChoosingPerson(true)}>
+            <IconUser size={15} /> {t("chrono.filterPerson")}
+          </button>
         )}
-        {person && (
-          <span className="layout-switch" role="group" aria-label={t("chrono.scope")}>
-            {(["self", "ancestors", "descendants"] as const).map((s) => (
-              <button key={s} type="button" className={scope === s ? "on" : ""} aria-pressed={scope === s} onClick={() => setScope(s)}>
-                {t(`chrono.scope.${s}`)}
-              </button>
+        {placeId ? (
+          <span className="filter-chip">
+            <IconMapPin size={14} aria-hidden="true" /> {placeName}
+            <button type="button" className="icon-button" onClick={() => setPlaceId("")} title={t("chrono.clear")} aria-label={t("chrono.clear")}>
+              <IconX size={14} />
+            </button>
+          </span>
+        ) : (
+          <select className="chrono-place" value="" onChange={(e) => setPlaceId(e.target.value)} aria-label={t("chrono.place")}>
+            <option value="">{t("chrono.filterPlace")}</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.short}
+              </option>
             ))}
+          </select>
+        )}
+        {events && (
+          <span className="hint chrono-count">
+            {t("chrono.count", { count: events.length })}
+            {truncated && <> · {t("chrono.truncated")}</>}
           </span>
         )}
-        <select value={placeId} onChange={(e) => setPlaceId(e.target.value)} aria-label={t("chrono.place")}>
-          <option value="">{t("chrono.allPlaces")}</option>
-          {places.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.short}
-            </option>
-          ))}
-        </select>
-        <span className="chrono-zoom">
-          <button type="button" className="icon-button" onClick={() => zoom(0.66)} title={t("chrono.zoomOut")} aria-label={t("chrono.zoomOut")}>
-            <IconMinus size={16} />
-          </button>
-          <button type="button" className="icon-button" onClick={() => zoom(1.5)} title={t("chrono.zoomIn")} aria-label={t("chrono.zoomIn")}>
-            <IconPlus size={16} />
-          </button>
-          <button type="button" className="icon-button" onClick={() => setView(null)} title={t("chrono.fit")} aria-label={t("chrono.fit")}>
-            <IconZoomReset size={16} />
-          </button>
-        </span>
       </div>
+      {person && (
+        <div className="segmented chrono-scope" role="radiogroup" aria-label={t("chrono.scope")}>
+          {(["self", "ancestors", "descendants"] as const).map((s) => (
+            <button key={s} type="button" role="radio" aria-checked={scope === s} className={scope === s ? "on" : ""} onClick={() => setScope(s)}>
+              {t(`chrono.scope.${s}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {!events ? (
         <p className="hint">{t("common.loading")}</p>
       ) : events.length === 0 ? (
         <p className="hint">{t("chrono.none")}</p>
       ) : (
-        <>
-          <p className="hint">
-            {t("chrono.count", { count: events.length })}
-            {truncated && <> · {t("chrono.truncated")}</>}
-            {!labels && <> · {t("chrono.zoomForLabels")}</>}
-          </p>
-          <div
-            ref={box}
-            className="chrono-strip"
-            style={{ height: (LANES + 1) * LANE_HEIGHT + 40 }}
-            onPointerDown={pointerDown}
-            onPointerMove={pointerMove}
-            onPointerUp={pointerUp}
-            onPointerCancel={pointerUp}
-            onWheel={wheel}
-          >
-            {v &&
-              ticks.map((y) => (
-                <span key={y} className="chrono-tick" style={{ left: (y - v.start) * v.pxPerYear }}>
-                  {y}
-                </span>
+        <div
+          ref={area}
+          className="chrono-area"
+          tabIndex={0}
+          aria-label={t("nav.chronology")}
+          onPointerDown={pointerDown}
+          onPointerMove={pointerMove}
+          onPointerUp={pointerUp}
+          onPointerCancel={pointerUp}
+          onKeyDown={keyDown}
+        >
+          <svg width={size.width} height={size.height} role="img" aria-label={t("chrono.count", { count: visible.length })}>
+            <defs>
+              <clipPath id="chrono-clip">
+                <rect x={-DOT_RADIUS * 2} y={0} width={innerWidth + DOT_RADIUS * 4} height={size.height} />
+              </clipPath>
+            </defs>
+            <g transform={`translate(${MARGIN},0)`} clipPath="url(#chrono-clip)">
+              <path className="chrono-density" d={densityPath(years, d, x, axisY)} />
+              {labels.map((l) => {
+                const y = l.side === "above" ? labelAbove - l.level * (LABEL_HEIGHT + LEVEL_GAP) : labelBelow + l.level * (LABEL_HEIGHT + LEVEL_GAP);
+                return (
+                  <g key={l.e.id} className="chrono-label" onClick={() => setOpened(events.filter((e) => e.sort === l.e.sort))}>
+                    <line className="chrono-leader" x1={l.cx} x2={l.cx} y1={axisY} y2={y - FONT} />
+                    <text x={l.cx + 6} y={y}>
+                      <tspan className="chrono-summary">{l.summary}</tspan>
+                      <tspan className="chrono-date" x={l.cx + 6} dy="1.4em">
+                        {l.date}
+                      </tspan>
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+            <g transform={`translate(${MARGIN},${axisY})`} className="chrono-axis">
+              <line x1={0} x2={innerWidth} />
+              {ticksFor(d, innerWidth).map((tk) => (
+                <g key={tk.at} transform={`translate(${x(tk.at)},0)`}>
+                  <line y2={6} />
+                  <text y={22} textAnchor="middle">
+                    {tickText(tk.at, tk.unit)}
+                  </text>
+                </g>
               ))}
-            {placed.map((p) => (
-              <button
-                key={p.key + p.lane}
-                type="button"
-                className={`chrono-item${labels ? " labelled" : ""}${p.overflow ? " overflow" : ""}`}
-                style={{ left: p.x, top: 30 + p.lane * LANE_HEIGHT, maxWidth: labels ? LABEL_WIDTH - 8 : undefined }}
-                onClick={() => setChosen(p.events)}
-                title={p.events.map((e) => `${e.dateText ?? e.sort} · ${typeOf(e)} · ${e.people.map((x) => x.name).join(", ")}`).join("\n")}
-              >
-                <span className={`chrono-dot type-${p.events[0]!.type}`} aria-hidden="true" />
-                {p.overflow ? (
-                  <span className="chrono-label">+{p.overflow}</span>
-                ) : (
-                  labels && (
-                    <span className="chrono-label">
-                      {typeOf(p.events[0]!)} · {p.events[0]!.people.map((x) => x.name).join(" & ")}
-                      {p.events.length > 1 && <span className="hint"> +{p.events.length - 1}</span>}
-                    </span>
-                  )
-                )}
-              </button>
-            ))}
+            </g>
+            <g transform={`translate(${MARGIN},0)`} clipPath="url(#chrono-clip)">
+              {visible.map((e) => {
+                const { shape, hollow } = dateShape(e.date);
+                const color = colorOf(e.type);
+                return (
+                  <path
+                    key={e.id}
+                    className="chrono-dot"
+                    d={dotPath(shape, x(yearOf(e.sort)), axisY)}
+                    fill={hollow ? "none" : color}
+                    stroke={color}
+                    strokeWidth={hollow ? 1.5 : 0}
+                    onClick={() => setClicked(clicked === e.sort ? null : e.sort)}
+                  >
+                    <title>{`${summaryOf(e)} · ${e.dateText ?? e.date}${e.place ? ` · ${e.place}` : ""}`}</title>
+                  </path>
+                );
+              })}
+            </g>
+          </svg>
+          {visible.length > 0 && labels.length === 0 && <span className="chrono-hint">{t("chrono.zoomForLabels")}</span>}
+          <div className="chrono-controls">
+            <button type="button" className="icon-button" onClick={() => animateTo(zoomAround(2, innerWidth / 2))} title={t("chrono.zoomIn")} aria-label={t("chrono.zoomIn")}>
+              <IconZoomIn size={20} />
+            </button>
+            <button type="button" className="icon-button" onClick={() => animateTo(start)} title={t("chrono.fit")} aria-label={t("chrono.fit")}>
+              <IconArrowsHorizontal size={20} />
+            </button>
+            <button type="button" className="icon-button" onClick={() => animateTo(zoomAround(0.5, innerWidth / 2))} title={t("chrono.zoomOut")} aria-label={t("chrono.zoomOut")}>
+              <IconZoomOut size={20} />
+            </button>
           </div>
-        </>
+        </div>
       )}
-      {chosen && (
+      {opened && (
         <div className="chrono-details card">
-          <button type="button" className="icon-button chrono-close" onClick={() => setChosen(null)} title={t("chrono.close")} aria-label={t("chrono.close")}>
+          <button type="button" className="icon-button chrono-close" onClick={() => setOpened(null)} title={t("chrono.close")} aria-label={t("chrono.close")}>
             <IconX size={16} />
           </button>
           <ul className="plain-list">
-            {(events ?? [])
-              .filter((e) => chosen.some((c) => c.sort === e.sort))
-              .map((e) => (
-                <li key={e.id}>
-                  <strong>{e.dateText ?? e.sort}</strong> · {typeOf(e)} ·{" "}
-                  {e.people.map((x, i) => (
-                    <span key={x.id}>
-                      {i > 0 && " & "}
-                      <button type="button" className="link" onClick={() => onOpenPerson(x.id)}>
-                        {x.name}
-                      </button>
-                    </span>
-                  ))}
-                  {e.place && <span className="hint"> · {e.place}</span>}
-                </li>
-              ))}
+            {opened.map((e) => (
+              <li key={e.id}>
+                <span className="chrono-swatch" style={{ background: colorOf(e.type) }} aria-hidden="true" />
+                <strong>{eventName(e.type, e.label)}</strong> · {e.dateText ?? e.date} ·{" "}
+                {e.people.map((p, i) => (
+                  <span key={p.id}>
+                    {i > 0 && t("chrono.and")}
+                    <button type="button" className="link" onClick={() => onOpenPerson(p.id)}>
+                      {p.name}
+                    </button>
+                  </span>
+                ))}
+                {e.place && <span className="hint"> · {e.place}</span>}
+              </li>
+            ))}
           </ul>
         </div>
       )}

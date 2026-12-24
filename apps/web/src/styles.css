@@ -1303,24 +1303,34 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .record-history summary { cursor: pointer; font-weight: 500; }
 .diff-kind.restore { border-color: var(--accent); color: var(--accent-text); }
 
-/* Chronologie (ChronologyScreen). */
-.chrono-filters { margin: 10px 0; }
-.chrono-person { flex: 1 1 260px; }
-.chrono-zoom { display: inline-flex; gap: 4px; margin-left: auto; }
+/* Chronologie (ChronologyScreen), sur le modèle de Gramps Web : une ligne de temps au milieu, points colorés, étiquettes reliées. */
+.chronology { display: flex; flex-direction: column; }
+.chrono-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.chrono-bar h1 { margin: 0 8px 0 0; }
+.chrono-person { flex: 0 1 300px; }
+.chrono-place { max-width: 240px; }
+.chrono-count { margin-left: auto; }
+.chrono-scope { align-self: flex-start; margin-top: 8px; }
 .filter-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent-text); background: var(--accent-soft); }
-.chrono-strip { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); touch-action: none; user-select: none; cursor: grab; }
-.chrono-strip:active { cursor: grabbing; }
-.chrono-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); padding: 2px 4px; font-size: 0.78em; color: var(--text-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.chrono-item { position: absolute; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.85em; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateX(-5px); }
-.chrono-item.labelled { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0 6px 0 4px; }
-.chrono-item:hover, .chrono-item:focus-visible { z-index: 2; outline: 2px solid var(--accent); }
-.chrono-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
-.chrono-dot.type-DEAT, .chrono-dot.type-BURI { background: var(--text-muted); }
-.chrono-dot.type-MARR { background: var(--warn); }
-.chrono-item.overflow .chrono-dot { background: var(--text); }
-.chrono-label { overflow: hidden; text-overflow: ellipsis; }
+.chrono-area { position: relative; margin-top: 10px; height: max(380px, calc(100vh - 260px)); overflow: hidden; touch-action: none; user-select: none; cursor: grab; outline: none; border-radius: 8px; }
+.chrono-area:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.chrono-area:active { cursor: grabbing; }
+.chrono-area svg { display: block; }
+.chrono-axis line { stroke: var(--text-muted); stroke-width: 1.5; }
+.chrono-axis text { fill: var(--text-muted); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chrono-density { fill: var(--accent); opacity: 0.15; }
+.chrono-dot { opacity: 0.6; cursor: pointer; }
+.chrono-dot:hover { opacity: 1; }
+.chrono-label { cursor: pointer; }
+.chrono-leader { stroke: var(--text-muted); stroke-width: 1; opacity: 0.35; }
+.chrono-summary { fill: var(--text); font-size: 13px; font-weight: 600; }
+.chrono-date { fill: var(--text-muted); font-size: 13px; }
+.chrono-label:hover .chrono-summary { fill: var(--accent-text); text-decoration: underline; }
+.chrono-hint { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 16px; background: var(--surface-muted); color: var(--text-muted); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.chrono-controls { position: absolute; bottom: 16px; right: 8px; display: flex; flex-direction: column; gap: 2px; }
 .chrono-details { position: relative; margin-top: 10px; padding-right: 36px; }
 .chrono-close { position: absolute; top: 6px; right: 6px; }
+.chrono-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
 
 /* Mode édition de l'arbre (TreeScreen) : bouton bien visible quand il est actif. */
 .tree-edit-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }

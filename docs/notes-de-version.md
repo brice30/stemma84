@@ -6,6 +6,19 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.22.1
+
+**Chronologie redessinée, sur le modèle de Gramps Web**
+- Une seule ligne de temps au milieu de l'écran, sur toute la hauteur disponible, graduée en années, puis en mois et en jours en zoomant.
+- Chaque événement est un point de la couleur de son type (naissance, décès, mariage, baptême, inhumation, autre) ; sa forme dit la précision de la date (rond vide pour « vers », triangles pour « avant » et « après »).
+- Une zone ombrée montre où les événements se concentrent.
+- Les étiquettes (« Naissance de … » et la date) apparaissent quand il reste assez peu d'événements à l'écran, reliées à leur point et rangées au-dessus et au-dessous de la ligne.
+- Au départ, la frise montre les dix derniers événements ; les boutons de zoom sont en bas à droite, et les flèches et les touches + et − du clavier fonctionnent.
+- Filtres sur une personne ou sur un lieu, chacun avec sa pastille.
+
+**Installation**
+- La documentation précise où régler la limite de mémoire dans Container Manager et ce que fait le contrôle de santé.
+
 ## 0.22.0
 
 **Historique des modifications**

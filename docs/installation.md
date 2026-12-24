@@ -15,6 +15,7 @@ Sur Synology, Stemma84 est un **conteneur simple**, créé et réglé entièreme
 3. **Créer le conteneur** : onglet **Image** → choisissez `kr0nos84/stemma84:latest` → **Exécuter**.
    - Nom du conteneur : `stemma84` ;
    - cochez **Activer le redémarrage automatique** ;
+   - conseillé : cochez **Activer la limitation des ressources** et mettez la **limite de mémoire** à `1024` Mo. Stemma84 lit cette limite au démarrage et s'y adapte ; elle empêche surtout le conteneur de prendre la mémoire de Plex ou de Drive. Voir [Mémoire et images d'actes](#mémoire-et-images-dactes) ;
    - **Paramètres de port** : port du conteneur `8484`, et **tapez** le port local `8484` (ou un autre s'il est déjà pris). Laissé sur « Auto », Container Manager choisit un port au hasard (`32768` par exemple) et l'application ne répond pas à l'adresse attendue ;
    - **Paramètres de volume** (Ajouter un dossier) : `docker/stemma84/data` monté sur `/data`, et `docker/stemma84/sauvegardes` monté sur `/backups` ;
    - **Environnement** : rien à ajouter. Les variables utiles sont déjà remplies par l'image (`TZ` = `Europe/Paris`, à changer si vous êtes dans un autre fuseau) et les sauvegardes vont d'elles-mêmes dans le dossier monté sur `/backups`. Les autres variables possibles sont dans [Réglages](#réglages). *(Image 0.6.0 et avant : ajoutez vous-même `TZ` = `Europe/Paris` et `STEMMA_BACKUP_DIR` = `/backups`.)*
@@ -26,7 +27,7 @@ La base et les médias sont dans `docker/stemma84/data`, les sauvegardes dans `d
 
 ### Changer le port, le réseau ou une variable
 
-Onglet **Conteneur** → `stemma84` → **Arrêter**, puis **Action** → **Modifier** : port local, réseau (`bridge`, `host` ou un réseau que vous avez créé), dossiers et variables. Enregistrez, puis **Démarrer**. Vos données ne bougent pas.
+Onglet **Conteneur** → `stemma84` → **Arrêter**, puis **Action** → **Modifier** : port local, réseau, limite de mémoire (`bridge`, `host` ou un réseau que vous avez créé), dossiers et variables. Enregistrez, puis **Démarrer**. Vos données ne bougent pas.
 
 - Le **port local** est celui qu'on tape dans le navigateur ; le port du conteneur reste `8484`.
 - En réseau **`host`**, il n'y a pas de correspondance de ports : le conteneur écoute directement sur le port du NAS. Pour en changer, réglez la variable `STEMMA_PORT` (par exemple `8585`).
@@ -146,7 +147,9 @@ Ouvrir un scan pour l'IA (outil `view_image`) ou convertir un TIFF se fait avec 
 
 Si sharp ne peut pas se charger (machine imprévue), ou avec `STEMMA_IMAGE_ENGINE=js`, Stemma84 se rabat sur un décodage en JavaScript pur, beaucoup plus lent et gourmand (près d'un Go pour un grand scan) : une image à la fois, et une image trop grande pour la mémoire est refusée avec un message clair.
 
-Le fichier `docker-compose.yml` d'exemple fixe `mem_limit: 1g` et un contrôle de santé. Docker ne redémarre pas de lui-même un conteneur « défaillant » ; `restart: unless-stopped` le relance s'il s'arrête.
+**Limite de mémoire.** Sur Synology : **Activer la limitation des ressources** dans les réglages du conteneur (à la création, ou conteneur arrêté → **Action** → **Modifier**), limite de mémoire `1024` Mo. Ailleurs : `mem_limit: 1g` dans `docker-compose.yml` (déjà dans le fichier d'exemple). Sans limite, Stemma84 fonctionne aussi : il se règle alors sur la moitié de la mémoire de la machine.
+
+**Contrôle de santé.** Il est inclus dans l'image : rien à régler, ni sur Synology ni ailleurs. Toutes les 30 secondes, Docker demande au serveur s'il répond (`/api/health`), avec 10 secondes pour répondre et une minute de grâce au démarrage ; après 3 échecs de suite, le conteneur est marqué « défaillant » (*unhealthy*), sinon « sain » (*healthy*). C'est une indication : Docker ne redémarre pas de lui-même un conteneur défaillant. Le redémarrage automatique (case de Container Manager, ou `restart: unless-stopped`) le relance s'il s'arrête, par exemple après un manque de mémoire. Le bloc `healthcheck` du `docker-compose.yml` d'exemple reprend les mêmes valeurs ; il n'est utile que pour les changer.
 
 ## Premier lancement
 
