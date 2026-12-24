@@ -1,8 +1,9 @@
 /**
  * Propositions de modification de l'IA, sous /api/proposals.
  *
- *   POST /                 { operation, method, path, body, summary, reason } : enregistre une
- *                          proposition (jeton « lecture et propositions » seulement)
+ *   POST /                 { operation, method, path, body, summary, reason, sourceId?, doubt? } :
+ *                          enregistre une proposition (jeton « lecture et propositions » seulement) ;
+ *                          sourceId : l'acte lu ; doubt : ce qui reste douteux dans la lecture
  *   GET  /?status=pending  les propositions, les plus récentes d'abord (propriétaire, éditeurs, jetons)
  *   POST /:id/accept       applique la proposition (propriétaire, éditeurs)
  *   POST /:id/reject       la refuse (propriétaire, éditeurs)
@@ -28,6 +29,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
 import { OPERATIONS, unknownFields, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
@@ -61,16 +63,59 @@ function allowed(operation: string, method: string, path: string): boolean {
  */
 const applying = new Set<string>();
 
-function row(r: Record<string, unknown>) {
+/**
+ * L'acte d'où vient une proposition, pour le montrer avant d'accepter : celui
+ * que l'IA a nommé (source_id), sinon celui que l'opération touche (source
+ * modifiée ou citée, image rangée dans une source, sources de l'événement
+ * modifié ou de la citation retirée). null quand on ne peut pas le savoir
+ * (une personne créée d'après un acte que l'IA n'a pas nommé).
+ */
+function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string, unknown>) {
+  const path = String(r.path);
+  let id = typeof r.source_id === "string" ? r.source_id : typeof body.sourceId === "string" ? body.sourceId : null;
+  id ??= /^\/api\/sources\/([^/]+)/.exec(path)?.[1] ?? null;
+  if (!id) {
+    const citation = /^\/api\/citations\/([^/]+)/.exec(path)?.[1];
+    if (citation) id = (db.prepare("SELECT source_id FROM citations WHERE id = ?").get(decodeURIComponent(citation))?.source_id as string | undefined) ?? null;
+  }
+  if (!id) {
+    const event = /^\/api\/events\/([^/]+)/.exec(path)?.[1] ?? (typeof body.eventId === "string" ? body.eventId : undefined);
+    if (event) id = sourcesOfEvent(db, decodeURIComponent(event))[0]?.id ?? null;
+  }
+  if (!id) return null;
+  const s = db.prepare("SELECT id, title, call_number, view, url, transcription, repository_id FROM sources WHERE id = ? AND deleted_at IS NULL").get(decodeURIComponent(id));
+  if (!s) return null;
+  const images = db
+    .prepare("SELECT id, mime_type FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid")
+    .all(String(s.id)) as { id: string; mime_type: string }[];
+  const repository = s.repository_id ? (db.prepare("SELECT name FROM repositories WHERE id = ?").get(String(s.repository_id))?.name as string | undefined) : undefined;
+  return {
+    id: String(s.id),
+    title: String(s.title),
+    repository: repository ?? null,
+    callNumber: (s.call_number as string | null) ?? null,
+    view: (s.view as string | null) ?? null,
+    url: (s.url as string | null) ?? null,
+    hasTranscription: Boolean(s.transcription),
+    images: images.length,
+    // Première image affichable (pas un PDF ni un TIFF), pour la vignette.
+    firstImageId: images.find((m) => m.mime_type !== "application/pdf" && m.mime_type !== "image/tiff")?.id ?? null,
+  };
+}
+
+function row(r: Record<string, unknown>, db?: DatabaseSync) {
+  const body = JSON.parse(String(r.body)) as Record<string, unknown>;
   return {
     id: String(r.id),
     tokenName: (r.token_name as string | null) ?? null,
     operation: String(r.operation),
     method: String(r.method),
     path: String(r.path),
-    body: JSON.parse(String(r.body)) as Record<string, unknown>,
+    body,
     summary: String(r.summary),
     reason: String(r.reason),
+    doubt: (r.doubt as string | null) || null,
+    act: db ? actOf(db, r, body) : null,
     status: String(r.status),
     createdAt: String(r.created_at),
     decidedAt: (r.decided_at as string | null) ?? null,
@@ -94,6 +139,10 @@ export const proposalRoutes =
       const reason = typeof b.reason === "string" ? b.reason.trim().slice(0, 4000) : "";
       const body = b.body && typeof b.body === "object" && !Array.isArray(b.body) ? b.body : null;
       if (!allowed(operation, method, path) || !body || !summary || !reason) return reply.code(400).send({ error: "invalid" });
+      const doubt = typeof b.doubt === "string" ? b.doubt.trim().slice(0, 1000) || null : null;
+      const sourceId = typeof b.sourceId === "string" && b.sourceId.trim() ? b.sourceId.trim() : null;
+      // L'acte nommé doit exister : sinon l'écran ne pourrait pas le montrer.
+      if (sourceId && !db().prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) return reply.code(400).send({ error: "source_not_found" });
       // Un champ que l'opération ne lit pas : refusé tout de suite, plutôt qu'ignoré ou en échec à l'acceptation.
       const unknown = unknownFields(operation as Operation, body as Record<string, unknown>);
       if (unknown.length) return reply.code(400).send({ error: "unknown_fields", fields: unknown });
@@ -124,10 +173,10 @@ export const proposalRoutes =
       const id = randomUUID();
       db()
         .prepare(
-          `INSERT INTO proposals (id, token_id, token_name, operation, method, path, body, summary, reason, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO proposals (id, token_id, token_name, operation, method, path, body, summary, reason, source_id, doubt, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(id, request.tokenId ?? null, (token?.name as string | undefined) ?? null, operation, method, path, json, summary, reason, new Date().toISOString());
+        .run(id, request.tokenId ?? null, (token?.name as string | undefined) ?? null, operation, method, path, json, summary, reason, sourceId, doubt, new Date().toISOString());
       return { id };
     });
 
@@ -138,7 +187,9 @@ export const proposalRoutes =
       const rows = db()
         .prepare(`SELECT * FROM proposals ${status ? "WHERE status = ?" : ""} ORDER BY status <> 'pending', created_at DESC LIMIT 3000`)
         .all(...(status ? [status] : []));
-      return rows.map(row);
+      // L'acte de chaque proposition se lit dans l'arbre tel que la personne le voit.
+      const tree = store.db;
+      return rows.map((r) => row(r, tree));
     });
 
     app.post<{ Params: { id: string } }>("/:id/accept", async (request, reply) => {

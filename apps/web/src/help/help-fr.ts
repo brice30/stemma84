@@ -224,6 +224,8 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 - Par défaut, l'ordre est celui du travail : statut (les terminées en dernier), puis priorité. Un clic sur le **titre d'une colonne** trie autrement (un second clic inverse l'ordre).
 - **Terminées** : les recherches « Trouvé » ou « Introuvable » se masquent seules 14 jours après leur dernière modification (délai réglable, ou jamais). **Afficher les N plus anciennes** les fait revenir.
 - Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent ; les listes filtrent par acte et par département.
+- **Où chercher** : **À chercher en ligne**, **Sans date ni lieu** (rien ne dit où chercher), ou **Trop récent pour être en ligne** (naissance de moins de 100 ans, mariage de moins de 75 ans, décès de moins de 25 ans : les archives ne publient pas encore ces registres). Les seuils se changent à côté de la liste et sont retenus par votre navigateur.
+- Le total en haut ne compte pas les recherches **sans date ni lieu** : leur nombre est donné à part.
 - Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne entière.
 - Le nom de la personne ouvre sa fiche.
 
@@ -235,7 +237,13 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 - **Purger…** supprime les recherches « Trouvé » ou « Introuvable » : toutes, ou celles qui n'ont pas changé depuis un certain temps. Le nombre s'affiche avant de confirmer.
 - Pour n'en supprimer que certaines : **Choisir dans le tableau** les coche ; décochez celles à garder, puis **Supprimer** dans la barre.
 
-Une recherche ne disparaît jamais toute seule : quand l'acte est trouvé, passez-la à « Trouvé » et citez la source sur la fiche.`,
+## Quand l'acte est trouvé
+- Citez la source sur l'événement (à la main, ou en acceptant une proposition de Claude) : la recherche de cet acte passe **seule** à « Trouvé », avec la source et ce qui la situe (« cote 5 E 12, vue 71, acte n° 34 »), et l'événement passe à « recherches terminées ».
+- La recherche est rattachée à l'acte de la même personne (ou du même couple) et du même type. Si la personne en a plusieurs (deux mariages), c'est la **date attendue** qui choisit ; au moindre doute, rien ne se ferme.
+- Si la citation est retirée et que l'acte n'a plus de source, la recherche revient « À faire ».
+- **Rattraper** fait la même chose, une fois, pour les recherches plus anciennes : la liste de ce qui sera fermé s'affiche d'abord, rien ne change avant **Fermer ces recherches** ; une sauvegarde est faite juste avant.
+
+Une recherche n'est jamais supprimée toute seule : seuls **Purger…** et la corbeille le font, à votre demande.`,
 
   // ---------------------------------------------------------------------------
   "help.corrections.title": "Les corrections",
@@ -299,6 +307,8 @@ L'historique commence avec la version 0.22 : les changements d'avant, et ceux d'
 
 ## Décider
 1. Lisez la proposition : ce qu'elle fait, **pourquoi** (l'acte, la cote, la vue, le raisonnement), et le détail des champs.
+   Sous la raison, l'**acte** d'où vient la proposition : son titre, sa cote et sa vue, la vignette de son image, et **L'acte en ligne** quand il a un lien. **Voir l'acte** l'ouvre en grand, zoomable, avec sa transcription à côté : comparez la lecture de l'IA à l'acte.
+   Quand l'IA n'a pas pu lire un mot, un chiffre ou un nom avec certitude, un encadré orange **Lecture à vérifier** le dit, et l'image de l'acte est montrée en grand.
 2. **Aperçu** montre, avant de décider, ce qui changerait dans l'arbre : chaque fiche touchée, champ par champ, avant et après (changements automatiques compris, comme un lieu créé ou un titre de source recalculé). Rien n'est enregistré. Si la proposition échouait, l'aperçu le dit d'avance.
 3. **Accepter** l'applique avec votre compte, exactement comme une saisie à la main (mêmes contrôles, inscrite au journal).
 4. **Refuser** l'écarte ; elle reste visible dans les propositions déjà traitées, et l'assistant le voit.
@@ -447,6 +457,27 @@ Claude ouvre lui-même les images des actes, sans que vous ayez à les afficher 
 - **Retirer** coupe l'accès aussitôt. Créez un jeton par ordinateur, pour pouvoir en retirer un seul.`,
 
   // ---------------------------------------------------------------------------
+  "help.settings.dictionaries.title": "Les dictionnaires",
+  "help.settings.dictionaries.body": `Les prénoms, les professions et les dépôts d'archives de l'arbre, rassemblés pour les corriger d'un coup. Choisissez la liste en haut ; la recherche filtre ce qui s'affiche.
+
+## Prénoms
+Chaque prénom employé, avec le nombre de personnes qui le portent (dont hommes et femmes) et ses autres orthographes (« Baptiste », aussi écrit « baptiste »).
+- Le crayon ouvre la correction : tapez la bonne orthographe, puis **Remplacer partout**. Le prénom change dans tous les noms où il figure, sans toucher aux autres prénoms (« Jean Batiste » devient « Jean Baptiste »).
+- Vers un prénom déjà employé, les deux n'en font plus qu'un (une faute de frappe, un doublon).
+- Un prénom féminin porté par un homme (ou l'inverse), d'après le catalogue des prénoms, est signalé en orange : c'est souvent le sexe de la personne qu'il faut corriger.
+
+## Professions
+Chaque profession employée, dans les événements **Profession** et la profession de la fiche, avec la définition des métiers anciens (brassier, ménager…). Le crayon la corrige partout de la même façon.
+
+## Dépôts d'archives
+Chaque dépôt avec son type, son département et son nombre de sources.
+- Le crayon modifie le nom, le type, le département, le site internet et l'adresse électronique.
+- **Fusionner** fait passer toutes ses sources dans un autre dépôt, puis le supprime : pour deux fiches des mêmes archives.
+- La corbeille supprime un dépôt qui n'a plus de source.
+- **Nouveau dépôt** en crée un.
+
+Chaque correction est inscrite à l'historique : **Suivi → Historique des modifications** la défait.`,
+
   "help.settings.display.title": "L'affichage",
   "help.settings.display.body": `Des réglages de confort, propres à **cet appareil** (le téléphone et l'ordinateur peuvent être réglés différemment).
 

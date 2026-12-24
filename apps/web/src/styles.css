@@ -943,6 +943,16 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .proposal-pick input { flex: none; }
 .proposal-preview img { display: block; max-width: 100%; max-height: 420px; margin: 6px 0; border: 1px solid var(--border); border-radius: 6px; }
 .proposal .link svg, .proposal a svg { vertical-align: -3px; }
+/* L'acte d'une proposition, et ce qui reste douteux dans sa lecture. */
+.proposal-doubt { margin: 6px 0; padding: 6px 10px; border-radius: 6px; background: var(--warn-soft); color: var(--text); }
+.proposal-doubt svg { color: var(--warn); vertical-align: -3px; }
+.proposal-act { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.proposal-act.doubtful { border-color: var(--warn); flex-direction: column; }
+.proposal-act-thumb { padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: zoom-in; line-height: 0; }
+.proposal-act-thumb img { display: block; max-width: 180px; max-height: 140px; border-radius: 4px; }
+.proposal-act.doubtful .proposal-act-thumb img { max-width: 100%; max-height: 480px; }
+.proposal-act-text { flex: 1; min-width: 200px; }
+.proposal-act-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
 
 /* Réglages → Comptes et partage */
 .accounts-table { margin-bottom: 12px; }
@@ -1338,3 +1348,23 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 /* Registre matricule (MilitaryForm) : trois groupes de rubriques. */
 .military-group { border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px 12px; margin: 10px 0; }
 .military-group legend { padding: 0 6px; font-weight: 600; color: var(--text-muted); }
+
+/* Réglages → Dictionnaires : prénoms, professions, dépôts. */
+.dict-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0; }
+.dict-search { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 180px; }
+.dict-search input { flex: 1; }
+.dict-list > li { padding: 8px 0; border-top: 1px solid var(--border); }
+.dict-row .icon-button { margin-left: 6px; vertical-align: middle; }
+.dict-row .warning svg { vertical-align: -2px; }
+.dict-definition { margin-top: 2px; }
+.dict-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.dict-edit input { flex: 1; min-width: 160px; }
+.dict-actions { white-space: nowrap; }
+.dict-repo-form { margin: 8px 0; }
+
+/* Recherches : seuils « trop récent », rattrapage. */
+.recent-limits { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 0.9rem; }
+.recent-limits input { width: 4.5em; }
+.reconcile { margin: 10px 0; border-color: var(--accent); }
+.reconcile-list { max-height: 50vh; overflow: auto; margin: 8px 0; }
+.reconcile-list > li { padding: 6px 0; border-top: 1px solid var(--border); }

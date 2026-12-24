@@ -14,7 +14,8 @@
  * une copie de l'arbre, rien n'est enregistré (ProposalPreview).
  *
  * Chaque proposition montre ce qu'elle fait (phrase de l'IA), pourquoi (l'acte
- * ou le raisonnement), qui l'a faite (nom du jeton) et le détail des champs.
+ * ou le raisonnement), l'acte lui-même (vignette, lien, visionneuse avec la
+ * transcription ; ProposalAct) et ce qui reste douteux dans la lecture, qui l'a faite (nom du jeton) et le détail des champs.
  * Accepter l'applique par l'API avec votre compte, comme une saisie à la main :
  * si la saisie est refusée (date illisible…), la proposition passe « à revoir »
  * avec l'erreur, et peut être réessayée ou refusée.
@@ -22,6 +23,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { IconCheck, IconEye, IconEyeOff, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
+import { ProposalAct, type ProposalActInfo } from "./ProposalAct.tsx";
 import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
@@ -37,6 +39,10 @@ interface Proposal {
   body: Record<string, unknown>;
   summary: string;
   reason: string;
+  /** Ce que l'IA n'a pas pu lire avec certitude, ou null. */
+  doubt: string | null;
+  /** L'acte d'où vient la proposition, quand on le connaît. */
+  act: ProposalActInfo | null;
   status: "pending" | "accepted" | "rejected" | "failed";
   createdAt: string;
   decidedAt: string | null;
@@ -191,6 +197,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           <span className={`proposal-status status-${p.status}`}>{t(`proposals.status.${p.status}` as TextKey)}</span>
         </div>
         <p className="proposal-reason">{p.reason}</p>
+        <ProposalAct act={p.act} doubt={p.doubt} open={p.status === "pending" || failed} />
         <p className="hint">
           <IconRobot size={14} /> {t("proposals.by", { name: p.tokenName ?? t("proposals.unknownToken"), date: formatDateTime(p.createdAt) })}
           {p.decidedAt && <> · {t("proposals.decided", { name: p.decidedBy ?? "", date: formatDateTime(p.decidedAt) })}</>}

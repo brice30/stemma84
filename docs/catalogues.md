@@ -4,14 +4,13 @@ Stemma84 distingue deux choses.
 
 ## Les dictionnaires de l'arbre
 
-Tout nom, prénom, profession, titre ou lieu saisi **entre dans le dictionnaire de l'arbre** et est proposé lors des saisies suivantes (table `dictionary_entries`, et `places` pour les lieux).
+Les prénoms, les professions et les dépôts d'archives saisis forment les dictionnaires de l'arbre. **Réglages → Dictionnaires** (propriétaire et éditeurs) les rassemble pour les corriger d'un coup :
 
-- Une correction faite dans un dictionnaire s'applique **partout** où l'élément est utilisé.
-- **Variantes** : plusieurs orthographes d'un même nom (DUPONT, DUPOND) peuvent être rattachées à une forme principale. La recherche d'un nom trouve aussi ses variantes.
-- **Remplacer par** : fusionne deux entrées (une faute de frappe, un doublon).
-- **Non utilisés** : un filtre montre les entrées qui ne servent plus, pour les supprimer.
-- **Majuscules** : la mise en forme est automatique (voir ci-dessous) ; une entrée peut garder l'orthographe tapée (« garder la casse ») pour les rares noms que les règles abîment.
-- **Prénoms** : chaque prénom a un sexe par défaut, qui sert à remplir le sexe quand on crée une personne. Pour un prénom inconnu, c'est le sexe choisi la première fois.
+- **Prénoms** : chaque prénom employé, avec le nombre de personnes qui le portent (dont hommes et femmes) et ses autres orthographes. **Remplacer partout** corrige un prénom dans tous les noms où il figure (« Jean Batiste » → « Jean Baptiste »), sans toucher aux autres prénoms ; les guillemets du prénom usuel sont gardés. Vers un prénom déjà employé, les deux n'en font plus qu'un. Un prénom que le catalogue donne féminin, porté par un homme (ou l'inverse), est signalé : c'est souvent le sexe de la personne qui est faux.
+- **Professions** : chaque profession employée, dans les événements Profession et la profession de la fiche, avec la définition des métiers anciens (catalogue ci-dessous) ; corrigée partout de la même façon.
+- **Dépôts d'archives** : chaque dépôt avec son nombre de sources ; on le modifie (nom, type, département, site internet, adresse électronique), on le **fusionne** avec un autre (ses sources y passent, puis il est supprimé), on le supprime quand il n'a plus de source. Un dépôt créé sous un nom déjà employé (accents et majuscules mis à part, même département) reprend le dépôt existant : pas de doublon.
+
+Chaque correction passe par les mêmes contrôles qu'une saisie : elle est versionnée, inscrite à **Suivi → Historique des modifications** (d'où elle se défait) et synchronisée. Les lieux ont leur propre écran (**Lieux**). Les variantes de noms de famille (DUPONT, DUPOND) et le sexe par défaut d'un prénom à la création d'une personne ne sont pas encore faits.
 
 ## Les catalogues de référence, livrés à l'installation
 

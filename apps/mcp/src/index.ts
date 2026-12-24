@@ -48,6 +48,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Ordre des images d'un acte (recto puis verso, vues successives) : check_image_order liste les actes dont les images ne suivent pas les noms des fichiers d'origine, avec l'ordre attendu ; get_source donne les images d'un acte dans leur ordre (images, avec originalName et view) et imageOrder quand l'ordre semble faux. Vérifiez les noms (une vue 0071 avant 0072, un recto avant le verso), puis proposez reorder_images (toutes les images de la source, dans le bon ordre). Une image rangée dans le mauvais acte se déplace avec move_image.
 - Une page de registre porte souvent plusieurs actes (un baptême et une sépulture sur la même vue). Chaque acte a alors sa propre image, copie de la même page rangée sous son nom : images[].otherActs (get_source) dit quels autres actes partagent la page. Quand get_source donne pageSuggestions (même cote, même vue, déjà rangée pour un autre acte) et que vous lisez l'acte sur cette page, proposez reuse_image (targetId = la source, mediaId) plutôt que de demander un nouveau fichier. attach_media accepte aussi un fichier identique à une image d'un autre acte ; il n'est refusé que si la source visée a déjà cette page (already_attached). Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
 - Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
+- Dépôts d'archives : list_repositories donne ceux de l'arbre (nom, type, département, nombre de sources). Quand l'acte que vous proposez vient d'un dépôt absent de l'arbre (des archives municipales, un autre département, un service d'archives militaires), ne laissez pas la source sans dépôt : mettez newRepository {name, kind, departmentCode} dans create_source, update_source ou le newSource de cite_source ; le dépôt est créé à l'acceptation, ou repris s'il existe déjà sous ce nom. Nommez-le comme le service se nomme (« Archives départementales du Gard », « Archives municipales de Nîmes », « Service historique de la Défense »). Pour corriger un dépôt existant (site, adresse électronique, département) : update_repository.
 - Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
 - Registres matricules (source de type military, événement MILI) : une fiche occupe souvent une moitié de double page ; regardez la page entière, puis lisez la fiche par bandes (état civil et signalement en haut, détail des services au milieu, localités successives à droite ou en bas). Transcrivez-la dans la source, puis proposez deux notes de la personne, à part des autres (create_note, ou update_note si elles existent déjà : get_person les montre) :
   · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
@@ -60,7 +61,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · un récit (fait divers, nécrologie, procès) : une note de la personne (create_note) qui le résume en citant le journal et la date, sans le recopier en entier.
   Un avis paraît souvent quelques jours après l'événement : écrivez « avant le 14 juillet 1934 » quand l'article ne donne pas la date.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
-- Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
+- Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition, et donnez sourceId (l'acte lu) : l'utilisateur voit alors l'acte à côté de la proposition. Quand un mot, un chiffre, un nom ou une date reste douteux à la lecture, dites-le dans doubt (« le nom peut se lire DUPONT ou DUPOND ») au lieu de choisir en silence : la proposition est alors signalée à vérifier sur l'acte.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
 
 /** Texte sans accents ni majuscules, pour chercher. */
@@ -103,19 +104,31 @@ export const OPERATIONS = {
     method: "POST",
     path: () => "/api/sources",
     target: false,
-    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate (pour la presse : date du numéro), transcription, author, document (pour la presse : titre du journal), page, pressColumn (colonne), articleGenre (presse : birth, marriage, death, obituary, news, legal, military, honour, other), classification, notes, certainty (0 à 3), isPrivate",
+    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives de l'arbre, voir list_repositories) ou newRepository {name, kind (AD, AM, AN, SHD, press, private, online, other), departmentCode, website} pour un dépôt absent de l'arbre (créé à l'acceptation, ou repris s'il existe déjà sous ce nom), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate (pour la presse : date du numéro), transcription, author, document (pour la presse : titre du journal), page, pressColumn (colonne), articleGenre (presse : birth, marriage, death, obituary, news, legal, military, honour, other), classification, notes, certainty (0 à 3), isPrivate",
   },
   update_source: {
     method: "PATCH",
     path: (id: string) => `/api/sources/${id}`,
     target: true,
-    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate (pour la presse : date du numéro), transcription, author, document (pour la presse : titre du journal), page, pressColumn (colonne), articleGenre (presse : birth, marriage, death, obituary, news, legal, military, honour, other), classification, notes, certainty (0 à 3), isPrivate ; seuls les champs donnés changent",
+    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives de l'arbre, voir list_repositories) ou newRepository {name, kind (AD, AM, AN, SHD, press, private, online, other), departmentCode, website} pour un dépôt absent de l'arbre (créé à l'acceptation, ou repris s'il existe déjà sous ce nom), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate (pour la presse : date du numéro), transcription, author, document (pour la presse : titre du journal), page, pressColumn (colonne), articleGenre (presse : birth, marriage, death, obituary, news, legal, military, honour, other), classification, notes, certainty (0 à 3), isPrivate ; seuls les champs donnés changent",
   },
   cite_source: {
     method: "POST",
     path: () => "/api/citations",
     target: false,
-    fields: "eventId (ou personId, familyId), sourceId (source existante) ou newSource {title, kind, callNumber, view}, quality (0 à 3), evidence (direct, indirect, negative, unknown), note",
+    fields: "eventId (ou personId, familyId), sourceId (source existante) ou newSource {title, kind, callNumber, view, repositoryId ou newRepository {name, kind, departmentCode}}, quality (0 à 3), evidence (direct, indirect, negative, unknown), note",
+  },
+  create_repository: {
+    method: "POST",
+    path: () => "/api/repositories",
+    target: false,
+    fields: "name (« Archives départementales du Gard »), kind (AD, AM, AN, SHD, press, private, online, other), departmentCode (« 30 », pour AD et AM), website, email. Un dépôt du même nom existe déjà : il est repris, sans doublon",
+  },
+  update_repository: {
+    method: "PATCH",
+    path: (id: string) => `/api/repositories/${id}`,
+    target: true,
+    fields: "name, kind, departmentCode, website, email ; targetId = le dépôt (list_repositories)",
   },
   delete_citation: {
     method: "DELETE",
@@ -127,7 +140,7 @@ export const OPERATIONS = {
     method: "POST",
     path: () => "/api/research",
     target: false,
-    fields: "personId ou familyId, eventType, expectedDate, departmentCode, whereToSearch, register, estimatedView, url, priority (1 à 5), notes",
+    fields: "personId ou familyId, eventId (l'événement de l'arbre dont on cherche l'acte, quand il existe : la recherche se fermera seule quand il aura une source), eventType, expectedDate, departmentCode, whereToSearch, register, estimatedView, url, priority (1 à 5), notes",
   },
   update_research: { method: "PATCH", path: (id: string) => `/api/research/${id}`, target: true, fields: "status (todo, in_progress, found, not_found), foundCallNumber, notes, priority" },
   create_correction: {
@@ -168,7 +181,7 @@ export type Operation = keyof typeof OPERATIONS;
 const SOURCE_FIELDS = [
   "title", "kind", "titleAuto", "repositoryId", "callNumber", "view", "recordNumber", "url", "transcription",
   "document", "author", "classification", "notes", "documentDate", "certainty", "nature", "isPrivate",
-  "page", "pressColumn", "articleGenre",
+  "page", "pressColumn", "articleGenre", "newRepository",
 ] as const;
 const EVENT_FIELDS = [
   "type", "label", "date", "time", "placeId", "placeName", "placeDetail", "placeDetailGps", "tags", "age", "husbandAge", "wifeAge", "details", "notes", "researchState", "isPrivate",
@@ -195,7 +208,9 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   update_source: SOURCE_FIELDS,
   cite_source: ["eventId", "personId", "familyId", "sourceId", "newSource", "quality", "evidence", "note"],
   delete_citation: [],
-  create_research: ["personId", "familyId", ...RESEARCH_FIELDS],
+  create_repository: ["name", "kind", "departmentCode", "website", "email"],
+  update_repository: ["name", "kind", "departmentCode", "website", "email"],
+  create_research: ["personId", "familyId", "eventId", ...RESEARCH_FIELDS],
   update_research: RESEARCH_FIELDS,
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
@@ -382,6 +397,17 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
   );
 
   server.registerTool(
+    "list_repositories",
+    {
+      title: "Dépôts d'archives",
+      description: "Les dépôts d'archives de l'arbre : identifiant, nom, type (AD, AM, AN, SHD, press, private, online, other), département, site, adresse électronique, nombre de sources. Pour ranger une source dans le bon dépôt (repositoryId), ou savoir qu'il faut en créer un (newRepository).",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => call("GET", "/api/repositories"),
+  );
+
+  server.registerTool(
     "find_leads",
     {
       title: "Pistes de recherches et de corrections",
@@ -562,10 +588,19 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
           fields: z.record(z.string(), z.unknown()).describe("Les champs de l'opération, voir la description"),
           summary: z.string().min(3).max(300).describe("Ce que fait la modification, en une phrase lisible (« Ajouter le décès de Jean DUPONT le 3 mai 1871 à Nîmes »)"),
           reason: z.string().min(3).max(4000).describe("Pourquoi : l'acte ou le document qui le justifie (cote, vue), le raisonnement"),
+          sourceId: z
+            .string()
+            .optional()
+            .describe("La source (l'acte, l'article, la fiche matricule) que vous avez lue pour faire cette proposition : Stemma84 montre son image et son lien à côté de la proposition. Donnez-la chaque fois que la proposition vient d'un acte de l'arbre."),
+          doubt: z
+            .string()
+            .max(1000)
+            .optional()
+            .describe("Ce que vous n'avez pas pu lire avec certitude dans l'acte : un mot, un chiffre, un nom, une date (« le prénom peut se lire Jean ou Jeanne », « l'âge : 35 ou 36 »). Stemma84 le signale et montre l'acte d'emblée. Omettez-le quand la lecture est sûre."),
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
-      async ({ operation, targetId, fields, summary, reason }) => {
+      async ({ operation, targetId, fields, summary, reason, sourceId, doubt }) => {
         const op = OPERATIONS[operation];
         if (op.target && !targetId) return failure(`L'opération ${operation} demande targetId.`);
         if (operation === "reorder_images" && (!Array.isArray(fields.mediaIds) || fields.mediaIds.length < 2))
@@ -578,7 +613,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
             `${operation} : champ(s) inconnu(s) ${unknown.join(", ")}. Champs acceptés : ${OPERATION_FIELDS[operation].join(", ") || "aucun (fields vide)"}.${operation === "attach_media" && (unknown.includes("path") || unknown.includes("filePath")) ? " Le chemin du fichier va dans « file »." : ""}`,
           );
         const path = op.path(encodeURIComponent(targetId ?? ""));
-        return call("POST", "/api/proposals", { operation, method: op.method, path, body: fields, summary, reason }, (p: { id: string }) => ({
+        return call("POST", "/api/proposals", { operation, method: op.method, path, body: fields, summary, reason, sourceId, doubt }, (p: { id: string }) => ({
           proposal: p.id,
           status: "pending",
           message: "Proposition enregistrée : elle s'appliquera quand l'utilisateur l'aura acceptée dans Stemma84.",

@@ -8,12 +8,18 @@
  * permettent de changer le statut ou la priorité de plusieurs recherches, ou de
  * les supprimer, en une fois.
  *
+ * Une recherche se ferme seule quand son acte reçoit une source (serveur,
+ * research/auto.ts) ; « Rattraper » fait de même, une fois, pour les recherches
+ * plus anciennes (ResearchReconcile). Filtres « sans date ni lieu » et « trop
+ * récent pour être en ligne » : researchFilters.ts ; les recherches sans date
+ * ni lieu ne comptent pas dans le total de l'en-tête.
+ *
  * Comme le tableau des tâches de Gramps Web (taskViews.tsx) : liste ou tableau
  * par statut (glisser une carte change son statut), tri par statut puis
  * priorité, et les terminées masquées seules après quelques jours.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh , IconTrash } from "@tabler/icons-react";
+import { IconChecks, IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { dateText, errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
@@ -23,6 +29,8 @@ import { PurgeDone } from "./PurgeDone.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { ResearchReconcile } from "./ResearchReconcile.tsx";
+import { readLimits, saveLimits, tooRecent, withoutDateOrPlace, type RecentLimits } from "./researchFilters.ts";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource, plainNote } from "../notes/format.ts";
 
@@ -32,6 +40,8 @@ const EVENT_TYPES = ["BIRT", "BAPM", "MARR", "MARB", "MARC", "DIV", "DEAT", "BUR
 
 export interface Task {
   id: string;
+  /** L'acte visé, quand la recherche en a un. */
+  eventId: string | null;
   priority: number;
   personId: string | null;
   familyId: string | null;
@@ -125,6 +135,14 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [purging, setPurging] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
+  /** Filtre « où en est-on » : toutes, celles à chercher en ligne, sans date ni lieu, trop récentes. */
+  const [focus, setFocus] = useState<"" | "online" | "noDateNoPlace" | "tooRecent">("");
+  const [limits, setLimitsState] = useState<RecentLimits>(readLimits);
+  const setLimits = (l: RecentLimits) => {
+    setLimitsState(l);
+    saveLimits(l);
+  };
 
   useEffect(() => {
     api<Task[]>("GET", "/api/research")
@@ -141,9 +159,13 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         statuses.includes(r.status) &&
         (!department || r.departmentCode === department) &&
         (!eventType || r.eventType === eventType) &&
+        (focus === "" ||
+          (focus === "noDateNoPlace" && withoutDateOrPlace(r)) ||
+          (focus === "tooRecent" && tooRecent(r, limits)) ||
+          (focus === "online" && !withoutDateOrPlace(r) && !tooRecent(r, limits))) &&
         words.every((w) => fold([r.people.map((p) => p.name).join(" "), r.whereToSearch, r.register, r.notes, r.landmark, r.toCompare, r.foundCallNumber].join(" ")).includes(w)),
     );
-  }, [tasks, query, statuses, department, eventType]);
+  }, [tasks, query, statuses, department, eventType, focus, limits]);
   const oldCount = matching.filter((r) => isOldDone(r, prefs.hideDays)).length;
   // Tri par défaut : statut (terminées en dernier), puis priorité, puis ancienneté.
   const shown = useMemo(
@@ -224,11 +246,17 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         <h1>
           {t("nav.research")} <HelpButton topic="research" />
         </h1>
-        <span className="hint">{t("research.count", { shown: shown.length, total: tasks.length })}</span>
+        <span className="hint">
+          {t("research.count", { shown: shown.filter((r) => !withoutDateOrPlace(r)).length, total: tasks.filter((r) => !withoutDateOrPlace(r)).length })}
+          {tasks.some(withoutDateOrPlace) && <> {t("research.countUndated", { count: tasks.filter(withoutDateOrPlace).length })}</>}
+        </span>
         {canEdit && (
           <span className="tracking-actions">
             <button type="button" className="secondary" onClick={() => void generate()} title={t("research.generateHint")}>
               <IconRefresh size={16} /> {t("research.generate")}
+            </button>
+            <button type="button" className="secondary" onClick={() => setReconciling(true)} title={t("research.reconcileHint")}>
+              <IconChecks size={16} /> {t("research.reconcile")}
             </button>
             <button type="button" className="secondary" onClick={() => setPurging(true)} title={t("purge.hint")}>
               <IconTrash size={16} /> {t("purge.open")}
@@ -239,6 +267,17 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
           </span>
         )}
       </div>
+      {reconciling && (
+        <ResearchReconcile
+          onOpenPerson={onOpenPerson}
+          onClose={() => setReconciling(false)}
+          onDone={(count) => {
+            setReconciling(false);
+            setNotice(t("research.reconciled", { count }));
+            refresh();
+          }}
+        />
+      )}
       {purging && (
         <PurgeDone
           endpoint="/api/research"
@@ -255,6 +294,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             setQuery("");
             setDepartment("");
             setEventType("");
+            setFocus("");
             setStatuses(["found", "not_found"]);
             // Toutes les terminées, anciennes comprises, dans la liste où on les coche.
             setShowOld(true);
@@ -301,6 +341,29 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             </option>
           ))}
         </select>
+        <select value={focus} onChange={(e) => setFocus(e.target.value as typeof focus)} aria-label={t("research.focus")}>
+          <option value="">{t("research.focus.all")}</option>
+          <option value="online">{t("research.focus.online")}</option>
+          <option value="noDateNoPlace">{t("research.focus.noDateNoPlace")}</option>
+          <option value="tooRecent">{t("research.focus.tooRecent")}</option>
+        </select>
+        {(focus === "tooRecent" || focus === "online") && (
+          <span className="recent-limits">
+            {(["birth", "marriage", "death"] as const).map((k) => (
+              <label key={k}>
+                {t(`research.limit.${k}`)}{" "}
+                <input
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={limits[k]}
+                  onChange={(e) => setLimits({ ...limits, [k]: Math.max(0, Math.min(200, Number(e.target.value) || 0)) })}
+                />{" "}
+                {t("research.limit.years")}
+              </label>
+            ))}
+          </span>
+        )}
         <DoneHiding days={prefs.hideDays} onDays={(hideDays) => setPrefs({ hideDays })} hidden={oldCount} showing={showOld} onShow={setShowOld} />
         <LayoutSwitch value={prefs.layout} onChange={(layout) => setPrefs({ layout })} />
       </div>

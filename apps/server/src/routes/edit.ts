@@ -37,6 +37,7 @@ import { requireRole } from "../auth/guard.ts";
 import { readPreferences } from "./preferences.ts";
 import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, updateRow, type RevisionInfo, type Values } from "../tree/write.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
+import { eventsWithCitationChanges, followCitations } from "../research/auto.ts";
 
 export type Body = Record<string, unknown>;
 
@@ -231,6 +232,8 @@ export function edit(
         if (outcome !== false) {
           touched = sourcesTouchedSince(store.db, since);
           refreshSourceTitles(store.db, touched);
+          // Les recherches suivent les sources des actes : trouvées quand l'acte est cité, rouvertes sinon.
+          followCitations(store.db, eventsWithCitationChanges(store.db, since));
         }
         return outcome;
       } finally {

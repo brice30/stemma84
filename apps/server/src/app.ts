@@ -38,6 +38,7 @@ import { gedcomRoutes } from "./routes/gedcom.ts";
 import { personRoutes } from "./routes/persons.ts";
 import { eventRoutes, noteRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
 import { placeMapRoutes } from "./routes/places.ts";
+import { dictionaryRoutes } from "./routes/dictionaries.ts";
 import { familyRoutes, relativeRoutes } from "./routes/family.ts";
 import { citationRoutes, repositoryRoutes, sourceRoutes } from "./routes/sources.ts";
 import { syncHubRoutes } from "./sync/hub.ts";
@@ -128,6 +129,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(eventRoutes(store), { prefix: "/api/events" });
   await app.register(sourceRoutes(store), { prefix: "/api/sources" });
   await app.register(repositoryRoutes(store), { prefix: "/api/repositories" });
+  await app.register(dictionaryRoutes(store), { prefix: "/api/dictionaries" });
   await app.register(citationRoutes(store), { prefix: "/api/citations" });
   await app.register(noteRoutes(store), { prefix: "/api/notes" });
   await app.register(placeRoutes(store), { prefix: "/api/places" });
@@ -143,7 +145,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(mediaImportRoutes(store, config.mediaDir, config.importDir, images), { prefix: "/api/media/import" });
   await app.register(mediaRoutes(store, config.mediaDir, images), { prefix: "/api/media" });
   await app.register(sourceImageRoutes(store, config.mediaDir, images), { prefix: "/api/sources" });
-  await app.register(researchRoutes(store), { prefix: "/api/research" });
+  await app.register(researchRoutes(store, backups), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });
   await app.register(kinshipRoutes(store), { prefix: "/api/tree" });

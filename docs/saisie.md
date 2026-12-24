@@ -404,6 +404,25 @@ L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente �
   - **Pour n'en supprimer que certaines**, **Choisir dans le tableau** affiche les lignes terminées et les coche : on décoche celles à garder, puis **Supprimer** dans la barre sous le tableau. On peut aussi cocher soi-même, une à une, les lignes à supprimer.
 - **Actualiser** relit la liste et prépare d'un coup une recherche « à faire » pour chaque acte (naissance, baptême, mariage, décès, inhumation, recensement, matricule, testament…) qui n'a **aucune source**, **aucune recherche** du même acte pour la même personne ou le même couple, et dont les recherches ne sont pas marquées **terminées**. La date, la commune et le département de l'événement sont repris. Le nombre est annoncé avant de créer ; relancer plus tard ne crée que ce qui manque.
 
+#### Quand l'acte est trouvé
+
+Une recherche **se ferme seule** quand son acte reçoit une source citée : à la main, par une proposition de l'IA acceptée, ou en rattachant une image d'acte.
+
+- Elle passe « Trouvé » ; la source est notée comme résultat, et la cote trouvée est remplie d'après la source : « cote 5 E 12, vue 71, acte n° 34 ». L'événement passe à « recherches terminées », et la pastille de la fiche de la personne diminue d'autant.
+- **Quel acte ?** La recherche vise l'acte du même type, de la même personne ou du même couple. Une recherche de mariage notée sur une personne vise les mariages de ses unions. Les recherches créées par **Actualiser** connaissent leur événement dès le départ.
+- **Plusieurs actes possibles** (deux mariages, deux baptêmes) : la date attendue choisit, à l'année près, ou au jour près si les deux dates sont complètes. Sans date, ou si deux actes conviennent, rien n'est fermé. Une date attendue qui contredit l'acte (1840 pour une naissance de 1825) empêche aussi la fermeture.
+- Deux **homonymes** ne se confondent jamais : la règle compare les personnes, pas les noms.
+- Si la citation est **retirée** et que l'acte n'a plus aucune source, la recherche fermée par cette source revient « À faire », et l'événement aussi. Une recherche passée à « Trouvé » à la main ne change pas.
+- **Rattraper** applique la règle, une fois, aux recherches ouvertes plus anciennes dont l'acte est déjà sourcé. La liste s'affiche d'abord (personne, acte, date, source, cote) sans rien changer ; le nombre de recherches laissées ouvertes pour un doute est donné à part. **Fermer ces recherches** fait une sauvegarde, puis les ferme. Rien n'est supprimé ; l'historique des modifications garde la trace de chaque changement.
+
+#### Où chercher
+
+La liste **Où chercher** trie le travail :
+
+- **À chercher en ligne** : les recherches qui ont une date ou un lieu, et dont l'acte n'est pas trop récent.
+- **Sans date ni lieu** : ni date attendue, ni commune, ni département. Ces recherches ne comptent pas dans le total de l'en-tête ; leur nombre est donné à part.
+- **Trop récent pour être en ligne** : naissance de moins de 100 ans, mariage de moins de 75 ans, décès de moins de 25 ans, d'après la date attendue (ou celle de l'acte visé). Les registres plus récents ne sont en général pas encore publiés par les archives. Les trois seuils se changent à côté de la liste et sont retenus par le navigateur.
+
 Les recherches notées dans Heredis **restent des notes** : à l'import, elles deviennent des notes de recherche de la personne ou du couple (le nom de l'acte en titre quand elles étaient posées sur un acte), jamais des lignes de cet écran. Seules les recherches exportées par Stemma84 lui-même reviennent ici quand on réimporte son fichier. Les nouvelles recherches viennent du bouton **Actualiser** et des propositions de l'IA (voir [ia-mcp.md](ia-mcp.md)).
 
 ### Les corrections

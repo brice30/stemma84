@@ -12,6 +12,10 @@
  *   POST   /api/research/generate     {dryRun?} crée une recherche pour chaque acte sans source
  *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
  *                                     une -> {count}                                       (éditeurs)
+ *   POST   /api/research/reconcile    {dryRun?} rattrapage : les recherches ouvertes dont l'acte a
+ *                                     déjà une source, à fermer (« trouvées »). dryRun : la liste
+ *                                     seule ; sinon, une sauvegarde d'abord, puis la fermeture
+ *                                     -> {items, doubtful, linked}                          (éditeurs)
  *   GET    /api/research/leads        pistes de recherches et de corrections pour l'assistant IA
  *                                     (actes sans source, personnes sans parents, couples sans
  *                                     enfant, sources sans image ou liées à rien), voir leads()
@@ -25,11 +29,18 @@
  *
  * Les colonnes des recherches reprennent celles du tableur de suivi (voir
  * docs/modele-de-donnees.md). Génération et numéro Sosa sont calculés, pas saisis.
+ *
+ * Une recherche peut viser un acte (eventId) : elle se ferme seule quand cet
+ * acte reçoit une source citée, et se rouvre quand la source est retirée
+ * (research/auto.ts). Aucune recherche n'est supprimée par ces règles.
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { dateSortKey, DOCUMENT_WORDS, linkSuggestion, longDate } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import type { BackupService } from "../backup/service.ts";
+import { requireRole } from "../auth/guard.ts";
+import { reconcile } from "../research/auto.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 
@@ -82,8 +93,13 @@ function owner(db: DatabaseSync, body: Body, v: Values): void {
   v.family_id = familyId;
 }
 
-function taskValues(body: Body): Values {
+function taskValues(body: Body, db?: DatabaseSync): Values {
   const v: Values = {};
+  if (has(body, "eventId")) {
+    const eventId = text(body.eventId, 100);
+    if (eventId && db && !exists(db, "events", eventId)) throw new Invalid("not_found");
+    v.event_id = eventId;
+  }
   for (const [key, column, max] of [
     ["eventType", "event_type", 10],
     ["expectedDate", "expected_date", 100],
@@ -294,24 +310,28 @@ function purge(db: DatabaseSync, table: "research_tasks" | "corrections", body: 
 const only = (body: Body, keys: string[]): Body => Object.fromEntries(Object.entries(body).filter(([k]) => keys.includes(k)));
 
 export const researchRoutes =
-  (store: Store): FastifyPluginAsync =>
+  (store: Store, backups?: BackupService): FastifyPluginAsync =>
   async (app) => {
     app.get("/", async () => {
       const db = store.db;
       return (
         db
           .prepare(
-            `SELECT r.*, s.title AS result_source_title, p.name AS place_name, p.department_code AS place_department
+            `SELECT r.*, s.title AS result_source_title, p.name AS place_name, p.department_code AS place_department,
+                    e.date_gedcom AS event_date
              FROM research_tasks r LEFT JOIN sources s ON s.id = r.result_source_id AND s.deleted_at IS NULL
                LEFT JOIN places p ON p.id = r.place_id
+               LEFT JOIN events e ON e.id = r.event_id AND e.deleted_at IS NULL
              WHERE r.deleted_at IS NULL AND (r.person_id IS NULL OR EXISTS (SELECT 1 FROM persons x WHERE x.id = r.person_id AND x.deleted_at IS NULL))
              ORDER BY r.priority, r.created_at`,
           )
           .all() as Row[]
       ).map((r) => {
         const who = subject(db, str(r.person_id), str(r.family_id));
-        const expected = str(r.expected_date);
+        // La date attendue, ou à défaut celle de l'acte visé : sert aux filtres (« trop récent »).
+        const expected = str(r.expected_date) ?? str(r.event_date);
         return {
+          eventId: str(r.event_id),
           id: String(r.id),
           priority: Number(r.priority),
           personId: str(r.person_id),
@@ -346,13 +366,13 @@ export const researchRoutes =
 
     app.post("/", async (request, reply) =>
       edit(store, request, reply, (db, body) => {
-        const v = taskValues(body);
+        const v = taskValues(body, db);
         owner(db, body, v);
         return { id: insertRow(db, "research_tasks", { origin: "Saisie", ...v }) };
       }),
     );
     app.patch<WithId>("/:id", async (request, reply) =>
-      edit(store, request, reply, (db, body) => updateRow(db, "research_tasks", request.params.id, taskValues(body)) && { ok: true }),
+      edit(store, request, reply, (db, body) => updateRow(db, "research_tasks", request.params.id, taskValues(body, db)) && { ok: true }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "research_tasks", request.params.id) && { ok: true }));
 
@@ -360,6 +380,23 @@ export const researchRoutes =
     app.post("/bulk", async (request, reply) =>
       edit(store, request, reply, (db, body) => bulk(db, "research_tasks", body, (b) => taskValues(only(b, ["status", "priority"])))),
     );
+
+    app.post<{ Body: { dryRun?: boolean } }>("/reconcile", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const named = (r: ReturnType<typeof reconcile>) => ({
+        ...r,
+        items: r.items.map((i) => ({
+          ...i,
+          people: subject(store.db, i.personId, i.familyId).people,
+          eventDateText: longDate(i.eventDate) ?? i.eventDate,
+          expectedDateText: longDate(i.expectedDate) ?? i.expectedDate,
+        })),
+      });
+      if (request.body?.dryRun !== false) return named(reconcile(store.db, false));
+      // Beaucoup de recherches changent d'un coup : une sauvegarde d'abord.
+      if (backups) await backups.beforeOperation("Avant le rattrapage des recherches", { userId: request.user!.id, username: request.user!.username });
+      return edit(store, request, reply, (db) => named(reconcile(db, true)));
+    });
 
     app.post("/generate", async (request, reply) =>
       edit(store, request, reply, (db, body) => {
@@ -370,6 +407,7 @@ export const researchRoutes =
             priority: 3,
             person_id: str(e.person_id),
             family_id: str(e.family_id),
+            event_id: String(e.id),
             event_type: String(e.type),
             expected_date: str(e.date_gedcom),
             place_id: str(e.place_id),

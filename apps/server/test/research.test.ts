@@ -156,3 +156,87 @@ describe("actions groupées", () => {
     }
   });
 });
+
+describe("recherches fermées par la source de l'acte", () => {
+  const event = async (body: Record<string, unknown>) => (await b.request("POST", "/api/events", body)).json.id as string;
+  const cite = async (eventId: string, source: Record<string, unknown> = {}) =>
+    (await b.request("POST", "/api/citations", { eventId, newSource: { title: "Acte", kind: "civil", callNumber: "5 E 12", view: "71", recordNumber: "34", ...source } })).json as { id: string; sourceId: string };
+  const task = async (id: string) => ((await b.request("GET", "/api/research")).json as Record<string, unknown>[]).find((r) => r.id === id)!;
+  const researchState = async (personId: string, eventId: string) =>
+    ((await b.request("GET", `/api/persons/${personId}`)).json.events as { id: string; researchState: string }[]).find((e) => e.id === eventId)!.researchState;
+
+  it("ferme la recherche d'un acte sans date quand il est cité, puis la rouvre quand la citation est retirée", async () => {
+    const jean = await person("Jean", "Fictif");
+    const birth = await event({ personId: jean, type: "BIRT" });
+    // Une recherche saisie à la main, sans eventId ni date : l'acte est retrouvé par la personne et le type.
+    const id = (await b.request("POST", "/api/research", { personId: jean, eventType: "BIRT" })).json.id as string;
+    expect((await b.request("GET", `/api/persons/${jean}`)).json.pending.research).toBe(1);
+
+    const cited = await cite(birth);
+    expect(await task(id)).toMatchObject({ status: "found", eventId: birth, resultSourceId: cited.sourceId, foundCallNumber: "cote 5 E 12, vue 71, acte n° 34" });
+    expect(await researchState(jean, birth)).toBe("done");
+    expect((await b.request("GET", `/api/persons/${jean}`)).json.pending.research).toBe(0);
+
+    await b.request("DELETE", `/api/citations/${cited.id}`, {});
+    expect(await task(id)).toMatchObject({ status: "todo", resultSourceId: null, foundCallNumber: null });
+    expect(await researchState(jean, birth)).toBe("to_do");
+    expect((await b.request("GET", `/api/persons/${jean}`)).json.pending.research).toBe(1);
+  });
+
+  it("deux mariages : la date départage ; sans elle, rien n'est fermé", async () => {
+    const jean = await person("Jean", "Fictif");
+    const first = (await b.request("POST", `/api/persons/${jean}/relatives`, { relation: "partner", newPerson: { given: "Anne", surname: "Exemple", sex: "F" }, kind: "married" })).json.familyId as string;
+    const second = (await b.request("POST", `/api/persons/${jean}/relatives`, { relation: "partner", newPerson: { given: "Rose", surname: "Exemple", sex: "F" }, kind: "married" })).json.familyId as string;
+    const m1 = await event({ familyId: first, type: "MARR", date: "1850" });
+    const m2 = await event({ familyId: second, type: "MARR", date: "1862" });
+    // Recherches notées sur la personne : l'une datée de 1862, l'autre sans date.
+    const dated = (await b.request("POST", "/api/research", { personId: jean, eventType: "MARR", expectedDate: "1862" })).json.id as string;
+    const undated = (await b.request("POST", "/api/research", { personId: jean, eventType: "MARR" })).json.id as string;
+    // Une recherche du couple : son mariage seul.
+    const couple = (await b.request("POST", "/api/research", { familyId: first, eventType: "MARR" })).json.id as string;
+
+    await cite(m2);
+    expect(await task(dated)).toMatchObject({ status: "found", eventId: m2 });
+    expect(await task(undated)).toMatchObject({ status: "todo" });
+    expect(await task(couple)).toMatchObject({ status: "todo" });
+    await cite(m1);
+    expect(await task(couple)).toMatchObject({ status: "found", eventId: m1 });
+    expect(await task(undated)).toMatchObject({ status: "todo" });
+  });
+
+  it("ne confond pas deux homonymes, ni une date qui contredit l'acte", async () => {
+    const a = await person("Jean", "Fictif");
+    const b2 = await person("Jean", "Fictif");
+    const birthA = await event({ personId: a, type: "BIRT", date: "1825" });
+    const taskB = (await b.request("POST", "/api/research", { personId: b2, eventType: "BIRT" })).json.id as string;
+    const wrongYear = (await b.request("POST", "/api/research", { personId: a, eventType: "BIRT", expectedDate: "1840" })).json.id as string;
+    await cite(birthA);
+    expect(await task(taskB)).toMatchObject({ status: "todo" });
+    expect(await task(wrongYear)).toMatchObject({ status: "todo" });
+  });
+
+  it("rattrapage : liste d'abord sans rien changer, puis ferme avec une sauvegarde ; aucune recherche supprimée", async () => {
+    const jean = await person("Jean", "Fictif");
+    const birth = await event({ personId: jean, type: "BIRT", date: "1825" });
+    const death = await event({ personId: jean, type: "DEAT", date: "1890" });
+    expect((await b.request("POST", "/api/research/generate", {})).json).toEqual({ count: 2 });
+    // Sources ajoutées sans passer par les règles (comme avant cette version) : on les simule
+    // en remettant les recherches à faire après la citation.
+    await cite(birth);
+    const ids = ((await b.request("GET", "/api/research")).json as { id: string }[]).map((r) => r.id);
+    await b.request("POST", "/api/research/bulk", { ids, status: "todo" });
+
+    const preview = (await b.request("POST", "/api/research/reconcile", { dryRun: true })).json;
+    expect(preview.items).toEqual([expect.objectContaining({ eventId: birth, eventType: "BIRT", people: [{ id: jean, name: "FICTIF Jean" }], reference: "cote 5 E 12, vue 71, acte n° 34" })]);
+    expect(((await b.request("GET", "/api/research")).json as { status: string }[]).every((r) => r.status === "todo")).toBe(true);
+
+    const before = (await b.request("GET", "/api/backups")).json.backups.length as number;
+    const applied = (await b.request("POST", "/api/research/reconcile", { dryRun: false })).json;
+    expect(applied.items).toHaveLength(1);
+    expect((await b.request("GET", "/api/backups")).json.backups.length).toBe(before + 1);
+    const after = (await b.request("GET", "/api/research")).json as { eventType: string; status: string; eventId: string }[];
+    expect(after).toHaveLength(2);
+    expect(after.find((r) => r.eventType === "BIRT")).toMatchObject({ status: "found" });
+    expect(after.find((r) => r.eventType === "DEAT")).toMatchObject({ status: "todo", eventId: death });
+  });
+});

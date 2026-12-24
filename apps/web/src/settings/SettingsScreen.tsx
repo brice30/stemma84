@@ -1,4 +1,7 @@
-/** Settings: backups, accounts and activity for the owner, security and devices for everyone (a share link: display only). */
+/**
+ * Settings: backups, accounts and activity for the owner, security and devices for everyone (a share link: display only).
+ * Dictionnaires (prénoms, professions, dépôts d'archives) : propriétaire et éditeurs.
+ */
 import { useState } from "react";
 import type { User } from "../api.ts";
 import { t, type TextKey } from "../i18n.ts";
@@ -10,18 +13,19 @@ import { DisplaySettings } from "./DisplaySettings.tsx";
 import { ActivitySettings, DevicesSettings, SecuritySettings } from "./SecuritySettings.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { SyncSettings } from "./SyncSettings.tsx";
+import { DictionariesSettings } from "./DictionariesSettings.tsx";
 
-export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "security" | "devices" | "activity" | "display";
+export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "dictionaries" | "security" | "devices" | "activity" | "display";
 
 export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User; initialTab?: SettingsTab; onUserChanged: () => void }) {
   const owner = user.role === "owner";
   // Un lien de partage n'a ni mot de passe ni appareils à gérer.
   const tabs: SettingsTab[] = owner
-    ? ["backups", "sync", "accounts", "tokens", "display", "security", "devices", "activity"]
+    ? ["backups", "sync", "accounts", "tokens", "dictionaries", "display", "security", "devices", "activity"]
     : user.kind === "link"
       ? ["display"]
       : user.role === "editor"
-        ? ["display", "sync", "security", "devices"]
+        ? ["display", "dictionaries", "sync", "security", "devices"]
         : ["display", "security", "devices"];
   const [tab, setTab] = useState<SettingsTab>(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]!);
   return (
@@ -46,6 +50,7 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
         </>
       )}
       {tab === "display" && <DisplaySettings />}
+      {tab === "dictionaries" && <DictionariesSettings />}
       {tab === "security" && <SecuritySettings user={user} onChanged={onUserChanged} />}
       {tab === "devices" && <DevicesSettings />}
       {tab === "activity" && <ActivitySettings />}

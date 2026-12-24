@@ -50,7 +50,7 @@ priorité, personne, événement, date attendue, commune, département, où cher
 
 Génération et numéro Sosa ne sont pas stockés : ils sont calculés à partir de la personne.
 
-Quand une recherche aboutit, la source créée y est rattachée (`result_source_id`).
+Quand une recherche aboutit, la source créée y est rattachée (`result_source_id`). Une recherche peut viser un événement (`event_id`, depuis la version 0.25.0) : elle passe « trouvée » quand cet événement reçoit une source citée, et revient « à faire » si la source est retirée (`apps/server/src/research/auto.ts`).
 
 ## Corrections
 

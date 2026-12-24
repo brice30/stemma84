@@ -34,6 +34,7 @@ export type HelpTopic =
   | "settings.backups"
   | "settings.accounts"
   | "settings.tokens"
+  | "settings.dictionaries"
   | "settings.display"
   | "settings.security"
   | "settings.devices"

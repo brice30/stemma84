@@ -6,6 +6,25 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.25.0
+
+**Dictionnaires**
+- **Réglages → Dictionnaires** (propriétaire et éditeurs) rassemble les prénoms, les professions et les dépôts d'archives de l'arbre.
+- Un prénom ou une profession se corrige partout d'un coup (**Remplacer partout**) ; vers une orthographe déjà employée, les deux n'en font plus qu'un. Un prénom féminin porté par un homme, ou l'inverse, est signalé.
+- Les dépôts se modifient (nom, type, département, site internet, adresse électronique), se fusionnent et se suppriment quand ils n'ont plus de source. Un dépôt créé sous un nom déjà employé reprend l'existant, sans doublon.
+- Claude voit les dépôts de l'arbre et crée celui d'un acte qu'il propose quand il manque (à l'acceptation de la proposition). Voir [catalogues.md](catalogues.md#les-dictionnaires-de-larbre).
+
+**Les recherches se ferment quand l'acte est trouvé**
+- Citer une source sur un événement passe sa recherche ouverte à « Trouvé », avec la source et la cote, la vue et le numéro de l'acte ; l'événement passe à « recherches terminées » et la pastille de la fiche diminue. Retirer la dernière source la remet « À faire ».
+- Quand une personne a plusieurs actes du même type (deux mariages), la date attendue départage ; au moindre doute, rien ne se ferme. Les recherches gardent désormais l'événement qu'elles visent.
+- **Rattraper** (écran Recherches) fait de même pour les recherches plus anciennes : la liste d'abord, puis la fermeture après une sauvegarde. Aucune recherche n'est supprimée.
+- Nouveau filtre **Où chercher** : à chercher en ligne, sans date ni lieu, trop récent pour être en ligne (seuils réglables). Le total de l'en-tête ne compte plus les recherches sans date ni lieu. Voir [saisie.md](saisie.md#quand-lacte-est-trouvé).
+
+**Propositions de l'IA : l'acte sous les yeux**
+- Chaque proposition montre l'acte d'où elle vient : titre, dépôt, cote et vue, vignette de l'image, et le lien de l'acte en ligne. **Voir l'acte** ouvre l'image en grand, zoomable, avec la transcription à côté.
+- Quand Claude n'a pas pu lire un mot, un chiffre ou un nom avec certitude, la proposition le signale dans un encadré orange **Lecture à vérifier**, et l'image de l'acte est montrée en grand.
+- Claude nomme désormais l'acte qu'il a lu ; à défaut, Stemma84 le retrouve d'après la proposition (source modifiée ou citée, sources de l'événement modifié). Voir [ia-mcp.md](ia-mcp.md#4-accepter-ou-refuser-les-propositions).
+
 ## 0.24.0
 
 **Articles de presse**

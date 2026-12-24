@@ -8,8 +8,19 @@
  *   PATCH  /api/sources/:id                                          (editors)
  *   DELETE /api/sources/:id            with its citations           (editors)
  *   (images of a source: see routes/media.ts)
- *   GET    /api/repositories
- *   POST   /api/repositories           new repository -> {id}        (editors)
+ *   GET    /api/repositories           with the number of sources of each
+ *   POST   /api/repositories           new repository -> {id}        (editors) ; un dépôt du même
+ *                                      nom (et du même département) existe déjà : son id, sans doublon
+ *   PATCH  /api/repositories/:id       name, kind, departmentCode, website, email (editors)
+ *   DELETE /api/repositories/:id       seulement s'il n'a plus de source (editors)
+ *   POST   /api/repositories/:id/merge {into} ses sources passent dans l'autre dépôt, puis il est
+ *                                      supprimé (deux fiches pour les mêmes archives) (editors)
+ *
+ * Une source peut aussi désigner un dépôt pas encore créé : newRepository
+ * {name, kind, departmentCode} dans POST /api/sources, PATCH /api/sources/:id
+ * ou newSource de POST /api/citations. Le dépôt est créé avec la source, ou
+ * repris s'il existe déjà (même nom, même département) : une proposition de
+ * l'IA peut ainsi nommer un dépôt que l'arbre n'a pas encore.
  *   POST   /api/citations              cites a source, existing {sourceId} or
  *                                      new {newSource}, on an event, a person or
  *                                      a couple -> {id, sourceId}   (editors)
@@ -18,7 +29,7 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { dateSortKey, EVIDENCE_KINDS, imageOrderIssue, longDate, parseDateInput, PRESS_GENRES, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
+import { dateSortKey, EVIDENCE_KINDS, fold, imageOrderIssue, longDate, parseDateInput, PRESS_GENRES, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
@@ -37,8 +48,53 @@ const oneOf = (v: unknown, list: readonly string[]): string => {
   return v;
 };
 
+/** Champs d'un dépôt d'archives, tels que tapés ; `creating` : le nom est obligatoire. */
+function repositoryValues(body: Body, creating: boolean): Values {
+  const v: Values = {};
+  if (creating || has(body, "name")) {
+    const name = text(body.name, 300);
+    if (!name) throw new Invalid("name_required");
+    v.name = name;
+  }
+  if (has(body, "kind")) v.kind = oneOf(body.kind, REPOSITORY_KINDS);
+  else if (creating) v.kind = "other";
+  if (has(body, "departmentCode")) {
+    const code = text(body.departmentCode, 3);
+    if (code && !/^(\d{2}|2[AB]|97\d)$/i.test(code)) throw new Invalid("bad_department");
+    v.department_code = code ? code.toUpperCase() : null;
+  }
+  if (has(body, "website")) {
+    const website = text(body.website, 2000);
+    if (website && !/^https?:\/\//i.test(website)) throw new Invalid("bad_url");
+    v.website = website;
+  }
+  if (has(body, "email")) {
+    const email = text(body.email, 300);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Invalid("bad_email");
+    v.email = email;
+  }
+  return v;
+}
+
+/**
+ * Le dépôt de ce nom (et de ce département, quand il est donné), ou un
+ * nouveau dépôt : jamais deux fiches pour les mêmes archives.
+ */
+export function findOrCreateRepository(db: DatabaseSync, body: Body): string {
+  const v = repositoryValues(body, true);
+  const same = (db.prepare("SELECT id, name, department_code FROM repositories WHERE deleted_at IS NULL").all() as Record<string, string | null>[]).find(
+    (r) => fold(r.name ?? "").trim() === fold(String(v.name)).trim() && (!v.department_code || !r.department_code || r.department_code === v.department_code),
+  );
+  return same ? same.id! : insertRow(db, "repositories", v);
+}
+
 function sourceValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
   const v: Values = {};
+  // Un dépôt nommé mais pas encore dans l'arbre : créé avec la source (voir l'en-tête).
+  if (!has(body, "repositoryId") || !body.repositoryId) {
+    const fresh = body.newRepository;
+    if (fresh && typeof fresh === "object" && !Array.isArray(fresh) && (fresh as Body).name) v.repository_id = findOrCreateRepository(db, fresh as Body);
+  }
   if (has(body, "title")) {
     const title = text(body.title, 300);
     if (!title) throw new Invalid("title_required");
@@ -231,24 +287,49 @@ export const repositoryRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
     app.get("/", async () =>
-      (store.db.prepare("SELECT id, name, kind, department_code, website, email FROM repositories WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE").all() as Record<string, string | null>[]).map((r) => ({
+      (
+        store.db
+          .prepare(
+            `SELECT r.id, r.name, r.kind, r.department_code, r.website, r.email,
+                    (SELECT COUNT(*) FROM sources s WHERE s.repository_id = r.id AND s.deleted_at IS NULL) AS sources
+             FROM repositories r WHERE r.deleted_at IS NULL ORDER BY r.name COLLATE NOCASE`,
+          )
+          .all() as Record<string, string | null>[]
+      ).map((r) => ({
         id: r.id!,
         name: r.name!,
         kind: r.kind!,
         departmentCode: r.department_code,
         website: r.website,
         email: r.email,
+        sources: Number(r.sources),
         code: repositoryCode({ name: r.name!, kind: r.kind as never, departmentCode: r.department_code ?? undefined }),
       })),
     );
-    app.post("/", async (request, reply) =>
+    app.post("/", async (request, reply) => edit(store, request, reply, (db, body) => ({ id: findOrCreateRepository(db, body) })));
+    app.patch<WithId>("/:id", async (request, reply) =>
       edit(store, request, reply, (db, body) => {
-        const name = text(body.name, 300);
-        if (!name) throw new Invalid("name_required");
-        const kind = has(body, "kind") ? oneOf(body.kind, REPOSITORY_KINDS) : "other";
-        const website = text(body.website, 2000);
-        if (website && !/^https?:\/\//i.test(website)) throw new Invalid("bad_url");
-        return { id: insertRow(db, "repositories", { name, kind, department_code: text(body.departmentCode, 3), website }) };
+        const values = repositoryValues(body, false);
+        if (!updateRow(db, "repositories", request.params.id, values)) return false;
+        return { ok: true };
+      }),
+    );
+    app.delete<WithId>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db) => {
+        if (!exists(db, "repositories", request.params.id)) return false;
+        if (db.prepare("SELECT 1 FROM sources WHERE repository_id = ? AND deleted_at IS NULL LIMIT 1").get(request.params.id)) throw new Invalid("repository_used");
+        return deleteRow(db, "repositories", request.params.id) && { ok: true };
+      }),
+    );
+    app.post<WithId>("/:id/merge", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const into = text(body.into, 100);
+        if (!into || into === request.params.id || !exists(db, "repositories", into)) throw new Invalid("not_found");
+        if (!exists(db, "repositories", request.params.id)) return false;
+        const moved = db.prepare("SELECT id FROM sources WHERE repository_id = ? AND deleted_at IS NULL").all(request.params.id) as { id: string }[];
+        for (const s of moved) updateRow(db, "sources", s.id, { repository_id: into });
+        deleteRow(db, "repositories", request.params.id);
+        return { ok: true, moved: moved.length };
       }),
     );
   };

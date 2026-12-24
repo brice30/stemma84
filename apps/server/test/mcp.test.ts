@@ -94,6 +94,78 @@ describe("serveur MCP", () => {
     expect((await owner.request("GET", `/api/sources/${cited.sourceId}`)).json.citations).toHaveLength(0);
   });
 
+  it("liste les dépôts et crée celui d'un acte proposé quand il manque", async () => {
+    const { jean } = await family();
+    const client = await connect(await token("propose"));
+    expect(JSON.parse(textOf(await client.callTool({ name: "list_repositories", arguments: {} })))).toEqual([]);
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: {
+        operation: "cite_source",
+        fields: { eventId: birth, newSource: { title: "Acte de naissance", kind: "civil", callNumber: "1 E 12", newRepository: { name: "Archives municipales de Villefictive", kind: "AM", departmentCode: "99" } } },
+        summary: "Citer l'acte de naissance",
+        reason: "Registre des naissances de Villefictive, 1 E 12 (essai)",
+      },
+    });
+    expect(answer.isError).toBeFalsy();
+    const created = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "create_repository", fields: { name: "Archives municipales de Villefictive", kind: "AM", departmentCode: "99" }, summary: "Nouveau dépôt", reason: "Essai" },
+    });
+    expect(created.isError).toBeFalsy();
+    await client.close();
+    for (const p of (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[]) {
+      expect((await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).status).toBe(200);
+    }
+    // Un seul dépôt : le second est repris, pas créé en double.
+    const repos = (await owner.request("GET", "/api/repositories")).json as { name: string; sources: number }[];
+    expect(repos).toEqual([expect.objectContaining({ name: "Archives municipales de Villefictive", sources: 1, departmentCode: "99" })]);
+  });
+
+  it("montre l'acte d'où vient une proposition, et ce qui reste douteux dans sa lecture", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    const cited = (
+      await owner.request("POST", "/api/citations", {
+        eventId: birth,
+        newSource: { title: "Acte de naissance", kind: "civil", callNumber: "5 E 1234", view: "71", url: "https://archives.example.org/registre/5E1234/vue/71" },
+      })
+    ).json;
+    const client = await connect(await token("propose"));
+    // L'acte nommé par l'IA, avec un doute de lecture.
+    const named = await client.callTool({
+      name: "propose_change",
+      arguments: {
+        operation: "update_person",
+        targetId: jean,
+        fields: { given: "Jean Baptiste" },
+        summary: "Compléter le prénom",
+        reason: "Acte de naissance, vue 71",
+        sourceId: cited.sourceId,
+        doubt: "Le second prénom peut se lire Baptiste ou Bastien",
+      },
+    });
+    expect(named.isError).toBeFalsy();
+    // Sans sourceId : l'acte est retrouvé d'après l'événement modifié.
+    await client.callTool({ name: "propose_change", arguments: { operation: "update_event", targetId: birth, fields: { date: "13 mars 1825" }, summary: "Corriger la date", reason: "Vue 71" } });
+    // Un acte qui n'existe pas : refusé tout de suite.
+    const wrong = await client.callTool({
+      name: "propose_change",
+      arguments: { operation: "update_person", targetId: jean, fields: { nickname: "Jeannot" }, summary: "Surnom", reason: "Essai", sourceId: "inconnue" },
+    });
+    expect(wrong.isError).toBe(true);
+    expect(textOf(wrong)).toContain("source_not_found");
+    await client.close();
+
+    const list = (await owner.request("GET", "/api/proposals?status=pending")).json as { summary: string; doubt: string | null; act: Record<string, unknown> | null }[];
+    const first = list.find((p) => p.summary === "Compléter le prénom")!;
+    expect(first.doubt).toBe("Le second prénom peut se lire Baptiste ou Bastien");
+    expect(first.act).toMatchObject({ id: cited.sourceId, callNumber: "5 E 1234", view: "71", url: "https://archives.example.org/registre/5E1234/vue/71", images: 0, firstImageId: null });
+    const second = list.find((p) => p.summary === "Corriger la date")!;
+    expect(second).toMatchObject({ doubt: null, act: { id: cited.sourceId } });
+  });
+
   it("refuse dès la proposition un champ inconnu, mais applique encore une ancienne proposition avec « path »", async () => {
     const { jean } = await family();
     const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;

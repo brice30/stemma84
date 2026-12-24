@@ -224,7 +224,14 @@ Base maps come from the Internet: those services see the area shown, never the n
 - **Purge…** deletes the research marked “Found” or “Not found”: all of it, or what has not changed for some time. The number is shown before you confirm.
 - To delete only some: **Choose in the table** ticks them; untick those to keep, then **Delete** in the bar.
 
-A research task never disappears by itself: once the record is found, set it to "Found" and cite the source on the record.`,
+## When the record is found
+- Cite the source on the event (by hand, or by accepting a proposal from Claude): the research task for that record becomes "Found" **by itself**, with the source and what locates it ("cote 5 E 12, vue 71, acte n° 34"), and the event becomes "research done".
+- The task is matched to the record of the same person (or couple) and the same type. If the person has several (two marriages), the **expected date** decides; when in any doubt, nothing is closed.
+- If the citation is removed and the record has no source left, the task goes back to "To do".
+- **Catch up** does the same, once, for older tasks: the list of what will be closed is shown first, and nothing changes before **Close these research tasks**; a backup is made just before.
+- **Where to look** filters: **To look for online**, **Without date or place**, or **Too recent to be online** (birth under 100 years, marriage under 75, death under 25; thresholds adjustable). The total at the top leaves out tasks without date or place.
+
+A research task is never deleted by itself: only **Purge…** and the bin do that, when you ask.`,
 
   "help.corrections.title": "Corrections",
   "help.corrections.body": `The errors and doubts already in the tree, to check and then fix.
@@ -286,6 +293,8 @@ The history starts with version 0.22: earlier changes, and those of a GEDCOM imp
 
 ## Deciding
 1. Read the proposal: what it does, **why** (the record, reference, image, reasoning), and the details of the fields.
+   Below the reason, the **record** the proposal comes from: its title, call number and view, a thumbnail of its image, and **The record online** when it has a link. **Show the record** opens it large, zoomable, with its transcription alongside: compare the AI's reading with the record.
+   When the AI could not read a word, a figure or a name with certainty, an orange **Reading to check** box says so, and the record's image is shown large.
 2. **Preview** shows, before deciding, what would change in the tree: each record touched, field by field, before and after (automatic changes included, such as a place created or a source title recomputed). Nothing is saved. If the proposal would fail, the preview says so in advance.
 3. **Accept** applies it with your account, exactly like typing it yourself (same checks, logged).
 4. **Reject** discards it; it stays visible among the processed proposals, and the assistant sees it.
@@ -426,6 +435,27 @@ Claude opens the record images itself, without you having to display them: those
 - It only reaches the tree: not accounts, backups or settings.
 - What Claude reads (living people included, and the record images it opens) goes into the conversation, to Anthropic.
 - **Remove** cuts access at once. Create one token per computer, so you can remove just one.`,
+
+  "help.settings.dictionaries.title": "Dictionaries",
+  "help.settings.dictionaries.body": `The given names, occupations and archive repositories of the tree, gathered to correct them at once. Choose the list at the top; the search filters what is shown.
+
+## Given names
+Each given name used, with the number of people who bear it (men and women) and its other spellings.
+- The pencil opens the correction: type the right spelling, then **Replace everywhere**. The name changes in every name where it appears, without touching the other given names (“Jean Batiste” becomes “Jean Baptiste”).
+- Towards a name already used, the two become one (a typo, a duplicate).
+- A female name borne by a man (or the reverse), according to the given names catalogue, is flagged in orange: often it is the person's sex that needs correcting.
+
+## Occupations
+Each occupation used, in **Occupation** events and the occupation of the record, with the definition of old trades. The pencil corrects it everywhere in the same way.
+
+## Repositories
+Each repository with its type, department and number of sources.
+- The pencil edits the name, type, department, website and email.
+- **Merge** moves all its sources to another repository, then deletes it: for two records of the same archives.
+- The bin deletes a repository with no source left.
+- **New repository** creates one.
+
+Each correction is recorded in the history: **Follow-up → Change history** undoes it.`,
 
   "help.settings.display.title": "Display",
   "help.settings.display.body": `Comfort settings, specific to **this device** (phone and computer can be set differently).

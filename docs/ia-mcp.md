@@ -174,6 +174,10 @@ Contrôles à l'acceptation : si le fichier n'est plus dans le dossier, ou si la
 
 Pour l'instant, seules les images d'actes sont concernées : Claude laisse de côté les coupures de presse et les photos de famille.
 
+### Les dépôts d'archives
+
+**list_repositories** donne à Claude les dépôts de l'arbre. Quand un acte qu'il propose vient d'archives absentes de l'arbre (archives municipales, un autre département, le Service historique de la Défense), il ne laisse pas la source sans dépôt : il le nomme dans la proposition (`newRepository` : nom, type, département), et le dépôt est créé quand vous acceptez, ou repris s'il existe déjà sous ce nom. Il peut aussi proposer un dépôt seul (**create_repository**) ou corriger un dépôt existant (**update_repository** : site, adresse électronique, département). Les dépôts se revoient dans **Réglages → Dictionnaires**.
+
 ### Cote et vue d'après les liens
 
 Les liens des actes en ligne contiennent souvent la cote et la vue de l'image affichée (`FRAD030_5E1234_0071.jpg`, `cote=`, `vue=`). **find_leads** liste les sources dont le lien donne une cote ou une vue absente ou différente de la fiche (`corrections.linkClues`, avec `fromLink`). Claude propose alors **update_source** avec la cote ou la vue, en citant le lien ; il signale un écart plutôt que de remplacer une cote déjà saisie sans raison.
@@ -194,6 +198,10 @@ Chaque opération n'accepte que ses propres champs, listés dans la description 
 ## 4. Accepter ou refuser les propositions
 
 **Suivi → Propositions de l'IA** (le menu affiche le nombre de propositions en attente). Chaque proposition dit **ce qu'elle fait**, **pourquoi** (l'acte, la cote, la vue, le raisonnement), quel jeton l'a faite, et le détail des champs.
+
+- **L'acte** d'où vient la proposition est montré sous la raison : son titre, son dépôt, sa cote et sa vue, la vignette de sa première image, et **L'acte en ligne** quand la source a un lien. **Voir l'acte** ouvre l'image en grand, zoomable, avec la transcription à côté, pour comparer la lecture de Claude à l'acte. Claude nomme l'acte qu'il a lu (`sourceId` de **propose_change**) ; s'il ne le fait pas, Stemma84 le retrouve quand l'opération le désigne (source modifiée ou citée, sources de l'événement modifié, citation retirée).
+
+- **Lecture à vérifier** : quand Claude n'a pas pu lire avec certitude un mot, un chiffre, un nom ou une date, il le dit (`doubt` : « le prénom peut se lire Jean ou Jeanne »). La proposition le montre dans un encadré orange, et l'image de l'acte en grand. Vérifiez sur l'acte avant d'accepter, ou refusez.
 
 - **Aperçu** montre ce que l'accepter changerait : chaque fiche touchée (ajoutée, modifiée ou retirée), champ par champ, avant et après, changements automatiques compris (lieu créé, titre de source recalculé). La proposition est jouée « à blanc » sur une copie de l'arbre en mémoire : rien n'est enregistré, et une proposition qui échouerait le dit d'avance. Pour une image (rattacher, réutiliser), l'aperçu dit dans quelle source elle sera rangée ; l'image se voit avec **Voir l'image**.
 
