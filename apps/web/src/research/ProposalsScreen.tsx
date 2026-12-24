@@ -28,7 +28,7 @@ import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
-import { clearProposalBatch, runProposalBatch, useProposalBatch } from "./proposalBatch.ts";
+import { clearProposalBatch, runProposalBatch, useProposalBatch, decideProposal } from "./proposalBatch.ts";
 
 interface Proposal {
   id: string;
@@ -123,7 +123,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
   /** Décision groupée : menée en arrière-plan (proposalBatch.ts), elle continue si l'on change d'écran. */
   const batch = useProposalBatch();
   const progress = batch && !batch.finished ? batch : null;
-  const batchResult = batch?.finished ? { ok: batch.done - batch.failed, failed: batch.failed, action: batch.action } : null;
+  const batchResult = batch?.finished ? { ok: batch.done - batch.failed - batch.skipped, failed: batch.failed, skipped: batch.skipped, action: batch.action } : null;
   const batchErrors = batch?.errors ?? {};
   const load = useCallback(() => {
     api<Proposal[]>("GET", "/api/proposals").then(setList, () => setList([]));
@@ -135,9 +135,9 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
     setBusy(p.id);
     setErrors((e) => ({ ...e, [p.id]: "" }));
     try {
-      await api("POST", `/api/proposals/${p.id}/${action}`, {});
-    } catch (e) {
-      setErrors((all) => ({ ...all, [p.id]: errorText(e) }));
+      // Réessaie seul après une coupure ; renvoyer une proposition déjà appliquée n'est pas une erreur.
+      const result = await decideProposal(p.id, action);
+      if (result.outcome === "error") setErrors((all) => ({ ...all, [p.id]: errorText(result.error) }));
     } finally {
       setBusy(null);
       load();
@@ -293,10 +293,19 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         </div>
       )}
       {batchResult && (
-        <p className={batchResult.failed ? "error" : "hint"}>
-          {t(batchResult.action === "accept" ? "proposals.batchAccepted" : "proposals.batchRejected", { count: batchResult.ok })}
-          {batchResult.failed > 0 && <> {t("proposals.batchFailed", { count: batchResult.failed })}</>}
-        </p>
+        <div className="batch-result">
+          <p className="notice">
+            {t(batchResult.action === "accept" ? "proposals.batchAccepted" : "proposals.batchRejected", { count: batchResult.ok })}
+            {batchResult.skipped > 0 && <> {t("proposals.batchSkipped", { count: batchResult.skipped })}</>}
+          </p>
+          {batchResult.failed > 0 && <p className="error">{t(batchResult.failed === 1 ? "proposals.batchFailedOne" : "proposals.batchFailed", { count: batchResult.failed })}</p>}
+          {/* Chaque échec avec sa raison, qu'il ait une carte « à revoir » ou non (refus avant application, réseau). */}
+          {Object.entries(batchErrors).map(([id, message]) => (
+              <p key={id} className="error">
+                {list.find((p) => p.id === id)?.summary ?? t("proposals.batchUnknown")} — {message}
+              </p>
+            ))}
+        </div>
       )}
       {open.length === 0 ? <p className="card empty">{t("proposals.none")}</p> : <ul className="proposal-list">{open.map(card)}</ul>}
       {done.length > 0 && (

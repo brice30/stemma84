@@ -6,6 +6,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.25.1
+
+**Propositions de l'IA**
+- Après **Tout accepter**, chaque proposition qui n'a pas pu être appliquée est nommée avec sa raison, même quand elle n'apparaît pas dans la liste « à revoir » (refus du serveur avant d'appliquer, connexion coupée). Avant, le message l'annonçait sans qu'on la trouve.
+- Après une coupure de connexion (téléphone en 4G/5G), l'envoi d'une proposition est réessayé seul, jusqu'à trois fois en une vingtaine de secondes. Si l'envoi perdu avait en fait abouti, la proposition compte comme acceptée, sans erreur ; de même quand on la renvoie soi-même.
+- Une proposition déjà décidée entre-temps ailleurs (autre onglet, autre appareil) n'est plus comptée comme un échec.
+- Le bilan s'écrit au singulier quand il n'y en a qu'une, et le nombre de propositions acceptées n'est plus en rouge.
+
 ## 0.25.0
 
 **Dictionnaires**
