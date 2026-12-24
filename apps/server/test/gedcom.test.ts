@@ -85,6 +85,8 @@ describe("GEDCOM import", () => {
     const b = browser(t.app);
     await b.request("POST", "/api/auth/setup", OWNER);
     await b.request("POST", "/api/gedcom/import", { content });
+    // Un article de presse garde sa page, sa colonne et son genre.
+    await b.request("POST", "/api/sources", { title: "Avis de décès", kind: "press", document: "Le Petit Exemple", documentDate: "14/07/1934", articleGenre: "death", page: "3", pressColumn: "2" });
     const done = await b.request("GET", "/api/gedcom/export");
     expect(done.status).toBe(200);
     expect(done.response.headers["content-disposition"]).toMatch(/attachment; filename="stemma84-\d{4}-\d{2}-\d{2}\.ged"/);
@@ -95,6 +97,8 @@ describe("GEDCOM import", () => {
     // Le fichier exporté se réimporte à l'identique.
     await b.request("POST", "/api/gedcom/import", { content: text, replace: true });
     expect((await b.request("GET", "/api/persons")).json).toHaveLength(6);
+    const press = ((await b.request("GET", "/api/sources")).json as { id: string; kind: string }[]).find((x) => x.kind === "press")!;
+    expect((await b.request("GET", `/api/sources/${press.id}`)).json).toMatchObject({ page: "3", pressColumn: "2", articleGenre: "death", document: "Le Petit Exemple" });
 
     await b.request("POST", "/api/auth/logout");
     expect((await b.request("GET", "/api/gedcom/export")).status).toBe(401);

@@ -6,6 +6,16 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.24.0
+
+**Articles de presse**
+- Une source de type **Presse** a son propre formulaire : journal, date du numéro, genre d'article (avis de naissance, de mariage, de décès, nécrologie, fait divers, annonce légale, rubrique militaire, distinction), page et colonne. Son titre se compose seul : « Avis de décès - Le Petit Exemple - 14 juillet 1934 ».
+- Collé dans le lien, un lien Gallica donne la page ou la date du numéro, un lien RetroNews le journal et la date : le formulaire les propose, **Reprendre** remplit les champs.
+- **Personnes nommées** : sur la fiche de l'article, **Relier une personne nommée** choisit ou crée une personne et note son rôle (« le défunt », « sa veuve »). L'article s'ajoute à ses sources.
+- Les articles paraissent sur la **chronologie**, en violet, à la date du numéro, pour les personnes qu'ils citent ; un clic ouvre l'article.
+- Claude (MCP) sait lire un article, relier les personnes nommées, proposer des recherches pour les absents, et les événements, professions et domiciles que l'article apprend. Voir [saisie.md](saisie.md#les-articles-de-presse).
+- L'export GEDCOM garde la page, la colonne et le genre.
+
 ## 0.23.0
 
 **Registres matricules**

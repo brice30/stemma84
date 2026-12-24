@@ -207,6 +207,27 @@ Une source citée compte pour la jauge : selon les préférences, un événement
 
 Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
 
+### Les articles de presse
+
+Une coupure de presse (avis de naissance, de mariage ou de décès, nécrologie, fait divers, annonce légale, rubrique militaire, distinction) est une source de type **Presse**. Son formulaire change :
+
+- **Journal** : le titre du journal (« Le Petit Exemple »). Il sert aussi à nommer l'image (`presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg`, voir [nommage-des-medias.md](nommage-des-medias.md)) ;
+- **Date du numéro** : la date imprimée en tête du journal ;
+- **Genre d'article**, **Page** et **Colonne** : pour retrouver l'article dans le numéro ;
+- la cote, la vue et le n° d'acte disparaissent : ils ne servent pas pour un journal.
+
+Le titre se compose seul tant que **Titre automatique** est coché : « Avis de décès - Le Petit Exemple - 14 juillet 1934 ». La règle des actes (« Acte de décès - DUPONT Jean ») ne s'applique pas aux articles.
+
+**D'après le lien.** Collé dans **Lien**, un lien Gallica donne la page (`…/ark:/12148/bpt6k…/f3.item` : page 3) ou la date du numéro (`…/date19340714`) ; un lien RetroNews (`…/journal/le-petit-exemple/14-juillet-1934/…`) donne le journal et la date. Le formulaire les propose sous le lien, avec **Reprendre**. Rien n'est téléchargé : Stemma84 lit seulement l'adresse.
+
+**L'image.** On joint la page entière du journal, ou l'article seul découpé : **Ajouter des images** comme pour un acte. La transcription reçoit le texte de l'article, tel qu'il est imprimé.
+
+**Les personnes nommées.** Sur la fiche de l'article, la liste **Personnes nommées** remplace « Citée par ». **Relier une personne nommée** choisit une personne de l'arbre ou en crée une (prénom, nom, sexe), et note son **rôle** comme l'article le dit (« le défunt », « sa veuve », « son gendre »). Chaque personne reliée reçoit une citation de l'article sur sa fiche (preuve directe, le rôle en note) : l'article paraît dans ses sources, sur sa chronologie à la date du numéro, et dans l'export GEDCOM. Une personne créée ici reste à rattacher à sa famille.
+
+Pour tirer de l'article des événements (le décès, les obsèques, une décoration), une profession ou un domicile, on les saisit sur la fiche et l'on cite l'article. Claude peut le proposer (voir [ia-mcp.md](ia-mcp.md#les-articles-de-presse)).
+
+Dans l'export GEDCOM, la page, la colonne et le genre partent dans le bloc `_STEMMA` de la source (`PAGE`, `COLN`, `GENRE`), le journal dans `TYPE` et la date du numéro dans `DATE`.
+
 ### Le titre des sources
 
 Les titres suivent une même forme : **« Acte de naissance - DUPONT Jean Pierre »**, « Acte de mariage - DUPONT Jean et MARTIN Marie ». Ils sont calculés et tenus à jour automatiquement :

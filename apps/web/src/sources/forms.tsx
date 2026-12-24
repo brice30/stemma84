@@ -5,9 +5,9 @@
  */
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { IconCheck, IconX } from "@tabler/icons-react";
-import { linkSuggestion, parseDateInput, readArchiveLink } from "@stemma84/core";
+import { dateSortKey, linkSuggestion, parseDateInput, PRESS_GENRES, readArchiveLink, readPressLink } from "@stemma84/core";
 import { api } from "../api.ts";
-import { dateForInput, dateText, t } from "../i18n.ts";
+import { dateForInput, dateText, hasText, t } from "../i18n.ts";
 import { Buttons, EditForm, Field, useSave } from "../people/editing.tsx";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource } from "../notes/format.ts";
@@ -68,6 +68,10 @@ export interface SourceDraft {
   transcription: string;
   notes: string;
   isPrivate: boolean;
+  /** Article de presse : page et colonne du numéro, genre d'article. */
+  page: string;
+  pressColumn: string;
+  articleGenre: string;
   /** A repository typed here, created on save. */
   newRepository: { name: string; kind: string; departmentCode: string } | null;
 }
@@ -90,8 +94,18 @@ export const emptySource = (title = "", kind = "civil"): SourceDraft => ({
   transcription: "",
   notes: "",
   isPrivate: false,
+  page: "",
+  pressColumn: "",
+  articleGenre: "",
   newRepository: null,
 });
+
+/** Titre d'un article de presse : « Avis de décès - Le Petit Exemple - 14 juillet 1934 ». */
+export function pressTitle(d: Pick<SourceDraft, "articleGenre" | "document" | "documentDate">): string {
+  const date = parseDateInput(d.documentDate);
+  const genre = `press.genre.${d.articleGenre}`;
+  return [d.articleGenre && hasText(genre) ? t(genre) : t("press.article"), d.document.trim(), date ? dateText(date) : ""].filter(Boolean).join(" - ");
+}
 
 /** The source as sent to the server; creates the typed repository first. */
 export async function sourceBody(d: SourceDraft): Promise<Record<string, unknown>> {
@@ -100,7 +114,9 @@ export async function sourceBody(d: SourceDraft): Promise<Record<string, unknown
     repositoryId = (await api<{ id: string }>("POST", "/api/repositories", d.newRepository)).id;
   }
   const { newRepository: _ignored, ...rest } = d;
-  return { ...rest, repositoryId };
+  // Article de presse en titre automatique : le titre suit le genre, le journal et la date.
+  const title = d.kind === "press" && d.titleAuto ? pressTitle(d) : d.title;
+  return { ...rest, title, articleGenre: d.articleGenre || null, repositoryId };
 }
 
 /** Le brouillon prêt à envoyer : en titre automatique, le titre est celui de la règle quand on le connaît. */
@@ -125,13 +141,23 @@ export function SourceFields({
 }) {
   const repositories = useRepositories();
   const set = (patch: Partial<SourceDraft>) => onChange({ ...value, ...patch });
+  const press = value.kind === "press";
+  if (press) standardTitle = pressTitle(value);
   const date = parseDateInput(value.documentDate);
   // Cote, vue et dépôt lus dans le lien de l'acte, quand ils diffèrent de ce qui est saisi.
-  const link = readArchiveLink(value.url);
-  const suggested = linkSuggestion(value);
+  const link = press ? null : readArchiveLink(value.url);
+  const suggested = press ? null : linkSuggestion(value);
   const fromLink: Partial<SourceDraft> = {};
   if (suggested?.callNumber) fromLink.callNumber = suggested.callNumber;
   if (suggested?.view) fromLink.view = suggested.view;
+  // Article de presse : journal, date du numéro et page lus dans le lien (Gallica, RetroNews).
+  const pressLink = press ? readPressLink(value.url) : null;
+  if (pressLink?.newspaper && pressLink.newspaper.toLowerCase() !== value.document.trim().toLowerCase()) fromLink.document = pressLink.newspaper;
+  if (pressLink?.date && dateSortKey(date) !== pressLink.date) {
+    const [y, m, d] = pressLink.date.split("-");
+    fromLink.documentDate = `${d}/${m}/${y}`;
+  }
+  if (pressLink?.page && pressLink.page !== value.page.trim()) fromLink.page = pressLink.page;
   const linkRepository = link?.departmentCode && !value.repositoryId ? repositories.filter((r) => r.kind === "AD" && r.departmentCode === link.departmentCode) : [];
   if (linkRepository.length === 1) fromLink.repositoryId = linkRepository[0]!.id;
   const linkHint = Object.keys(fromLink).length > 0 && (
@@ -141,6 +167,9 @@ export function SourceFields({
           fromLink.callNumber && t("source.fromLinkCall", { call: fromLink.callNumber }),
           fromLink.view && t("source.fromLinkView", { view: fromLink.view }),
           fromLink.repositoryId && linkRepository[0]!.name,
+          fromLink.document && t("press.fromLinkNewspaper", { name: fromLink.document }),
+          fromLink.documentDate && t("press.fromLinkDate", { date: dateText(parseDateInput(fromLink.documentDate)) ?? fromLink.documentDate }),
+          fromLink.page && t("press.fromLinkPage", { page: fromLink.page }),
         ]
           .filter(Boolean)
           .join(", "),
@@ -216,17 +245,43 @@ export function SourceFields({
           )}
         </>
       )}
-      <Field label={t("source.callNumber")}>
-        <input value={value.callNumber} onChange={(e) => set({ callNumber: e.target.value })} />
-      </Field>
-      <Field label={t("source.view")}>
-        <input value={value.view} onChange={(e) => set({ view: e.target.value })} />
-      </Field>
-      <Field label={t("source.recordNumber")}>
-        <input value={value.recordNumber} onChange={(e) => set({ recordNumber: e.target.value })} />
-      </Field>
+      {press ? (
+        <>
+          <Field label={t("press.newspaper")}>
+            <input value={value.document} onChange={(e) => set({ document: e.target.value })} />
+          </Field>
+          <Field label={t("press.genre")}>
+            <select value={value.articleGenre} onChange={(e) => set({ articleGenre: e.target.value })}>
+              <option value="">{t("press.genre.none")}</option>
+              {PRESS_GENRES.map((g) => (
+                <option key={g} value={g}>
+                  {t(`press.genre.${g}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t("press.page")}>
+            <input value={value.page} onChange={(e) => set({ page: e.target.value })} />
+          </Field>
+          <Field label={t("press.column")}>
+            <input value={value.pressColumn} onChange={(e) => set({ pressColumn: e.target.value })} />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label={t("source.callNumber")}>
+            <input value={value.callNumber} onChange={(e) => set({ callNumber: e.target.value })} />
+          </Field>
+          <Field label={t("source.view")}>
+            <input value={value.view} onChange={(e) => set({ view: e.target.value })} />
+          </Field>
+          <Field label={t("source.recordNumber")}>
+            <input value={value.recordNumber} onChange={(e) => set({ recordNumber: e.target.value })} />
+          </Field>
+        </>
+      )}
       <Field
-        label={t("source.documentDate")}
+        label={t(press ? "press.issueDate" : "source.documentDate")}
         hint={value.documentDate.trim() === "" ? undefined : date === null ? <span className="error">{t("edit.dateUnreadable")}</span> : <span className="date-preview">→ {dateText(date)}</span>}
       >
         <input value={value.documentDate} onChange={(e) => set({ documentDate: e.target.value })} aria-invalid={date === null} />
@@ -254,9 +309,11 @@ export function SourceFields({
               ))}
             </select>
           </Field>
-          <Field label={t("source.document")}>
-            <input value={value.document} onChange={(e) => set({ document: e.target.value })} />
-          </Field>
+          {!press && (
+            <Field label={t("source.document")}>
+              <input value={value.document} onChange={(e) => set({ document: e.target.value })} />
+            </Field>
+          )}
           <Field label={t("source.author")}>
             <input value={value.author} onChange={(e) => set({ author: e.target.value })} />
           </Field>
@@ -294,6 +351,9 @@ export function draftOf(s: Record<string, unknown>): SourceDraft {
     document: str(s.document),
     author: str(s.author),
     classification: str(s.classification),
+    page: str(s.page),
+    pressColumn: str(s.pressColumn),
+    articleGenre: str(s.articleGenre),
     transcription: str(s.transcription),
     notes: noteSource(str(s.notes)),
     isPrivate: s.isPrivate === true,
@@ -425,7 +485,7 @@ export function CitationForm({
     citation !== null
       ? evidence !== citation.evidence || quality !== citation.quality || note !== (citation.note ?? "") || sourceChanged
       : chosen !== null || query.trim() !== "" || note.trim() !== "" || JSON.stringify(draft) !== JSON.stringify(emptySource(suggestedTitle, suggestedKind));
-  const ready = citation !== null || (mode === "existing" ? chosen !== null : mode === "new" && draft.title.trim() !== "" && parseDateInput(draft.documentDate) !== null);
+  const ready = citation !== null || (mode === "existing" ? chosen !== null : mode === "new" && (draft.title.trim() !== "" || (draft.kind === "press" && draft.titleAuto)) && parseDateInput(draft.documentDate) !== null);
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!ready) return;

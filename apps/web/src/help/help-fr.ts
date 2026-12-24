@@ -128,6 +128,10 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 - Ou ici : **+ Nouvelle source**, pour une source à citer plus tard.
 - Collez le **lien** de l'acte en ligne : quand il contient la cote et la vue (souvent le cas), le formulaire les propose dessous ; **Reprendre** remplit les champs.
 
+## Un article de presse
+Choisissez le type **Presse** : le formulaire demande alors le **journal**, la **date du numéro**, le **genre d'article** (avis de décès, nécrologie, fait divers, annonce légale…), la **page** et la **colonne**. Le titre se compose seul : « Avis de décès - Le Petit Exemple - 14 juillet 1934 ».
+Un lien Gallica ou RetroNews donne souvent la page, la date ou le journal : le formulaire les propose sous le lien ; **Reprendre** remplit les champs.
+
 ## Le titre des sources
 Les titres suivent la forme « Acte de naissance - DUPONT Jean Pierre » et se mettent à jour tout seuls quand on corrige un nom. Pour garder un titre à soi, décochez **Titre automatique** dans le formulaire de la source.
 
@@ -161,7 +165,10 @@ Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic p
 4. **Terminer** pour quitter. L'œil de la barre masque ou montre les annotations.
 
 ## Citée par
-La liste des événements et des personnes qui citent la source, avec un lien vers chaque fiche. Supprimer une source retire aussi toutes ses citations.`,
+La liste des événements et des personnes qui citent la source, avec un lien vers chaque fiche. Supprimer une source retire aussi toutes ses citations.
+
+## Personnes nommées dans un article
+Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier une personne nommée** choisit une personne de l'arbre, ou la crée (prénom, nom, sexe), et note son **rôle** comme l'article le dit (« le défunt », « sa veuve », « son gendre »). L'article s'ajoute aux sources de sa fiche et paraît sur sa chronologie, à la date du numéro. Une personne créée ici reste à rattacher à sa famille depuis sa fiche.`,
 
   // ---------------------------------------------------------------------------
   "help.media.title": "Les médias",
@@ -252,7 +259,7 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
   "help.chronology.body": `Tous les événements datés de l'arbre (naissances, mariages, décès…) sur une ligne de temps horizontale, du plus ancien à gauche au plus récent à droite. Au départ, elle montre les dix derniers événements.
 
 ## Lire la frise
-- Chaque événement est un **point** sur la ligne, de la couleur de son type : bleu pour une naissance, orange pour un décès, vert pour un mariage, jaune pour un baptême, rose pour une inhumation, gris pour le reste.
+- Chaque événement est un **point** sur la ligne, de la couleur de son type : bleu pour une naissance, orange pour un décès, vert pour un mariage, jaune pour un baptême, rose pour une inhumation, violet pour un article de presse, gris pour le reste.
 - Sa forme dit la précision de la date : un **rond plein** pour une date sûre, un **rond vide** pour une date approximative (vers, estimée, calculée), un **triangle vers la gauche** pour « avant », **vers la droite** pour « après » ou « entre ».
 - La **zone ombrée** au-dessus de la ligne montre où les événements se concentrent dans la période affichée.
 - Quand il reste assez peu d'événements à l'écran, leurs **étiquettes** apparaissent (« Naissance de … » et la date), reliées à leur point par un trait fin. Sinon, zoomez : « Zoomez pour voir le détail des événements » le rappelle en bas.

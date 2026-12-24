@@ -53,6 +53,12 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
   · note « ${PHYSICAL_NOTE.fr} » : ${rubrics(PHYSICAL_FIELDS)}.
   Une rubrique par ligne, son nom en gras suivi de « : », dans cet ordre ; une rubrique de plusieurs lignes (détail des services, localités) continue sur les lignes suivantes, sans ligne vide ; omettez une rubrique que la fiche ne donne pas. Recopiez les mentions comme elles sont écrites. Gardez ce qu'une note existante contient d'autre. Proposez aussi l'événement MILI (date d'incorporation, corps dans details) s'il manque, avec la source citée, et signalez dans la raison les résidences (RESI) et la profession que la fiche apporte, sans les créer sans les vérifier.
+- Articles de presse (source de type press) : document = titre du journal, documentDate = date du numéro, page, pressColumn (colonne), articleGenre (birth, marriage, death, obituary, news, legal, military, honour, other), url = lien Gallica ou RetroNews, transcription = le texte de l'article recopié tel qu'il est imprimé. Titre : « Genre - Journal - date » (« Avis de décès - Le Petit Exemple - 14 juillet 1934 »). Sur une page entière de journal, cherchez d'abord l'article (view_image puis zoom par zones) et transcrivez seulement lui. Ensuite :
+  · chaque personne nommée déjà dans l'arbre : cite_source avec personId, sourceId = l'article, evidence direct, note = son rôle dans l'article comme il est écrit (« le défunt », « sa veuve », « son gendre ») ; l'article apparaît alors sur sa fiche et sur la frise chronologique ;
+  · une personne nommée absente de l'arbre : create_research (ce qu'il faut chercher pour la relier, l'acte attendu), pas create_person ; l'utilisateur la crée s'il le veut ;
+  · ce que l'article apprend : un événement (create_event : décès, obsèques BURI, mariage, décoration EVEN…) daté d'après l'article et citant l'article, une profession (OCCU) ou un domicile (RESI) à la date du numéro ;
+  · un récit (fait divers, nécrologie, procès) : une note de la personne (create_note) qui le résume en citant le journal et la date, sans le recopier en entier.
+  Un avis paraît souvent quelques jours après l'événement : écrivez « avant le 14 juillet 1934 » quand l'article ne donne pas la date.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
@@ -97,13 +103,13 @@ export const OPERATIONS = {
     method: "POST",
     path: () => "/api/sources",
     target: false,
-    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate, transcription, author, document, classification, notes, certainty (0 à 3), isPrivate",
+    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate (pour la presse : date du numéro), transcription, author, document (pour la presse : titre du journal), page, pressColumn (colonne), articleGenre (presse : birth, marriage, death, obituary, news, legal, military, honour, other), classification, notes, certainty (0 à 3), isPrivate",
   },
   update_source: {
     method: "PATCH",
     path: (id: string) => `/api/sources/${id}`,
     target: true,
-    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate, transcription, author, document, classification, notes, certainty (0 à 3), isPrivate ; seuls les champs donnés changent",
+    fields: "title, titleAuto (true : titre recalculé automatiquement ; false : titre gardé tel quel), kind (civil, parish, military, notarial, census, press, other), nature (original, copy, index, transcription, other), repositoryId (dépôt d'archives), callNumber (cote), view (vue), recordNumber (numéro d'acte), url, documentDate (pour la presse : date du numéro), transcription, author, document (pour la presse : titre du journal), page, pressColumn (colonne), articleGenre (presse : birth, marriage, death, obituary, news, legal, military, honour, other), classification, notes, certainty (0 à 3), isPrivate ; seuls les champs donnés changent",
   },
   cite_source: {
     method: "POST",
@@ -162,6 +168,7 @@ export type Operation = keyof typeof OPERATIONS;
 const SOURCE_FIELDS = [
   "title", "kind", "titleAuto", "repositoryId", "callNumber", "view", "recordNumber", "url", "transcription",
   "document", "author", "classification", "notes", "documentDate", "certainty", "nature", "isPrivate",
+  "page", "pressColumn", "articleGenre",
 ] as const;
 const EVENT_FIELDS = [
   "type", "label", "date", "time", "placeId", "placeName", "placeDetail", "placeDetailGps", "tags", "age", "husbandAge", "wifeAge", "details", "notes", "researchState", "isPrivate",

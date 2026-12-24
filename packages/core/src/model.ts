@@ -247,6 +247,14 @@ export const SOURCE_KINDS = [
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 /**
+ * Genres d'articles de presse : avis de naissance, de mariage, de décès,
+ * nécrologie, fait divers, annonce légale (vente, faillite, succession),
+ * rubrique militaire, distinction (décoration, prix, concours), autre.
+ */
+export const PRESS_GENRES = ["birth", "marriage", "death", "obituary", "news", "legal", "military", "honour", "other"] as const;
+export type PressGenre = (typeof PRESS_GENRES)[number];
+
+/**
  * A source document: one record (acte), one newspaper article, one military
  * sheet... A source may be cited by several events (a marriage record proves
  * the marriage, and often the births of the spouses).
@@ -280,6 +288,10 @@ export interface Source extends SyncMeta {
   author?: string;
   /** Free filing reference of the user. */
   classification?: string;
+  /** Press article: page of the issue, column, and kind of article. The newspaper is `document`, the issue date `documentDate`. */
+  page?: string;
+  pressColumn?: string;
+  articleGenre?: PressGenre | null;
   /** Hidden from read-only viewers. */
   isPrivate: boolean;
   notes?: string;

@@ -75,6 +75,8 @@ export function sourceSubject(
 
 /** Titre standard d'une source, ou null s'il ne peut pas être calculé. */
 export function standardTitleOf(db: DatabaseSync, sourceId: string, title?: string): string | null {
+  // Un article de presse a son propre titre (genre, journal, date) : la règle des actes ne s'y applique pas.
+  if (db.prepare("SELECT kind FROM sources WHERE id = ?").get(sourceId)?.kind === "press") return null;
   const titles = titlesOf(db, sourceId);
   return standardSourceTitle(title ?? titles?.title, citationSubjects(db, sourceId), titles?.title_original);
 }

@@ -138,3 +138,64 @@ export function linkSuggestion(source: { url: string | null | undefined; callNum
   if (link.view && !agrees) out.view = link.view;
   return out.callNumber || out.view ? out : null;
 }
+
+/**
+ * Indices lus dans le lien d'un article de presse numérisé, sans rien
+ * télécharger (Gallica refuse les demandes automatiques) :
+ *   - Gallica : « …/ark:/12148/bpt6k1234567x/f3.item » donne la page 3 (la vue
+ *     du numéro) ; « …/ark:/12148/cb32836500g/date19340714 » donne la date du numéro ;
+ *   - RetroNews : « …/journal/le-petit-exemple/14-juillet-1934/… » donne le
+ *     journal et la date ;
+ *   - ailleurs : un paramètre « page= » ou « folio= ».
+ * `date` est au format AAAA-MM-JJ. Rien de tout cela n'est sûr : l'écran le
+ * propose, l'utilisateur l'applique.
+ */
+export interface PressLinkClues {
+  site: "gallica" | "retronews" | "other";
+  newspaper: string | null;
+  date: string | null;
+  page: string | null;
+}
+
+const MONTHS: Record<string, number> = {
+  janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12,
+};
+const LOWER_WORDS = new Set(["de", "du", "des", "la", "le", "les", "et", "l", "d", "en", "sur", "aux", "au"]);
+
+/** « le-petit-exemple » → « Le Petit Exemple ». */
+function titleFromSlug(slug: string): string {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((w, i) => (i > 0 && LOWER_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+}
+
+const iso = (y: number, m: number, d: number) =>
+  y > 1600 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
+
+export function readPressLink(url: string | null | undefined): PressLinkClues | null {
+  if (!url) return null;
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  const path = decode(u.pathname);
+  const host = u.hostname.toLowerCase();
+  if (host.endsWith("gallica.bnf.fr")) {
+    const page = /\/ark:\/\d+\/[a-z0-9]+\/f(\d+)(?:[./]|$)/i.exec(path)?.[1] ?? null;
+    const d = /\/date(\d{4})(\d{2})(\d{2})\b/.exec(path);
+    const date = d ? iso(Number(d[1]), Number(d[2]), Number(d[3])) : null;
+    return page || date ? { site: "gallica", newspaper: null, date, page } : null;
+  }
+  if (host.endsWith("retronews.fr")) {
+    const m = /\/journal\/([a-z0-9-]+)\/(\d{1,2})-([a-zéèêûôà]+)-(\d{4})(?:\/|$)/i.exec(path);
+    if (!m) return null;
+    const month = MONTHS[m[3]!.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()];
+    return { site: "retronews", newspaper: titleFromSlug(m[1]!.toLowerCase()), date: month ? iso(Number(m[4]), month, Number(m[2])) : null, page: null };
+  }
+  const page = u.searchParams.get("page") ?? u.searchParams.get("folio");
+  return page && /^\d{1,4}$/.test(page) ? { site: "other", newspaper: null, date: null, page } : null;
+}

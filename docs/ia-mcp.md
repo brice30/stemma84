@@ -136,6 +136,17 @@ Les images ouvertes par Claude font partie de la conversation, comme le reste (v
 
 Claude lit aussi les fiches matricules : la page entière d'abord (souvent deux fiches sur une double page), puis la fiche par bandes. Il transcrit la fiche dans la source, puis propose les deux notes de la personne, rangées comme le formulaire **Registre matricule** les écrit : **Service militaire** (classe, numéro, bureau, instruction, conseil de révision, services, campagnes, blessures, décorations, localités) et **Description physique** (le signalement). Si les notes existent déjà, il propose de les compléter en gardant leur contenu. Il propose aussi l'événement **Service militaire** s'il manque, et signale les résidences et la profession que la fiche apporte, à vérifier avant de les ajouter. Voir [saisie.md](saisie.md#le-registre-matricule).
 
+### Les articles de presse
+
+Claude lit aussi les coupures de presse. Sur une page entière de journal, il cherche d'abord l'article, puis le transcrit seul dans la source (journal, date du numéro, page, colonne, genre). Ensuite il propose :
+
+- de **relier chaque personne nommée** déjà dans l'arbre à l'article, avec son rôle tel que l'article le dit (« le défunt », « sa veuve ») ;
+- une **recherche** pour chaque personne nommée absente de l'arbre, plutôt que de la créer : c'est à vous de décider ;
+- les **événements** que l'article apprend (décès, obsèques, mariage, décoration), une **profession** ou un **domicile** à la date du numéro, chacun citant l'article ;
+- une **note** qui résume un récit (fait divers, nécrologie, procès), avec le journal et la date.
+
+Un avis paraît souvent quelques jours après l'événement : sans autre date, Claude écrit « avant le » suivi de la date du numéro. Voir [saisie.md](saisie.md#les-articles-de-presse).
+
 ### Les recherches et corrections que Claude propose
 
 L'outil **find_leads** donne à Claude les pistes que Stemma84 repère lui-même. Claude les vérifie dans les actes, puis propose :

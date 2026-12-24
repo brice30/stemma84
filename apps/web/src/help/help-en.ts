@@ -121,6 +121,10 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 - Or here: **+ New source**, for a source to cite later.
 - Paste the online record's **link**: when it contains the call number and the view (often the case), the form suggests them below; **Use it** fills the fields.
 
+## A press article
+Choose the **Press** type: the form then asks for the **newspaper**, the **issue date**, the **kind of article** (death notice, obituary, news item, legal notice…), the **page** and the **column**. The title is built on its own: “Death notice - Le Petit Exemple - 14 July 1934”.
+A Gallica or RetroNews link often gives the page, the date or the newspaper: the form suggests them below the link; **Use it** fills the fields.
+
 ## Source titles
 Titles follow the pattern "Birth record - DUPONT Jean Pierre" and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.
 
@@ -153,7 +157,10 @@ Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows
 4. **Done** to stop. The eye in the bar hides or shows the annotations.
 
 ## Cited by
-The events and people citing the source, each with a link to the record. Deleting a source also removes all its citations.`,
+The events and people citing the source, each with a link to the record. Deleting a source also removes all its citations.
+
+## People named in an article
+For a press article, the list is called **People named**. **Link a person named** picks a person of the tree, or creates one (given name, surname, sex), and records their **role** as the article puts it (“the deceased”, “his widow”, “his son-in-law”). The article is added to the sources of their record and shows on their timeline, at the issue date. A person created here still has to be linked to their family from their record.`,
 
   "help.media.title": "Media",
   "help.media.body": `All the images of the tree as thumbnails: record images (stored in their source) and portraits.
@@ -239,7 +246,7 @@ Open corrections count in the orange badge of the record.`,
   "help.chronology.body": `Every dated event of the tree (births, marriages, deaths…) on a horizontal time line, oldest on the left, newest on the right. It starts on the last ten events.
 
 ## Reading it
-- Each event is a **dot** on the line, coloured by type: blue for a birth, orange for a death, green for a marriage, yellow for a baptism, pink for a burial, grey for the rest.
+- Each event is a **dot** on the line, coloured by type: blue for a birth, orange for a death, green for a marriage, yellow for a baptism, pink for a burial, purple for a press article, grey for the rest.
 - Its shape tells how precise the date is: a **filled circle** for a sure date, a **hollow circle** for an approximate one (about, estimated, calculated), a **left triangle** for "before", a **right triangle** for "after" or "between".
 - The **shaded area** above the line shows where events gather in the period shown.
 - When few enough events remain on screen, their **labels** appear ("Birth of …" and the date), linked to their dot by a thin line. Otherwise zoom in: "Zoom in to see event details" reminds you at the bottom.

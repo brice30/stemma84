@@ -1,6 +1,6 @@
 // Cote et vue lues dans le lien d'un acte en ligne, et vue lue dans un nom de fichier. Adresses fictives.
 import { describe, expect, it } from "vitest";
-import { linkSuggestion, readArchiveLink, readableCallNumber } from "../src/archive-link.ts";
+import { linkSuggestion, readArchiveLink, readableCallNumber, readPressLink } from "../src/archive-link.ts";
 import { viewFromFileName } from "../src/media-file-clues.ts";
 
 describe("archive links", () => {
@@ -47,5 +47,29 @@ describe("view in a file name", () => {
     expect(viewFromFileName("scan_0012.jpg")).toBeNull();
     expect(viewFromFileName("acte_recto.jpg")).toBeNull();
     expect(viewFromFileName(null)).toBeNull();
+  });
+});
+
+describe("liens d'articles de presse", () => {
+  it("lit la page et la date dans un lien Gallica", () => {
+    expect(readPressLink("https://gallica.bnf.fr/ark:/12148/bpt6k0000000x/f3.item")).toEqual({ site: "gallica", newspaper: null, date: null, page: "3" });
+    expect(readPressLink("https://gallica.bnf.fr/ark:/12148/bpt6k0000000x/f12.image.r=exemple")?.page).toBe("12");
+    expect(readPressLink("https://gallica.bnf.fr/ark:/12148/cb00000000a/date19340714")).toEqual({ site: "gallica", newspaper: null, date: "1934-07-14", page: null });
+  });
+
+  it("lit le journal et la date dans un lien RetroNews", () => {
+    expect(readPressLink("https://www.retronews.fr/journal/le-petit-exemple/14-juillet-1934/123/4567/2")).toEqual({
+      site: "retronews",
+      newspaper: "Le Petit Exemple",
+      date: "1934-07-14",
+      page: null,
+    });
+    expect(readPressLink("https://www.retronews.fr/journal/l-echo-de-l-exemple/1-fevrier-1901/1/2/3")?.date).toBe("1901-02-01");
+  });
+
+  it("ne propose rien d'un lien sans indice", () => {
+    expect(readPressLink("https://gallica.bnf.fr/accueil/fr/content/accueil-fr")).toBeNull();
+    expect(readPressLink("pas une adresse")).toBeNull();
+    expect(readPressLink("https://presse.exemple.fr/numero?page=4")?.page).toBe("4");
   });
 });

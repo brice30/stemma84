@@ -12,6 +12,7 @@ import { IconBook2, IconExternalLink, IconFilter, IconLock, IconPencil, IconPlus
 import { api } from "../api.ts";
 import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
+import { NamePerson } from "./PressPeople.tsx";
 import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
 import { opensAsFile, SourceImages, Viewer, type PageSuggestion, type SourceImage } from "./SourceImages.tsx";
@@ -97,6 +98,9 @@ interface SourceDetail extends Record<string, unknown> {
   classification: string | null;
   notes: string | null;
   isPrivate: boolean;
+  page?: string | null;
+  pressColumn?: string | null;
+  articleGenre?: string | null;
   repositoryId: string | null;
   repository: string | null;
   repositoryEmail?: string | null;
@@ -246,7 +250,7 @@ function NewSource({ onCreated, onCancel }: { onCreated: (id: string) => void; o
   const { busy, error, run } = useSave(() => undefined);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!draft.title.trim()) return;
+    if (!draft.title.trim() && !(draft.kind === "press" && draft.titleAuto)) return;
     void run(async () => {
       const { id } = await api<{ id: string }>("POST", "/api/sources", await sourceBody(draft));
       onCreated(id);
@@ -309,17 +313,28 @@ function SourceView({
   }
 
   const pictures = source.images.filter((i) => !opensAsFile(i.mimeType));
+  const press = source.kind === "press";
+  const genre = `press.genre.${source.articleGenre ?? ""}`;
   const facts: [string, string | null][] = [
     [t("source.kind"), t(`source.kind.${source.kind}` as "source.kind.civil")],
+    ...(press
+      ? ([
+          [t("press.newspaper"), source.document],
+          [t("press.issueDate"), source.documentDateText],
+          [t("press.genre"), source.articleGenre && hasText(genre) ? t(genre) : null],
+          [t("press.page"), source.page ?? null],
+          [t("press.column"), source.pressColumn ?? null],
+        ] as [string, string | null][])
+      : []),
     [t("source.repository"), source.repository],
     [t("source.repositoryEmail"), source.repositoryEmail ?? null],
     [t("source.callNumber"), source.callNumber],
     [t("source.view"), source.view],
     [t("source.recordNumber"), source.recordNumber],
-    [t("source.documentDate"), source.documentDateText],
+    [t("source.documentDate"), press ? null : source.documentDateText],
     [t("source.certainty"), t(`quality.${source.certainty}` as "quality.3")],
     [t("source.nature"), t(`source.nature.${source.nature}` as "source.nature.original")],
-    [t("source.document"), source.document],
+    [t("source.document"), press ? null : source.document],
     [t("source.author"), source.author],
     [t("source.classification"), source.classification],
     [t("source.titleOriginal"), source.titleOriginal && source.titleOriginal !== source.title ? source.titleOriginal : null],
@@ -408,9 +423,10 @@ function SourceView({
         </section>
       )}
       <section className="record-section">
-        <h2>{t("source.citedBy")}</h2>
+        <h2>{t(press ? "press.people" : "source.citedBy")}</h2>
+        {press && <p className="hint">{t("press.peopleHint")}</p>}
         {source.citations.length === 0 ? (
-          <p className="hint">{t("source.notCited")}</p>
+          <p className="hint">{t(press ? "press.noPeople" : "source.notCited")}</p>
         ) : (
           <ul className="plain-list">
             {source.citations.map((c) => {
@@ -436,6 +452,15 @@ function SourceView({
             })}
           </ul>
         )}
+        {press && canEdit && (
+          <NamePerson
+            sourceId={source.id}
+            onAdded={() => {
+              setVersion((v) => v + 1);
+              onChanged();
+            }}
+          />
+        )}
       </section>
     </div>
   );
@@ -446,7 +471,7 @@ function EditSource({ source, onSaved, onCancel, onDeleted }: { source: SourceDe
   const { busy, error, run } = useSave(onSaved);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!draft.title.trim()) return;
+    if (!draft.title.trim() && !(draft.kind === "press" && draft.titleAuto)) return;
     void run(async () => api("PATCH", `/api/sources/${source.id}`, await sourceBody(withTitle(draft, source.standardTitle))));
   };
   const remove = () => {

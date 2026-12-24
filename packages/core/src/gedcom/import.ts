@@ -29,6 +29,7 @@ import { dateSortKey, parseGedcomDate } from "../dates.ts";
 import { child, childValue, parseGedcom, pointer, toGedcomText, type GedcomNode } from "./parse.ts";
 import { STEMMA_LABELS } from "./export.ts";
 import { DOCUMENT_WORDS } from "../source-title.ts";
+import { PRESS_GENRES } from "../model.ts";
 
 export type Row = Record<string, string | number | null>;
 
@@ -277,6 +278,9 @@ function sourceRow(ctx: Context, id: string, title: string, node: GedcomNode): R
     document: childValue(node, "TYPE") ?? null,
     author: childValue(node, "AUTH") ?? null,
     classification: childValue(own, "CLAS") ?? null,
+    page: childValue(own, "PAGE") ?? null,
+    press_column: childValue(own, "COLN") ?? null,
+    article_genre: (PRESS_GENRES as readonly string[]).includes(childValue(own, "GENRE") ?? "") ? childValue(own, "GENRE")! : null,
     is_private: isPrivate(node),
     notes: notesOf(ctx, node),
     ...meta(ctx, node),

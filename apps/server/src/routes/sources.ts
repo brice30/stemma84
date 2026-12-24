@@ -18,7 +18,7 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { dateSortKey, EVIDENCE_KINDS, imageOrderIssue, longDate, parseDateInput, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
+import { dateSortKey, EVIDENCE_KINDS, imageOrderIssue, longDate, parseDateInput, PRESS_GENRES, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
@@ -65,9 +65,12 @@ function sourceValues(db: DatabaseSync, body: Body, prefs: Preferences): Values 
     ["author", "author", 300],
     ["classification", "classification", 200],
     ["notes", "notes", 20000],
+    ["page", "page", 50],
+    ["pressColumn", "press_column", 50],
   ] as const) {
     if (has(body, key)) v[column] = text(body[key], max);
   }
+  if (has(body, "articleGenre")) v.article_genre = body.articleGenre === null || body.articleGenre === "" ? null : oneOf(body.articleGenre, PRESS_GENRES);
   if (has(body, "url") && v.url && !/^https?:\/\//i.test(String(v.url))) throw new Invalid("bad_url");
   if (has(body, "documentDate")) {
     const gedcom = parseDateInput(text(body.documentDate, 100) ?? "", prefs.entry.dateOrder);
@@ -191,6 +194,9 @@ export const sourceRoutes =
         document: str(s.document),
         author: str(s.author),
         classification: str(s.classification),
+        page: str(s.page),
+        pressColumn: str(s.press_column),
+        articleGenre: str(s.article_genre),
         isPrivate: s.is_private === 1,
         notes: str(s.notes),
         citations,

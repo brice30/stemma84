@@ -471,6 +471,9 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     if (x.record_number) w.add(2, "NUMB", s(x.record_number));
     if (x.nature && x.nature !== "original") w.add(2, "NATURE", s(x.nature));
     if (x.classification) w.add(2, "CLAS", s(x.classification));
+    if (x.page) w.add(2, "PAGE", s(x.page));
+    if (x.press_column) w.add(2, "COLN", s(x.press_column));
+    if (x.article_genre) w.add(2, "GENRE", s(x.article_genre));
     for (const m of (imagesOfSource.get(id) ?? []).sort(byPosition)) {
       w.add(1, "OBJE");
       w.add(2, "FILE", s(m.path));

@@ -25,7 +25,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { IconArrowsHorizontal, IconMapPin, IconUser, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, t } from "../i18n.ts";
+import { errorText, hasText, t } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -40,6 +40,10 @@ interface TimelineEvent {
   place: string | null;
   placeId: string | null;
   people: { id: string; name: string }[];
+  /** Article de presse (type « PRESS ») : sa source, son journal, son genre. */
+  sourceId?: string;
+  newspaper?: string | null;
+  genre?: string | null;
 }
 type Scope = "self" | "ancestors" | "descendants";
 interface Place {
@@ -84,6 +88,7 @@ const TYPE_COLORS: Record<string, string> = {
   BAPM: "#eda100",
   CHR: "#eda100",
   BURI: "#e87ba4",
+  PRESS: "#7b61c9",
 };
 const OTHER_COLOR = "#999999";
 export const colorOf = (type: string) => TYPE_COLORS[type] ?? OTHER_COLOR;
@@ -227,15 +232,32 @@ export function arrangeLabels(items: { cx: number; width: number }[]): { side: "
   return out;
 }
 
-/** « Naissance de Jean », « Mariage d'Anne et Paul ». */
+/** Nom du type : celui de l'événement, ou pour un article son genre (« Avis de décès »). */
+function typeName(e: TimelineEvent): string {
+  if (e.type !== "PRESS") return eventName(e.type, e.label);
+  const genre = `press.genre.${e.genre ?? ""}`;
+  return e.genre && hasText(genre) ? t(genre) : t("press.article");
+}
+
+/** « Naissance de Jean », « Mariage d'Anne et Paul », « Avis de décès de Jean ». */
 function summaryOf(e: TimelineEvent): string {
-  const type = eventName(e.type, e.label);
+  const type = typeName(e);
   const names = e.people.map((p) => p.name).join(t("chrono.and"));
   if (!names) return type;
   return t(/^[aeiouyàâäéèêëîïôöùûüh]/i.test(names) ? "chrono.summaryVowel" : "chrono.summary", { type, names });
 }
 
-export function ChronologyScreen({ onOpenPerson, initialPersonId, initialPlaceId }: { onOpenPerson: (id: string) => void; initialPersonId?: string; initialPlaceId?: string }) {
+export function ChronologyScreen({
+  onOpenPerson,
+  onOpenSource,
+  initialPersonId,
+  initialPlaceId,
+}: {
+  onOpenPerson: (id: string) => void;
+  onOpenSource?: (id: string) => void;
+  initialPersonId?: string;
+  initialPlaceId?: string;
+}) {
   const [events, setEvents] = useState<TimelineEvent[] | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [error, setError] = useState("");
@@ -572,7 +594,14 @@ export function ChronologyScreen({ onOpenPerson, initialPersonId, initialPlaceId
             {opened.map((e) => (
               <li key={e.id}>
                 <span className="chrono-swatch" style={{ background: colorOf(e.type) }} aria-hidden="true" />
-                <strong>{eventName(e.type, e.label)}</strong> · {e.dateText ?? e.date} ·{" "}
+                {e.sourceId && onOpenSource ? (
+                  <button type="button" className="link" onClick={() => onOpenSource(e.sourceId!)}>
+                    <strong>{typeName(e)}</strong>
+                  </button>
+                ) : (
+                  <strong>{typeName(e)}</strong>
+                )}
+                {e.newspaper && <em> · {e.newspaper}</em>} · {e.dateText ?? e.date} ·{" "}
                 {e.people.map((p, i) => (
                   <span key={p.id}>
                     {i > 0 && t("chrono.and")}

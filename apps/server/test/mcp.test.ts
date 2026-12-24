@@ -64,6 +64,7 @@ describe("serveur MCP", () => {
     expect(instructions).toContain("note « Service militaire »");
     expect(instructions).toContain("« **Classe** : … »");
     expect(instructions).toContain("« **Cheveux** : … »");
+    expect(instructions).toContain("Articles de presse (source de type press)");
 
     const found = JSON.parse(textOf(await client.callTool({ name: "search_persons", arguments: { query: "fictif jean" } })));
     expect(found.persons).toEqual([expect.objectContaining({ id: jean, name: "FICTIF Jean", birth: "1825" })]);

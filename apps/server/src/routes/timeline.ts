@@ -7,6 +7,11 @@
  *       (scope self, par défaut), ou ceux de tous ses ancêtres ou descendants
  *       (elle comprise) ; place : ce qui s'est passé dans ce lieu.
  *
+ * Les articles de presse datés (sources de type « press ») y figurent aussi,
+ * type « PRESS », pour les personnes qu'ils citent : l'article est relié à
+ * une personne par une citation sur sa fiche, sur un de ses événements ou sur
+ * une de ses unions. Filtrée par lieu, la frise n'a pas d'articles.
+ *
  * Les lecteurs voient la copie filtrée de l'arbre (vivants masqués) comme
  * partout ailleurs. Au-delà de MAX événements, la réponse est coupée (truncated).
  */
@@ -61,7 +66,45 @@ export function timeline(db: DatabaseSync, filter: { persons?: Set<string>; plac
     });
     if (events.length >= MAX) return { events, truncated: true };
   }
-  return { events, truncated: false };
+  if (!filter.placeId) {
+    for (const a of pressArticles(db, name)) {
+      if (filter.persons && !a.people.some((p) => filter.persons!.has(p.id))) continue;
+      events.push(a);
+      if (events.length >= MAX) break;
+    }
+    events.sort((a, b) => (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0));
+  }
+  return { events, truncated: events.length >= MAX };
+}
+
+/** Articles de presse datés, avec les personnes qu'ils citent. */
+function pressArticles(db: DatabaseSync, name: Map<string, string>) {
+  const rows = db
+    .prepare(
+      `SELECT s.id, s.title, s.document, s.article_genre, s.document_date_gedcom, s.document_date_sort,
+              c.person_id, e.person_id AS event_person, COALESCE(e.family_id, c.family_id) AS family_id
+       FROM sources s
+       JOIN citations c ON c.source_id = s.id AND c.deleted_at IS NULL
+       LEFT JOIN events e ON e.id = c.event_id AND e.deleted_at IS NULL
+       WHERE s.deleted_at IS NULL AND s.kind = 'press' AND s.document_date_sort IS NOT NULL AND s.document_date_sort <> ''
+       ORDER BY s.document_date_sort, c.created_at, c.rowid`,
+    )
+    .all() as Row[];
+  const partners = db.prepare("SELECT partner1_id, partner2_id FROM families WHERE id = ? AND deleted_at IS NULL");
+  const alive = db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL");
+  const out = new Map<string, { id: string; type: string; label: string | null; date: string | null; dateText: string | null; sort: string; place: null; placeId: null; sourceId: string; newspaper: string | null; genre: string | null; people: { id: string; name: string }[] }>();
+  for (const r of rows) {
+    const id = String(r.id);
+    let a = out.get(id);
+    if (!a) {
+      a = { id: `press-${id}`, type: "PRESS", label: str(r.title), date: str(r.document_date_gedcom), dateText: longDate(str(r.document_date_gedcom)), sort: String(r.document_date_sort), place: null, placeId: null, sourceId: id, newspaper: str(r.document), genre: str(r.article_genre), people: [] };
+      out.set(id, a);
+    }
+    const family = r.family_id ? (partners.get(String(r.family_id)) as Row | undefined) : undefined;
+    const ids = [r.person_id, r.event_person, family?.partner1_id, family?.partner2_id].filter(Boolean).map(String);
+    for (const p of ids) if (!a.people.some((x) => x.id === p) && alive.get(p)) a.people.push({ id: p, name: name.get(p) ?? "?" });
+  }
+  return [...out.values()].filter((a) => a.people.length > 0);
 }
 
 export const timelineRoutes =
