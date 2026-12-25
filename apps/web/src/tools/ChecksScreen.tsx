@@ -8,11 +8,12 @@
  * Un problème peut être noté dans les Corrections, ou ignoré s'il est normal.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
+import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck, IconGitMerge } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t, type TextKey, yearText } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { MergeDialog } from "../people/MergeDialog.tsx";
 
 type Category = "duplicates" | "links" | "dates" | "data";
 type Severity = "error" | "warning" | "info";
@@ -77,6 +78,7 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [merging, setMerging] = useState<[string, string] | null>(null);
   const [category, setCategory] = useState<Category | "all">("all");
   const [showInfo, setShowInfo] = useState(false);
   const [limit, setLimit] = useState(PAGE);
@@ -178,6 +180,17 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
 
   return (
     <div className="checks">
+      {merging && (
+        <MergeDialog
+          personId={merging[0]}
+          otherId={merging[1]}
+          onClose={() => setMerging(null)}
+          onMerged={() => {
+            setMerging(null);
+            load();
+          }}
+        />
+      )}
       <div className="tracking-head">
         <h1>
           <IconShieldCheck size={22} aria-hidden="true" /> {t("nav.checks")} <HelpButton topic="checks" />
@@ -261,6 +274,11 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
                   <button className="secondary" onClick={() => void note(f)} disabled={noted.has(f.key)} title={t("checks.noteHint")}>
                     <IconListCheck size={15} /> {noted.has(f.key) ? t("checks.noted") : t("checks.note")}
                   </button>
+                  {f.code === "possible_duplicate" && f.personIds.length === 2 && (
+                    <button className="secondary" onClick={() => setMerging([f.personIds[0]!, f.personIds[1]!])} title={t("checks.mergeHint")}>
+                      <IconGitMerge size={15} /> {t("checks.merge")}
+                    </button>
+                  )}
                   <button className="secondary" onClick={() => void ignore(f)} disabled={settling} title={t("checks.ignoreHint")}>
                     <IconEyeOff size={15} /> {t("checks.ignore")}
                   </button>

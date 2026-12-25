@@ -36,6 +36,7 @@ import { backupRoutes } from "./routes/backups.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
 import { personRoutes } from "./routes/persons.ts";
+import { mergeRoutes } from "./routes/merge.ts";
 import { eventRoutes, noteRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
 import { placeMapRoutes } from "./routes/places.ts";
 import { dictionaryRoutes } from "./routes/dictionaries.ts";
@@ -125,6 +126,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(personRoutes(store), { prefix: "/api/persons" });
   await app.register(personEditRoutes(store), { prefix: "/api/persons" });
   await app.register(relativeRoutes(store), { prefix: "/api/persons" });
+  await app.register(mergeRoutes(store), { prefix: "/api/persons" });
   await app.register(familyRoutes(store), { prefix: "/api/families" });
   await app.register(eventRoutes(store), { prefix: "/api/events" });
   await app.register(sourceRoutes(store), { prefix: "/api/sources" });
@@ -133,7 +135,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(citationRoutes(store), { prefix: "/api/citations" });
   await app.register(noteRoutes(store), { prefix: "/api/notes" });
   await app.register(placeRoutes(store), { prefix: "/api/places" });
-  await app.register(placeMapRoutes(store), { prefix: "/api/places" });
+  await app.register(placeMapRoutes(store, undefined, config.dataDir), { prefix: "/api/places" });
   await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
   // Une image à la fois, dans un processus à part, avec un cache sur disque (media/image-jobs.ts).
   const images = new ImageJobs({ cacheDir: path.join(config.dataDir, "cache", "images"), cacheMb: config.imageCacheMb });

@@ -122,6 +122,17 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
   if (has(body, "placeId") || has(body, "placeName")) v.place_id = placeFor(db, body, prefs);
   if (has(body, "placeDetail")) v.place_detail = text(body.placeDetail, 200);
   if (has(body, "placeDetailGps")) [v.place_detail_latitude, v.place_detail_longitude] = gps(body.placeDetailGps);
+  // Subdivision déjà placée ailleurs dans l'arbre (même lieu, même hameau ou adresse) : elle garde ses coordonnées.
+  if (typeof v.place_detail === "string" && typeof v.place_id === "string" && v.place_detail_latitude == null) {
+    const known = db
+      .prepare(
+        `SELECT place_detail_latitude AS lat, place_detail_longitude AS lon FROM events
+         WHERE place_id = ? AND lower(trim(place_detail)) = lower(trim(?)) AND place_detail_latitude IS NOT NULL AND deleted_at IS NULL
+         ORDER BY updated_at DESC LIMIT 1`,
+      )
+      .get(v.place_id, v.place_detail) as { lat: number; lon: number } | undefined;
+    if (known) [v.place_detail_latitude, v.place_detail_longitude] = [known.lat, known.lon];
+  }
   if (has(body, "tags")) v.tags = tags(body.tags);
   if (has(body, "details")) v.details = text(body.details, 4000);
   // Âge déclaré dans l'acte : « 35 ans », « 3 mois », « environ 40 ans »… (voir core/ages.ts).
@@ -142,6 +153,8 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
  * placeDepartment or placeCountry say which of the places of that name was chosen
  * while typing (Vienne (38) or Vienne in Austria): the place of the tree that matches,
  * or a new one, filled from the catalogue of communes for a French department.
+ * placeFound: the place found on OpenStreetMap or at the IGN (postal code,
+ * department and region names, coordinates), used when the place is created.
  */
 function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | null {
   const id = text(body.placeId, 100);
@@ -155,33 +168,50 @@ function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | nu
   const department = text(body.placeDepartment, 20)?.toUpperCase() ?? null;
   if (department && !/^(\d{2,3}|2[AB])$/.test(department)) throw new Invalid("bad_department");
   const country = department ? null : text(body.placeCountry, 100);
+  const online = foundPlace(body.placeFound);
   if (department) {
-    const found = db
+    const twin = db
       .prepare("SELECT id FROM places WHERE name = ? COLLATE NOCASE AND department_code = ? AND deleted_at IS NULL ORDER BY created_at LIMIT 1")
       .get(name, department);
-    if (found) return String(found.id);
+    if (twin) return String(twin.id);
     const c = catalogueCommune(name, department);
     return insertRow(db, "places", {
       name,
       department_code: department,
-      department_name: c?.departmentName ?? null,
-      region_name: c?.regionName ?? null,
-      postal_code: c?.postalCode ?? null,
+      department_name: c?.departmentName ?? online?.department_name ?? null,
+      region_name: c?.regionName ?? online?.region_name ?? null,
+      postal_code: c?.postalCode ?? online?.postal_code ?? null,
       country: c?.country ?? "France",
-      latitude: c?.latitude ?? null,
-      longitude: c?.longitude ?? null,
+      latitude: online?.latitude ?? c?.latitude ?? null,
+      longitude: online?.longitude ?? c?.longitude ?? null,
       keep_case: 0,
     });
   }
   if (country) {
     const candidates = db.prepare("SELECT id, country FROM places WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL ORDER BY created_at").all(name);
-    const found = candidates.find((p) => fold(String(p.country ?? "")) === fold(country));
-    if (found) return String(found.id);
-    return insertRow(db, "places", { name, country, keep_case: 0 });
+    const twin = candidates.find((p) => fold(String(p.country ?? "")) === fold(country));
+    if (twin) return String(twin.id);
+    return insertRow(db, "places", { name, country, keep_case: 0, ...online });
   }
   const found = db.prepare("SELECT id FROM places WHERE name = ? COLLATE NOCASE AND deleted_at IS NULL ORDER BY created_at LIMIT 1").get(name);
   if (found) return String(found.id);
   return insertRow(db, "places", { name, country: "France", keep_case: 0 });
+}
+
+/** Champs d'un lieu trouvé en ligne (placeFound), vérifiés. */
+function foundPlace(value: unknown): Values | null {
+  if (!value || typeof value !== "object") return null;
+  const f = value as Body;
+  const lat = Number(f.latitude);
+  const lon = Number(f.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Invalid("bad_gps");
+  return {
+    postal_code: text(f.postalCode, 10),
+    department_name: text(f.departmentName, 100),
+    region_name: text(f.regionName, 100),
+    latitude: lat,
+    longitude: lon,
+  };
 }
 
 /** Person or couple the new event or note belongs to. */

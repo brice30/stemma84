@@ -10,16 +10,18 @@
  * - Un lieu choisi montre ce qui s'y est passé et les personnes, avec un lien vers leur fiche.
  * - Ajouter ou modifier un lieu : depuis le catalogue des communes (coordonnées
  *   comprises), ou à la main, puis un clic sur la carte pour le placer.
+ * - Onglet « Index des lieux » : le tableau de tous les lieux, à la façon d'Heredis (PlaceIndex.tsx).
  */
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconCurrentLocation, IconMapPinPlus, IconMapPins, IconPencil, IconTrash, IconWand, IconX, IconTimeline } from "@tabler/icons-react";
 import { fold } from "@stemma84/core";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
-import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
+import { PlaceForm, gpsText } from "./PlaceForm.tsx";
+import { PlaceIndex } from "./PlaceIndex.tsx";
 import { BASES, CATEGORY_COLORS, PlaceMap, type Base, type Category, type JourneyStep, type MapPoint } from "./PlaceMap.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 
@@ -63,8 +65,8 @@ type Scope = (typeof SCOPES)[number];
 const CATEGORIES: Category[] = ["birth", "union", "death", "other"];
 const VIEW_KEY = "stemma84.places.view";
 const BASE_KEY = "stemma84.places.base";
+const TAB_KEY = "stemma84.places.tab";
 
-const gpsText = (p: { latitude: number | null; longitude: number | null }) => (p.latitude !== null && p.longitude !== null ? `${p.latitude}, ${p.longitude}` : "");
 
 export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenChronology?: (placeId: string) => void }) {
   const [data, setData] = useState<MapData | null>(null);
@@ -88,6 +90,22 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<{ latitude: number; longitude: number } | null>(null);
   const [completing, setCompleting] = useState(false);
+  const [tab, setTab] = useState<"map" | "index">(localStorage.getItem(TAB_KEY) === "index" ? "index" : "map");
+  const changeTab = (next: "map" | "index") => {
+    setTab(next);
+    localStorage.setItem(TAB_KEY, next);
+    // Revenu sur la carte : les lieux ont pu changer dans l'index.
+    if (next === "map") setVersion((v) => v + 1);
+  };
+  const tabs = (
+    <span className="segmented places-tabs" role="tablist" aria-label={t("nav.places")}>
+      {(["map", "index"] as const).map((k) => (
+        <button key={k} type="button" role="tab" className={tab === k ? "active" : ""} aria-selected={tab === k} onClick={() => changeTab(k)}>
+          {t(`places.tab.${k}`)}
+        </button>
+      ))}
+    </span>
+  );
 
   // Données de la carte : tout l'arbre, ou les ancêtres / descendants de la personne choisie.
   useEffect(() => {
@@ -253,12 +271,33 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
 
   if (error) return <p className="error">{error}</p>;
 
+  if (tab === "index")
+    return (
+      <div className="card places-screen">
+        <div className="places-head">
+          <h1>
+            {t("nav.places")} <HelpButton topic="places" />
+          </h1>
+          {tabs}
+        </div>
+        <PlaceIndex
+          canEdit={canEdit}
+          onShowOnMap={(p) => {
+            changeTab("map");
+            setSelected(p.id);
+            if (p.latitude !== null && p.longitude !== null) setFocus({ latitude: p.latitude, longitude: p.longitude });
+          }}
+        />
+      </div>
+    );
+
   return (
     <div className="card places-screen">
       <div className="places-head">
         <h1>
           {t("nav.places")} <HelpButton topic="places" />
         </h1>
+        {tabs}
         <span className="hint">{data ? t("places.summary", { count: data.places.length, unplaced }) : t("common.loading")}</span>
         {canEdit && (
           <span className="places-actions">
@@ -484,166 +523,5 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
         )}
       </div>
     </div>
-  );
-}
-
-interface CatalogueCommune {
-  name: string;
-  kind: string;
-  departmentCode: string | null;
-  departmentName: string | null;
-  regionName: string | null;
-  country: string;
-  postalCode: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  until: string | null;
-  currentName: string | null;
-}
-
-/** Ajouter ou modifier un lieu : depuis le catalogue des communes, ou à la main. */
-function PlaceForm({
-  place,
-  picked,
-  picking,
-  onPick,
-  onSaved,
-  onCancel,
-}: {
-  place: Place | null;
-  picked: { latitude: number; longitude: number } | null;
-  picking: boolean;
-  onPick: () => void;
-  onSaved: (id: string) => void;
-  onCancel: () => void;
-}) {
-  const [v, setV] = useState({
-    name: place?.name ?? "",
-    postalCode: place?.postalCode ?? "",
-    departmentCode: place?.departmentCode ?? "",
-    departmentName: place?.departmentName ?? "",
-    regionName: place?.regionName ?? "",
-    country: place?.country ?? "France",
-    gps: place ? gpsText(place) : "",
-  });
-  const set = (patch: Partial<typeof v>) => setV((old) => ({ ...old, ...patch }));
-  const [search, setSearch] = useState("");
-  const [found, setFound] = useState<CatalogueCommune[]>([]);
-  const savedId = useRef("");
-  const countryInput = useRef<HTMLInputElement>(null);
-  // Lieu pris à tort pour une commune française (Vienne en Autriche placée en Isère) :
-  // on retire ce qui vient de la France, puis on tape le pays et on place le lieu sur la carte.
-  const abroad = () => {
-    set({ postalCode: "", departmentCode: "", departmentName: "", regionName: "", country: "", gps: "" });
-    countryInput.current?.focus();
-  };
-  const { busy, error, run } = useSave(() => onSaved(savedId.current));
-
-  // Un clic sur la carte remplit les coordonnées.
-  useEffect(() => {
-    if (picked) set({ gps: `${picked.latitude}, ${picked.longitude}` });
-  }, [picked]);
-
-  // Recherche dans le catalogue des communes, pendant la frappe.
-  useEffect(() => {
-    if (search.trim().length < 2) {
-      setFound([]);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      api<CatalogueCommune[]>("GET", `/api/places/catalogue?q=${encodeURIComponent(search.trim())}`)
-        .then(setFound)
-        .catch(() => setFound([]));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [search]);
-
-  const fromCatalogue = (c: CatalogueCommune) => {
-    setV({
-      name: c.name,
-      postalCode: c.postalCode ?? "",
-      departmentCode: c.departmentCode ?? "",
-      departmentName: c.departmentName ?? "",
-      regionName: c.regionName ?? "",
-      country: c.country,
-      gps: c.latitude !== null && c.longitude !== null ? `${c.latitude}, ${c.longitude}` : "",
-    });
-    setSearch("");
-    setFound([]);
-  };
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void run(async () => {
-      if (place) {
-        await api("PATCH", `/api/places/${place.id}`, v);
-        savedId.current = place.id;
-      } else {
-        const r = await api<{ id: string; existing?: boolean }>("POST", "/api/places", v);
-        if (r.existing) alert(t("places.exists"));
-        savedId.current = r.id;
-      }
-    });
-  };
-
-  return (
-    <form className="place-form stack" onSubmit={submit}>
-      <div className="place-detail-head">
-        <h2>{place ? t("places.editTitle", { name: place.short }) : t("places.addTitle")}</h2>
-        <button type="button" className="icon-button" onClick={onCancel} title={t("common.close")} aria-label={t("common.close")}>
-          <IconX size={18} />
-        </button>
-      </div>
-      <Field label={t("places.fromCatalogue")} hint={t("places.fromCatalogueHint")}>
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus={!place} />
-      </Field>
-      {found.length > 0 && (
-        <ul className="catalogue-results">
-          {found.map((c, i) => (
-            <li key={`${c.name}-${c.departmentCode}-${i}`}>
-              <button type="button" onClick={() => fromCatalogue(c)}>
-                <strong>{c.name}</strong> {c.departmentCode ? `(${c.departmentCode})` : ""} <span className="hint">{c.departmentName ?? c.country}</span>
-                {c.currentName && <span className="hint"> · {t("places.formerCommune", { name: c.currentName })}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="form-grid">
-        <Field label={t("places.field.name")}>
-          <input value={v.name} onChange={(e) => set({ name: e.target.value })} required />
-        </Field>
-        <Field label={t("places.field.postalCode")}>
-          <input value={v.postalCode} onChange={(e) => set({ postalCode: e.target.value })} />
-        </Field>
-        <Field label={t("places.field.departmentCode")}>
-          <input value={v.departmentCode} maxLength={3} onChange={(e) => set({ departmentCode: e.target.value })} />
-        </Field>
-        <Field label={t("places.field.departmentName")}>
-          <input value={v.departmentName} onChange={(e) => set({ departmentName: e.target.value })} />
-        </Field>
-        <Field label={t("places.field.regionName")}>
-          <input value={v.regionName} onChange={(e) => set({ regionName: e.target.value })} />
-        </Field>
-        <Field label={t("places.field.country")} hint={t("places.abroadHint")}>
-          <input ref={countryInput} value={v.country} onChange={(e) => set({ country: e.target.value })} />
-          {fold(v.country || "france") === "france" && (
-            <button type="button" className="link" onClick={abroad}>
-              {t("places.abroad")}
-            </button>
-          )}
-        </Field>
-      </div>
-      <Field label={t("places.gps")} hint={t("edit.placeDetailGpsHint")}>
-        <span className="gps-field">
-          <input value={v.gps} onChange={(e) => set({ gps: e.target.value })} inputMode="decimal" />
-          <button type="button" className={`secondary${picking ? " active" : ""}`} onClick={onPick}>
-            <IconCurrentLocation size={15} /> {t("places.pick")}
-          </button>
-        </span>
-      </Field>
-      {error && <p className="error">{error}</p>}
-      <Buttons busy={busy} onCancel={onCancel} />
-    </form>
   );
 }

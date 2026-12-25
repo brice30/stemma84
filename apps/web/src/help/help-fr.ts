@@ -87,7 +87,12 @@ Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une
 
 Le crayon d'une citation modifie aussi le **dépôt, la cote, la vue et le n° d'acte** de sa source, sans quitter la fiche.
 
-Les **images de l'acte** font partie de l'événement : déplié, il montre leurs vignettes (un clic ouvre la visionneuse). En mode Modifier, **Ajouter l'image de l'acte** (ou un fichier déposé sur l'événement) la range dans la source citée, et crée la source de l'acte s'il n'y en a pas encore. Le champ **Images de l'acte** d'un nouvel événement fait de même à l'enregistrement.`,
+Les **images de l'acte** font partie de l'événement : déplié, il montre leurs vignettes (un clic ouvre la visionneuse). En mode Modifier, **Ajouter l'image de l'acte** (ou un fichier déposé sur l'événement) la range dans la source citée, et crée la source de l'acte s'il n'y en a pas encore. Le champ **Images de l'acte** d'un nouvel événement fait de même à l'enregistrement.
+
+## Fusionner un doublon
+En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne saisie deux fois) dans celle-ci. Choisissez le doublon : un tableau met face à face la **personne 1** (cette fiche, qui reste) et la **personne 2** (qui disparaît). Pour **chaque détail qui diffère** (prénoms, nom, sexe, qualité, étiquettes, naissance, baptême, décès, inhumation…), cochez celui qu'on garde ; pour un événement, on peut aussi garder les deux. Rien n'est coché d'avance. **Inverser 1 et 2** garde plutôt l'autre fiche.
+
+Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Outils → Historique**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.`,
 
   // ---------------------------------------------------------------------------
   "help.tree.title": "L'arbre",
@@ -195,7 +200,13 @@ Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_00
 
   // ---------------------------------------------------------------------------
   "help.places.title": "Les lieux et la carte",
-  "help.places.body": `À gauche, la liste des lieux de l'arbre ; à droite, la carte.
+  "help.places.body": `Deux onglets : **Carte** et **Index des lieux**.
+
+**Index des lieux** (comme dans Heredis) : tous les lieux en tableau, triables d'un clic sur le titre d'une colonne. La colonne **S** montre les subdivisions (point jaune : au moins une est placée). Choisissez un lieu (Ctrl ou Maj pour plusieurs), puis **Modifier**, **Remplacer par…** (fusionner des doublons : les événements passent à l'autre lieu), **Voir sur la carte**, ou **Supprimer les lieux inutilisés**. Un seul lieu choisi montre ses **subdivisions** (adresse, hameau, lieu-dit) : le crayon les renomme ou les place, pour tous leurs événements.
+
+**La fiche du lieu** : **Chercher sur OpenStreetMap ou à l'IGN** puis **Compléter** (seulement ce qui manque) ou **Remplacer** (tout) ; **Respecter la saisie** ; une note ; les **variantes** (ancien nom, autre orthographe).
+
+**Carte** : à gauche, la liste des lieux de l'arbre ; à droite, la carte.
 
 ## Explorer la carte
 - **Afficher** : tout l'arbre, les ancêtres ou les descendants d'une personne, ou le **parcours** d'une personne (ses lieux reliés dans l'ordre des dates).
@@ -333,7 +344,7 @@ Le nombre de propositions en attente s'affiche à côté du menu. Pour brancher 
   "help.checks.body": `Stemma84 relit tout l'arbre à chaque ouverture de cet écran et liste ce qui semble faux, chaque fois avec **pourquoi** c'est un problème. Rien n'est modifié automatiquement : il signale, vous décidez.
 
 ## Les onglets
-- **Doublons** : même personne saisie deux fois, couple ou événement en double.
+- **Doublons** : même personne saisie deux fois, couple ou événement en double. Pour deux personnes, **Fusionner** ouvre la fusion : on choisit détail par détail ce qu'on garde, puis on confirme deux fois.
 - **Liens de famille** : personnes ou branches isolées, parents de même sexe, liens impossibles.
 - **Dates incohérentes** : décès avant la naissance, parent trop jeune, enfant né après la mort de sa mère…
 - **Rubriques** : fiche sans nom, sexe inconnu, date illisible, événement vide.
@@ -481,6 +492,15 @@ Chaque dépôt avec son type, son département et son nombre de sources.
 
 Chaque correction est inscrite à l'historique : **Suivi → Historique des modifications** la défait.`,
 
+  "help.settings.places.title": "Les pays",
+  "help.settings.places.body": `Les **communes de France** (actuelles et anciennes) sont livrées avec Stemma84 et proposées dès qu'on tape un nom de lieu.
+
+Pour un **autre pays** (Algérie, Italie, Belgique…), choisissez-le dans la liste puis cliquez sur **Télécharger** : ses villes, villages et hameaux sont ensuite proposés de la même façon, avec leur région et leurs coordonnées. Il faut Internet le temps du téléchargement (quelques secondes à quelques minutes selon le pays), plus ensuite.
+
+- **Mettre à jour** retélécharge le pays.
+- **Retirer** l'enlève des propositions ; les lieux déjà dans l'arbre restent.
+
+Chaque appareil a ses pays : ils ne sont ni sauvegardés ni synchronisés. Un lieu introuvable se cherche aussi sur **OpenStreetMap** ou à l'**IGN**, depuis la saisie ou la fiche du lieu. Source : GeoNames, licence CC BY 4.0.`,
   "help.settings.display.title": "L'affichage",
   "help.settings.display.body": `Des réglages de confort, propres à **cet appareil** (le téléphone et l'ordinateur peuvent être réglés différemment).
 

@@ -32,8 +32,10 @@ import {
   IconTimeline,
   IconPlus,
   IconZoomQuestion,
+  IconGitMerge,
 } from "@tabler/icons-react";
 import { api } from "../api.ts";
+import { MergeDialog } from "./MergeDialog.tsx";
 import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
@@ -263,6 +265,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   const [record, setRecord] = useState<PersonRecordData | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
+  const [merging, setMerging] = useState(false);
   const [version, setVersion] = useState(0);
   /** Mode « Modifier » : les commandes de saisie ne sont montrées qu'à ce moment-là ; il reste actif en passant à un proche. */
   const [editMode, setEditModeState] = useState(() => Boolean(startEditing) || rememberedEditMode());
@@ -721,9 +724,26 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               <IconTimeline size={16} /> {t("nav.chronology")}
             </button>
           )}
+          {canEdit && editMode && (
+            <button className="secondary mode-button" onClick={() => setMerging(true)} disabled={editing !== null} title={t("merge.openHint")}>
+              <IconGitMerge size={16} /> {t("merge.open")}
+            </button>
+          )}
           {modeButton}
         </div>
       </div>
+      {merging && (
+        <MergeDialog
+          personId={record.id}
+          onClose={() => setMerging(false)}
+          onMerged={(kept) => {
+            setMerging(false);
+            onChanged();
+            if (kept === record.id) refresh();
+            else onOpen(kept);
+          }}
+        />
+      )}
       {editing?.kind === "identity" && (
         <IdentityForm
           person={{ ...record, given: main.given, surname: main.surname, nickname: record.names[0]?.nickname ?? null }}

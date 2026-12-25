@@ -12,6 +12,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 
 - **Import et export GEDCOM** 5.5.1 (7.0 prévu), en conservant les balises propres à Heredis et aux autres logiciels.
 - **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
+- **Fusion de doublons** : deux fiches de la même personne mises face à face ; on choisit détail par détail ce qu'on garde, avec deux confirmations, et la fusion s'annule depuis l'historique.
 - **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).
 - **Chronologie** : tous les événements datés sur une frise que l'on zoome et fait glisser, filtrée sur une personne, ses ancêtres, ses descendants ou un lieu.
 - **Historique des modifications** : qui a changé quoi et quand, champ par champ, avec annulation (pour tout l'arbre ou pour une personne).
@@ -19,7 +20,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Articles de presse** : journal, date du numéro, page, colonne et genre d'article, lus dans les liens Gallica et RetroNews ; les personnes nommées sont reliées à l'article avec leur rôle, et l'article paraît sur leur chronologie ; Claude sait les lire et proposer ce qu'ils apprennent.
 - **Registres matricules** : un formulaire qui suit la fiche matricule, rangée dans deux notes (service militaire, description physique) ; Claude sait les lire et les proposer.
 - **Saisie rapide** sur la fiche, âge écrit dans l'acte et naissance estimée, notes mises en forme, calendrier républicain.
-- **Lieux et carte** : catalogue des communes, parcours d'une personne, fonds IGN, état-major et Cassini.
+- **Lieux et carte** : index des lieux à la façon d'Heredis (fusion, variantes, subdivisions), catalogue des communes et pays à télécharger, recherche sur OpenStreetMap et à l'IGN, parcours d'une personne, fonds IGN, état-major et Cassini.
 - **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription. La cote et la vue sont proposées d'après le permalien ; les images d'un acte se rangent dans l'ordre et se déplacent d'un glisser.
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)).
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.

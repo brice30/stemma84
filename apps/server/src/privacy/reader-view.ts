@@ -121,6 +121,9 @@ export function sanitize(db: DatabaseSync, now = new Date()): void {
 
     DELETE FROM persons WHERE id IN (SELECT id FROM hp);
 
+    -- Notes privées des lieux.
+    UPDATE places SET notes = NULL WHERE notes_private = 1;
+
     -- Lieux qui ne servent plus à rien de visible (ni événement, ni recherche, ni commune absorbée).
     DELETE FROM places WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.place_id = places.id)

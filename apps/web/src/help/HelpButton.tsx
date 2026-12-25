@@ -36,6 +36,7 @@ export type HelpTopic =
   | "settings.tokens"
   | "settings.dictionaries"
   | "settings.display"
+  | "settings.places"
   | "settings.security"
   | "settings.devices"
   | "settings.sync"

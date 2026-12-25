@@ -11,6 +11,16 @@
  *   PATCH  /api/places/:id                mêmes champs ; { gps: "" } retire le lieu de la carte
  *   DELETE /api/places/:id                seulement s'il ne sert à aucun événement ni recherche
  *   POST   /api/places/complete           placer d'un coup les communes connues du catalogue
+ *   GET    /api/places/index              index des lieux (à la façon d'Heredis) : tous les lieux, avec leurs usages et subdivisions
+ *   POST   /api/places/:id/replace        { by } « Remplacer par » : les usages du lieu passent à l'autre, puis il est supprimé
+ *   POST   /api/places/remove-unused      supprime les lieux qui ne servent à rien -> { removed }
+ *   GET    /api/places/countries          pays téléchargés, et ceux qu'on peut télécharger
+ *   POST   /api/places/countries/:code    télécharger un pays (GeoNames) : ses villes et villages sont ensuite proposés (propriétaire)
+ *   DELETE /api/places/countries/:code    retirer un pays téléchargé (propriétaire)
+ *   GET    /api/places/geocode?q=…&source=osm|ign   chercher un lieu ou une adresse sur OpenStreetMap ou à l'IGN
+ *   GET    /api/places/:id/subdivisions   subdivisions du lieu (hameaux, adresses), tirées de ses événements
+ *   POST   /api/places/:id/subdivisions/update   { from, name?, gps? } renomme ou place une subdivision, dans tous ses événements
+ *   POST   /api/places/:id/subdivisions/replace  { from, by } « Remplacer par » : les événements de l'une passent à l'autre
  *
  * Les coordonnées d'un événement sont celles de sa précision (hameau, rue)
  * quand Heredis les a données, sinon celles de la commune.
@@ -55,6 +65,11 @@ export interface MapPlace {
   departmentName: string | null;
   regionName: string | null;
   country: string;
+  notes: string | null;
+  notesPrivate: boolean;
+  keepCase: boolean;
+  /** Lieu principal dont celui-ci est une variante (ancien nom, autre graphie), sinon null. */
+  variantOf: string | null;
 }
 /** Un événement réduit à ce que la carte filtre et montre ; coordonnées propres s'il a une précision placée. */
 export interface MapEvent {
@@ -92,16 +107,22 @@ function placeOut(p: Row): MapPlace {
     departmentName: str(p.department_name),
     regionName: str(p.region_name),
     country: str(p.country) ?? "France",
+    notes: str(p.notes),
+    notesPrivate: Number(p.notes_private) === 1,
+    keepCase: Number(p.keep_case) === 1,
+    variantOf: str(p.merged_into_id),
   };
 }
 
 /** Champs d'un lieu envoyés par le formulaire. */
 function placeValues(body: Body, prefs: Preferences, creating: boolean): Values {
   const v: Values = {};
+  // « Respecter la saisie » (Heredis) : le nom reste tel que tapé, sans la mise en forme des préférences.
+  if (has(body, "keepCase")) v.keep_case = body.keepCase ? 1 : 0;
   if (creating || has(body, "name")) {
     const name = text(body.name, 200);
     if (!name) throw new Invalid("name_required");
-    v.name = names(prefs).place(name);
+    v.name = body.keepCase ? name : names(prefs).place(name);
   }
   if (has(body, "postalCode")) v.postal_code = text(body.postalCode, 10);
   if (has(body, "departmentCode")) {
@@ -113,7 +134,25 @@ function placeValues(body: Body, prefs: Preferences, creating: boolean): Values 
   if (has(body, "regionName")) v.region_name = text(body.regionName, 100);
   if (creating || has(body, "country")) v.country = text(body.country, 100) ?? "France";
   if (has(body, "gps")) [v.latitude, v.longitude] = gps(body.gps);
+  if (has(body, "notes")) v.notes = text(body.notes, 20000);
+  if (has(body, "notesPrivate")) v.notes_private = body.notesPrivate ? 1 : 0;
   return v;
+}
+
+/**
+ * « Variante de » : le lieu devient un autre nom du lieu choisi (Heredis : variantes).
+ * Une variante n'a pas elle-même de variantes, et le lieu principal n'est pas une variante.
+ */
+function variantValue(db: DatabaseSync, id: string | null, body: Body): Values {
+  if (!has(body, "variantOf")) return {};
+  const main = text(body.variantOf, 100);
+  if (!main) return { merged_into_id: null };
+  if (main === id) throw new Invalid("same_place");
+  const target = db.prepare("SELECT merged_into_id FROM places WHERE id = ? AND deleted_at IS NULL").get(main) as Row | undefined;
+  if (!target) throw new Invalid("not_found");
+  if (target.merged_into_id) throw new Invalid("variant_of_variant");
+  if (id && db.prepare("SELECT 1 FROM places WHERE merged_into_id = ? AND deleted_at IS NULL").get(id)) throw new Invalid("has_variants");
+  return { merged_into_id: main };
 }
 
 /** Nom affiché d'une personne (« DUPONT Jean »). */
@@ -181,14 +220,18 @@ export function placesMap(db: DatabaseSync, only?: Set<string>): { places: MapPl
     if (cited.has(id)) people[id] = [str(n.surname)?.toUpperCase(), str(n.given)].filter(Boolean).join(" ") || "?";
   }
   // Tous les lieux, même ceux qui ne servent encore à rien (un lieu ajouté avant la saisie).
-  const places = (db.prepare("SELECT * FROM places WHERE deleted_at IS NULL AND merged_into_id IS NULL").all() as Row[])
+  // Les variantes (anciens noms) ne sont pas des points à part : leurs événements vont au lieu principal.
+  const all = db.prepare("SELECT * FROM places WHERE deleted_at IS NULL").all() as Row[];
+  const mainOf = new Map(all.filter((p) => p.merged_into_id).map((p) => [String(p.id), String(p.merged_into_id)]));
+  const places = all
+    .filter((p) => !p.merged_into_id)
     .map(placeOut)
     .sort((a, b) => a.short.localeCompare(b.short, "fr"));
   return {
     places,
     people,
     events: events.map(({ e, people: ids }) => ({
-      placeId: String(e.place_id),
+      placeId: mainOf.get(String(e.place_id)) ?? String(e.place_id),
       people: ids,
       category: categoryOf(String(e.type)),
       year: yearOf(e.date_sort),
@@ -207,13 +250,16 @@ export function placeEvents(db: DatabaseSync, placeId: string) {
       `SELECT e.* FROM events e
        LEFT JOIN persons p ON p.id = e.person_id
        LEFT JOIN families f ON f.id = e.family_id
-       WHERE e.place_id = ? AND e.deleted_at IS NULL
+       WHERE (e.place_id = ? OR e.place_id IN (SELECT id FROM places WHERE merged_into_id = ? AND deleted_at IS NULL)) AND e.deleted_at IS NULL
          AND (p.deleted_at IS NULL AND e.person_id IS NOT NULL OR f.deleted_at IS NULL AND e.family_id IS NOT NULL)
        ORDER BY e.date_sort IS NULL, e.date_sort`,
     )
-    .all(placeId) as Row[];
+    .all(placeId, placeId) as Row[];
+  // Variantes (anciens noms, autres graphies) : leurs événements sont montrés avec ceux du lieu.
+  const variants = (db.prepare("SELECT * FROM places WHERE merged_into_id = ? AND deleted_at IS NULL").all(placeId) as Row[]).map((v) => ({ id: String(v.id), ...labels(v) }));
   return {
     ...placeOut(place),
+    variants,
     events: rows.map((e) => ({
       id: String(e.id),
       type: String(e.type),
@@ -265,20 +311,33 @@ export function journey(db: DatabaseSync, personId: string) {
 /** Le catalogue des communes, construit à l'installation (voir docs/catalogues.md). */
 export { DEFAULT_CATALOGUE } from "../catalogues/lookup.ts";
 import { DEFAULT_CATALOGUE } from "../catalogues/lookup.ts";
+import { geocode } from "../catalogues/geocode.ts";
+import { COUNTRY_CODES, countryName, downloadCountry, installedCountries, openCountries, removeCountry } from "../catalogues/countries.ts";
+import { requireRole } from "../auth/guard.ts";
 
 /**
  * Place les lieux sans coordonnées d'après le catalogue des communes : même
  * nom et même département (lu dans le département, ou deviné par le code
  * postal) ; sans département, seulement si une seule commune porte ce nom.
- * Les lieux hors de France et les homonymes sans département restent à placer à la main.
+ * Hors de France : d'après les pays téléchargés (foreign), même nom et même pays,
+ * et un seul endroit. Les autres et les homonymes restent à placer à la main.
  */
-export function completePlaces(db: DatabaseSync, catalogue: DatabaseSync): { placed: number; remaining: number } {
+export function completePlaces(db: DatabaseSync, catalogue: DatabaseSync | null, foreign: DatabaseSync | null = null): { placed: number; remaining: number } {
   const todo = db.prepare("SELECT * FROM places WHERE deleted_at IS NULL AND (latitude IS NULL OR longitude IS NULL)").all() as Row[];
-  const find = catalogue.prepare("SELECT department_code, department_name, latitude, longitude FROM communes WHERE folded = ? AND latitude IS NOT NULL");
+  const find = catalogue?.prepare("SELECT department_code, department_name, latitude, longitude FROM communes WHERE folded = ? AND latitude IS NOT NULL");
+  const findAbroad = foreign?.prepare("SELECT country, latitude, longitude FROM communes WHERE folded = ? AND latitude IS NOT NULL");
   let placed = 0;
   for (const p of todo) {
     const country = fold(str(p.country) ?? "france");
-    if (country !== "france" && country !== "algerie") continue;
+    if (country !== "france") {
+      const spots = ((findAbroad?.all(fold(String(p.name)).trim()) ?? []) as Row[]).filter((m) => fold(String(m.country)) === country);
+      const distinct = new Set(spots.map((m) => `${Number(m.latitude).toFixed(2)},${Number(m.longitude).toFixed(2)}`));
+      if (distinct.size !== 1) continue;
+      updateRow(db, "places", String(p.id), { latitude: Number(spots[0]!.latitude), longitude: Number(spots[0]!.longitude) });
+      placed++;
+      continue;
+    }
+    if (!find) continue;
     const matches = find.all(fold(String(p.name)).trim()) as Row[];
     const dep = str(p.department_code) ?? (str(p.postal_code)?.match(/^(97\d|2[AB]|\d{2})/)?.[1] ?? null);
     const depName = str(p.department_name) ? fold(String(p.department_name)) : null;
@@ -295,8 +354,160 @@ export function completePlaces(db: DatabaseSync, catalogue: DatabaseSync): { pla
   return { placed, remaining: todo.length - placed };
 }
 
+/** Un lieu de l'index : ses champs, et à quoi il sert. */
+export interface IndexPlace extends MapPlace {
+  /** Événements qui ont lieu ici. */
+  events: number;
+  /** Recherches qui visent ce lieu. */
+  research: number;
+  /** Précisions (hameau, rue) employées par ses événements, et combien sont placées sur la carte. */
+  subdivisions: number;
+  placedSubdivisions: number;
+}
+
+/** Usages d'un lieu, comptés en une fois pour tous les lieux. */
+function placeUses(db: DatabaseSync) {
+  const count = (sql: string) => new Map((db.prepare(sql).all() as Row[]).map((r) => [String(r.id), Number(r.n)]));
+  return {
+    events: count("SELECT place_id AS id, COUNT(*) AS n FROM events WHERE deleted_at IS NULL AND place_id IS NOT NULL GROUP BY place_id"),
+    research: count("SELECT place_id AS id, COUNT(*) AS n FROM research_tasks WHERE deleted_at IS NULL AND place_id IS NOT NULL GROUP BY place_id"),
+    variants: count("SELECT merged_into_id AS id, COUNT(*) AS n FROM places WHERE deleted_at IS NULL AND merged_into_id IS NOT NULL GROUP BY merged_into_id"),
+    subdivisions: count(
+      "SELECT place_id AS id, COUNT(DISTINCT lower(trim(place_detail))) AS n FROM events WHERE deleted_at IS NULL AND place_id IS NOT NULL AND trim(coalesce(place_detail, '')) <> '' GROUP BY place_id",
+    ),
+    placed: count(
+      "SELECT place_id AS id, COUNT(DISTINCT lower(trim(place_detail))) AS n FROM events WHERE deleted_at IS NULL AND place_id IS NOT NULL AND trim(coalesce(place_detail, '')) <> '' AND place_detail_latitude IS NOT NULL GROUP BY place_id",
+    ),
+  };
+}
+
+export function placeIndex(db: DatabaseSync): IndexPlace[] {
+  const uses = placeUses(db);
+  return (db.prepare("SELECT * FROM places WHERE deleted_at IS NULL").all() as Row[])
+    .map((p) => {
+      const id = String(p.id);
+      return {
+        ...placeOut(p),
+        events: uses.events.get(id) ?? 0,
+        research: uses.research.get(id) ?? 0,
+        subdivisions: uses.subdivisions.get(id) ?? 0,
+        placedSubdivisions: uses.placed.get(id) ?? 0,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "fr") || a.short.localeCompare(b.short, "fr"));
+}
+
+/**
+ * « Remplacer par » d'Heredis : les événements, recherches et variantes du lieu passent
+ * au lieu choisi, puis le lieu est supprimé (l'historique permet d'annuler).
+ */
+export function replacePlace(db: DatabaseSync, id: string, by: string): { moved: number } {
+  if (id === by) throw new Invalid("same_place");
+  const exists = (pid: string) => db.prepare("SELECT 1 FROM places WHERE id = ? AND deleted_at IS NULL").get(pid);
+  if (!exists(id) || !exists(by)) throw new Invalid("not_found");
+  let moved = 0;
+  for (const table of ["events", "research_tasks"]) {
+    for (const r of db.prepare(`SELECT id FROM ${table} WHERE place_id = ? AND deleted_at IS NULL`).all(id) as Row[]) {
+      updateRow(db, table, String(r.id), { place_id: by });
+      moved++;
+    }
+  }
+  for (const r of db.prepare("SELECT id FROM places WHERE merged_into_id = ? AND deleted_at IS NULL").all(id) as Row[]) {
+    updateRow(db, "places", String(r.id), { merged_into_id: String(r.id) === by ? null : by });
+  }
+  // Le lieu choisi était une variante de celui qu'on remplace : il devient le lieu principal.
+  if (db.prepare("SELECT 1 FROM places WHERE id = ? AND merged_into_id = ?").get(by, id)) updateRow(db, "places", by, { merged_into_id: null });
+  deleteRow(db, "places", id);
+  return { moved };
+}
+
+/** Supprime les lieux qui ne servent à aucun événement, recherche ni variante. */
+export function removeUnusedPlaces(db: DatabaseSync): { removed: number } {
+  const uses = placeUses(db);
+  let removed = 0;
+  for (const p of db.prepare("SELECT id FROM places WHERE deleted_at IS NULL").all() as Row[]) {
+    const id = String(p.id);
+    if (uses.events.has(id) || uses.research.has(id) || uses.variants.has(id)) continue;
+    deleteRow(db, "places", id);
+    removed++;
+  }
+  return { removed };
+}
+
+/**
+ * Subdivisions d'un lieu, à la façon d'Heredis : hameau, lieu-dit, rue ou adresse précise.
+ * Elles sont lues dans les événements du lieu (précision du lieu), sans table à part :
+ * même texte (casse et espaces mis à part) = même subdivision. Ses coordonnées sont
+ * celles de ses événements, mises à jour ensemble.
+ */
+export interface Subdivision {
+  name: string;
+  events: number;
+  latitude: number | null;
+  longitude: number | null;
+}
+const subKey = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+
+export function placeSubdivisions(db: DatabaseSync, placeId: string): Subdivision[] {
+  const rows = db
+    .prepare(
+      `SELECT place_detail, place_detail_latitude, place_detail_longitude FROM events
+       WHERE place_id = ? AND deleted_at IS NULL AND trim(coalesce(place_detail, '')) <> '' ORDER BY created_at`,
+    )
+    .all(placeId) as Row[];
+  const groups = new Map<string, { names: Map<string, number>; events: number; latitude: number | null; longitude: number | null }>();
+  for (const r of rows) {
+    const name = String(r.place_detail).trim();
+    const key = subKey(name);
+    const g = groups.get(key) ?? { names: new Map(), events: 0, latitude: null, longitude: null };
+    g.events++;
+    g.names.set(name, (g.names.get(name) ?? 0) + 1);
+    if (g.latitude === null && r.place_detail_latitude !== null) [g.latitude, g.longitude] = [num(r.place_detail_latitude), num(r.place_detail_longitude)];
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    // L'orthographe la plus employée donne le nom ; à égalité, la première saisie.
+    .map((g) => ({ name: [...g.names.entries()].sort((a, b) => b[1] - a[1])[0]![0], events: g.events, latitude: g.latitude, longitude: g.longitude }))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+/** Événements du lieu qui ont cette subdivision. */
+const eventsOfSubdivision = (db: DatabaseSync, placeId: string, from: string) =>
+  (db.prepare("SELECT id, place_detail FROM events WHERE place_id = ? AND deleted_at IS NULL AND place_detail IS NOT NULL").all(placeId) as Row[]).filter(
+    (r) => subKey(String(r.place_detail)) === subKey(from),
+  );
+
+export function updateSubdivision(db: DatabaseSync, placeId: string, body: Body): { changed: number } {
+  const from = text(body.from, 200);
+  if (!from) throw new Invalid();
+  const v: Values = {};
+  if (has(body, "name")) {
+    const name = text(body.name, 200);
+    if (!name) throw new Invalid("name_required");
+    v.place_detail = name;
+  }
+  if (has(body, "gps")) [v.place_detail_latitude, v.place_detail_longitude] = gps(body.gps);
+  const rows = eventsOfSubdivision(db, placeId, from);
+  if (rows.length === 0) throw new Invalid("not_found");
+  for (const r of rows) updateRow(db, "events", String(r.id), v);
+  return { changed: rows.length };
+}
+
+export function replaceSubdivision(db: DatabaseSync, placeId: string, body: Body): { changed: number } {
+  const from = text(body.from, 200);
+  const by = text(body.by, 200);
+  if (!from || !by) throw new Invalid();
+  if (subKey(from) === subKey(by)) throw new Invalid("same_place");
+  const target = placeSubdivisions(db, placeId).find((s) => subKey(s.name) === subKey(by));
+  if (!target) throw new Invalid("not_found");
+  const rows = eventsOfSubdivision(db, placeId, from);
+  for (const r of rows)
+    updateRow(db, "events", String(r.id), { place_detail: target.name, place_detail_latitude: target.latitude, place_detail_longitude: target.longitude });
+  return { changed: rows.length };
+}
+
 export const placeMapRoutes =
-  (store: Store, cataloguePath = process.env.STEMMA_CATALOGUES ?? DEFAULT_CATALOGUE): FastifyPluginAsync =>
+  (store: Store, cataloguePath = process.env.STEMMA_CATALOGUES ?? DEFAULT_CATALOGUE, dataDir: string | null = null): FastifyPluginAsync =>
   async (app) => {
     app.get<{ Querystring: { person?: string; scope?: string } }>("/map", async (request, reply) => {
       const { person, scope } = request.query;
@@ -311,6 +522,37 @@ export const placeMapRoutes =
       return result ?? reply.code(404).send({ error: "not_found" });
     });
 
+    app.get("/index", async () => placeIndex(store.db));
+
+    app.get<{ Querystring: { q?: string; source?: string } }>("/geocode", async (request, reply) => {
+      const source = request.query.source === "ign" ? "ign" : request.query.source === "osm" || !request.query.source ? "osm" : null;
+      if (!source) return reply.code(400).send({ error: "invalid" });
+      try {
+        return await geocode(source, String(request.query.q ?? ""));
+      } catch {
+        // Pas de connexion, service indisponible : on le dit, sans plus.
+        return reply.code(503).send({ error: "geocode_unavailable" });
+      }
+    });
+
+    app.post<{ Params: { id: string } }>("/:id/replace", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const by = text(body.by, 100);
+        if (!by) throw new Invalid();
+        return replacePlace(db, request.params.id, by);
+      }),
+    );
+
+    app.post("/remove-unused", async (request, reply) => edit(store, request, reply, (db) => removeUnusedPlaces(db)));
+
+    app.get<{ Params: { id: string } }>("/:id/subdivisions", async (request) => placeSubdivisions(store.db, request.params.id));
+    app.post<{ Params: { id: string } }>("/:id/subdivisions/update", async (request, reply) =>
+      edit(store, request, reply, (db, body) => updateSubdivision(db, request.params.id, body)),
+    );
+    app.post<{ Params: { id: string } }>("/:id/subdivisions/replace", async (request, reply) =>
+      edit(store, request, reply, (db, body) => replaceSubdivision(db, request.params.id, body)),
+    );
+
     app.get<{ Params: { id: string } }>("/:id/events", async (request, reply) => {
       const result = placeEvents(store.db, request.params.id);
       return result ?? reply.code(404).send({ error: "not_found" });
@@ -319,15 +561,26 @@ export const placeMapRoutes =
     app.get<{ Querystring: { q?: string } }>("/catalogue", async (request, reply) => {
       const q = fold(String(request.query.q ?? "")).trim();
       if (q.length < 2) return [];
-      if (!existsSync(cataloguePath)) return reply.code(503).send({ error: "catalogue_missing" });
-      const catalogue = new DatabaseSync(cataloguePath, { readOnly: true });
+      const foreign = dataDir ? openCountries(dataDir, true) : null;
+      if (!existsSync(cataloguePath) && !foreign) return reply.code(503).send({ error: "catalogue_missing" });
+      const catalogue = existsSync(cataloguePath) ? new DatabaseSync(cataloguePath, { readOnly: true }) : null;
+      const like = `${q.replace(/[%_]/g, "")}%`;
       try {
-        const rows = catalogue
-          .prepare(
+        const french = (catalogue
+          ?.prepare(
             `SELECT name, kind, department_code, department_name, region_name, country, postal_codes, latitude, longitude, valid_to, current_name
              FROM communes WHERE folded LIKE ? ORDER BY folded = ? DESC, kind = 'current' DESC, length(folded), name LIMIT 20`,
           )
-          .all(`${q.replace(/[%_]/g, "")}%`, q) as Row[];
+          .all(like, q) ?? []) as Row[];
+        // Pays téléchargés : les noms exacts d'abord, puis les plus peuplés.
+        const abroad = (foreign
+          ?.prepare(
+            `SELECT name, kind, department_code, department_name, region_name, country, postal_codes, latitude, longitude, valid_to, current_name
+             FROM communes WHERE folded LIKE ? ORDER BY folded = ? DESC, population DESC, length(folded) LIMIT 20`,
+          )
+          .all(like, q) ?? []) as Row[];
+        const exact = (r: Row) => String(r.name) && fold(String(r.name)) === q;
+        const rows = [...french.filter(exact), ...abroad.filter(exact), ...french.filter((r) => !exact(r)), ...abroad.filter((r) => !exact(r))].slice(0, 20);
         return rows.map((r) => ({
           name: String(r.name),
           kind: String(r.kind),
@@ -343,13 +596,38 @@ export const placeMapRoutes =
           currentName: r.kind === "former" ? str(r.current_name) : null,
         }));
       } finally {
-        catalogue.close();
+        catalogue?.close();
+        foreign?.close();
       }
+    });
+
+    app.get("/countries", async () => {
+      const installed = dataDir ? installedCountries(dataDir) : [];
+      return {
+        installed,
+        available: COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, "fr")),
+      };
+    });
+    app.post<{ Params: { code: string } }>("/countries/:code", async (request, reply) => {
+      if (!requireRole(request, reply, "owner")) return reply;
+      const code = request.params.code.toUpperCase();
+      if (!dataDir || !COUNTRY_CODES.includes(code)) return reply.code(404).send({ error: "not_found" });
+      try {
+        return await downloadCountry(dataDir, code);
+      } catch (error) {
+        request.log.warn({ err: error }, "téléchargement du pays impossible");
+        return reply.code(503).send({ error: "country_unavailable" });
+      }
+    });
+    app.delete<{ Params: { code: string } }>("/countries/:code", async (request, reply) => {
+      if (!requireRole(request, reply, "owner")) return reply;
+      if (!dataDir || !removeCountry(dataDir, request.params.code.toUpperCase())) return reply.code(404).send({ error: "not_found" });
+      return { ok: true };
     });
 
     app.post("/", async (request, reply) =>
       edit(store, request, reply, (db, body, prefs) => {
-        const v = placeValues(body, prefs, true);
+        const v = { ...placeValues(body, prefs, true), ...variantValue(db, null, body) };
         // Le même lieu existe déjà : on le rend au lieu d'en faire un double.
         const twin = db
           .prepare("SELECT id FROM places WHERE deleted_at IS NULL AND name = ? COLLATE NOCASE AND coalesce(department_code, '') = coalesce(?, '') AND coalesce(postal_code, '') = coalesce(?, '')")
@@ -360,7 +638,9 @@ export const placeMapRoutes =
     );
 
     app.patch<{ Params: { id: string } }>("/:id", async (request, reply) =>
-      edit(store, request, reply, (db, body, prefs) => updateRow(db, "places", request.params.id, placeValues(body, prefs, false)) && { ok: true }),
+      edit(store, request, reply, (db, body, prefs) =>
+        updateRow(db, "places", request.params.id, { ...placeValues(body, prefs, false), ...variantValue(db, request.params.id, body) }) && { ok: true },
+      ),
     );
 
     app.delete<{ Params: { id: string } }>("/:id", async (request, reply) =>
@@ -368,7 +648,8 @@ export const placeMapRoutes =
         const id = request.params.id;
         const used =
           db.prepare("SELECT 1 FROM events WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id) ??
-          db.prepare("SELECT 1 FROM research_tasks WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id);
+          db.prepare("SELECT 1 FROM research_tasks WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id) ??
+          db.prepare("SELECT 1 FROM places WHERE merged_into_id = ? AND deleted_at IS NULL LIMIT 1").get(id);
         if (used) throw new Invalid("place_in_use");
         return deleteRow(db, "places", id) && { ok: true };
       }),
@@ -376,12 +657,14 @@ export const placeMapRoutes =
 
     app.post("/complete", async (request, reply) =>
       edit(store, request, reply, (db) => {
-        if (!existsSync(cataloguePath)) throw new Invalid("catalogue_missing");
-        const catalogue = new DatabaseSync(cataloguePath, { readOnly: true });
+        const foreign = dataDir ? openCountries(dataDir, true) : null;
+        if (!existsSync(cataloguePath) && !foreign) throw new Invalid("catalogue_missing");
+        const catalogue = existsSync(cataloguePath) ? new DatabaseSync(cataloguePath, { readOnly: true }) : null;
         try {
-          return completePlaces(db, catalogue);
+          return completePlaces(db, catalogue, foreign);
         } finally {
-          catalogue.close();
+          catalogue?.close();
+          foreign?.close();
         }
       }),
     );

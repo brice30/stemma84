@@ -1374,3 +1374,41 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .reconcile-list > li { padding: 6px 0; border-top: 1px solid var(--border); }
 .batch-result { display: grid; gap: 6px; margin: 0 0 10px; }
 .batch-result p { margin: 0; }
+
+/* Index des lieux (écran Lieux, onglet Index), à la façon d'Heredis. */
+.places-tabs { margin-left: 8px; }
+.place-index { display: flex; gap: 16px; align-items: flex-start; }
+.place-index-main { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.place-index-search { display: flex; gap: 12px; align-items: center; }
+.place-index-search input { flex: 1; max-width: 420px; }
+.place-index-table { overflow: auto; max-height: calc(100vh - 260px); border: 1px solid var(--border); border-radius: 8px; }
+.place-index-table thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.place-index-table tbody tr { cursor: default; user-select: none; }
+.place-index-table .num { text-align: right; white-space: nowrap; }
+.place-index-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.place-index-actions .spacer { flex: 1; }
+.place-index-side { width: 380px; flex-shrink: 0; }
+.subdivision-dot { color: var(--text); }
+.subdivision-dot.placed { color: #d4a017; }
+.modal-backdrop { position: fixed; inset: 0; background: rgb(15 23 42 / 0.4); display: grid; place-items: center; z-index: 1000; }
+.modal { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: auto; }
+@media (max-width: 900px) {
+  .place-index { flex-direction: column; }
+  .place-index-side { width: 100%; }
+}
+.place-variants { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; }
+.place-variants ul { margin: 0; padding-left: 18px; }
+.geo-result { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 6px; }
+.geo-result-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.geo-results li { list-style: none; }
+.geo-credit { font-size: 12px; }
+.place-subdivisions { margin-top: 12px; }
+/* Fusion de deux personnes */
+.modal.merge-dialog { width: min(860px, calc(100vw - 24px)); }
+.merge-table th[scope="row"] { text-align: left; font-weight: 600; white-space: nowrap; }
+.merge-table td { vertical-align: top; }
+.merge-open th[scope="row"] { color: var(--danger); }
+.merge-choice { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+.merge-both { display: flex; gap: 6px; align-items: center; }
+.merge-portrait { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
+.merge-warning { color: var(--danger); }

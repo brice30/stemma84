@@ -1,7 +1,7 @@
 /**
  * Builds catalogues.db, the read-only reference catalogues shipped with
- * Stemma84: French communes (current and vanished since 1943, including the
- * communes of French Algeria before 1962), postal codes and coordinates,
+ * Stemma84: French communes (current and vanished since 1943), postal codes
+ * and coordinates,
  * countries since 1943, given names with their usual sex, and occupations.
  *
  * The public files are downloaded by scripts/build-catalogues.ts; this module
@@ -224,7 +224,7 @@ CREATE TABLE communes (
   insee TEXT NOT NULL,
   name TEXT NOT NULL,
   folded TEXT NOT NULL,                 -- lowercase, no accents: used to search
-  kind TEXT NOT NULL,                   -- current, district, former, algeria
+  kind TEXT NOT NULL,                   -- current, district, former
   department_code TEXT,
   department_name TEXT,
   region_name TEXT,
@@ -356,12 +356,8 @@ function fill(db: DatabaseSync, inputs: CatalogueInputs): BuildReport {
     addRow(h.COM!, h.LIBELLE!, "former", "France", h.DATE_DEBUT!, h.DATE_FIN, successor);
     former++;
   }
-  // Communes of French Algeria (until 1962), which many family trees need.
-  for (const a of cogFile(cog, "v_commune_outremer_depuis_1943")) {
-    if (a.NATURE_ZONAGE !== "COM") continue;
-    addRow(a.COM_COMER!, a.LIBELLE!, "algeria", "Algérie", a.DATE_DEBUT!, a.DATE_FIN!, null);
-    former++;
-  }
+  // Seule la France est livrée : les autres pays (Algérie comprise) se téléchargent
+  // dans Réglages → Lieux (catalogues/countries.ts), ou se cherchent sur OpenStreetMap.
 
   // Countries and territories since 1943.
   const countryInsert = db.prepare(

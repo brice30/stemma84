@@ -6,6 +6,21 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.26.0
+
+**Les lieux, à la façon d'Heredis**
+- Écran **Lieux**, onglet **Index des lieux** : tous les lieux en tableau (ville, code postal, département, région, pays, coordonnées, utilisations, subdivisions), triable par colonne, avec **Remplacer par…** pour fusionner des lieux en double, **Supprimer les lieux inutilisés** et **Voir sur la carte**.
+- **Fiche du lieu** : note (privée ou non), **Respecter la saisie**, et **variantes** (ancien nom, autre orthographe) rattachées au lieu principal.
+- **Subdivisions** (adresse précise, hameau, lieu-dit) : la « précision du lieu » s'appelle désormais la subdivision. Elle est proposée pendant la saisie parmi celles déjà employées pour ce lieu, avec ses coordonnées. Dans l'index, chaque lieu montre ses subdivisions, qu'on renomme, place ou fond l'une dans l'autre, pour tous leurs événements.
+- **Recherche sur OpenStreetMap et à l'IGN**, depuis la saisie d'un événement, la fiche du lieu (**Compléter** ou **Remplacer**) et les subdivisions. Seul le texte cherché est envoyé ; il faut Internet.
+- **Réglages → Pays** : les communes de l'Algérie ne sont plus livrées. Le propriétaire télécharge les pays qu'il veut (Algérie, Italie, Belgique…, source GeoNames) ; leurs villes et villages sont ensuite proposés pendant la saisie et servent à **Placer les communes connues**.
+- Voir [saisie.md](saisie.md).
+
+**Fusionner deux personnes**
+- Sur la fiche, en mode Modifier, **Fusionner…** ; ou **Fusionner** sur un doublon du contrôle des données. Les deux personnes sont mises face à face et l'on choisit, **détail par détail**, ce qu'on garde de la personne 1 ou de la personne 2 quand ils diffèrent (et, pour un événement, les deux). **Deux confirmations** sont demandées avant d'appliquer.
+- Tout le reste de la personne 2 passe à la personne 1 (événements, notes, sources, médias, recherches, unions, parents) ; les unions avec le même conjoint se réunissent ; le nom écarté reste comme autre nom. La fusion s'annule depuis l'Historique.
+- Voir [saisie.md](saisie.md).
+
 ## 0.25.2
 
 **Application Windows, seule et hors ligne**

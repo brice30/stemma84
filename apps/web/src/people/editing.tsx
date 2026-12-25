@@ -13,6 +13,7 @@ import { api } from "../api.ts";
 import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource } from "../notes/format.ts";
+import { GeoSearch } from "../places/GeoSearch.tsx";
 
 export interface Place {
   id: string;
@@ -26,7 +27,14 @@ export interface Place {
  * catalogue (« Vienne (38) ») ou un lieu d'un autre pays (« Vienne (Autriche) »).
  * placeBody les envoie au serveur, qui crée le lieu au bon endroit.
  */
-const chosenNewPlaces = new Map<string, { name: string; department?: string; country?: string }>();
+interface NewPlace {
+  name: string;
+  department?: string;
+  country?: string;
+  /** Lieu trouvé sur OpenStreetMap ou à l'IGN : tous ses champs. */
+  found?: { postalCode: string | null; departmentName: string | null; regionName: string | null; latitude: number; longitude: number };
+}
+const chosenNewPlaces = new Map<string, NewPlace>();
 
 /** Places of the tree, read once and shared by every place field. */
 let placesCache: Promise<Place[]> | null = null;
@@ -182,7 +190,11 @@ interface CatalogueMatch {
   name: string;
   departmentCode: string | null;
   departmentName: string | null;
+  regionName: string | null;
   country: string;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
   currentName: string | null;
 }
 
@@ -205,6 +217,7 @@ export function PlaceField({ label, value, onChange }: { label: string; value: s
 
   useEffect(() => {
     setAbroad(false);
+    setGeo(false);
     if (known || typed.length < 2) {
       setCommunes([]);
       return;
@@ -221,7 +234,8 @@ export function PlaceField({ label, value, onChange }: { label: string; value: s
   // Lieux de l'arbre de ce nom, et communes du catalogue qui n'y sont pas encore.
   const inTree = known || typed.length < 2 ? [] : places.filter((p) => fold(p.name) === folded || fold(p.name).startsWith(folded)).slice(0, 8);
   const newCommunes = communes.filter((c) => !places.some((p) => p.short === communeLabel(c)));
-  const pickNew = (labelText: string, place: { name: string; department?: string; country?: string }) => {
+  const [geo, setGeo] = useState(false);
+  const pickNew = (labelText: string, place: NewPlace) => {
     chosenNewPlaces.set(labelText, place);
     onChange(labelText);
   };
@@ -250,12 +264,47 @@ export function PlaceField({ label, value, onChange }: { label: string; value: s
             ))}
             {newCommunes.map((c, i) => (
               <li key={`${c.name}-${c.departmentCode}-${i}`}>
-                <button type="button" onClick={() => pickNew(communeLabel(c), { name: c.name, department: c.departmentCode ?? undefined, country: c.country })}>
+                <button type="button" onClick={() =>
+                    pickNew(communeLabel(c), {
+                      name: c.name,
+                      department: c.departmentCode ?? undefined,
+                      country: c.country,
+                      // Lieu d'un pays téléchargé : sa région et sa position viennent avec lui.
+                      found:
+                        !c.departmentCode && c.latitude !== null && c.longitude !== null
+                          ? { postalCode: c.postalCode, departmentName: c.departmentName, regionName: c.regionName, latitude: c.latitude, longitude: c.longitude }
+                          : undefined,
+                    })
+                  }
+                >
                   <strong>{communeLabel(c)}</strong> <span className="hint">{c.departmentName ?? c.country}</span>
                   {c.currentName && <span className="hint"> · {t("places.formerCommune", { name: c.currentName })}</span>}
                 </button>
               </li>
             ))}
+            <li>
+              {geo ? (
+                <GeoSearch
+                  initial={nameOnly}
+                  onChoose={(r) => {
+                    const french = !r.country || fold(r.country) === "france";
+                    const name = r.name;
+                    const labelText = french && r.departmentCode ? `${name} (${r.departmentCode})` : `${name} (${r.country ?? ""})`;
+                    pickNew(labelText, {
+                      name,
+                      department: french ? r.departmentCode ?? undefined : undefined,
+                      country: r.country ?? undefined,
+                      found: { postalCode: r.postalCode, departmentName: r.departmentName, regionName: r.regionName, latitude: r.latitude, longitude: r.longitude },
+                    });
+                    setGeo(false);
+                  }}
+                />
+              ) : (
+                <button type="button" onClick={() => setGeo(true)}>
+                  {t("geo.search")}…
+                </button>
+              )}
+            </li>
             <li>
               {abroad ? (
                 <span className="place-abroad">
@@ -293,12 +342,50 @@ export function PlaceField({ label, value, onChange }: { label: string; value: s
 const communeLabel = (c: CatalogueMatch) =>
   c.departmentCode && fold(c.country) === "france" ? `${c.name} (${c.departmentCode})` : `${c.name} (${c.country})`;
 
+/**
+ * Subdivision du lieu (Heredis) : une adresse précise, un hameau, un lieu-dit.
+ * Celles déjà employées pour ce lieu sont proposées ; en choisir une reprend ses coordonnées.
+ */
+function SubdivisionField({ placeId, value, onChange }: { placeId: string | null; value: string; onChange: (v: string, gps: string | null) => void }) {
+  const listId = useId();
+  const [subs, setSubs] = useState<{ name: string; events: number; latitude: number | null; longitude: number | null }[]>([]);
+  useEffect(() => {
+    if (!placeId) {
+      setSubs([]);
+      return;
+    }
+    api<typeof subs>("GET", `/api/places/${placeId}/subdivisions`)
+      .then(setSubs)
+      .catch(() => setSubs([]));
+  }, [placeId]);
+  return (
+    <Field label={t("edit.placeDetail")} hint={subs.length ? t("edit.placeDetailKnown", { count: subs.length }) : t("edit.placeDetailHint")}>
+      <input
+        value={value}
+        list={listId}
+        autoComplete="off"
+        onChange={(e) => {
+          const s = subs.find((x) => x.name === e.target.value);
+          onChange(e.target.value, s && s.latitude !== null ? `${s.latitude}, ${s.longitude}` : null);
+        }}
+      />
+      <datalist id={listId}>
+        {subs.map((s) => (
+          <option key={s.name} value={s.name}>
+            {s.latitude !== null ? t("edit.placeDetailPlaced") : ""}
+          </option>
+        ))}
+      </datalist>
+    </Field>
+  );
+}
+
 /** Le lieu tel que le serveur l'attend : celui de l'arbre s'il est reconnu, celui choisi pendant la frappe, sinon le nom tapé. */
 export const placeBody = (places: Place[], typed: string) => {
   const chosen = places.find((p) => p.short === typed.trim());
   if (chosen) return { placeId: chosen.id };
   const pending = chosenNewPlaces.get(typed.trim());
-  if (pending) return { placeName: pending.name, placeDepartment: pending.department, placeCountry: pending.country };
+  if (pending) return { placeName: pending.name, placeDepartment: pending.department, placeCountry: pending.country, placeFound: pending.found };
   return { placeName: typed };
 };
 
@@ -791,9 +878,11 @@ export function EventForm({
           <div className="form-grid">
             {labelInDetails && labelField}
             {!ageUpFront && ageFields}
-            <Field label={t("edit.placeDetail")} hint={t("edit.placeDetailHint")}>
-              <input value={v.placeDetail} onChange={(e) => set({ placeDetail: e.target.value })} />
-            </Field>
+            <SubdivisionField
+              placeId={places.find((p) => p.short === v.place.trim())?.id ?? null}
+              value={v.placeDetail}
+              onChange={(placeDetail, gps) => set(gps && !v.placeDetailGps.trim() ? { placeDetail, placeDetailGps: gps } : { placeDetail })}
+            />
             <Field label={t("edit.placeDetailGps")} hint={t("edit.placeDetailGpsHint")}>
               <input value={v.placeDetailGps} onChange={(e) => set({ placeDetailGps: e.target.value })} inputMode="decimal" />
             </Field>

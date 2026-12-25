@@ -82,7 +82,12 @@ Both notes show apart from the other notes, one field per line. A note already t
 
 The pencil of a citation also edits the **repository, call number, view and record number** of its source, without leaving the record.
 
-The **record images** are part of the event: expanded, it shows their thumbnails (a click opens the viewer). In edit mode, **Add the image of the record** (or a file dropped on the event) stores it in the cited source, and creates the source of the record if there is none yet. The **Record images** field of a new event does the same when saving.`,
+The **record images** are part of the event: expanded, it shows their thumbnails (a click opens the viewer). In edit mode, **Add the image of the record** (or a file dropped on the event) stores it in the cited source, and creates the source of the record if there is none yet. The **Record images** field of a new event does the same when saving.
+
+## Merging a duplicate
+In edit mode, **Merge…** merges another record (the same person entered twice) into this one. Choose the duplicate: a table sets **person 1** (this record, which stays) against **person 2** (which disappears). For **each detail that differs** (given names, surname, sex, title, labels, birth, baptism, death, burial…), tick the one to keep; for an event, both can also be kept. Nothing is ticked in advance. **Swap 1 and 2** keeps the other record instead.
+
+Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name. Two confirmations are asked before applying; the merge can then be undone from **Tools → History**. A person is not merged with their partner, parent or child.`,
 
   "help.tree.title": "The tree",
   "help.tree.body": `The tree shows the family around the person in the centre. The view bar at the top changes how it is drawn; the choice is remembered.
@@ -185,7 +190,13 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
 - **Image order to check**, at the top of this screen, lists the records whose order does not follow the file names; **Put back in name order** restores it.`,
 
   "help.places.title": "Places and the map",
-  "help.places.body": `On the left, the places of the tree; on the right, the map.
+  "help.places.body": `Two tabs: **Map** and **Places index**.
+
+**Places index** (as in Heredis): all places in a table, sorted by clicking a column title. The **S** column shows the subdivisions (yellow dot: at least one is on the map). Choose a place (Ctrl or Shift for several), then **Edit**, **Replace with…** (merge duplicates: the events move to the other place), **Show on the map**, or **Remove unused places**. A single place chosen shows its **subdivisions** (address, hamlet, locality): the pencil renames or places them, for all their events.
+
+**The place sheet**: **Search OpenStreetMap or the IGN** then **Fill in** (only what is missing) or **Replace** (everything); **Keep as typed**; a note; the **variants** (former name, other spelling).
+
+**Map**: on the left, the places of the tree; on the right, the map.
 
 ## Exploring the map
 - **Show**: the whole tree, a person's ancestors or descendants, or a person's **journey** (their places linked in date order).
@@ -318,7 +329,7 @@ The number of pending proposals is shown next to the menu. To connect Claude, se
   "help.checks.body": `Stemma84 re-reads the whole tree each time this screen opens and lists what looks wrong, each time with **why** it is a problem. Nothing is changed automatically: it reports, you decide.
 
 ## Tabs
-- **Duplicates**: the same person entered twice, duplicate couple or event.
+- **Duplicates**: the same person entered twice, duplicate couple or event. For two persons, **Merge** opens the merge: choose detail by detail what to keep, then confirm twice.
 - **Family links**: isolated people or branches, same-sex parents, impossible links.
 - **Inconsistent dates**: death before birth, parent too young, child born after the mother's death…
 - **Fields**: record without a name, unknown sex, unreadable date, empty event.
@@ -460,6 +471,15 @@ Each repository with its type, department and number of sources.
 
 Each correction is recorded in the history: **Follow-up → Change history** undoes it.`,
 
+  "help.settings.places.title": "Countries",
+  "help.settings.places.body": `The **communes of France** (current and former) come with Stemma84 and are suggested as soon as a place name is typed.
+
+For **another country** (Algeria, Italy, Belgium…), choose it in the list then click **Download**: its towns, villages and hamlets are then suggested the same way, with their region and coordinates. Internet is needed during the download (a few seconds to a few minutes depending on the country), not afterwards.
+
+- **Update** downloads the country again.
+- **Remove** takes it out of the suggestions; places already in the tree stay.
+
+Each device has its own countries: they are neither backed up nor synchronised. A place not found can also be searched on **OpenStreetMap** or at the **IGN**, from the entry or the place sheet. Source: GeoNames, CC BY 4.0 licence.`,
   "help.settings.display.title": "Display",
   "help.settings.display.body": `Comfort settings, specific to **this device** (phone and computer can be set differently).
 

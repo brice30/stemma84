@@ -154,6 +154,24 @@ Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque u
 
 Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on revient en arrière en restaurant la sauvegarde de la nuit (Réglages → Sauvegardes).
 
+### Fusionner deux personnes (doublon)
+
+Quand une même personne a été saisie deux fois, on réunit les deux fiches, comme dans Heredis :
+
+1. **Ouvrir la fusion** : sur la fiche, en mode Modifier, **Fusionner…**, puis choisir le doublon ; ou, dans **Outils → Contrôle des données**, onglet Doublons, **Fusionner** sur le doublon signalé. La fiche ouverte est la **personne 1** : elle reste. L'autre est la **personne 2** : elle disparaît. **Inverser 1 et 2** échange les rôles.
+2. **Choisir détail par détail** : un tableau met les deux personnes face à face. Pour chaque détail qui diffère, on coche celui qu'on garde : prénoms, nom, surnom, sexe, qualité, suffixe, signature, numéro personnel, étiquettes, photo, numéro Sosa, cases (privée, mort pour la France, sans descendance…), et les événements qu'on n'a qu'une fois (naissance, baptême, décès, inhumation, crémation). Pour un événement, on peut aussi **garder les deux**. Rien n'est coché d'avance : tant qu'un détail n'est pas choisi, on ne peut pas continuer. Les détails identiques, ou vides d'un côté (sexe inconnu, case non cochée), sont repliés : la valeur remplie est gardée.
+3. **Première confirmation** : le récapitulatif des choix et de ce qui passe de la personne 2 à la personne 1.
+4. **Seconde confirmation** : **Oui, fusionner**.
+
+Ce que fait la fusion :
+- tout le reste de la personne 2 passe à la personne 1 : autres noms, événements, notes, sources citées, médias, recherches, corrections, rôles de témoin ou parrain, unions et parents ;
+- le nom principal écarté, s'il diffère, devient un **autre nom** de la personne 1 (une orthographe n'est pas perdue) ;
+- l'événement écarté donne ses sources, ses images et ses témoins à celui qu'on garde, et complète ce qui lui manque (date, lieu, détails, notes) ; deux événements identiques (même type, date et lieu) n'en font plus qu'un ;
+- deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants, événements et notes ; un enfant compté deux fois dans une famille ne l'est plus qu'une fois ;
+- si la personne 2 était l'individu principal, la personne 1 le devient.
+
+La fusion est une seule modification de l'**Historique** (Outils → Historique) : elle s'y annule comme les autres, et la personne 2 revient. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant. Pour fusionner deux parents en double, fusionnez d'abord les parents : leurs unions identiques se réunissent alors d'elles-mêmes.
+
 ## Les liens familiaux
 
 Sur la fiche, les rubriques **Parents** et **Unions** proposent :
@@ -513,9 +531,37 @@ Seule l'interface change : les noms, les lieux, les titres de sources, les notes
 Le champ **Lieu** propose les lieux déjà présents dans l'arbre. Tant que le nom tapé n'est pas un lieu de l'arbre, les **lieux possibles** de ce nom s'affichent sous le champ :
 - les lieux de l'arbre qui portent ce nom (« Vienne (38) », « Vienne (Autriche) ») ;
 - les communes du catalogue (Vienne en Isère, Vienne-en-Val…), créées avec leur département, leur région et leurs coordonnées ;
+- les villes et villages des **pays téléchargés** (Réglages → Pays), avec leur région et leurs coordonnées ;
+- **Chercher sur OpenStreetMap ou à l'IGN…** : on corrige au besoin le texte cherché, on clique sur **OpenStreetMap** (le monde entier) ou **IGN** (adresses et lieux-dits de France), puis on choisit une réponse ; le lieu est créé avec son code postal, son département, sa région, son pays et ses coordonnées ;
 - **« Vienne dans un autre pays… »** : on tape le pays (Autriche), et le lieu est créé hors de France, sans coordonnées (à placer ensuite sur la carte, écran Lieux).
 
-Sans choix dans la liste, un nom qui n'est pas dans l'arbre crée un nouveau lieu en France, comme avant. Le même nom tapé deux fois donne le même lieu. La **précision du lieu** (hameau, rue, maison) reste propre à l'événement.
+Sans choix dans la liste, un nom qui n'est pas dans l'arbre crée un nouveau lieu en France, comme avant. Le même nom tapé deux fois donne le même lieu.
+
+**La subdivision du lieu** (sous **Plus de détails**) est l'adresse précise, le hameau ou le lieu-dit de l'événement, à l'intérieur de la commune, comme dans Heredis. Le champ propose les subdivisions déjà employées pour ce lieu ; en choisir une reprend ses coordonnées GPS. Une subdivision tapée à l'identique (casse et espaces mis à part) qui est déjà placée ailleurs dans l'arbre reçoit ses coordonnées à l'enregistrement.
+
+### L'index des lieux
+
+L'écran **Lieux** a deux onglets : **Carte** (ci-dessous) et **Index des lieux**, la liste de tous les lieux de l'arbre à la manière d'Heredis, une ligne par lieu : ville, code postal, département, région, pays, latitude, longitude, nombre d'utilisations (événements et recherches) et la colonne **S** des subdivisions (point noir : aucune n'est placée ; point jaune : au moins une est placée sur la carte).
+
+- Un clic sur un titre de colonne trie la liste (un second clic inverse l'ordre) ; la recherche filtre par nom, département, région ou pays.
+- On choisit un lieu d'un clic, plusieurs avec Ctrl ou Maj ; un double-clic ouvre sa fiche.
+- **Ajouter**, **Modifier**, **Supprimer** (seulement un lieu qui ne sert à rien), **Voir sur la carte**.
+- **Remplacer par…** : les événements et recherches des lieux choisis passent à un autre lieu, puis ils sont supprimés. C'est la façon de fusionner des lieux en double (« Vienne » et « Vienne (38) »).
+- **Supprimer les lieux inutilisés** retire d'un coup les lieux qui ne servent à aucun événement ni aucune recherche.
+
+**La fiche du lieu** (Ajouter ou Modifier) a, en plus de la ville, du code postal, du département, de la région, du pays et des coordonnées :
+- **Chercher sur OpenStreetMap ou à l'IGN** : pour chaque réponse, **Compléter** remplit seulement les champs vides et les coordonnées, **Remplacer** reprend tout ce que donne la réponse, nom compris ;
+- **Respecter la saisie** : le nom est gardé tel que tapé (sinon « saint-gilles » devient « Saint-Gilles ») ;
+- une **note** sur le lieu, avec sa case **privée** (retirée des vues partagées) ;
+- **Variante de** et **Variantes** : un ancien nom ou une autre orthographe du même lieu (« Saint-Gilles-du-Gard » pour « Saint-Gilles »). La variante garde ses événements, mais ils sont montrés sur la carte et dans la fiche du lieu principal.
+
+**Les subdivisions** : en choisissant un seul lieu dans l'index, ses subdivisions s'affichent dessous, avec le nombre d'événements et leurs coordonnées. Le crayon renomme une subdivision ou la place (coordonnées tapées, ou trouvées sur OpenStreetMap ou à l'IGN) : le changement vaut pour tous ses événements. **Remplacer par** fond une subdivision dans une autre (« rue haute » dans « Rue Haute »).
+
+**La recherche en ligne** passe par le serveur de Stemma84 : seul le texte cherché est envoyé à OpenStreetMap ou à l'IGN, jamais un nom de personne. Elle demande une connexion Internet ; une recherche à la fois, quand on clique.
+
+### Les pays (Réglages → Pays)
+
+Les communes de France sont livrées avec Stemma84. Pour un autre pays, le propriétaire le choisit dans **Réglages → Pays** et clique sur **Télécharger** : ses villes, villages et hameaux (source GeoNames, licence CC BY 4.0) sont alors proposés pendant la saisie d'un lieu, avec leur région et leurs coordonnées, et **Placer les communes connues** s'en sert aussi. Seul le code du pays est envoyé. Le fichier est rangé dans le dossier des données (`catalogues-pays.db`) : il n'est ni sauvegardé ni synchronisé, chaque appareil télécharge ses pays. **Mettre à jour** le retélécharge, **Retirer** l'enlève des propositions (les lieux de l'arbre restent).
 
 ### L'écran Lieux et la carte
 
@@ -526,13 +572,13 @@ Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre
 - **Points** ou **Densité** : les points sont regroupés quand on dézoome (le chiffre est le nombre de lieux) ; survoler un point donne le lieu, le nombre d'événements et les personnes. La densité colore les zones où il s'est passé le plus de choses.
 - **Fond de carte** : OpenStreetMap, Plan IGN, carte de l'état-major (1820-1866) ou carte de Cassini (XVIIIe siècle), utiles pour retrouver un hameau disparu.
 - Un clic sur un point ou sur un lieu de la liste ouvre sa fiche : adresse complète, coordonnées, et tout ce qui s'y est passé, avec un lien vers la fiche de chaque personne.
-- Une précision de lieu qui a ses propres coordonnées GPS (lieu-dit, rue) a son propre point.
+- Une subdivision qui a ses propres coordonnées GPS (lieu-dit, rue) a son propre point.
 
 **Ajouter un lieu** : chercher la commune dans le catalogue (communes actuelles et disparues) remplit le nom, le département, la région et les coordonnées. On peut aussi tout saisir à la main, puis **Cliquer sur la carte** à l'endroit du lieu. **Modifier** corrige un lieu, pour tous ses événements à la fois ; **Supprimer** n'apparaît que pour un lieu qui ne sert à aucun événement.
 
 **Un lieu étranger rangé en France** (Vienne en Autriche pris pour Vienne en Isère) : **Modifier**, puis **Ce lieu n'est pas en France** retire le code postal, le département, la région et les coordonnées ; tapez le pays, puis **Cliquer sur la carte** à l'endroit du lieu.
 
-**Placer les communes connues** donne leurs coordonnées aux lieux qui n'en ont pas, d'après le catalogue, quand le nom et le département désignent une seule commune. Les homonymes sans département, les lieux hors de France et les lieux-dits restent à placer à la main (case « Seulement les lieux sans coordonnées »).
+**Placer les communes connues** donne leurs coordonnées aux lieux qui n'en ont pas, d'après le catalogue, quand le nom et le département désignent une seule commune, et d'après les pays téléchargés pour un lieu hors de France (même nom, même pays, un seul endroit). Les homonymes sans département et les lieux-dits restent à placer à la main (case « Seulement les lieux sans coordonnées »).
 
 Les fonds de carte viennent d'Internet (OpenStreetMap et Géoplateforme de l'IGN) : sans connexion, la carte reste grise, mais la liste et les fiches fonctionnent. Ces services voient la zone affichée, pas les noms de l'arbre.
 
@@ -544,7 +590,7 @@ Chaque modification reçoit une date et un numéro de version, et est inscrite a
 
 L'import lit aussi ce que Heredis ajoute au GEDCOM :
 
-- les **coordonnées GPS de la précision du lieu** (hameau, rue, maison) : dans la fiche, un événement déplié montre un lien **Voir l'endroit sur la carte** (ou **Voir la commune sur la carte** quand seule la commune est placée) ; dans le formulaire d'un événement, le champ **Coordonnées GPS de la précision** se tape « 43.6754, 4.6222 » (ou « 43,6754 ; 4,6222 ») ;
+- les **coordonnées GPS de la subdivision du lieu** (hameau, rue, maison) : dans la fiche, un événement déplié montre un lien **Voir l'endroit sur la carte** (ou **Voir la commune sur la carte** quand seule la commune est placée) ; dans le formulaire d'un événement, le champ **Coordonnées GPS de la subdivision** se tape « 43.6754, 4.6222 » (ou « 43,6754 ; 4,6222 ») ;
 - les cases **sans descendance** et **sans union**, qui cochent les étiquettes du même nom ;
 - les **étiquettes libres** d'une personne ou d'un événement : elles s'affichent en pastilles et se modifient dans le champ **Étiquettes** (mots séparés par des virgules), sous les étiquettes à cocher de la fiche ou dans le formulaire de l'événement ;
 - l'**e-mail des archives**, rangé par Heredis dans la source : il va au dépôt d'archives (affiché dans la fiche de la source), ou dans les notes de la source si elle n'a pas de dépôt.

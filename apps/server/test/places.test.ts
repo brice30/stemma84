@@ -6,6 +6,37 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { completePlaces } from "../src/routes/places.ts";
+import { setGeoFetch } from "../src/catalogues/geocode.ts";
+import { setCountryFetch } from "../src/catalogues/countries.ts";
+import { deflateRawSync } from "node:zlib";
+
+/** Petite archive ZIP d'un seul fichier (méthode deflate), comme celles de GeoNames. */
+function zipOf(name: string, content: string): Buffer {
+  const data = deflateRawSync(Buffer.from(content, "utf8"));
+  const raw = Buffer.from(content, "utf8");
+  const fileName = Buffer.from(name, "utf8");
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(raw.length, 22);
+  local.writeUInt16LE(fileName.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(raw.length, 24);
+  central.writeUInt16LE(fileName.length, 28);
+  central.writeUInt32LE(0, 42);
+  const centralAt = local.length + fileName.length + data.length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + fileName.length, 12);
+  end.writeUInt32LE(centralAt, 16);
+  return Buffer.concat([local, fileName, data, central, fileName, end]);
+}
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -79,6 +110,176 @@ describe("lieux et carte", () => {
     expect(descendants.events.map((e: { year: number }) => e.year).sort()).toEqual([1825, 1826]);
     expect((await b.request("GET", `/api/places/map?person=${jean}&scope=cousins`)).status).toBe(400);
     expect((await b.request("GET", "/api/places/journey?id=inconnu")).status).toBe(404);
+  });
+
+  it("index des lieux : usages, Remplacer par, suppression des lieux inutilisés", async () => {
+    const good = (await b.request("POST", "/api/places", { name: "Bourg-Exemple", departmentCode: "30", gps: "43.9, 4.1" })).json.id as string;
+    const twin = (await b.request("POST", "/api/places", { name: "Bourg Exemple" })).json.id as string;
+    const empty = (await b.request("POST", "/api/places", { name: "Hameau-Oublié" })).json.id as string;
+    const jean = await person("Jean", "Fictif");
+    await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "1850", placeId: twin, placeDetail: "Le Moulin", placeDetailGps: "43.91, 4.11" });
+    await b.request("POST", "/api/events", { personId: jean, type: "DEAT", date: "1900", placeId: twin, placeDetail: "le moulin " });
+    await b.request("POST", "/api/events", { personId: jean, type: "RESI", date: "1880", placeId: good, placeDetail: "Rue Haute" });
+    // Une recherche dans ce lieu (l'écran Recherches la rattache au lieu de l'événement visé).
+    const task = (await b.request("POST", "/api/research", { personId: jean, eventType: "MARR" })).json.id as string;
+    t.store.db.prepare("UPDATE research_tasks SET place_id = ? WHERE id = ?").run(twin, task);
+
+    let index = (await b.request("GET", "/api/places/index")).json as { id: string; events: number; research: number; subdivisions: number; placedSubdivisions: number }[];
+    const row = (id: string) => index.find((p) => p.id === id)!;
+    expect(row(twin)).toMatchObject({ events: 2, research: 1, subdivisions: 1, placedSubdivisions: 1 });
+    expect(row(good)).toMatchObject({ events: 1, research: 0, subdivisions: 1, placedSubdivisions: 0 });
+    expect(row(empty)).toMatchObject({ events: 0, research: 0, subdivisions: 0 });
+
+    // Remplacer par : tout passe au bon lieu, le double disparaît.
+    expect((await b.request("POST", `/api/places/${twin}/replace`, { by: twin })).json).toEqual({ error: "same_place" });
+    expect((await b.request("POST", `/api/places/${twin}/replace`, { by: good })).json).toEqual({ moved: 3 });
+    index = (await b.request("GET", "/api/places/index")).json;
+    expect(index.map((p) => p.id).sort()).toEqual([good, empty].sort());
+    expect(row(good)).toMatchObject({ events: 3, research: 1, subdivisions: 2 });
+
+    // Seuls les lieux qui ne servent à rien sont supprimés.
+    expect((await b.request("POST", "/api/places/remove-unused", {})).json).toEqual({ removed: 1 });
+    index = (await b.request("GET", "/api/places/index")).json;
+    expect(index.map((p) => p.id)).toEqual([good]);
+  });
+
+  it("fiche du lieu : note et variantes (ancien nom)", async () => {
+    const main = (await b.request("POST", "/api/places", { name: "Ville-Exemple", gps: "45, 5", notes: "Ancienne paroisse", notesPrivate: true })).json.id as string;
+    const old = (await b.request("POST", "/api/places", { name: "Vieille-Exemple" })).json.id as string;
+    const other = (await b.request("POST", "/api/places", { name: "Autre-Exemple" })).json.id as string;
+    const jean = await person("Jean", "Fictif");
+    await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "1750", placeId: old });
+
+    expect((await b.request("PATCH", `/api/places/${old}`, { variantOf: old })).json).toEqual({ error: "same_place" });
+    expect((await b.request("PATCH", `/api/places/${old}`, { variantOf: main })).status).toBe(200);
+    // Une variante n'a pas de variante, et un lieu principal n'en devient pas une.
+    expect((await b.request("PATCH", `/api/places/${other}`, { variantOf: old })).json).toEqual({ error: "variant_of_variant" });
+    expect((await b.request("PATCH", `/api/places/${main}`, { variantOf: other })).json).toEqual({ error: "has_variants" });
+    // Le lieu principal ne se supprime pas tant qu'il a des variantes.
+    expect((await b.request("DELETE", `/api/places/${main}`)).json).toEqual({ error: "place_in_use" });
+
+    // Carte : l'événement de la variante est au lieu principal ; fiche : la variante et son événement.
+    const map = (await b.request("GET", "/api/places/map")).json;
+    expect(map.places.map((p: { id: string }) => p.id)).not.toContain(old);
+    expect(map.events).toEqual([expect.objectContaining({ placeId: main })]);
+    const detail = (await b.request("GET", `/api/places/${main}/events`)).json;
+    expect(detail).toMatchObject({ notes: "Ancienne paroisse", notesPrivate: true, variants: [{ id: old, short: "Vieille-Exemple" }] });
+    expect(detail.events).toHaveLength(1);
+    const index = (await b.request("GET", "/api/places/index")).json as { id: string; variantOf: string | null }[];
+    expect(index.find((p) => p.id === old)?.variantOf).toBe(main);
+
+    // Retirer la variante.
+    await b.request("PATCH", `/api/places/${old}`, { variantOf: null });
+    expect((await b.request("GET", `/api/places/${main}/events`)).json.variants).toEqual([]);
+  });
+
+  it("subdivisions : lues dans les événements, renommées, placées, remplacées, et reprises à la saisie", async () => {
+    const place = (await b.request("POST", "/api/places", { name: "Bourg-Exemple" })).json.id as string;
+    const jean = await person("Jean", "Fictif");
+    const ev = async (type: string, placeDetail: string, placeDetailGps?: string) =>
+      (await b.request("POST", "/api/events", { personId: jean, type, placeId: place, placeDetail, placeDetailGps })).json.id as string;
+    await ev("BIRT", "Le Moulin", "43.91, 4.11");
+    // Même hameau tapé autrement : mêmes coordonnées, reprises seules.
+    await ev("RESI", "le moulin");
+    await ev("DEAT", "Moulin");
+    await ev("BURI", "12 rue Haute");
+    let subs = (await b.request("GET", `/api/places/${place}/subdivisions`)).json;
+    expect(subs).toEqual([
+      { name: "12 rue Haute", events: 1, latitude: null, longitude: null },
+      { name: "Le Moulin", events: 2, latitude: 43.91, longitude: 4.11 },
+      { name: "Moulin", events: 1, latitude: null, longitude: null },
+    ]);
+    // Placer l'adresse, renommer, puis fondre « Moulin » dans « Le Moulin ».
+    expect((await b.request("POST", `/api/places/${place}/subdivisions/update`, { from: "12 rue haute", name: "12, rue Haute", gps: "43.9, 4.1" })).json).toEqual({ changed: 1 });
+    expect((await b.request("POST", `/api/places/${place}/subdivisions/replace`, { from: "Moulin", by: "Le Moulin" })).json).toEqual({ changed: 1 });
+    subs = (await b.request("GET", `/api/places/${place}/subdivisions`)).json;
+    expect(subs).toEqual([
+      { name: "12, rue Haute", events: 1, latitude: 43.9, longitude: 4.1 },
+      { name: "Le Moulin", events: 3, latitude: 43.91, longitude: 4.11 },
+    ]);
+    expect((await b.request("POST", `/api/places/${place}/subdivisions/update`, { from: "Inconnu", name: "X" })).json).toEqual({ error: "not_found" });
+  });
+
+  it("cherche un lieu sur OpenStreetMap ou à l'IGN, et crée le lieu trouvé", async () => {
+    const asked: string[] = [];
+    setGeoFetch(async (url) => {
+      asked.push(url);
+      if (url.includes("data.geopf.fr"))
+        return Response.json({
+          features: [{ geometry: { coordinates: [4.1, 43.9] }, properties: { label: "Le Moulin 30999 Bourg-Exemple", city: "Bourg-Exemple", postcode: "30999", context: "30, Gard, Occitanie", type: "locality" } }],
+        });
+      return Response.json([
+        { display_name: "Ville-Exemple, Pays-Exemple", lat: "48.2", lon: "16.37", addresstype: "city", address: { city: "Ville-Exemple", country: "Autriche", country_code: "at", state: "Région-Exemple" } },
+      ]);
+    });
+    try {
+      const ign = (await b.request("GET", "/api/places/geocode?source=ign&q=Le%20Moulin%20Bourg-Exemple")).json;
+      expect(ign).toEqual([
+        expect.objectContaining({ source: "ign", name: "Bourg-Exemple", postalCode: "30999", departmentCode: "30", departmentName: "Gard", regionName: "Occitanie", country: "France", latitude: 43.9, longitude: 4.1 }),
+      ]);
+      const osm = (await b.request("GET", "/api/places/geocode?source=osm&q=Ville-Exemple")).json;
+      expect(osm).toEqual([expect.objectContaining({ source: "osm", name: "Ville-Exemple", country: "Autriche", departmentCode: null, regionName: "Région-Exemple", latitude: 48.2 })]);
+      // Seul le texte cherché part : rien d'autre de l'arbre.
+      expect(asked.every((u) => !u.includes("Fictif"))).toBe(true);
+      expect((await b.request("GET", "/api/places/geocode?source=autre&q=x")).status).toBe(400);
+
+      // Le lieu trouvé est créé avec ses champs et ses coordonnées.
+      const jean = await person("Jean", "Fictif");
+      await b.request("POST", "/api/events", {
+        personId: jean,
+        type: "DEAT",
+        placeName: "Ville-Exemple",
+        placeCountry: "Autriche",
+        placeFound: { postalCode: null, departmentName: null, regionName: "Région-Exemple", latitude: 48.2, longitude: 16.37 },
+      });
+      const map = (await b.request("GET", "/api/places/map")).json;
+      expect(map.places).toEqual([expect.objectContaining({ short: "Ville-Exemple (Autriche)", regionName: "Région-Exemple", latitude: 48.2, longitude: 16.37 })]);
+
+      // Hors connexion : le serveur le dit.
+      setGeoFetch(async () => {
+        throw new Error("hors ligne");
+      });
+      expect((await b.request("GET", "/api/places/geocode?source=osm&q=Ville")).json).toEqual({ error: "geocode_unavailable" });
+    } finally {
+      setGeoFetch((url, init) => fetch(url, init));
+    }
+  });
+
+  it("télécharge un pays, propose ses villes à la saisie, puis le retire", async () => {
+    const asked: string[] = [];
+    // Deux lieux habités fictifs (classe P) et une montagne (classe T, écartée).
+    const rows = [
+      ["1", "Bourg-Fictif", "Bourg-Fictif", "", "36.7", "3.05", "P", "PPLA", "DZ", "", "01", "0101", "", "", "1200"],
+      ["2", "Bourg-Fictif-Haut", "Bourg-Fictif-Haut", "", "36.8", "3.1", "P", "PPL", "DZ", "", "01", "", "", "", "300"],
+      ["3", "Mont-Fictif", "Mont-Fictif", "", "36.9", "3.2", "T", "MT", "DZ", "", "01", "", "", "", "0"],
+    ].map((r) => r.join("\t"));
+    setCountryFetch(async (url) => {
+      asked.push(url);
+      if (url.endsWith("admin1CodesASCII.txt")) return new Response("DZ.01\tRégion-Fictive\tRegion-Fictive\t1\nFR.11\tAutre\tAutre\t2\n");
+      if (url.endsWith("admin2Codes.txt")) return new Response("DZ.01.0101\tDistrict-Fictif\tDistrict-Fictif\t3\n");
+      if (url.endsWith("/DZ.zip")) return new Response(new Uint8Array(zipOf("DZ.txt", rows.join("\n") + "\n")));
+      return new Response("", { status: 404 });
+    });
+    try {
+      const before = (await b.request("GET", "/api/places/countries")).json;
+      expect(before.installed).toEqual([]);
+      expect(before.available).toContainEqual({ code: "DZ", name: "Algérie" });
+      const done = (await b.request("POST", "/api/places/countries/dz")).json;
+      expect(done).toMatchObject({ code: "DZ", name: "Algérie", places: 2 });
+      // Seul le code du pays part sur le réseau.
+      expect(asked.every((u) => u.startsWith("https://download.geonames.org/export/dump/"))).toBe(true);
+      expect((await b.request("GET", "/api/places/countries")).json.installed).toEqual([expect.objectContaining({ code: "DZ", places: 2 })]);
+
+      const found = (await b.request("GET", "/api/places/catalogue?q=bourg-fictif")).json;
+      expect(found.map((c: { name: string }) => c.name)).toEqual(["Bourg-Fictif", "Bourg-Fictif-Haut"]);
+      expect(found[0]).toMatchObject({ country: "Algérie", departmentName: "District-Fictif", regionName: "Région-Fictive", latitude: 36.7, departmentCode: null });
+
+      expect((await b.request("POST", "/api/places/countries/XX")).status).toBe(404);
+      expect((await b.request("DELETE", "/api/places/countries/DZ")).json).toEqual({ ok: true });
+      expect((await b.request("GET", "/api/places/catalogue?q=bourg-fictif")).json).toEqual([]);
+    } finally {
+      setCountryFetch((url) => fetch(url));
+    }
   });
 
   it("crée le lieu choisi pendant la frappe : commune du catalogue ou autre pays, sans confondre les homonymes", async () => {

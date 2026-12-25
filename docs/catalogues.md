@@ -19,7 +19,6 @@ Ils sont fournis tout faits, en lecture seule, dans un fichier séparé (`catalo
 | Catalogue | Contenu | Source |
 |---|---|---|
 | Communes | les 34 875 communes actuelles, les arrondissements de Paris, Lyon et Marseille, et 7 413 **anciens noms et communes disparues** depuis 1943, chacune rattachée à la commune actuelle qui l'a absorbée | Code officiel géographique 2026, Insee |
-| Algérie | les 819 communes de l'Algérie française (jusqu'en 1962) | Code officiel géographique 2026, Insee |
 | Codes postaux et coordonnées | le code postal (« La Cluse (05250) ») et la position de chaque commune, pour la carte | Base officielle des codes postaux, La Poste |
 | Pays | 468 pays et territoires depuis 1943, avec leurs dates | Code officiel géographique 2026, Insee |
 | Prénoms | 49 162 prénoms donnés en France depuis 1900, avec le nombre de naissances par sexe | Fichier des prénoms, édition 2026, Insee |
@@ -34,6 +33,8 @@ Ils sont fournis tout faits, en lecture seule, dans un fichier séparé (`catalo
 **Reconstruire les catalogues** : `npm run catalogues -w @stemma84/server` télécharge les fichiers (gardés dans `apps/server/catalogues/.cache`, hors du dépôt) puis construit `catalogues.db`. L'image Docker le fait toute seule. À refaire une fois par an, avec `--refresh`, après avoir mis à jour les adresses dans `apps/server/src/catalogues/build.ts`.
 
 Ces catalogues ne contiennent que des données publiques de référence, aucune donnée sur des personnes.
+
+**Les autres pays** (Algérie comprise) ne sont pas livrés : le propriétaire télécharge ceux qu'il veut dans **Réglages → Pays** (villes, villages et hameaux de GeoNames, licence Creative Commons Attribution 4.0, https://www.geonames.org). Ils vont dans `catalogues-pays.db`, dans le dossier des données, avec la même table `communes` (plus le code du pays et la population, pour proposer d'abord les plus grandes villes). Voir [saisie.md](saisie.md).
 
 ## Règles de saisie
 
