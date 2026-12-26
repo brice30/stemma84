@@ -232,7 +232,7 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
 @container record (max-width: 520px) {
   .record-head { flex-wrap: wrap; }
   .record-identity { flex-basis: calc(100% - 70px); }
-  .record-tools { width: 100%; justify-content: flex-end; }
+  .record-tools { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
 }
 .record-identity h1 .icon-button { display: inline-grid; margin-left: 4px; vertical-align: 2px; }
 .record-body { display: grid; grid-template-columns: minmax(0, 1fr); }

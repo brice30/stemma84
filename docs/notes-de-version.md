@@ -6,6 +6,19 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.28.0
+
+**GEDCOM 7**
+- L'import lit les fichiers GEDCOM 5.5.1 et **7.0**, et les archives **.gdz** ou **.zip** avec leurs images : celles des actes vont dans leur source, les portraits sur les fiches.
+- À l'export, on choisit la **version** : 5.5.1 (choix de départ, lue par tous les logiciels) ou 7.0, avec les images dans un seul fichier `.gdz`.
+- **Témoins, parrain, marraine, déclarant, officiant** lus dans le fichier s'affichent dans l'événement déplié, avec un lien vers leur fiche.
+- Ce que chaque version garde ou simplifie est expliqué dans [gedcom.md](gedcom.md).
+
+**Corrigé**
+- Remplacer par un import un arbre qui avait des portraits échouait.
+- Dans une fenêtre étroite, les boutons en haut de la fiche débordaient sur la liste des individus.
+- Le service militaire s'exportait sous une balise que GEDCOM ne connaît pas ; c'est maintenant un événement libre « Service militaire », que Stemma84 reconnaît à l'import.
+
 ## 0.27.1
 
 - **Arbre, affichage complet** : chaque union a sa couleur de trait et les traits ne se superposent plus. Un clic sur une personne épaissit ceux de ses unions et de ses parents. Corrigé : la vue pouvait s'ouvrir sur un coin vide.

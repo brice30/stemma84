@@ -102,7 +102,9 @@ describe("GEDCOM export", () => {
       key(first.rows.places, ["name", "postal_code", "department_name", "country", "latitude", "longitude"]),
     );
     expect(key(again.rows.notes, ["kind", "text"])).toEqual(key(first.rows.notes, ["kind", "text"]));
-    expect(key(again.rows.gedcom_extras, ["owner_table", "gedcom"])).toEqual(key(first.rows.gedcom_extras, ["owner_table", "gedcom"]));
+    // Les renvois gardent l'identifiant de la base, nouveau à chaque import.
+    const extras = (rows: Record<string, unknown>[]) => key(rows, ["owner_table", "gedcom"]).map((x) => x.replace(/@[0-9a-f-]{36}@/g, "@…@"));
+    expect(extras(again.rows.gedcom_extras)).toEqual(extras(first.rows.gedcom_extras));
   });
 
   it("brings Stemma84's research tasks back as tasks, and research notes back as notes", () => {

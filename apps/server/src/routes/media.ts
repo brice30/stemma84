@@ -173,6 +173,60 @@ export function sourceImagePath(db: DatabaseSync, sourceId: string, view: string
   }).relativePath;
 }
 
+/** Le même fichier déjà à sa place, sans fiche (arbre remplacé par un import) : repris plutôt que copié en « _2 ». */
+function alreadyThere(db: DatabaseSync, mediaDir: string, relative: string, data: Buffer): boolean {
+  const file = insideFolder(mediaDir, relative);
+  if (!existsSync(file) || statSync(file).size !== data.length) return false;
+  if (db.prepare("SELECT 1 FROM media WHERE path = ? AND deleted_at IS NULL").get(relative)) return false;
+  return readFileSync(file).equals(data);
+}
+
+/** Chemin où ranger ce contenu : le nom voulu, sinon « _2 », « _3 »… Le premier libre, ou qui contient déjà ce fichier. */
+function freePath(db: DatabaseSync, mediaDir: string, wanted: string, data: Buffer): string {
+  return withUniqueSuffix(wanted, (p) => existsSync(insideFolder(mediaDir, p)) && !alreadyThere(db, mediaDir, p, data));
+}
+
+/**
+ * Photo d'une personne : rangée dans « portraits/ » à son nom, reliée à elle, à la
+ * place de l'ancienne. Rend null si la personne n'existe pas.
+ */
+export function storePortrait(db: DatabaseSync, mediaDir: string, personId: string, data: Buffer, type: { mime: string; ext: string }, fileName: string): string | null {
+  const person = db
+    .prepare("SELECT n.surname, n.given FROM persons p LEFT JOIN person_names n ON n.person_id = p.id AND n.deleted_at IS NULL WHERE p.id = ? AND p.deleted_at IS NULL ORDER BY n.position LIMIT 1")
+    .get(personId);
+  if (!person) return null;
+  const sha256 = createHash("sha256").update(data).digest("hex");
+
+  // Un fichier identique déjà présent n'est pas copié une seconde fois.
+  const known = db.prepare("SELECT id FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256);
+  let mediaId = known ? String(known.id) : "";
+  if (!mediaId) {
+    const surname = toSafeAscii(String(person.surname ?? "")).toUpperCase() || "INCONNU";
+    const given = toSafeAscii(String(person.given ?? "")).split(/\s+/).filter(Boolean).join("-");
+    const name = [surname, given].filter(Boolean).join("_").slice(0, 120);
+    const wanted = `portraits/${name}.${type.ext}`;
+    const relative = freePath(db, mediaDir, wanted, data);
+    const target = insideFolder(mediaDir, relative);
+    if (!existsSync(target)) {
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, data, { flag: "wx" });
+    }
+    mediaId = insertRow(db, "media", { path: relative, original_name: fileName.slice(0, 200), mime_type: type.mime, sha256, size_bytes: data.length });
+  }
+  // Changer de photo : l'ancienne n'est plus reliée à la personne (le fichier reste dans le dossier).
+  const previous = db.prepare("SELECT portrait_media_id AS m FROM persons WHERE id = ?").get(personId);
+  if (previous?.m && String(previous.m) !== mediaId) {
+    for (const link of db.prepare("SELECT id FROM media_links WHERE media_id = ? AND person_id = ? AND deleted_at IS NULL").all(String(previous.m), personId)) {
+      deleteRow(db, "media_links", String(link.id));
+    }
+  }
+  if (!db.prepare("SELECT 1 FROM media_links WHERE media_id = ? AND person_id = ? AND deleted_at IS NULL").get(mediaId, personId)) {
+    insertRow(db, "media_links", { media_id: mediaId, person_id: personId });
+  }
+  updateRow(db, "persons", personId, { portrait_media_id: mediaId });
+  return mediaId;
+}
+
 /**
  * Range l'image (ou le PDF) d'un acte dans une source : nommée selon
  * docs/nommage-des-medias.md, copiée dans le dossier des médias, puis inscrite
@@ -232,10 +286,13 @@ function storeOneImage(
   // Sans vue donnée : celle que porte le nom du fichier (« …_0071.jpg »), sinon celle de la source.
   view = view ?? viewFromFileName(fileName);
 
-  const relative = withUniqueSuffix(sourceImagePath(db, sourceId, view, type.ext), (p) => existsSync(insideFolder(mediaDir, p)));
+  const wanted = sourceImagePath(db, sourceId, view, type.ext);
+  const relative = freePath(db, mediaDir, wanted, data);
   const target = insideFolder(mediaDir, relative);
-  mkdirSync(path.dirname(target), { recursive: true });
-  writeFileSync(target, data, { flag: "wx" });
+  if (!existsSync(target)) {
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, data, { flag: "wx" });
+  }
   // À sa place parmi les images de l'acte d'après les noms de fichier (une page 2 envoyée avant la page 1), sinon à la fin.
   const existing = sourceImages(db, sourceId);
   const at = insertionIndex(existing, { id: "", originalName: fileName, view });
@@ -567,45 +624,12 @@ export const portraitRoutes =
   async (app) => {
     app.put<WithId>("/:id/portrait", { bodyLimit: Math.ceil(MAX_PORTRAIT_BYTES * 1.4) + 4096 }, async (request, reply) =>
       edit(store, request, reply, (db, body) => {
-        const person = db
-          .prepare("SELECT n.surname, n.given FROM persons p LEFT JOIN person_names n ON n.person_id = p.id AND n.deleted_at IS NULL WHERE p.id = ? AND p.deleted_at IS NULL ORDER BY n.position LIMIT 1")
-          .get(request.params.id);
-        if (!person) return false;
+        if (!db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL").get(request.params.id)) return false;
         const data = decodeUpload(body.data, MAX_PORTRAIT_BYTES);
         const type = imageType(data);
         if (!type) throw new Invalid("not_image");
-        const sha256 = createHash("sha256").update(data).digest("hex");
-
-        // Un fichier identique déjà présent n'est pas copié une seconde fois.
-        const known = db.prepare("SELECT id FROM media WHERE sha256 = ? AND deleted_at IS NULL").get(sha256);
-        let mediaId = known ? String(known.id) : "";
-        if (!mediaId) {
-          const surname = toSafeAscii(String(person.surname ?? "")).toUpperCase() || "INCONNU";
-          const given = toSafeAscii(String(person.given ?? "")).split(/\s+/).filter(Boolean).join("-");
-          const name = [surname, given].filter(Boolean).join("_").slice(0, 120);
-          const relative = withUniqueSuffix(`portraits/${name}.${type.ext}`, (p) => existsSync(insideFolder(mediaDir, p)));
-          const target = insideFolder(mediaDir, relative);
-          mkdirSync(path.dirname(target), { recursive: true });
-          writeFileSync(target, data, { flag: "wx" });
-          mediaId = insertRow(db, "media", {
-            path: relative,
-            original_name: typeof body.fileName === "string" ? body.fileName.slice(0, 200) : "",
-            mime_type: type.mime,
-            sha256,
-            size_bytes: data.length,
-          });
-        }
-        // Changer de photo : l'ancienne n'est plus reliée à la personne (le fichier reste dans le dossier).
-        const previous = db.prepare("SELECT portrait_media_id AS m FROM persons WHERE id = ?").get(request.params.id);
-        if (previous?.m && String(previous.m) !== mediaId) {
-          for (const link of db.prepare("SELECT id FROM media_links WHERE media_id = ? AND person_id = ? AND deleted_at IS NULL").all(String(previous.m), request.params.id)) {
-            deleteRow(db, "media_links", String(link.id));
-          }
-        }
-        if (!db.prepare("SELECT 1 FROM media_links WHERE media_id = ? AND person_id = ? AND deleted_at IS NULL").get(mediaId, request.params.id)) {
-          insertRow(db, "media_links", { media_id: mediaId, person_id: request.params.id });
-        }
-        updateRow(db, "persons", request.params.id, { portrait_media_id: mediaId });
+        const mediaId = storePortrait(db, mediaDir, request.params.id, data, type, typeof body.fileName === "string" ? body.fileName : "");
+        if (!mediaId) return false;
         return { mediaId };
       }),
     );

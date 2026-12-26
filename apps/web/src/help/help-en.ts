@@ -371,16 +371,18 @@ A deleted source or image can be found again through the history; an erased file
   "help.gedcom.body": `GEDCOM is the exchange format of all genealogy software (Heredis, Geneatique, Gramps…).
 
 ## Importing a file
-1. In your previous software, export the tree as GEDCOM (.ged file).
+1. In your previous software, export the tree as GEDCOM: a .ged file, or a .gdz or .zip archive with the images.
 2. Here, choose the file. The current tree is backed up first.
 3. The report says what was imported and flags what could not be read.
+4. With an archive, the images are filed afterwards: keep the page open until the end.
 
-What Heredis adds (GPS coordinates of place details, tags, research…) is read too.
+Versions 5.5.1 and 7.0 are read. What Heredis adds (GPS coordinates of place details, tags, research…) is read too.
 
 ## Exporting the tree
-1. In "Export the tree", untick what the file must not contain: living people, private data, sources, notes, research, media.
-2. For media, choose **the GEDCOM alone, with the names of the images**, or **a ZIP archive** with the GEDCOM and the images.
-3. Click **Download**.
+1. Choose the **version**: 5.5.1 for Heredis, an online site or when in doubt; 7.0 if the other software reads it.
+2. Untick what the file must not contain: living people, private data, sources, notes, research, media.
+3. For media, choose **the GEDCOM alone, with the names of the images**, or **an archive** with the GEDCOM and the images (ZIP in 5.5.1, .gdz in 7.0).
+4. Click **Download**.
 
 For a file meant for someone else, untick at least living people and private data. To keep everything, use backups (Settings → Backups).`,
 

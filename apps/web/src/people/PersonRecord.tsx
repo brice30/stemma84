@@ -107,6 +107,8 @@ interface RecordEvent {
   /** Âge de la personne, ou des époux : déclaré et calculé d'après la naissance. */
   ages?: EventAge[];
   notes: string | null;
+  /** Témoins, parrain, marraine… qui ont leur fiche dans l'arbre. */
+  participants?: { role: string; note: string | null; person: PersonRef }[];
   researchState: string;
   isPrivate: boolean;
   state: GaugeState;
@@ -484,6 +486,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                   event={e}
                   open={expanded.has(e.id)}
                   onToggle={() => toggle(e.id)}
+                  onOpen={onOpen}
                   inline={changing ? inlineOf(e) : null}
                   swipe={swipe(() => open({ kind: "event", id: e.id, owner }, `event-${e.id}`), `/api/events/${e.id}`, e.id, t("undo.event"))}
                   media={
@@ -996,6 +999,7 @@ function EventRow({
   event: e,
   open,
   onToggle,
+  onOpen,
   inline,
   swipe,
   media,
@@ -1005,6 +1009,8 @@ function EventRow({
   event: RecordEvent;
   open: boolean;
   onToggle: () => void;
+  /** Ouvre la fiche d'une personne citée (témoin, parrain…). */
+  onOpen: (id: string) => void;
   inline: InlineHandlers | null;
   /** Glissement vers la gauche (tactile) : Modifier, Supprimer. */
   swipe: SwipeActions | null;
@@ -1180,6 +1186,17 @@ function EventRow({
             </div>
           </div>
           <EventAges ages={e.ages ?? []} />
+          {(e.participants ?? []).length > 0 && (
+            <ul className="event-ages">
+              {e.participants!.map((p, i) => (
+                <li key={i}>
+                  <strong>{(p.role === "other" && p.note) || t(`participant.${p.role as "witness"}`)} : </strong>
+                  <PersonLink person={p.person} onOpen={onOpen} />
+                  {p.role !== "other" && p.note && <span className="hint"> ({p.note})</span>}
+                </li>
+              ))}
+            </ul>
+          )}
           {e.details && <p className="pre">{e.details}</p>}
           {e.notes && <NoteText text={e.notes} className="hint" />}
           {media}

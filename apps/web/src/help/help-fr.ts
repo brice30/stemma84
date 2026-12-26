@@ -387,16 +387,18 @@ Une source ou une image supprimée se retrouve par l'historique ; un fichier eff
   "help.gedcom.body": `Le GEDCOM est le format d'échange de tous les logiciels de généalogie (Heredis, Geneatique, Gramps…).
 
 ## Importer un fichier
-1. Dans votre ancien logiciel, exportez l'arbre en GEDCOM (fichier .ged).
+1. Dans votre ancien logiciel, exportez l'arbre en GEDCOM : un fichier .ged, ou une archive .gdz ou .zip avec les images.
 2. Ici, choisissez le fichier. Une sauvegarde de l'arbre actuel est faite d'abord.
 3. Le compte rendu dit ce qui a été importé et signale ce qui n'a pas pu être lu.
+4. Avec une archive, les images sont rangées ensuite : gardez la page ouverte jusqu'à la fin.
 
-Ce que Heredis ajoute (coordonnées GPS des précisions de lieu, étiquettes, recherches…) est aussi repris.
+Les versions 5.5.1 et 7.0 sont lues. Ce que Heredis ajoute (coordonnées GPS des précisions de lieu, étiquettes, recherches…) est aussi repris.
 
 ## Exporter l'arbre
-1. Dans le cadre « Exporter l'arbre », décochez ce que le fichier ne doit pas contenir : personnes vivantes, données privées, sources, notes, recherches, médias.
-2. Pour les médias, choisissez **le GEDCOM seul, avec le nom des images**, ou **une archive ZIP** avec le GEDCOM et les images.
-3. Cliquez sur **Télécharger**.
+1. Choisissez la **version** : 5.5.1 pour Heredis, un site en ligne ou dans le doute ; 7.0 si l'autre logiciel la lit.
+2. Décochez ce que le fichier ne doit pas contenir : personnes vivantes, données privées, sources, notes, recherches, médias.
+3. Pour les médias, choisissez **le GEDCOM seul, avec le nom des images**, ou **une archive** avec le GEDCOM et les images (ZIP en 5.5.1, .gdz en 7.0).
+4. Cliquez sur **Télécharger**.
 
 Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes vivantes et les données privées. Pour tout garder, utilisez les sauvegardes (Réglages → Sauvegardes).`,
 

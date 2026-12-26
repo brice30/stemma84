@@ -1,5 +1,6 @@
 // Imports the fictional file tests/fixtures/famille-fictive.ged only.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { crc32 } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { browser, testServer } from "./helpers.ts";
@@ -54,6 +55,28 @@ describe("GEDCOM import", () => {
     // Birth and marriage sourced with date and place: full; death "vers 1890": half.
     expect(jean).toMatchObject({ surname: "DUPONT", birthYear: "1825", gauge: ["complete", "complete", "entered"] });
     expect(persons.find((p) => p.given === "Pierre")!.birthYear).toBe("1793"); // republican date
+  });
+
+  it("reads the official GEDZIP samples, compressed or not, and shows witnesses on the record", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const sample = (name: string) => readFileSync(new URL(`../../../tests/fixtures/gedcom7/${name}`, import.meta.url));
+    const minimal = (await b.upload("/api/gedcom/upload", sample("minimal70.gdz"))).json.uploadId;
+    expect((await b.request("POST", "/api/gedcom/analyse", { uploadId: minimal })).json.report).toMatchObject({ gedcomVersion: "7.0" });
+    expect((await b.request("DELETE", `/api/gedcom/upload/${minimal}`)).json).toEqual({ ok: true });
+    expect((await b.request("POST", "/api/gedcom/analyse", { uploadId: minimal })).json).toEqual({ error: "upload_expired" });
+
+    const uploadId = (await b.upload("/api/gedcom/upload", sample("maximal70.gdz"))).json.uploadId;
+    const done = await b.request("POST", "/api/gedcom/import", { uploadId, fileName: "maximal70.gdz" });
+    expect(done.status).toBe(200);
+    for (let i = 0; i < 5; i++) if ((await b.request("POST", `/api/gedcom/upload/${uploadId}/media`)).json.finished !== false) break;
+    const persons = (await b.request("GET", "/api/persons")).json as { id: string; surname: string }[];
+    const records = await Promise.all(persons.map(async (p) => (await b.request("GET", `/api/persons/${p.id}`)).json));
+    expect(records.flatMap((r) => r.events).flatMap((e: { participants: unknown[] }) => e.participants).length).toBeGreaterThan(0);
+
+    const broken = (await b.upload("/api/gedcom/upload", Buffer.from("PK\u0003\u0004 pas une archive"))).json.uploadId;
+    expect((await b.request("POST", "/api/gedcom/analyse", { uploadId: broken })).json).toEqual({ error: "zip_unreadable" });
+    expect((await b.request("POST", "/api/gedcom/analyse", { uploadId: "../../stemma84" })).json).toEqual({ error: "upload_expired" });
   });
 
   it("refuses to mix two trees, replaces on request, and rejects other files", async () => {
@@ -131,6 +154,42 @@ describe("GEDCOM import", () => {
     expect(Object.keys(files)).toEqual([expect.stringMatching(/^stemma84-.*\.ged$/), `media/${stored}`]);
     expect(files[`media/${stored}`]!.equals(Buffer.from(image, "base64"))).toBe(true);
     expect(Object.values(files)[0]!.toString("utf8")).toContain(`FILE media/${stored}`);
+
+    // En 7.0 : une archive .gdz, « gedcom.ged » d'abord, qui se réimporte avec ses images.
+    const person = ((await b.request("GET", "/api/persons")).json as { id: string; given: string }[]).find((p) => p.given === "Louis")!;
+    const face = Buffer.concat([Buffer.from(image, "base64"), Buffer.from("autre")]);
+    await b.request("PUT", `/api/persons/${person.id}/portrait`, { data: face.toString("base64"), fileName: "louis.png" });
+    const gdz = await b.request("GET", "/api/gedcom/export?media=zip&version=7");
+    expect(gdz.response.headers["content-disposition"]).toMatch(/stemma84-.*\.gdz"/);
+    const inside = unzip(gdz.response.rawPayload);
+    expect(Object.keys(inside).sort()).toEqual(["gedcom.ged", `media/${stored}`, "media/portraits/DUPONT_Louis.png"].sort());
+    expect(Object.keys(inside)[0]).toBe("gedcom.ged");
+    expect(inside["gedcom.ged"]!.toString("utf8")).toContain("2 VERS 7.0");
+
+    const { uploadId } = (await b.upload("/api/gedcom/upload", gdz.response.rawPayload)).json;
+    const seen = await b.request("POST", "/api/gedcom/analyse", { uploadId });
+    expect(seen.json.report).toMatchObject({ gedcomVersion: "7.0", missingMedia: 0, counts: { persons: 6, media: 2 } });
+    expect((await b.request("POST", "/api/gedcom/import", { uploadId, fileName: "arbre.gdz", replace: true })).json).toMatchObject({ media: 2 });
+    expect((await b.request("POST", `/api/gedcom/upload/${uploadId}/media`)).json).toEqual({ done: 2, total: 2, stored: 2, skipped: [], finished: true });
+    // Les fichiers déjà en place sont repris, pas copiés une seconde fois.
+    const paths = (t.store.db.prepare("SELECT path FROM media WHERE deleted_at IS NULL ORDER BY path").all() as { path: string }[]).map((r) => r.path);
+    expect(paths).toEqual([stored, "portraits/DUPONT_Louis.png"].sort());
+    expect(t.store.db.prepare("SELECT COUNT(*) AS n FROM persons WHERE portrait_media_id IS NOT NULL").get()).toEqual({ n: 1 });
+    expect((await b.request("POST", `/api/gedcom/upload/${uploadId}/media`)).json).toEqual({ error: "upload_expired" });
+
+    // Encore une fois, avec un portrait qui portait « _2 » : son fichier est retrouvé, sans « _3 ».
+    renameSync(path.join(t.config.mediaDir, "portraits/DUPONT_Louis.png"), path.join(t.config.mediaDir, "portraits/DUPONT_Louis_2.png"));
+    writeFileSync(path.join(t.config.mediaDir, "portraits/DUPONT_Louis.png"), "un autre fichier");
+    const again = (await b.upload("/api/gedcom/upload", gdz.response.rawPayload)).json.uploadId;
+    await b.request("POST", "/api/gedcom/import", { uploadId: again, fileName: "arbre.gdz", replace: true });
+    await b.request("POST", `/api/gedcom/upload/${again}/media`);
+    expect(readdirSync(path.join(t.config.mediaDir, "portraits")).sort()).toEqual(["DUPONT_Louis.png", "DUPONT_Louis_2.png"]);
+
+    // Une image dont le fichier a disparu n'est pas citée par l'archive.
+    rmSync(path.join(t.config.mediaDir, stored));
+    const partial = unzip((await b.request("GET", "/api/gedcom/export?media=zip&version=7")).response.rawPayload);
+    expect(partial["images-manquantes.txt"]!.toString("utf8")).toContain(stored);
+    expect(partial["gedcom.ged"]!.toString("utf8").match(/^1 FILE .*$/gm)).toEqual(["1 FILE media/portraits/DUPONT_Louis_2.png"]);
 
     // Le fichier exporté se réimporte à l'identique.
     await b.request("POST", "/api/gedcom/import", { content: text, replace: true });

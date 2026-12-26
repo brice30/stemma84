@@ -6,6 +6,9 @@
  * so that the server only has to insert them. Nothing here touches a
  * database: the same code can analyse a file in the browser before import.
  *
+ * GEDCOM 7.0 files are first brought back to the 5.5.1 shape (v7-read.ts), so
+ * that this file reads a single form.
+ *
  * Heredis specifics handled (proprietary tags, starting with "_"):
  *   _FNA                state of the research on an event (YES, IN_PROGRESS, NO)
  *   _QUAL._EVID         direct (D) or indirect (I) evidence of a citation
@@ -29,6 +32,9 @@ import { departmentCodeInText } from "../departments.ts";
 import { dateSortKey, parseGedcomDate } from "../dates.ts";
 import { child, childValue, parseGedcom, pointer, toGedcomText, type GedcomNode } from "./parse.ts";
 import { STEMMA_LABELS } from "./export.ts";
+import { fromGedcom7, inlineMedia, isGedcom7 } from "./v7-read.ts";
+import { DATE_PHRASE, DECLARANT, ROLE_WORDS } from "./v7-common.ts";
+import { MILITARY_NOTE } from "../military.ts";
 import { DOCUMENT_WORDS } from "../source-title.ts";
 import { PRESS_GENRES } from "../model.ts";
 
@@ -36,7 +42,7 @@ export type Row = Record<string, string | number | null>;
 
 /** One import problem: `code` names the text, `values` fill it (line number, tag…). */
 export interface ImportNotice {
-  code: "unreadable_line" | "bad_level" | "unknown_source" | "unreadable_date" | "no_name" | "missing_person" | "missing_child" | "charset" | "unsupported_record";
+  code: "unreadable_line" | "bad_level" | "unknwithNamessource" | "unreadable_date" | "no_name" | "missing_person" | "missing_child" | "charset" | "unsupported_record";
   values: Record<string, string | number>;
 }
 
@@ -47,6 +53,8 @@ function warn(ctx: { report: ImportReport }, code: ImportNotice["code"], values:
 }
 
 export interface ImportReport {
+  /** GEDCOM version the file claims ("5.5.1", "7.0"), if stated. */
+  gedcomVersion: string | null;
   /** Software that produced the file ("Heredis PC"), if stated. */
   sourceSoftware: string | null;
   counts: Record<string, number>;
@@ -58,10 +66,23 @@ export interface ImportReport {
   keptAsFound: Record<string, number>;
   /** Dates that could not be read (kept as written, but not sorted). */
   unreadableDates: number;
+  /** Images cited by the file and not found with it (only when the images came along, see `hasFile`). */
+  missingMedia: number;
+}
+
+/** An image that came with the file, and what it shows: a source, or the portrait of a person. */
+export interface ImportMedia {
+  /** Path as written in the GEDCOM file. */
+  path: string;
+  title: string | null;
+  source_id: string | null;
+  person_id: string | null;
 }
 
 export interface ImportResult {
   rows: Record<TableName, Row[]>;
+  /** Images to store with the tree: empty unless `hasFile` was given. */
+  media: ImportMedia[];
   report: ImportReport;
 }
 
@@ -74,6 +95,7 @@ export const IMPORT_TABLES = [
   "families",
   "family_children",
   "events",
+  "event_participants",
   "citations",
   "notes",
   "research_tasks",
@@ -87,10 +109,12 @@ const PERSON_EVENTS = new Set([
   "ORDN", "NATU", "EMIG", "IMMI", "CENS", "PROB", "WILL", "GRAD", "RETI", "EVEN", "FACT", "RESI", "EDUC",
   "OCCU", "RELI", "NATI", "PROP", "DSCR", "SSN", "NCHI", "NMR", "CAST", "IDNO",
 ]);
+/** Event types of Stemma84 that GEDCOM does not have: written as EVEN, with their type under _STEMMA. */
+export const OWN_EVENTS: Record<string, string> = { MILI: MILITARY_NOTE.fr };
 const FAMILY_EVENTS = new Set(["MARR", "MARB", "MARC", "MARL", "MARS", "ENGA", "DIV", "DIVF", "ANUL", "EVEN", "CENS", "RESI"]);
 
 /** Tags read from an event; others are kept as found. */
-const EVENT_TAGS = new Set(["DATE", "PLAC", "TYPE", "CAUS", "AGE", "NOTE", "SOUR", "RESN", "_FNA", "_RECH", "HUSB", "WIFE", "ADDR", "_ETI"]);
+const EVENT_TAGS = new Set(["DATE", "PLAC", "TYPE", "CAUS", "AGE", "NOTE", "SOUR", "RESN", "_FNA", "_RECH", "HUSB", "WIFE", "ADDR", "_ETI", "ASSO", "_ASSO", "_STEMMA"]);
 
 /** Étiquettes libres (_ETI) d'un enregistrement, séparées par des virgules. */
 function tagsOf(node: GedcomNode): string | null {
@@ -115,6 +139,14 @@ interface Context {
   noteTexts: Map<string, string>;
   placeIds: Map<string, string>;
   placeForm: string[];
+  /** Database id of every record by its identifier in the file, to keep pointers valid in what is kept as found. */
+  recordIds: Map<string, string>;
+  /** Sex of the persons ("M", "F"), by identifier in the file. */
+  sexes: Map<string, string>;
+  hasFile?: (path: string) => boolean;
+  media: ImportMedia[];
+  /** Persons who already have their portrait. */
+  portraits: Set<string>;
 }
 
 function uuid(): string {
@@ -146,7 +178,18 @@ function gedcomTimestamp(node: GedcomNode | undefined): string | null {
   return `${key}T${hh}:${time?.[2] ?? "00"}:${time?.[3] ?? "00"}.000Z`;
 }
 
-function keepAsFound(ctx: Context, table: TableName, ownerId: string, nodes: GedcomNode[], path: string): void {
+/**
+ * "@I12@" becomes "@<database id>@" in what is kept as found: the export numbers
+ * the records again, and "I12" would then be somebody else.
+ */
+function stablePointers(ctx: Context, node: GedcomNode): GedcomNode {
+  const id = ctx.recordIds.get(pointer(node.value) ?? "");
+  return { ...node, value: id ? `@${id}@` : node.value, children: node.children.map((c) => stablePointers(ctx, c)) };
+}
+
+function keepAsFound(ctx: Context, table: TableName, ownerId: string, found: GedcomNode[], path: string): void {
+  // Submitters are not kept: a link to one would point to nothing.
+  const nodes = found.filter((n) => !["SUBM", "ANCI", "DESI"].includes(n.tag));
   if (nodes.length === 0) return;
   for (const n of nodes) {
     const key = `${path}.${n.tag}`;
@@ -156,7 +199,7 @@ function keepAsFound(ctx: Context, table: TableName, ownerId: string, nodes: Ged
     id: uuid(),
     owner_table: table,
     owner_id: ownerId,
-    gedcom: nodes.map((n) => toGedcomText(n, 1)).join("\n"),
+    gedcom: nodes.map((n) => toGedcomText(stablePointers(ctx, n), 1)).join("\n"),
     ...meta(ctx),
   });
 }
@@ -223,12 +266,101 @@ function place(ctx: Context, plac: GedcomNode | undefined): { id: string | null;
   return { id, detail };
 }
 
-function citation(ctx: Context, sour: GedcomNode, owner: { event_id?: string; person_id?: string; family_id?: string }): void {
+type CitationOwner = { event_id?: string; person_id?: string; family_id?: string };
+
+function citationRow(ctx: Context, sourceId: string, owner: CitationOwner, values: { quality: number; evidence: string; note: string | null }): Row {
+  return {
+    id: uuid(),
+    source_id: sourceId,
+    event_id: owner.event_id ?? null,
+    person_id: owner.person_id ?? null,
+    family_id: owner.family_id ?? null,
+    ...values,
+    ...meta(ctx),
+  };
+}
+
+const PORTRAIT = /\.(jpe?g|png|webp)$/i;
+
+/**
+ * Images (OBJE) of a record, when their files came with the GEDCOM. Those of a
+ * source go to it; the first one of a person is the portrait; any other needs a
+ * source to be seen in Stemma84: the first one cited there, else a new one named
+ * after the image. Returns the OBJE nodes left to keep as found.
+ */
+function mediaOf(ctx: Context, node: GedcomNode, owner: { source_id?: string } & CitationOwner): GedcomNode[] {
+  const nodes = node.children.filter((c) => c.tag === "OBJE");
+  if (!ctx.hasFile) return nodes;
+  const fileOf = (n: GedcomNode) => childValue(n, "FILE");
+  const found = nodes.filter((n) => fileOf(n) !== undefined && ctx.hasFile!(fileOf(n)!));
+  const main = owner.person_id && !owner.event_id ? (found.find((n) => childValue(n, "_PRIM") === "Y") ?? found.find((n) => childValue(n, "_PRIM") !== "N")) : undefined;
+  for (const n of found) {
+    const path = fileOf(n)!;
+    const title = childValue(n, "TITL") ?? null;
+    if (n === main && PORTRAIT.test(path) && !ctx.portraits.has(owner.person_id!)) {
+      ctx.portraits.add(owner.person_id!);
+      ctx.media.push({ path, title, source_id: null, person_id: owner.person_id! });
+      continue;
+    }
+    let sourceId = owner.source_id;
+    if (!sourceId) {
+      const same = (c: Row) => (owner.event_id ? c.event_id === owner.event_id : owner.person_id ? c.person_id === owner.person_id : c.family_id === owner.family_id);
+      sourceId = ctx.rows.citations.find(same)?.source_id as string | undefined;
+    }
+    if (!sourceId) {
+      sourceId = uuid();
+      const name = title ?? path.split(/[\\/]/).pop()!;
+      ctx.rows.sources.push(sourceRow(ctx, sourceId, name, { level: 0, tag: "SOUR", value: "", children: [], line: n.line }));
+      ctx.rows.citations.push(citationRow(ctx, sourceId, owner, { quality: 2, evidence: "unknown", note: null }));
+    }
+    if (!ctx.media.some((m) => m.path === path && m.source_id === sourceId)) ctx.media.push({ path, title, source_id: sourceId, person_id: null });
+  }
+  const left = nodes.filter((n) => !found.includes(n));
+  ctx.report.missingMedia += left.length;
+  return left;
+}
+
+/** Role of an associated person, from GEDCOM 7 (ROLE) or 5.5.1 (RELA, free text). */
+function participantRole(node: GedcomNode, sex: string): { role: string; note: string | null } {
+  const code = childValue(node, "ROLE")?.toUpperCase();
+  const phrase = childValue(child(node, "ROLE"), "PHRASE") ?? childValue(child(node, "ROLE"), "_PHRASE") ?? childValue(node, "RELA") ?? null;
+  const godparent = sex === "F" ? "godmother" : "godfather";
+  if (code === "WITN") return { role: "witness", note: phrase };
+  if (code === "GODP") return { role: godparent, note: phrase };
+  if (code === "OFFICIATOR" || code === "CLERGY") return { role: "officiant", note: phrase };
+  const text = (phrase ?? "").toLowerCase();
+  if (/t[ée]moin|witness/.test(text)) return { role: "witness", note: null };
+  if (/marraine|godmother/.test(text)) return { role: "godmother", note: null };
+  if (/parrain|godfather/.test(text)) return { role: "godfather", note: null };
+  if (/godparent/.test(text)) return { role: godparent, note: null };
+  if (text === DECLARANT.toLowerCase() || /^d[ée]clarant|informant/.test(text)) return { role: "declarant", note: null };
+  if (/officiant|officiator|clergy|c[ée]l[ée]brant/.test(text)) return { role: "officiant", note: null };
+  return { role: "other", note: phrase ?? (code ? (ROLE_WORDS[code] ?? null) : null) };
+}
+
+/** Persons associated with an event (witness, godparent…). Returns the nodes that name nobody of the tree. */
+function participants(ctx: Context, node: GedcomNode, eventId: string): GedcomNode[] {
+  const left: GedcomNode[] = [];
+  for (const asso of node.children.filter((c) => c.tag === "ASSO" || c.tag === "_ASSO")) {
+    const ref = pointer(asso.value);
+    const personId = ref ? ctx.personIds.get(ref) : undefined;
+    if (!personId) {
+      left.push(asso);
+      continue;
+    }
+    const { role, note } = participantRole(asso, ctx.sexes.get(ref!) ?? "");
+    const text = [note, childValue(asso, "PHRASE") ?? childValue(asso, "_PHRASE"), notesOf(ctx, asso)].filter(Boolean).join("\n");
+    ctx.rows.event_participants.push({ id: uuid(), event_id: eventId, person_id: personId, role, note: text || null, signed: null, ...meta(ctx) });
+  }
+  return left;
+}
+
+function citation(ctx: Context, sour: GedcomNode, owner: CitationOwner): void {
   let sourceId = ctx.sourceIds.get(pointer(sour.value) ?? "");
   if (!sourceId) {
     // Source written in place ("2 SOUR Registre de ..."): becomes a source of its own.
     if (pointer(sour.value) || sour.value.trim() === "") {
-      warn(ctx, "unknown_source", { line: sour.line, ref: sour.value }, `Ligne ${sour.line} : source inconnue ${sour.value}, citation ignorée.`);
+      warn(ctx, "unknwithNamessource", { line: sour.line, ref: sour.value }, `Ligne ${sour.line} : source inconnue ${sour.value}, citation ignorée.`);
       return;
     }
     sourceId = uuid();
@@ -238,17 +370,14 @@ function citation(ctx: Context, sour: GedcomNode, owner: { event_id?: string; pe
   const evid = childValue(child(sour, "_QUAL"), "_EVID");
   const page = childValue(sour, "PAGE");
   const note = [page, notesOf(ctx, sour)].filter(Boolean).join("\n") || null;
-  ctx.rows.citations.push({
-    id: uuid(),
-    source_id: sourceId,
-    event_id: owner.event_id ?? null,
-    person_id: owner.person_id ?? null,
-    family_id: owner.family_id ?? null,
-    quality: Number.isInteger(quality) && quality >= 0 && quality <= 3 ? quality : 2,
-    evidence: evid === "D" ? "direct" : evid === "I" ? "indirect" : "unknown",
-    note,
-    ...meta(ctx),
-  });
+  ctx.rows.citations.push(
+    citationRow(ctx, sourceId, owner, {
+      quality: childValue(sour, "QUAY") && Number.isInteger(quality) && quality >= 0 && quality <= 3 ? quality : 2,
+      evidence: evid === "D" ? "direct" : evid === "I" ? "indirect" : "unknown",
+      note,
+    }),
+  );
+  mediaOf(ctx, sour, { source_id: sourceId });
 }
 
 const SOURCE_KINDS = ["civil", "parish", "military", "notarial", "census", "press", "other"];
@@ -352,9 +481,14 @@ function research(ctx: Context, rech: GedcomNode, owner: { person_id?: string; f
   });
 }
 
+/** Events whose meaning is in TYPE; their value then says more about them. */
+const TYPED = new Set(["EVEN", "FACT"]);
+
 function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; family_id?: string }, path: string): void {
   const id = uuid();
   const date = child(node, "DATE");
+  // GEDCOM 7: the date as the record words it ("le jour de la Saint-Jean").
+  const datePhrase = childValue(date, "_PHRASE");
   if (date && date.value && !parseGedcomDate(date.value)) {
     ctx.report.unreadableDates++;
     warn(ctx, "unreadable_date", { line: date.line, date: date.value }, `Ligne ${date.line} : date « ${date.value} » non comprise, gardée telle quelle.`);
@@ -362,18 +496,23 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   const plac = place(ctx, child(node, "PLAC"));
   // Coordonnées de la précision du lieu (hameau, rue), écrites par Heredis sous PLAC._SUBMAP.
   const submap = child(child(node, "PLAC"), "_SUBMAP");
+  // "Service militaire", which GEDCOM has no tag for (see OWN_EVENTS).
+  const kind = childValue(child(node, "_STEMMA"), "KIND");
+  const own = node.tag === "EVEN" && kind && OWN_EVENTS[kind] ? kind : null;
   const details = [
-    node.value && node.value !== "Y" && node.tag !== "EVEN" && node.tag !== "FACT" && node.tag !== "OCCU" ? node.value : null,
+    node.value && node.value !== "Y" && node.tag !== "OCCU" && (!TYPED.has(node.tag) || own || (childValue(node, "TYPE") && childValue(node, "TYPE") !== node.value)) ? node.value : null,
     childValue(node, "CAUS") ? `Cause : ${childValue(node, "CAUS")}` : null,
     childValue(node, "ADDR") ? `Adresse : ${childValue(node, "ADDR")}` : null,
+    datePhrase ? `${DATE_PHRASE} ${datePhrase}` : null,
   ].filter(Boolean);
   // EVEN and FACT carry their meaning in TYPE; for other events TYPE refines (religious marriage...).
-  const type = childValue(node, "TYPE");
+  const written = childValue(node, "TYPE");
+  const type = own && written === OWN_EVENTS[own] ? undefined : written;
   ctx.rows.events.push({
     id,
-    type: node.tag,
+    type: own ?? node.tag,
     // Pour une profession, le libellé est le métier lui-même (« Laboureur »).
-    label: node.tag === "OCCU" ? node.value.trim() || type || null : (type ?? (node.tag === "EVEN" || node.tag === "FACT" ? node.value || null : null)),
+    label: node.tag === "OCCU" ? node.value.trim() || type || null : (type ?? (TYPED.has(node.tag) && !own ? node.value || null : null)),
     person_id: owner.person_id ?? null,
     family_id: owner.family_id ?? null,
     date_gedcom: date?.value || null,
@@ -398,7 +537,7 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   for (const rech of node.children.filter((c) => c.tag === "_RECH")) {
     research(ctx, rech, { ...owner, event_type: node.tag });
   }
-  const kept = node.children.filter((c) => !EVENT_TAGS.has(c.tag));
+  const kept = [...node.children.filter((c) => !EVENT_TAGS.has(c.tag) && c.tag !== "OBJE"), ...participants(ctx, node, id), ...mediaOf(ctx, node, { event_id: id })];
   // Places: MAP and _SUBMAP are read; others are kept.
   const placeExtras = (child(node, "PLAC")?.children ?? []).filter((c) => c.tag !== "MAP" && c.tag !== "_SUBMAP");
   if (placeExtras.length) kept.push({ ...child(node, "PLAC")!, children: placeExtras });
@@ -462,16 +601,18 @@ function person(ctx: Context, node: GedcomNode): void {
   if (names.length === 0) warn(ctx, "no_name", { line: node.line }, `Ligne ${node.line} : personne sans nom.`);
 
   for (const c of node.children) {
-    if (PERSON_EVENTS.has(c.tag)) event(ctx, c, { person_id: id }, "INDI");
+    if (PERSON_EVENTS.has(c.tag) || OWN_EVENTS[c.tag]) event(ctx, c, { person_id: id }, "INDI");
   }
-  for (const sour of node.children.filter((c) => c.tag === "SOUR")) citation(ctx, sour, { person_id: id });
-  const text = notesOf(ctx, node);
+  // The sources and notes of a name are those of the person: Stemma84 has none on names.
+  const withNames = [node, ...names];
+  for (const sour of withNames.flatMap((n) => n.children.filter((c) => c.tag === "SOUR"))) citation(ctx, sour, { person_id: id });
+  const text = withNames.map((n) => notesOf(ctx, n)).filter(Boolean).join("\n\n");
   if (text) ctx.rows.notes.push({ id: uuid(), kind: "general", person_id: id, family_id: null, title: null, text, is_private: 0, ...meta(ctx) });
   for (const rech of node.children.filter((c) => c.tag === "_RECH")) research(ctx, rech, { person_id: id });
 
-  const nameExtras = names.flatMap((n) => n.children.filter((c) => !["GIVN", "SURN", "NICK", "NPFX", "NSFX", "TYPE"].includes(c.tag)));
-  const kept = node.children.filter((c) => !PERSON_TAGS.has(c.tag) && !PERSON_EVENTS.has(c.tag));
-  keepAsFound(ctx, "persons", id, [...kept, ...nameExtras], "INDI");
+  const nameExtras = names.flatMap((n) => n.children.filter((c) => !["GIVN", "SURN", "NICK", "NPFX", "NSFX", "TYPE", "SOUR", "NOTE"].includes(c.tag)));
+  const kept = node.children.filter((c) => !PERSON_TAGS.has(c.tag) && !PERSON_EVENTS.has(c.tag) && !OWN_EVENTS[c.tag] && c.tag !== "OBJE");
+  keepAsFound(ctx, "persons", id, [...kept, ...mediaOf(ctx, node, { person_id: id }), ...nameExtras], "INDI");
 }
 
 const FAMILY_TAGS = new Set(["HUSB", "WIFE", "CHIL", "NOTE", "SOUR", "RESN", "_UST", "_RECH", "_CREA", "CHAN", "NCHI"]);
@@ -515,9 +656,9 @@ function family(ctx: Context, node: GedcomNode, filiation: Map<string, string>):
   const text = notesOf(ctx, node);
   if (text) ctx.rows.notes.push({ id: uuid(), kind: "general", person_id: null, family_id: id, title: null, text, is_private: 0, ...meta(ctx) });
   for (const rech of node.children.filter((c) => c.tag === "_RECH")) research(ctx, rech, { family_id: id });
-  const kept = node.children.filter((c) => !FAMILY_TAGS.has(c.tag) && !FAMILY_EVENTS.has(c.tag));
+  const kept = node.children.filter((c) => !FAMILY_TAGS.has(c.tag) && !FAMILY_EVENTS.has(c.tag) && c.tag !== "OBJE");
   const statusKept = status && status !== "MARRIED" && status !== "COMMON_LAW" ? node.children.filter((c) => c.tag === "_UST") : [];
-  keepAsFound(ctx, "families", id, [...kept, ...statusKept], "FAM");
+  keepAsFound(ctx, "families", id, [...kept, ...mediaOf(ctx, node, { family_id: id }), ...statusKept], "FAM");
 }
 
 /** How each child is attached to each family: FAMC.PEDI, and Heredis' _FIL. */
@@ -551,8 +692,10 @@ function repositoryKind(name: string): string {
 }
 
 /** Converts the text of a GEDCOM file. Throws only if it is not a GEDCOM file at all. */
-export function importGedcom(text: string, options: { now?: string; node?: string } = {}): ImportResult {
-  const parsed = parseGedcom(text);
+export function importGedcom(text: string, options: { now?: string; node?: string; hasFile?: (path: string) => boolean } = {}): ImportResult {
+  const version7 = isGedcom7(text);
+  const read = parseGedcom(text, { version7 });
+  const parsed = { problems: read.problems, records: inlineMedia(version7 ? fromGedcom7(read.records) : read.records) };
   if (!parsed.records.some((r) => r.tag === "HEAD") && !parsed.records.some((r) => r.tag === "INDI")) {
     throw new Error("Ce fichier n'est pas un fichier GEDCOM.");
   }
@@ -565,12 +708,14 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
     clock: importClock(options.node ?? "import", now),
     rows,
     report: {
+      gedcomVersion: childValue(child(head, "GEDC"), "VERS") ?? null,
       sourceSoftware: childValue(child(head, "SOUR"), "NAME") ?? childValue(head, "SOUR") ?? null,
       counts: {},
       warnings: parsed.problems.map((p) => `Ligne ${p.line} : ${p.message}.`),
       notices: parsed.problems.map((p) => ({ code: p.code, values: { line: p.line } })),
       keptAsFound: {},
       unreadableDates: 0,
+      missingMedia: 0,
     },
     personIds: new Map(),
     familyIds: new Map(),
@@ -579,6 +724,11 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
     noteTexts: new Map(),
     placeIds: new Map(),
     placeForm: form ? form.split(",").map((p) => p.trim().toLowerCase()) : DEFAULT_PLACE_FORM,
+    recordIds: new Map(),
+    sexes: new Map(),
+    hasFile: options.hasFile,
+    media: [],
+    portraits: new Set(),
   };
   const charset = childValue(head, "CHAR");
   if (charset && !/^UTF-?8$/i.test(charset)) {
@@ -591,10 +741,17 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
     if (r.tag === "INDI") ctx.personIds.set(r.xref, uuid());
     else if (r.tag === "FAM") ctx.familyIds.set(r.xref, uuid());
     else if (r.tag === "NOTE") ctx.noteTexts.set(r.xref, r.value);
+    if (r.tag === "INDI") ctx.sexes.set(r.xref, childValue(r, "SEX")?.toUpperCase() ?? "");
   }
+  for (const ids of [ctx.personIds, ctx.familyIds]) for (const [ref, id] of ids) ctx.recordIds.set(ref, id);
+  for (const r of parsed.records) {
+    if (!r.xref) continue;
+    if (r.tag === "REPO") ctx.repositoryIds.set(r.xref, uuid());
+    else if (r.tag === "SOUR") ctx.sourceIds.set(r.xref, uuid());
+  }
+  for (const ids of [ctx.repositoryIds, ctx.sourceIds]) for (const [ref, id] of ids) ctx.recordIds.set(ref, id);
   for (const r of parsed.records.filter((r) => r.tag === "REPO" && r.xref)) {
-    const id = uuid();
-    ctx.repositoryIds.set(r.xref!, id);
+    const id = ctx.repositoryIds.get(r.xref!)!;
     const name = childValue(r, "NAME") ?? "Dépôt sans nom";
     rows.repositories.push({
       id,
@@ -609,8 +766,7 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
     keepAsFound(ctx, "repositories", id, r.children.filter((c) => !["NAME", "WWW", "EMAIL", "_CREA", "CHAN"].includes(c.tag)), "REPO");
   }
   for (const r of parsed.records.filter((r) => r.tag === "SOUR" && r.xref)) {
-    const id = uuid();
-    ctx.sourceIds.set(r.xref!, id);
+    const id = ctx.sourceIds.get(r.xref!)!;
     const title = childValue(r, "TITL") ?? childValue(r, "ABBR") ?? "Source sans titre";
     const source = sourceRow(ctx, id, title, r);
     rows.sources.push(source);
@@ -621,8 +777,13 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
       if (repository && (!repository.email || repository.email === email)) repository.email = email;
       else source.notes = [source.notes, `E-mail : ${email}`].filter(Boolean).join("\n");
     }
-    const read = ["TITL", "ABBR", "REPO", "QUAY", "DATE", "WWW", "EMAIL", "DATA", "TEXT", "TYPE", "AUTH", "NOTE", "RESN", "_CREA", "CHAN", "_STEMMA"];
-    const kept = r.children.filter((c) => !read.includes(c.tag));
+    const known = ["OBJE", "TITL", "ABBR", "REPO", "QUAY", "DATE", "WWW", "EMAIL", "DATA", "TEXT", "TYPE", "AUTH", "NOTE", "RESN", "_CREA", "CHAN", "_STEMMA"];
+    const kept = r.children.filter((c) => !known.includes(c.tag));
+    kept.push(...mediaOf(ctx, r, { source_id: id }));
+    // What DATA says beyond the transcription (events covered, agency) is kept.
+    const data = child(r, "DATA");
+    const dataExtras = (data?.children ?? []).filter((c) => c.tag !== "TEXT");
+    if (dataExtras.length) kept.push({ ...data!, value: "", children: dataExtras });
     // The short title is kept when a full title exists, so that nothing is lost.
     if (childValue(r, "TITL") && childValue(r, "ABBR")) kept.push(child(r, "ABBR")!);
     const repo = child(r, "REPO");
@@ -644,5 +805,6 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
   }
 
   for (const t of IMPORT_TABLES) ctx.report.counts[t] = rows[t].length;
-  return { rows, report: ctx.report };
+  ctx.report.counts.media = ctx.media.length;
+  return { rows, media: ctx.media, report: ctx.report };
 }

@@ -11,6 +11,8 @@ export * from "./consistency.ts";
 export * from "./gedcom/parse.ts";
 export * from "./gedcom/import.ts";
 export * from "./gedcom/export.ts";
+export { isGedcom7 } from "./gedcom/v7-read.ts";
+export { mimeOfExtension } from "./gedcom/v7-common.ts";
 export * from "./regions.ts";
 export * from "./departments.ts";
 export * from "./media-order.ts";

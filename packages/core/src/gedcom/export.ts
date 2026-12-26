@@ -1,6 +1,7 @@
 /**
- * Écrit l'arbre en GEDCOM 5.5.1 (UTF-8), lisible par Heredis, Gramps,
- * Généatique et les sites en ligne.
+ * Écrit l'arbre en GEDCOM (UTF-8), lisible par Heredis, Gramps, Généatique et
+ * les sites en ligne : en version 5.5.1, ou en 7.0 (`gedcom: "7.0"`). La version
+ * 7.0 est tirée du même texte par v7-write.ts.
  *
  * Entrée : les lignes des tables, avec les noms de colonnes de la base (comme
  * ce que produit import.ts), lignes supprimées exclues. Rien ici ne touche à la
@@ -24,8 +25,11 @@
  *     étiquettes libres (_ETI), « sans descendance » (_CLS) et « sans union » (_ULS),
  *     e-mail des dépôts (EMAIL).
  */
-import type { Row } from "./import.ts";
+import { OWN_EVENTS, type Row } from "./import.ts";
 import { gedcomAge } from "../ages.ts";
+import { parseGedcom } from "./parse.ts";
+import { DATE_PHRASE, DECLARANT, ROLE_OF_PARTICIPANT, ROLE_WORDS } from "./v7-common.ts";
+import { toGedcom7 } from "./v7-write.ts";
 
 export type ExportTables = Partial<
   Record<
@@ -37,6 +41,7 @@ export type ExportTables = Partial<
     | "families"
     | "family_children"
     | "events"
+    | "event_participants"
     | "citations"
     | "notes"
     | "research_tasks"
@@ -47,6 +52,8 @@ export type ExportTables = Partial<
 >;
 
 export interface ExportOptions {
+  /** Version de GEDCOM du fichier (5.5.1 par défaut, que tous les logiciels lisent). */
+  gedcom?: "5.5.1" | "7.0";
   /** Version de Stemma84, écrite dans l'en-tête. */
   version?: string;
   /** Date de l'export (par défaut aujourd'hui). */
@@ -145,10 +152,22 @@ class Writer {
 }
 
 /** Balises gardées à l'import, découpées en blocs de niveau 1 (« PLAC », « _CLS »…). */
-function extraBlocks(rows: Row[] | undefined): { tag: string; lines: string[] }[] {
+function extraBlocks(rows: Row[] | undefined, xref: Map<string, string>): { tag: string; lines: string[] }[] {
   const out: { tag: string; lines: string[] }[] = [];
   for (const r of rows ?? []) {
-    for (const line of s(r.gedcom).split(/\r\n|\r|\n/)) {
+    // Niveau d'un renvoi vers une fiche qui n'est pas dans ce fichier : écarté, avec ce qui le précise.
+    let dropped = Infinity;
+    for (const found of s(r.gedcom).split(/\r\n|\r|\n/)) {
+      const level = Number(/^\d+/.exec(found)?.[0] ?? Infinity);
+      if (level > dropped) continue;
+      dropped = Infinity;
+      // Renvoi gardé par l'import avec l'identifiant de la base : le numéro de la fiche dans ce fichier.
+      const link = /^(\d+\s+\S+\s+)@([0-9a-f-]{36})@$/.exec(found);
+      const line = link ? `${link[1]}@${xref.get(link[2]!)}@` : found;
+      if (link && !xref.has(link[2]!)) {
+        dropped = level;
+        continue;
+      }
       const m = /^1\s+(?:@[^@]+@\s+)?(\S+)/.exec(line);
       if (m) out.push({ tag: m[1]!.toUpperCase(), lines: [line] });
       else if (line.trim() && out.length) out[out.length - 1]!.lines.push(line);
@@ -208,6 +227,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   const names = group(all("person_names"), "person_id");
   const eventsOfPerson = group(events, "person_id");
   const eventsOfFamily = group(events, "family_id");
+  const participantsOf = group(all("event_participants").filter((r) => personSet.has(s(r.person_id))), "event_id");
   const citesOfEvent = group(citations, "event_id");
   const citesOfPerson = group(citations, "person_id");
   const citesOfFamily = group(citations, "family_id");
@@ -235,6 +255,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   sources.forEach((x, i) => xref.set(s(x.id), `S${i + 1}`));
   repositories.forEach((r, i) => xref.set(s(r.id), `R${i + 1}`));
 
+  const version7 = options.gedcom === "7.0";
   const w = new Writer();
   w.add(0, "HEAD");
   w.add(1, "SOUR", "STEMMA84");
@@ -257,13 +278,17 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
    * glissés sous la balise écrite, pour ne pas la doubler.
    */
   const unwanted = new Set([...(on("media") ? [] : ["OBJE"]), ...(on("notes") ? [] : ["NOTE"]), ...(on("sources") ? [] : ["SOUR"]), ...(on("research") ? [] : ["_RECH", "_FNA"])]);
-  const extrasOf = (table: string, id: string) => extraBlocks(extras.get(`${table}:${id}`)).filter((b) => !unwanted.has(b.tag));
+  const extrasOf = (table: string, id: string) => extraBlocks(extras.get(`${table}:${id}`), xref).filter((b) => !unwanted.has(b.tag));
   const putBlocks = (blocks: { tag: string; lines: string[] }[], level: number) => {
     for (const b of blocks) w.raw(b.lines, level);
   };
   const putChildrenOf = (blocks: { tag: string; lines: string[] }[], tag: string, level: number) => {
     for (const b of blocks.filter((x) => x.tag === tag)) w.raw(b.lines.slice(1), level + 1, 2);
     return blocks.filter((x) => x.tag !== tag);
+  };
+  /** Identifiant stable (7.0) : celui d'un ancien import s'il y en a un, sinon celui de la base. */
+  const putUid = (id: string, blocks: { tag: string }[]) => {
+    if (version7 && !blocks.some((b) => b.tag === "_UID" || b.tag === "UID")) w.add(1, "_UID", id);
   };
   const putChange = (r: Row, level: number) => {
     if (!r.updated_at) return;
@@ -335,6 +360,8 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   };
   const putEvent = (e: Row, tasks: Row[] | undefined) => {
     const type = s(e.type);
+    // « Service militaire » n'existe pas en GEDCOM : un événement libre, que Stemma84 reconnaît.
+    const own = OWN_EVENTS[type];
     const detailLines = s(e.details).split("\n").filter(Boolean);
     const take = (prefix: string) => {
       const i = detailLines.findIndex((l) => l.startsWith(prefix));
@@ -346,16 +373,22 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     const wifeAge = gedcomAge(s(e.wife_age) || null) ?? take("Âge de l'épouse :");
     const age = gedcomAge(s(e.age) || null) ?? take("Âge :");
     const address = take("Adresse :");
+    const datePhrase = take(DATE_PHRASE);
     let value: string | null = null;
     if (type === "OCCU") value = s(e.label) || null;
-    else if (!TYPED.has(type) && detailLines.length > 0) value = detailLines.splice(0).join("\n");
+    else if ((!TYPED.has(type) || e.label || own) && detailLines.length > 0) value = detailLines.splice(0).join("\n");
     const hasMore = Boolean(e.date_gedcom || e.place_id || e.place_detail || e.notes || cause || age || husbandAge || wifeAge || address || (citesOfEvent.get(s(e.id))?.length ?? 0) > 0);
-    w.add(1, type, value ?? (hasMore || TYPED.has(type) ? null : "Y"));
-    if (e.label && type !== "OCCU") w.add(2, "TYPE", s(e.label));
+    w.add(1, own ? "EVEN" : type, value ?? (hasMore || own || TYPED.has(type) ? null : "Y"));
+    if ((e.label || own) && type !== "OCCU") w.add(2, "TYPE", s(e.label) || own);
+    if (own) {
+      w.add(2, "_STEMMA");
+      w.add(3, "KIND", type);
+    }
     if (e.date_gedcom) {
       w.add(2, "DATE", s(e.date_gedcom));
       if (e.time) w.add(3, "TIME", s(e.time));
-    }
+      if (datePhrase) w.add(3, "_PHRASE", datePhrase);
+    } else if (datePhrase) detailLines.push(`${DATE_PHRASE} ${datePhrase}`);
     let blocks = extrasOf("events", s(e.id));
     if (putPlace(e.place_id, e.place_detail, 2, e.place_detail_latitude, e.place_detail_longitude)) blocks = putChildrenOf(blocks, "PLAC", 2);
     if (address) w.add(2, "ADDR", address);
@@ -370,6 +403,18 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       w.add(3, "AGE", wifeAge);
     }
     // Ce qui reste des détails d'un événement « typé » va en note, pour ne rien perdre.
+    for (const p of participantsOf.get(s(e.id)) ?? []) {
+      const role = s(p.role) || "other";
+      const [first, ...more] = s(p.note).split("\n");
+      w.add(2, "_ASSO", `@${xref.get(s(p.person_id))}@`);
+      // « Voisin », « Ami »… : la liste de GEDCOM 7 a son mot.
+      const code = role === "other" ? Object.keys(ROLE_WORDS).find((k) => ROLE_WORDS[k] === first) : undefined;
+      w.add(3, "ROLE", code ?? ROLE_OF_PARTICIPANT[role] ?? "OTHER");
+      const phrase = role === "declarant" ? DECLARANT : code ? "" : first;
+      if (phrase) w.add(4, "_PHRASE", phrase);
+      const note = role === "declarant" ? s(p.note) : more.join("\n");
+      if (note) w.add(3, "NOTE", note);
+    }
     const rest = [detailLines.join("\n"), on("notes") ? s(e.notes) : ""].filter(Boolean).join("\n\n");
     if (rest) w.add(2, "NOTE", rest);
     if (yes(e.is_private)) w.add(2, "RESN", "privacy");
@@ -440,7 +485,9 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       w.add(2, "_PRIM", "Y");
     }
     putChange(p, 1);
-    putBlocks(extrasOf("persons", id), 1);
+    const blocks = extrasOf("persons", id);
+    putUid(id, blocks);
+    putBlocks(blocks, 1);
   }
 
   // --- Couples ---------------------------------------------------------------
@@ -464,7 +511,9 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     putNotes(notesOfFamily.get(id), 1);
     for (const r of loose) putResearch(r, 1);
     putChange(f, 1);
-    putBlocks(extrasOf("families", id), 1);
+    const blocks = extrasOf("families", id);
+    putUid(id, blocks);
+    putBlocks(blocks, 1);
   }
 
   // --- Sources et dépôts -----------------------------------------------------
@@ -490,6 +539,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     if (x.transcription) {
       w.add(1, "DATA");
       w.add(2, "TEXT", s(x.transcription));
+      blocks = putChildrenOf(blocks, "DATA", 1);
     }
     if (x.notes && on("notes")) w.add(1, "NOTE", s(x.notes));
     if (yes(x.is_private)) w.add(1, "RESN", "privacy");
@@ -509,6 +559,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       if (m.original_name) w.add(2, "TITL", s(m.original_name));
     }
     putChange(x, 1);
+    putUid(id, blocks);
     putBlocks(blocks, 1);
   }
   for (const r of repositories) {
@@ -518,13 +569,15 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     if (r.website) w.add(1, "WWW", s(r.website));
     if (r.email) w.add(1, "EMAIL", s(r.email));
     putChange(r, 1);
-    putBlocks(extrasOf("repositories", id), 1);
+    const blocks = extrasOf("repositories", id);
+    putUid(id, blocks);
+    putBlocks(blocks, 1);
   }
   w.add(0, "TRLR");
 
   return {
     media: [...written],
-    text: `${w.lines.join("\r\n")}\r\n`,
+    text: version7 ? toGedcom7(parseGedcom(w.lines.join("\n")).records) : `${w.lines.join("\r\n")}\r\n`,
     counts: { persons: persons.length, families: keptFamilies.length, sources: sources.length, repositories: repositories.length, events: events.filter((e) => personSet.has(s(e.person_id)) || keptFamilySet.has(s(e.family_id))).length },
   };
 }

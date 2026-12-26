@@ -1,15 +1,18 @@
 /**
  * GEDCOM import: choose a file, see what it contains (nothing stored), then
- * import. The server takes a backup just before importing.
- * Below, the export: a .ged file (or a ZIP with the images), with a choice of what goes in.
+ * import. The server takes a backup just before importing. A .ged file is sent
+ * as text; an archive (.gdz, or .zip exported by Stemma84) goes to the server's
+ * disk first, and its images are stored after the tree, with their progress.
+ * Below, the export: GEDCOM 5.5.1 or 7.0, alone or with the images, with a choice of what goes in.
  */
 import { useState, type DragEvent } from "react";
 import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, uploadFile } from "../api.ts";
 import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 
 interface Report {
+  gedcomVersion?: string | null;
   sourceSoftware: string | null;
   counts: Record<string, number>;
   warnings: string[];
@@ -17,17 +20,36 @@ interface Report {
   notices?: { code: string; values: Record<string, string | number> }[];
   keptAsFound: Record<string, number>;
   unreadableDates: number;
+  /** Images citées sans que leur fichier soit dans l'archive. */
+  missingMedia?: number;
 }
 
-const COUNTS = ["persons", "families", "events", "places", "sources", "citations", "repositories", "notes", "research_tasks"];
+interface MediaProgress {
+  done: number;
+  total: number;
+  stored: number;
+  skipped: string[];
+  finished: boolean;
+}
+
+/** Une archive ZIP commence par « PK », quel que soit son nom (.gdz, .zip). */
+async function isArchive(file: File): Promise<boolean> {
+  const start = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  return start[0] === 0x50 && start[1] === 0x4b;
+}
+
+const COUNTS = ["persons", "families", "events", "places", "sources", "citations", "repositories", "notes", "research_tasks", "media"];
 const MAX_BYTES = 50 * 1024 * 1024;
 
 export function GedcomScreen({ onDone }: { onDone: () => void }) {
-  const [file, setFile] = useState<{ name: string; content: string } | null>(null);
+  const [file, setFile] = useState<{ name: string; content?: string; uploadId?: string } | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [currentPersons, setCurrentPersons] = useState(0);
   const [replace, setReplace] = useState(false);
-  const [busy, setBusy] = useState<"" | "reading" | "importing">("");
+  const [busy, setBusy] = useState<"" | "sending" | "reading" | "importing" | "media">("");
+  /** Avancement de l'envoi d'une archive (0 à 1), puis du rangement de ses images. */
+  const [sent, setSent] = useState(0);
+  const [media, setMedia] = useState<MediaProgress | null>(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
@@ -38,12 +60,22 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
     setReport(null);
     setDone(false);
     setReplace(false);
-    if (chosen.size > MAX_BYTES) return setError(t("error.file_too_big"));
-    setBusy("reading");
+    setMedia(null);
+    // L'archive choisie avant, si elle n'a pas servi, n'a plus à occuper le serveur.
+    if (file?.uploadId && !done) void api("DELETE", `/api/gedcom/upload/${file.uploadId}`).catch(() => {});
     try {
-      const content = await chosen.text();
-      setFile({ name: chosen.name, content });
-      const answer = await api<{ report: Report; currentPersons: number }>("POST", "/api/gedcom/analyse", { content });
+      let body: { content: string } | { uploadId: string };
+      if (await isArchive(chosen)) {
+        setSent(0);
+        setBusy("sending");
+        body = await uploadFile<{ uploadId: string }>("/api/gedcom/upload", chosen, setSent);
+      } else {
+        if (chosen.size > MAX_BYTES) return setError(t("error.file_too_big"));
+        body = { content: await chosen.text() };
+      }
+      setBusy("reading");
+      setFile({ name: chosen.name, ...body });
+      const answer = await api<{ report: Report; currentPersons: number }>("POST", "/api/gedcom/analyse", body);
       setReport(answer.report);
       setCurrentPersons(answer.currentPersons);
     } catch (e) {
@@ -59,7 +91,22 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
     setError("");
     setBusy("importing");
     try {
-      await api("POST", "/api/gedcom/import", { content: file.content, fileName: file.name, replace: currentPersons > 0 && replace });
+      const { name, ...body } = file;
+      const answer = await api<{ media: number }>("POST", "/api/gedcom/import", { ...body, fileName: name, replace: currentPersons > 0 && replace });
+      if (file.uploadId && answer.media > 0) {
+        setMedia({ done: 0, total: answer.media, stored: 0, skipped: [], finished: false });
+        setBusy("media");
+        for (let step: MediaProgress | null = null; !step?.finished; ) {
+          try {
+            step = await api<MediaProgress>("POST", `/api/gedcom/upload/${file.uploadId}/media`);
+            setMedia(step);
+          } catch (e) {
+            // Le serveur convertit déjà d'autres images : on repasse un peu plus tard.
+            if ((e as { code?: string }).code !== "server_busy") throw e;
+            await new Promise((resolve) => setTimeout(resolve, 3000));
+          }
+        }
+      }
       setDone(true);
     } catch (e) {
       setError(errorText(e));
@@ -74,7 +121,8 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
     void choose(e.dataTransfer.files[0]);
   }
 
-  const kept = report ? Object.values(report.keptAsFound).reduce((a, b) => a + b, 0) : 0;
+  // Les identifiants techniques (UID) sont gardés aussi, mais ce ne sont pas des données de l'utilisateur.
+  const kept = report ? Object.entries(report.keptAsFound).reduce((n, [tag, count]) => (/_?UID$/.test(tag) ? n : n + count), 0) : 0;
   return (
     <div className="stack" style={{ maxWidth: 860 }}>
       <div>
@@ -96,11 +144,21 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
         >
           <IconFileUpload size={34} stroke={1.5} />
           <div>
-            <strong>{busy === "reading" && file ? t("gedcom.reading", { name: file.name }) : t("gedcom.drop")}</strong>
+            <strong>
+              {busy === "sending" ? t("gedcom.sending", { percent: Math.round(sent * 100) }) : busy === "reading" && file ? t("gedcom.reading", { name: file.name }) : t("gedcom.drop")}
+            </strong>
+            {busy === "" && <div className="hint">{t("gedcom.dropHint")}</div>}
           </div>
           {/* Pas de filtre « accept » : sur iPad et iPhone, iOS ne connaît pas l'extension .ged et grise alors
               tous les fichiers GEDCOM. Le serveur vérifie le contenu et refuse ce qui n'est pas un GEDCOM. */}
-          <input type="file" onChange={(e) => void choose(e.target.files?.[0])} />
+          <input
+            type="file"
+            disabled={busy !== ""}
+            onChange={(e) => {
+              void choose(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
         </label>
       )}
 
@@ -110,10 +168,14 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
         <div className="card stack" style={{ width: "100%" }}>
           <div>
             <h2>{t("gedcom.report", { name: file.name })}</h2>
-            {report.sourceSoftware && <p className="hint">{t("gedcom.software", { name: report.sourceSoftware })}</p>}
+            {(report.sourceSoftware || report.gedcomVersion) && (
+              <p className="hint">
+                {[report.sourceSoftware && t("gedcom.software", { name: report.sourceSoftware }), report.gedcomVersion && `GEDCOM ${report.gedcomVersion}`].filter(Boolean).join(" · ")}
+              </p>
+            )}
           </div>
           <div className="stats">
-            {COUNTS.map((key) => (
+            {COUNTS.filter((key) => key !== "media" || (report.counts.media ?? 0) > 0).map((key) => (
               <div className="stat" key={key}>
                 <span>{t(`gedcom.count.${key}` as TextKey)}</span>
                 <strong>{(report.counts[key] ?? 0).toLocaleString(localeTag())}</strong>
@@ -136,6 +198,7 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
               </ul>
             </details>
           )}
+          {(report.missingMedia ?? 0) > 0 && <p className="hint">{t("gedcom.missingMedia", { count: report.missingMedia! })}</p>}
           {kept > 0 && <p className="hint">{t("gedcom.kept", { count: kept })}</p>}
           {currentPersons > 0 && (
             <>
@@ -147,8 +210,14 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
             </>
           )}
           <button className="primary" disabled={busy !== "" || (currentPersons > 0 && !replace)} onClick={() => void runImport()}>
-            {busy === "importing" ? t("gedcom.importing") : t("gedcom.import")}
+            {busy === "importing" || busy === "media" ? t("gedcom.importing") : t("gedcom.import")}
           </button>
+          {busy === "media" && media && (
+            <div className="sync-progress" role="status">
+              <progress value={media.done} max={media.total} />
+              <span>{t("gedcom.storingMedia", { done: media.done, total: media.total })}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -157,9 +226,11 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
           <p className="success">
             <IconCircleCheck size={18} style={{ verticalAlign: -4 }} /> {t("gedcom.done", { count: (report.counts.persons ?? 0).toLocaleString(localeTag()) })}
           </p>
+          {media && media.stored > 0 && <p>{t("gedcom.mediaDone", { count: media.stored })}</p>}
+          {media && media.skipped.length > 0 && <p className="notice warn">{t("gedcom.mediaSkipped", { names: media.skipped.join(", ") })}</p>}
           <div style={{ display: "flex", gap: 8 }}>
             <button className="primary" onClick={onDone}>{t("gedcom.see")}</button>
-            <button className="secondary" onClick={() => { setDone(false); setReport(null); setFile(null); }}>{t("gedcom.other")}</button>
+            <button className="secondary" onClick={() => { setDone(false); setReport(null); setFile(null); setMedia(null); }}>{t("gedcom.other")}</button>
           </div>
         </div>
       )}
@@ -172,6 +243,8 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
 function ExportPanel() {
   /** Ce qui est écrit dans le fichier : tout, au départ. */
   const [parts, setParts] = useState({ private: true, living: true, notes: true, sources: true, research: true, media: true });
+  /** 5.5.1 : lue par tous les logiciels ; 7 : la version récente. */
+  const [version, setVersion] = useState<"5" | "7">("5");
   const [mediaAs, setMediaAs] = useState<"names" | "zip">("names");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -182,6 +255,7 @@ function ExportPanel() {
     try {
       const query = new URLSearchParams();
       for (const part of ["private", "living", "notes", "sources", "research"] as const) if (!parts[part]) query.set(part, "without");
+      if (version === "7") query.set("version", "7");
       query.set("media", parts.media ? mediaAs : "none");
       const response = await fetch(`/api/gedcom/export?${query}`, { credentials: "same-origin" });
       if (!response.ok) throw new Error(String(response.status));
@@ -206,6 +280,17 @@ function ExportPanel() {
       <h2>{t("gedcom.export.title")}</h2>
       <p className="hint">{t("gedcom.export.intro")}</p>
       <fieldset className="export-parts">
+        <legend>{t("gedcom.export.version")}</legend>
+        {(["5", "7"] as const).map((v) => (
+          <label key={v} className="checkbox">
+            <input type="radio" name="export-version" checked={version === v} onChange={() => setVersion(v)} />
+            <span>
+              {t(`gedcom.export.version.${v}`)} <span className="hint">{t(`gedcom.export.version.${v}.hint`)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="export-parts">
         <legend>{t("gedcom.export.parts")}</legend>
         {(["living", "private", "sources", "notes", "research", "media"] as const).map((part) => (
           <label key={part} className="checkbox">
@@ -220,7 +305,7 @@ function ExportPanel() {
             {(["names", "zip"] as const).map((as) => (
               <label key={as} className="checkbox">
                 <input type="radio" name="export-media" checked={mediaAs === as} onChange={() => setMediaAs(as)} />
-                {t(`gedcom.export.media.${as}`)}
+                {t(as === "zip" && version === "7" ? "gedcom.export.media.gdz" : `gedcom.export.media.${as}`)}
               </label>
             ))}
           </div>
@@ -229,7 +314,7 @@ function ExportPanel() {
       <div>
         <button type="button" className="primary" disabled={busy} onClick={() => void download()}>
           <IconDownload size={18} stroke={1.75} />
-          {busy ? t("gedcom.export.busy") : t(parts.media && mediaAs === "zip" ? "gedcom.export.downloadZip" : "gedcom.export.download")}
+          {busy ? t("gedcom.export.busy") : t(parts.media && mediaAs === "zip" ? (version === "7" ? "gedcom.export.downloadGdz" : "gedcom.export.downloadZip") : "gedcom.export.download")}
         </button>
       </div>
       {error && <p className="error">{error}</p>}

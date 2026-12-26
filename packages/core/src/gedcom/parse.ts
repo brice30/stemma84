@@ -1,5 +1,5 @@
 /**
- * GEDCOM 5.5.1 reader: turns the text of a .ged file into a tree of lines.
+ * GEDCOM reader (5.5.1 and 7.0): turns the text of a .ged file into a tree of lines.
  *
  * A GEDCOM file is a list of lines "LEVEL [@XREF@] TAG [VALUE]"; a line
  * belongs to the closest line above it with a smaller level. Long texts are
@@ -34,9 +34,10 @@ export interface ParsedGedcom {
   problems: ParseProblem[];
 }
 
-const LINE = /^\s*(\d+)\s+(?:@([^@]+)@\s+)?([A-Za-z0-9_]+)(?:\s(.*))?$/;
+const LINE = /^\s*(\d+)\s+(?:@([^@]+)@\s+)?([A-Za-z0-9_]+)(?:\s(.*))?$/s;
 
-export function parseGedcom(text: string): ParsedGedcom {
+/** With `version7`, the "@" doubled at the start of a value is read as one (GEDCOM 7.0 escaping). */
+export function parseGedcom(text: string, options: { version7?: boolean } = {}): ParsedGedcom {
   const records: GedcomNode[] = [];
   const problems: ParseProblem[] = [];
   const stack: GedcomNode[] = [];
@@ -52,7 +53,7 @@ export function parseGedcom(text: string): ParsedGedcom {
     const level = Number(match[1]);
     const tag = match[3]!.toUpperCase();
     // A value pointing to a record ("@S1@") is kept with its @ signs.
-    const value = match[4] ?? "";
+    const value = options.version7 ? (match[4] ?? "").replace(/^@@/, "@") : (match[4] ?? "");
     const parent = level > 0 ? stack[level - 1] : undefined;
     if (level > 0 && !parent) {
       problems.push({ line: index + 1, message: "Niveau incohérent, ligne ignorée", code: "bad_level" });

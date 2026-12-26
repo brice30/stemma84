@@ -10,7 +10,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 
 ## Ce que fait Stemma84
 
-- **Import et export GEDCOM** 5.5.1 (7.0 prévu), en conservant les balises propres à Heredis et aux autres logiciels ; à l'export, on choisit ce que contient le fichier, images comprises (archive ZIP).
+- **Import et export GEDCOM** 5.5.1 et 7.0 ([détail](docs/gedcom.md)), en conservant les balises propres à Heredis et aux autres logiciels ; à l'export, on choisit ce que contient le fichier, images comprises (archive ZIP, ou `.gdz` en 7.0) ; les images d'une archive sont reprises à l'import.
 - **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
 - **Fusion de doublons** : deux fiches de la même personne mises face à face ; on choisit détail par détail ce qu'on garde, avec deux confirmations, et la fusion s'annule depuis l'historique.
 - **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, affichage complet de tous les individus, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).

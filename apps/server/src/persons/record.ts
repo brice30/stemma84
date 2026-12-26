@@ -89,6 +89,8 @@ export interface RecordEvent {
    */
   ages: RecordAge[];
   notes: string | null;
+  /** Témoins, parrain, marraine, déclarant… qui ont leur fiche dans l'arbre. */
+  participants: { role: string; note: string | null; person: PersonRef }[];
   researchState: string;
   isPrivate: boolean;
   state: GaugeValue;
@@ -298,6 +300,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       })
       .filter((a) => a.stated || a.computed);
 
+  const participantsOf = db.prepare("SELECT person_id, role, note FROM event_participants WHERE event_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid");
   const toEvent = (e: Row, subjects: Subject[]): RecordEvent => {
     const citations = citationsFor("event_id", String(e.id));
     const facts = {
@@ -342,6 +345,10 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       wifeAge: str(e.wife_age),
       ages: agesOf(e, subjects),
       notes: str(e.notes),
+      participants: (participantsOf.all(String(e.id)) as Row[]).flatMap((p) => {
+        const person = ref(p.person_id);
+        return person ? [{ role: String(p.role), note: str(p.note), person }] : [];
+      }),
       researchState: String(e.research_state),
       isPrivate: e.is_private === 1,
       state: eventState(facts, criteria),

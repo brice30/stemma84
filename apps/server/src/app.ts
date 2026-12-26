@@ -127,7 +127,6 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(timelineRoutes(store), { prefix: "/api/timeline" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
-  await app.register(gedcomRoutes(store, backups, config.mediaDir), { prefix: "/api/gedcom" });
   await app.register(personRoutes(store), { prefix: "/api/persons" });
   await app.register(personEditRoutes(store), { prefix: "/api/persons" });
   await app.register(relativeRoutes(store), { prefix: "/api/persons" });
@@ -149,6 +148,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
     const c = images.capacity;
     app.log.info(`Images : ${c.memoryMb} Mo de mémoire (${c.memorySource === "container" ? "limite du conteneur" : c.memorySource === "setting" ? "STEMMA_IMAGE_MEMORY_MB" : "machine"}), ${c.cpus} cœur(s) ; moteur ${c.engine}, ${images.slots} image(s) à la fois, ${c.maxMegapixels} millions de pixels au plus.`);
   }
+  await app.register(gedcomRoutes(store, backups, config.mediaDir, images), { prefix: "/api/gedcom" });
   await app.register(mediaImportRoutes(store, config.mediaDir, config.importDir, images), { prefix: "/api/media/import" });
   const thumbnails = new Thumbnails({ cacheDir: path.join(config.dataDir, "cache", "vignettes"), mediaDir: config.mediaDir, images });
   app.addHook("onClose", async () => thumbnails.close());

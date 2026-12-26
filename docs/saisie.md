@@ -618,11 +618,21 @@ L'import lit aussi ce que Heredis ajoute au GEDCOM :
 
 Tout cela est réécrit à l'export, sous les balises de Heredis.
 
+## Importer un fichier GEDCOM
+
+**Outils → Import / export GEDCOM** : déposez un fichier `.ged` (version 5.5.1 ou 7.0), ou une archive `.gdz` ou `.zip` qui contient le GEDCOM et les images. Rien ne change avant votre accord : un compte rendu montre ce que contient le fichier, et une sauvegarde est faite juste avant l'import.
+
+Avec une archive, les images sont rangées après l'arbre, avec leur avancement à l'écran : l'image d'un acte dans sa source, le portrait sur la fiche. Gardez la page ouverte jusqu'à la fin. Un fichier déjà présent dans le dossier des médias est repris, pas copié.
+
+Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent dans l'événement déplié ; un clic ouvre leur fiche.
+
 ## Exporter en GEDCOM
+
+**Version de GEDCOM** : **5.5.1** est lue par tous les logiciels ; à garder pour Heredis ou un site en ligne. **7.0** est la norme récente ; avec les images, elle donne un seul fichier `.gdz`. Les différences sont dans [gedcom.md](gedcom.md).
 
 **Ce que contient le fichier** se choisit par des cases, toutes cochées au départ : personnes vivantes, données privées, sources, notes, recherches, médias. Sans les personnes vivantes, leurs unions et les sources qui ne parlent que d'elles sont écartées aussi. Pour les médias : **le GEDCOM seul, avec le nom des images**, ou **une archive ZIP** avec le GEDCOM et les images dans un dossier `media` ; une image dont le fichier manque est nommée dans `images-manquantes.txt`.
 
-**Outils → Import / export GEDCOM**, cadre « Exporter l'arbre » : le bouton **Télécharger le fichier GEDCOM** donne un fichier `stemma84-AAAA-MM-JJ.ged` (GEDCOM 5.5.1, UTF-8) avec tout l'arbre : individus et leurs noms, couples et enfants (avec la filiation), événements avec date, lieu, cause, âge et notes, lieux avec coordonnées, sources, dépôts et cotes, citations avec fiabilité et preuve directe ou indirecte, recherches encore ouvertes, notes de recherche (en `_RECH`, comme Heredis) et état de recherche des événements.
+**Outils → Import / export GEDCOM**, cadre « Exporter l'arbre » : le bouton **Télécharger le fichier GEDCOM** donne un fichier `stemma84-AAAA-MM-JJ.ged` (UTF-8) avec tout l'arbre : individus et leurs noms, couples et enfants (avec la filiation), événements avec date, lieu, cause, âge et notes, lieux avec coordonnées, sources, dépôts et cotes, citations avec fiabilité et preuve directe ou indirecte, recherches encore ouvertes, notes de recherche (en `_RECH`, comme Heredis) et état de recherche des événements.
 
 - **Pour partager le fichier**, décochez au moins les personnes vivantes et les données privées (individus, événements, sources et notes marqués privés).
 - **Pour tout garder**, utilisez les sauvegardes (Réglages, Sauvegardes).

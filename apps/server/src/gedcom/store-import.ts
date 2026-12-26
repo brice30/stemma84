@@ -44,6 +44,8 @@ export function storeImport(db: DatabaseSync, result: ImportResult, replace: boo
   db.exec("BEGIN IMMEDIATE");
   try {
     if (replace) {
+      // Les portraits relient les personnes aux médias, effacés avant elles.
+      db.exec("UPDATE persons SET portrait_media_id = NULL WHERE portrait_media_id IS NOT NULL");
       for (const table of TREE_TABLES_DELETE_ORDER) db.exec(`DELETE FROM ${table}`);
     } else if (treeSize(db) > 0) {
       throw new Error("tree_not_empty");

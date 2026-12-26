@@ -35,7 +35,7 @@ import {
 } from "./accounts.ts";
 
 /** Seules routes qui reçoivent un fichier brut plutôt que du JSON (le jeton CSRF reste exigé). */
-const RAW_UPLOADS = new Set(["POST /api/backups/upload"]);
+const RAW_UPLOADS = new Set(["POST /api/backups/upload", "POST /api/gedcom/upload"]);
 const isOctetStream = (request: FastifyRequest) =>
   (request.headers["content-type"] ?? "")
     .split(";")[0]!
