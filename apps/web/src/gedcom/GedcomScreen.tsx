@@ -1,7 +1,7 @@
 /**
  * GEDCOM import: choose a file, see what it contains (nothing stored), then
  * import. The server takes a backup just before importing.
- * Below, the export: the whole tree as a .ged file, with or without private data.
+ * Below, the export: a .ged file (or a ZIP with the images), with a choice of what goes in.
  */
 import { useState, type DragEvent } from "react";
 import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
@@ -170,7 +170,9 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
 
 /** Téléchargement de l'arbre entier en GEDCOM. */
 function ExportPanel() {
-  const [withoutPrivate, setWithoutPrivate] = useState(false);
+  /** Ce qui est écrit dans le fichier : tout, au départ. */
+  const [parts, setParts] = useState({ private: true, living: true, notes: true, sources: true, research: true, media: true });
+  const [mediaAs, setMediaAs] = useState<"names" | "zip">("names");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -178,7 +180,10 @@ function ExportPanel() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/gedcom/export${withoutPrivate ? "?private=without" : ""}`, { credentials: "same-origin" });
+      const query = new URLSearchParams();
+      for (const part of ["private", "living", "notes", "sources", "research"] as const) if (!parts[part]) query.set(part, "without");
+      query.set("media", parts.media ? mediaAs : "none");
+      const response = await fetch(`/api/gedcom/export?${query}`, { credentials: "same-origin" });
       if (!response.ok) throw new Error(String(response.status));
       const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "stemma84.ged";
       const url = URL.createObjectURL(await response.blob());
@@ -200,14 +205,31 @@ function ExportPanel() {
     <section className="card stack">
       <h2>{t("gedcom.export.title")}</h2>
       <p className="hint">{t("gedcom.export.intro")}</p>
-      <label className="checkbox">
-        <input type="checkbox" checked={withoutPrivate} onChange={(e) => setWithoutPrivate(e.target.checked)} />
-        {t("gedcom.export.withoutPrivate")}
-      </label>
+      <fieldset className="export-parts">
+        <legend>{t("gedcom.export.parts")}</legend>
+        {(["living", "private", "sources", "notes", "research", "media"] as const).map((part) => (
+          <label key={part} className="checkbox">
+            <input type="checkbox" checked={parts[part]} onChange={(e) => setParts({ ...parts, [part]: e.target.checked })} />
+            <span>
+              {t(`gedcom.export.part.${part}`)} <span className="hint">{t(`gedcom.export.part.${part}.hint`)}</span>
+            </span>
+          </label>
+        ))}
+        {parts.media && (
+          <div className="export-media" role="radiogroup" aria-label={t("gedcom.export.part.media")}>
+            {(["names", "zip"] as const).map((as) => (
+              <label key={as} className="checkbox">
+                <input type="radio" name="export-media" checked={mediaAs === as} onChange={() => setMediaAs(as)} />
+                {t(`gedcom.export.media.${as}`)}
+              </label>
+            ))}
+          </div>
+        )}
+      </fieldset>
       <div>
         <button type="button" className="primary" disabled={busy} onClick={() => void download()}>
           <IconDownload size={18} stroke={1.75} />
-          {busy ? t("gedcom.export.busy") : t("gedcom.export.download")}
+          {busy ? t("gedcom.export.busy") : t(parts.media && mediaAs === "zip" ? "gedcom.export.downloadZip" : "gedcom.export.download")}
         </button>
       </div>
       {error && <p className="error">{error}</p>}

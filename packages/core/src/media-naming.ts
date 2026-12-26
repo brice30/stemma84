@@ -8,9 +8,9 @@
  *
  * Examples (all names are fictitious):
  *
- *   naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg
- *   mariages/AD39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg
- *   militaire/AD13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
+ *   naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg
+ *   mariages/39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg
+ *   militaire/13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
  *   presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
  *
  * Design choices
@@ -20,7 +20,11 @@
  * - The call number (cote) and the view number are always kept, because they
  *   are what allows finding the record again in the archives.
  * - The town is not part of the name; the department is, through the
- *   repository code (AD30).
+ *   repository code (AD30) and the folder.
+ * - The folder is the department alone (30), whatever the repository:
+ *   departmental and municipal archives of one department stay together. A
+ *   record from abroad goes to the folder of its country, a record whose
+ *   department is unknown to "sans-departement".
  */
 
 import type { EventType, Repository, SourceKind } from "./model.ts";
@@ -40,7 +44,7 @@ export type MediaCategory =
  * Word used in the file name for each event type. French for now; these will
  * move to the translation files when the interface becomes multilingual.
  */
-const EVENT_WORDS: Record<EventType, string> = {
+const EVENT_WORDS: Record<EventType, string> & Record<string, string> = {
   BIRT: "naissance",
   BAPM: "bapteme",
   MARR: "mariage",
@@ -54,12 +58,23 @@ const EVENT_WORDS: Record<EventType, string> = {
   RESI: "residence",
   OCCU: "profession",
   EVEN: "evenement",
+  CHR: "bapteme",
+  CREM: "cremation",
+  WILL: "testament",
+  PROB: "succession",
 };
+
+/** Folder of a record whose department and country are unknown. */
+export const NO_DEPARTMENT_FOLDER = "sans-departement";
 
 /** Information needed to name one file. Every field is optional except `extension`. */
 export interface MediaNamingInput {
   /** Repository, used to build the code "AD30", "AN", "SHD"... */
   repository?: Pick<Repository, "kind" | "departmentCode" | "name"> | null;
+  /** Department of the record ("30") when the repository does not give it. */
+  departmentCode?: string | null;
+  /** Country of the record, when it is not France ("Autriche"). */
+  country?: string | null;
   /** Call number as written by the archives ("5 E 1234", "3E/678"). */
   callNumber?: string;
   /** View number ("71") or range ("13-18"). */
@@ -156,13 +171,14 @@ export function normaliseView(view: string): string {
 
 /** Chooses the first-level folder from the event type, or else the kind of source. */
 export function mediaCategory(
-  eventType: EventType | null | undefined,
+  eventType: EventType | string | null | undefined,
   sourceKind: SourceKind | undefined,
 ): MediaCategory {
   if (sourceKind === "press") return "presse";
   switch (eventType) {
     case "BIRT":
     case "BAPM":
+    case "CHR":
       return "naissances";
     case "MARR":
     case "MARB":
@@ -171,7 +187,11 @@ export function mediaCategory(
       return "mariages";
     case "DEAT":
     case "BURI":
+    case "CREM":
       return "deces";
+    case "WILL":
+    case "PROB":
+      return "notaires";
     case "MILI":
       return "militaire";
     case "CENS":
@@ -230,7 +250,9 @@ export function buildMediaName(input: MediaNamingInput): MediaNamingResult {
       input.eventType ? EVENT_WORDS[input.eventType] : "",
       people,
     ];
-    folder = repo ? `${category}/${repo}` : category;
+    const department = input.departmentCode || input.repository?.departmentCode;
+    const place = department ? normaliseDepartmentCode(department) : input.country ? toSafeAscii(input.country) : "";
+    folder = `${category}/${place || NO_DEPARTMENT_FOLDER}`;
   }
 
   let base = parts.filter(Boolean).join("_") || "sans-nom";

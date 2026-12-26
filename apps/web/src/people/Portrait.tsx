@@ -11,7 +11,9 @@ import { errorText, t } from "../i18n.ts";
 /** Taille maximale acceptée par le serveur (10 Mo). */
 const MAX_BYTES = 10 * 1024 * 1024;
 
-export const portraitUrl = (mediaId: string) => `/api/media/${mediaId}/file`;
+/** Photo d'origine, puis sa petite copie (partout où elle est montrée en vignette). */
+const originalUrl = (mediaId: string) => `/api/media/${mediaId}/file`;
+export const portraitUrl = (mediaId: string) => `/api/media/${mediaId}/thumb`;
 
 /** Lit un fichier choisi en « data URL » (base64), comme le serveur l'attend. */
 const readAsDataUrl = (file: File) =>
@@ -75,7 +77,7 @@ export function Portrait({
   return (
     <div className="portrait">
       {portraitId ? (
-        <a href={portraitUrl(portraitId)} target="_blank" rel="noopener" title={t("portrait.open")}>
+        <a href={originalUrl(portraitId)} target="_blank" rel="noopener" title={t("portrait.open")}>
           <img className="avatar photo" src={portraitUrl(portraitId)} alt={t("portrait.alt", { name })} />
         </a>
       ) : (

@@ -18,7 +18,10 @@ import { kinshipRoutes } from "./routes/kinship.ts";
 import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
-import { mediaRoutes, portraitRoutes, renameSourceImages, sourceImageRoutes } from "./routes/media.ts";
+import { cleanupRoutes } from "./routes/cleanup.ts";
+import { fullTreeRoutes } from "./routes/full-tree.ts";
+import { Thumbnails } from "./media/thumbnails.ts";
+import { mediaRoutes, portraitRoutes, renameSourceImages, sourceImageRoutes, waitsForRefiling } from "./routes/media.ts";
 import { convertedSummary, convertStoredImages } from "./media/convert-stored.ts";
 import { mediaImportRoutes } from "./routes/media-import.ts";
 import { ImageJobs } from "./media/image-jobs.ts";
@@ -96,7 +99,9 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
       // Une conversion ratée ne doit pas empêcher le démarrage.
     }
   }
-  renameImages();
+  // Des images encore rangées à l'ancienne façon (naissances/AD30/) : rien ne bouge sans l'accord du
+  // propriétaire, qui voit d'abord ce qui va changer (écran Médias, GET /api/media/refile).
+  if (!waitsForRefiling(store.realDb, config.mediaDir)) renameImages();
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",
     // Behind a reverse proxy, the visitor's address and the protocol (https)
@@ -122,7 +127,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(timelineRoutes(store), { prefix: "/api/timeline" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
-  await app.register(gedcomRoutes(store, backups), { prefix: "/api/gedcom" });
+  await app.register(gedcomRoutes(store, backups, config.mediaDir), { prefix: "/api/gedcom" });
   await app.register(personRoutes(store), { prefix: "/api/persons" });
   await app.register(personEditRoutes(store), { prefix: "/api/persons" });
   await app.register(relativeRoutes(store), { prefix: "/api/persons" });
@@ -145,13 +150,19 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
     app.log.info(`Images : ${c.memoryMb} Mo de mémoire (${c.memorySource === "container" ? "limite du conteneur" : c.memorySource === "setting" ? "STEMMA_IMAGE_MEMORY_MB" : "machine"}), ${c.cpus} cœur(s) ; moteur ${c.engine}, ${images.slots} image(s) à la fois, ${c.maxMegapixels} millions de pixels au plus.`);
   }
   await app.register(mediaImportRoutes(store, config.mediaDir, config.importDir, images), { prefix: "/api/media/import" });
-  await app.register(mediaRoutes(store, config.mediaDir, images), { prefix: "/api/media" });
+  const thumbnails = new Thumbnails({ cacheDir: path.join(config.dataDir, "cache", "vignettes"), mediaDir: config.mediaDir, images });
+  app.addHook("onClose", async () => thumbnails.close());
+  // Sans sharp, chaque image demande un décodage complet : trop lourd pour tout préparer d'avance.
+  if (process.env.NODE_ENV !== "test" && images.capacity.engine === "sharp") thumbnails.fillInBackground(() => store.realDb);
+  await app.register(mediaRoutes(store, config.mediaDir, images, thumbnails), { prefix: "/api/media" });
+  await app.register(cleanupRoutes(store, config.mediaDir), { prefix: "/api/cleanup" });
   await app.register(sourceImageRoutes(store, config.mediaDir, images), { prefix: "/api/sources" });
   await app.register(researchRoutes(store, backups), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });
   await app.register(kinshipRoutes(store), { prefix: "/api/tree" });
   await app.register(compactRoutes(store), { prefix: "/api/tree" });
+  await app.register(fullTreeRoutes(store), { prefix: "/api/tree" });
   await app.register(dashboardRoutes(store, backups), { prefix: "/api/dashboard" });
   await app.register(checkRoutes(store), { prefix: "/api/checks" });
   await app.register(syncHubRoutes(store, config.mediaDir), { prefix: "/api/sync" });

@@ -40,7 +40,7 @@ describe("images des actes", () => {
 
     const sent = await b.request("POST", `/api/sources/${source}/images`, { data: `data:image/png;base64,${PNG}`, fileName: "IMG_0042.png" });
     expect(sent.status).toBe(200);
-    expect(sent.json.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.png");
+    expect(sent.json.path).toBe("naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.png");
     expect(existsSync(path.join(t.config.mediaDir, sent.json.path))).toBe(true);
 
     // La même image une seconde fois sur la même source : refusée.
@@ -48,9 +48,9 @@ describe("images des actes", () => {
 
     // Une autre vue de l'acte, puis un PDF : rangés à côté, numéro de vue propre ou suffixe.
     const verso = await b.request("POST", `/api/sources/${source}/images`, { data: JPEG, view: "72" });
-    expect(verso.json.path).toBe("naissances/AD30/AD30_5E1234_0072_naissance_DUPONT_Jean-Pierre.jpg");
+    expect(verso.json.path).toBe("naissances/30/AD30_5E1234_0072_naissance_DUPONT_Jean-Pierre.jpg");
     const pdf = await b.request("POST", `/api/sources/${source}/images`, { data: PDF });
-    expect(pdf.json.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.pdf");
+    expect(pdf.json.path).toBe("naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.pdf");
 
     // La fiche de la personne montre les images de l'acte avec l'événement.
     const jean = (await b.request("GET", "/api/persons")).json[0].id;
@@ -134,7 +134,7 @@ describe("images des actes", () => {
     await b.request("PATCH", `/api/persons/${jean}`, { given: "Jean Paul" });
     const image = t.store.db.prepare("SELECT path, original_name FROM media WHERE id = ?").get(sent.json.mediaId) as { path: string; original_name: string };
     expect(image.original_name).toBe("IMG_0042.png");
-    expect(image.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Paul.png");
+    expect(image.path).toBe("naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Paul.png");
     expect(existsSync(path.join(t.config.mediaDir, image.path))).toBe(true);
     expect(existsSync(old)).toBe(false);
   });

@@ -1,10 +1,31 @@
 // Imports the fictional file tests/fixtures/famille-fictive.ged only.
 import { readFileSync } from "node:fs";
+import { crc32 } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
 const content = readFileSync(new URL("../../../tests/fixtures/famille-fictive.ged", import.meta.url), "utf8");
+
+/** Lit une archive ZIP sans compression par son répertoire central, en vérifiant les empreintes. */
+function unzip(zip: Buffer): Record<string, Buffer> {
+  const end = zip.length - 22;
+  expect(zip.readUInt32LE(end)).toBe(0x06054b50);
+  const out: Record<string, Buffer> = {};
+  let at = zip.readUInt32LE(end + 16);
+  for (let i = 0; i < zip.readUInt16LE(end + 10); i++) {
+    expect(zip.readUInt32LE(at)).toBe(0x02014b50);
+    const [crc, size, nameLength, extra] = [zip.readUInt32LE(at + 16), zip.readUInt32LE(at + 24), zip.readUInt16LE(at + 28), zip.readUInt16LE(at + 30)];
+    const local = zip.readUInt32LE(at + 42);
+    const name = zip.subarray(at + 46, at + 46 + nameLength).toString("utf8");
+    expect(zip.readUInt32LE(local)).toBe(0x04034b50);
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    out[name] = zip.subarray(start, start + size);
+    expect(crc32(out[name]!)).toBe(crc);
+    at += 46 + nameLength + extra;
+  }
+  return out;
+}
 
 let t: Awaited<ReturnType<typeof testServer>>;
 beforeEach(async () => {
@@ -93,6 +114,23 @@ describe("GEDCOM import", () => {
     const text = done.response.body;
     expect(text).toContain("1 SOUR STEMMA84");
     expect(text.match(/^0 @I\d+@ INDI/gm)).toHaveLength(6);
+
+    // Chaque partie peut être laissée de côté.
+    const bare = (await b.request("GET", "/api/gedcom/export?sources=without&notes=without&research=without&media=none&living=without")).response.body;
+    expect(bare).not.toMatch(/^\d+ (SOUR @|NOTE|REPO|OBJE|_RECH|_FNA)/m);
+    expect(bare).not.toMatch(/^0 @\w+@ (SOUR|REPO|NOTE)/m);
+    expect(bare).toContain("DUPONT");
+
+    // Avec les images : une archive ZIP, le GEDCOM et le dossier media.
+    const image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const act = ((await b.request("GET", "/api/sources")).json as { id: string; kind: string }[]).find((x) => x.kind !== "press")!;
+    const stored = (await b.request("POST", `/api/sources/${act.id}/images`, { data: image })).json.path as string;
+    const zip = await b.request("GET", "/api/gedcom/export?media=zip");
+    expect(zip.response.headers["content-type"]).toBe("application/zip");
+    const files = unzip(zip.response.rawPayload);
+    expect(Object.keys(files)).toEqual([expect.stringMatching(/^stemma84-.*\.ged$/), `media/${stored}`]);
+    expect(files[`media/${stored}`]!.equals(Buffer.from(image, "base64"))).toBe(true);
+    expect(Object.values(files)[0]!.toString("utf8")).toContain(`FILE media/${stored}`);
 
     // Le fichier exporté se réimporte à l'identique.
     await b.request("POST", "/api/gedcom/import", { content: text, replace: true });

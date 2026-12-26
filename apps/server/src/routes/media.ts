@@ -13,7 +13,8 @@
  *                                     image (ou PDF) d'un acte, rangée et nommée
  *                                     selon docs/nommage-des-medias.md (propriétaire et éditeurs)
  *   DELETE /api/sources/:id/images/:mediaId
- *                                     retire l'image de la source (le fichier reste)
+ *                                     retire l'image de la source (le fichier reste ; pour l'effacer
+ *                                     aussi : POST /api/media/delete)
  *   POST   /api/sources/:id/images/order {mediaIds}
  *                                     range les images de la source dans cet ordre (toutes,
  *                                     chacune une fois ; propriétaire et éditeurs)
@@ -24,6 +25,13 @@
  *                                     les sources dont l'ordre des images ne suit pas leurs noms
  *                                     de fichier, avec l'ordre attendu (voir core/media-order.ts) ;
  *                                     toutes les sources sans « sources » (toute personne connectée)
+ *   GET    /api/media/:id/thumb       vignette JPEG (400 pixels au plus) ; l'image elle-même si elle ne
+ *                                     peut pas en avoir
+ *   POST   /api/media/delete          {ids, eraseFiles} retire des images de l'arbre et, si on le
+ *                                     demande, efface leurs fichiers -> {media, erased}
+ *   GET    /api/media/refile          images dont le dossier ou le nom ne suit pas la règle -> {count, moves: [{from, to}]}
+ *                                     (propriétaire) ; ne modifie rien
+ *   POST   /api/media/refile          les range -> {renamed} (propriétaire)
  *   GET    /api/media/:id/annotations -> {strokes} traits dessinés sur l'image d'un acte
  *                                     (toute personne connectée)
  *   PUT    /api/media/:id/annotations {strokes} remplace les traits (propriétaire et éditeurs ;
@@ -35,15 +43,19 @@
  * d'un acte, aussi PDF, TIFF et BMP. Le TIFF et le BMP sont convertis en JPEG
  * au moment où ils sont rangés (media/decode.ts) : l'original n'est pas gardé.
  */
-import type { FastifyPluginAsync, FastifyReply } from "fastify";
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { buildMediaName, compactCallNumber, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
+import { buildMediaName, compactCallNumber, departmentCodeInText, departmentCodeOfName, departmentCodeOfPostalCode, fold, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
+import { requireRole } from "../auth/guard.ts";
+import { REVALIDATED } from "../security/headers.ts";
+import { eraseFiles, removeMedia } from "../media/remove.ts";
+import type { Thumbnails } from "../media/thumbnails.ts";
 import { sourceSubject } from "../sources/titles.ts";
 import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
 import { deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
@@ -101,6 +113,38 @@ function decodeUpload(value: unknown, max: number): Buffer {
 }
 
 /**
+ * Département (ou pays étranger) d'un acte, pour son dossier : celui du dépôt
+ * (son numéro, sinon son nom : « Archives départementales du Gard »), sinon
+ * celui du lieu de l'événement cité. Le nom d'archives communales n'est pas lu :
+ * celles de Vienne ne sont pas dans la Vienne.
+ */
+function filingPlace(
+  db: DatabaseSync,
+  sourceId: string,
+  repo: Record<string, string | null> | undefined,
+  eventType: string | null,
+): { departmentCode: string | null; country: string | null } {
+  if (repo?.kind === "AD" || repo?.kind === "AM") {
+    const code = repo.department_code || (repo.kind === "AD" ? departmentCodeInText(repo.name) : null);
+    if (code) return { departmentCode: code, country: null };
+  }
+  const places = db
+    .prepare(
+      `SELECT p.department_code, p.department_name, p.postal_code, p.country FROM citations c
+       JOIN events e ON e.id = c.event_id AND e.deleted_at IS NULL
+       JOIN places p ON p.id = e.place_id AND p.deleted_at IS NULL
+       WHERE c.source_id = ? AND c.deleted_at IS NULL ORDER BY e.type = ? DESC, c.created_at, c.rowid`,
+    )
+    .all(sourceId, eventType ?? "") as Record<string, string | null>[];
+  for (const p of places) {
+    if (p.country && fold(p.country) !== "france") return { departmentCode: null, country: p.country };
+    const code = p.department_code || departmentCodeOfName(p.department_name) || departmentCodeOfPostalCode(p.postal_code);
+    if (code) return { departmentCode: code, country: null };
+  }
+  return { departmentCode: null, country: null };
+}
+
+/**
  * Chemin d'une image d'acte, d'après la source et ce qu'elle cite : dépôt, cote,
  * vue, type d'acte et personnes du premier événement cité (voir docs/nommage-des-medias.md).
  */
@@ -112,9 +156,12 @@ export function sourceImagePath(db: DatabaseSync, sourceId: string, view: string
   // Première citation : quel acte, et de qui (même règle que le titre de la source).
   const subject = sourceSubject(db, sourceId);
   const people = subject.people.map((n) => ({ surname: n.surname, given: n.given.split(/\s+/).filter(Boolean).join("-") }));
+  const place = filingPlace(db, sourceId, repo, subject.eventType);
   const date = typeof source.document_date_sort === "string" ? source.document_date_sort.slice(0, 10) : undefined;
   return buildMediaName({
-    repository: repo ? { name: repo.name ?? "", kind: repo.kind as never, departmentCode: repo.department_code ?? undefined } : null,
+    repository: repo ? { name: repo.name ?? "", kind: repo.kind as never, departmentCode: repo.department_code ?? place.departmentCode ?? undefined } : null,
+    departmentCode: place.departmentCode,
+    country: place.country,
     callNumber: (source.call_number as string | null) ?? undefined,
     view: view ?? (source.view as string | null) ?? undefined,
     eventType: (subject.eventType as EventType | null) ?? null,
@@ -385,24 +432,38 @@ function hasWantedName(current: string, wanted: string): boolean {
  * renommée, cote ou vue corrigée. Le nom d'origine (original_name) ne change pas.
  *
  * Appelé après l'enregistrement d'une modification (hors de sa transaction :
- * un fichier renommé ne s'annule pas) et au démarrage. Une image n'est pas
- * touchée quand sa source a des citations sans rapport (rien pour choisir le
- * nom), quand son fichier sert aussi à une autre image, ou quand il manque.
+ * un fichier renommé ne s'annule pas) et au démarrage. Quand sa source a des
+ * citations sans rapport (rien pour choisir le nom), une image garde son nom et
+ * change seulement de dossier. Elle n'est pas touchée quand son fichier sert
+ * aussi à une autre image, ou quand il manque.
  * Si la base refuse le nouveau chemin, le fichier reprend son ancien nom.
  * Renvoie le nombre d'images renommées.
  */
 export function renameSourceImages(db: DatabaseSync, mediaDir: string, ids?: Iterable<string>): number {
-  const sources =
-    ids === undefined
-      ? (db.prepare("SELECT DISTINCT source_id AS id FROM media WHERE source_id IS NOT NULL AND deleted_at IS NULL").all() as { id: string }[]).map((r) => r.id)
-      : [...new Set(ids)];
   let renamed = 0;
-  for (const sourceId of sources) {
-    if (!db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) continue;
-    if (sourceSubject(db, sourceId).ambiguous) continue;
-    renamed += renameInOrder(db, mediaDir, sourceId);
-  }
+  for (const sourceId of sourcesWithImages(db, ids)) renamed += renameInOrder(db, mediaDir, sourceId);
   return renamed;
+}
+
+function sourcesWithImages(db: DatabaseSync, ids?: Iterable<string>): string[] {
+  const live = (
+    db.prepare("SELECT DISTINCT m.source_id AS id FROM media m JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL WHERE m.deleted_at IS NULL").all() as { id: string }[]
+  ).map((r) => r.id);
+  if (ids === undefined) return live;
+  const wanted = new Set(ids);
+  return live.filter((id) => wanted.has(id));
+}
+
+/** Ce que renameSourceImages ferait pour toutes les images : ancien et nouveau chemins. */
+export function planRefiling(db: DatabaseSync, mediaDir: string): { from: string; to: string }[] {
+  return sourcesWithImages(db).flatMap((id) => planInOrder(db, mediaDir, id).map(({ from, to }) => ({ from, to })));
+}
+
+/** Dossiers d'avant la 0.27 : « naissances/AD30/ », « deces/AD/ », ou le type d'acte seul. */
+const OLD_LAYOUT = /^(naissances|mariages|deces|militaire|recensements|notaires|autres)\/((AD|AM|AN|SHD)[0-9AB]*\/)?[^/]+$/;
+/** Reste-t-il des images rangées à l'ancienne façon, à montrer au propriétaire avant de les déplacer ? */
+export function waitsForRefiling(db: DatabaseSync, mediaDir: string): boolean {
+  return planRefiling(db, mediaDir).some((m) => OLD_LAYOUT.test(m.from));
 }
 
 /** `stem.ext` pour la première image, `stem_2.ext` pour la deuxième… */
@@ -412,16 +473,10 @@ function numbered(wanted: string, n: number): string {
   return dot > wanted.lastIndexOf("/") ? `${wanted.slice(0, dot)}_${n}${wanted.slice(dot)}` : `${wanted}_${n}`;
 }
 
-/**
- * Renomme les images d'une source d'après ce qu'elle montre, dans leur ordre :
- * la première sous le nom voulu, les suivantes au même nom suivies de _2, _3…
- * Deux images échangées échangent donc leurs noms (en passant par un nom
- * provisoire). Une image n'est pas touchée quand son fichier sert aussi à une
- * autre image ou qu'il manque ; quand le nom voulu est pris par un autre
- * fichier, elle prend le suivant libre. Renvoie le nombre d'images renommées.
- */
-function renameInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): number {
+/** Les renommages à faire pour les images d'une source (voir renameInOrder), sans rien toucher. */
+function planInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): { id: string; from: string; to: string }[] {
   const images = sourceImages(db, sourceId);
+  const keepNames = sourceSubject(db, sourceId).ambiguous;
   const ours = new Set(images.map((i) => i.path));
   const seen = new Map<string, number>();
   const taken = new Set<string>();
@@ -429,7 +484,9 @@ function renameInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): nu
   for (const image of images) {
     const ext = path.extname(image.path).slice(1).toLowerCase() || "jpg";
     // Une image rangée sans vue reprend celle de son nom d'origine (rattrape les anciens ajouts).
-    const wanted = sourceImagePath(db, sourceId, image.view ?? viewFromFileName(image.originalName), ext);
+    const named = sourceImagePath(db, sourceId, image.view ?? viewFromFileName(image.originalName), ext);
+    // Citations sans rapport : rien ne dit quelles personnes l'image montre, elle garde son nom.
+    const wanted = keepNames ? `${path.posix.dirname(named)}/${path.posix.basename(image.path)}` : named;
     const n = (seen.get(wanted) ?? 0) + 1;
     seen.set(wanted, n);
     let target = numbered(wanted, n);
@@ -452,6 +509,19 @@ function renameInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): nu
     taken.add(target);
     plan.push({ id: image.id, from: image.path, to: target });
   }
+  return plan;
+}
+
+/**
+ * Renomme les images d'une source d'après ce qu'elle montre, dans leur ordre :
+ * la première sous le nom voulu, les suivantes au même nom suivies de _2, _3…
+ * Deux images échangées échangent donc leurs noms (en passant par un nom
+ * provisoire). Une image n'est pas touchée quand son fichier sert aussi à une
+ * autre image ou qu'il manque ; quand le nom voulu est pris par un autre
+ * fichier, elle prend le suivant libre. Renvoie le nombre d'images renommées.
+ */
+function renameInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): number {
+  const plan = planInOrder(db, mediaDir, sourceId);
   if (plan.length === 0) return 0;
   // 1. Chaque fichier sous un nom provisoire, pour que deux images puissent échanger leurs noms.
   const moved: { id: string; from: string; temp: string; to: string; done?: boolean }[] = [];
@@ -665,6 +735,8 @@ export function cleanAnnotations(v: unknown): AnnotationStroke[] {
 
 /** Un média de la médiathèque : image d'acte (rangée dans une source) ou portrait. */
 export interface MediaItem {
+  /** Types des actes que montre l'image (BIRT, MARR… ou PRESS) ; vide : aucun acte reconnu. */
+  types: string[];
   id: string;
   kind: "act" | "portrait";
   /** Nom du fichier d'origine (tel qu'envoyé ou importé). */
@@ -682,6 +754,9 @@ export interface MediaItem {
 }
 
 /** Tous les médias, du plus récent au plus ancien, avec leur source et leurs personnes. */
+/** Types proposés dans le filtre : le baptême sous toutes ses balises, la crémation avec l'inhumation. */
+const mediaType = (eventType: string | null) => (eventType === "CHR" ? "BAPM" : eventType === "CREM" ? "BURI" : eventType);
+
 export function listMedia(db: DatabaseSync): MediaItem[] {
   const name = db.prepare("SELECT surname, given FROM person_names WHERE person_id = ? AND position = 0 AND deleted_at IS NULL");
   const alive = db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL");
@@ -710,6 +785,13 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
     }
     return list;
   };
+  // Ce que montre chaque acte (naissance, mariage…), d'après son titre et ce qu'il prouve.
+  const kindOf = db.prepare("SELECT kind FROM sources WHERE id = ?");
+  const typeOf = new Map<string, string | null>();
+  const typeOfSource = (sourceId: string) => {
+    if (!typeOf.has(sourceId)) typeOf.set(sourceId, kindOf.get(sourceId)?.kind === "press" ? "PRESS" : mediaType(sourceSubject(db, sourceId).eventType));
+    return typeOf.get(sourceId)!;
+  };
   // Pages identiques rangées dans plusieurs sources : empreinte → actes.
   const actsOf = new Map<string, OtherAct[]>();
   for (const r of db
@@ -736,8 +818,11 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
     const portraits = sourceId ? [] : (portraitOf.all(id) as { id: string }[]).map((r) => person(String(r.id)));
     // Un ancien portrait retiré de sa fiche n'est plus montré.
     if (!sourceId && portraits.length === 0) return [];
+    const otherActs = sourceId ? (actsOf.get(String(m.sha256)) ?? []).filter((a) => a.sourceId !== sourceId) : [];
+    const types = sourceId ? [sourceId, ...otherActs.map((a) => a.sourceId)].map(typeOfSource) : [];
     return [{
       id,
+      types: [...new Set(types.filter((x): x is string => x !== null))],
       kind: sourceId ? "act" : "portrait",
       fileName: String(m.original_name || path.basename(String(m.path))),
       storedName: path.basename(String(m.path)),
@@ -746,7 +831,7 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
       addedAt: String(m.created_at),
       source: sourceId ? { id: sourceId, title: String(m.title), kind: String(m.kind), view: m.view ? String(m.view) : null } : null,
       people: sourceId ? peopleOfSource(sourceId) : portraits,
-      otherActs: sourceId ? (actsOf.get(String(m.sha256)) ?? []).filter((a) => a.sourceId !== sourceId) : [],
+      otherActs,
     }];
   });
 }
@@ -830,9 +915,40 @@ export interface PreviewQuery {
 }
 
 export const mediaRoutes =
-  (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
+  (store: Store, mediaDir: string, images: ImageJobs, thumbnails: Thumbnails): FastifyPluginAsync =>
   async (app) => {
+    app.post("/delete", async (request, reply) => {
+      let paths: string[] | null = null;
+      let erase = false;
+      let touched = new Set<string>();
+      const answer = edit(store, request, reply, (db, body) => {
+        const ids = body.ids;
+        if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5000 || !ids.every((id) => typeof id === "string")) throw new Invalid();
+        const live = db.prepare("SELECT source_id FROM media WHERE id = ? AND deleted_at IS NULL");
+        touched = new Set((ids as string[]).map((id) => live.get(id)?.source_id).filter((s): s is string => typeof s === "string"));
+        const removed = removeMedia(db, ids as string[]);
+        if (removed.length === 0) return false;
+        for (const sourceId of touched) setImageOrder(db, sourceId, sourceImages(db, sourceId).map((i) => i.id));
+        paths = removed;
+        erase = body.eraseFiles === true;
+        return { ok: true };
+      });
+      if (!paths) return answer;
+      const erased = erase ? eraseFiles(store.realDb, mediaDir, paths) : 0;
+      // Un nom libéré par un fichier effacé revient à l'image suivante de l'acte.
+      if (erased && touched.size) store.onSourcesChanged?.(touched);
+      return { media: (paths as string[]).length, erased };
+    });
     app.get("/", async () => listMedia(store.db));
+    app.get("/refile", async (request, reply) => {
+      if (!requireRole(request, reply, "owner")) return reply;
+      const moves = planRefiling(store.realDb, mediaDir);
+      return { count: moves.length, moves };
+    });
+    app.post("/refile", async (request, reply) => {
+      if (!requireRole(request, reply, "owner")) return reply;
+      return { renamed: renameSourceImages(store.realDb, mediaDir) };
+    });
     app.get<{ Querystring: { sources?: string } }>("/order-check", async (request) => {
       const ids = request.query.sources?.split(",").filter(Boolean).slice(0, 2000);
       return imageOrderChecks(store.db, ids?.length ? ids : undefined);
@@ -902,8 +1018,8 @@ export const mediaRoutes =
         return previewFailure(reply, e, String(media.mime_type));
       }
     });
-    app.get<WithId>("/:id/file", async (request, reply) => {
-      const media = store.db.prepare("SELECT path, mime_type FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
+    const sendImage = async (request: FastifyRequest<WithId>, reply: FastifyReply, small: boolean) => {
+      const media = store.db.prepare("SELECT path, mime_type, sha256 FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
       if (!media) return reply.code(404).send({ error: "not_found" });
       let file: string;
       try {
@@ -912,12 +1028,17 @@ export const mediaRoutes =
         return reply.code(404).send({ error: "not_found" });
       }
       if (!existsSync(file)) return reply.code(404).send({ error: "not_found" });
+      const thumb = small ? await thumbnails.get({ sha256: String(media.sha256), path: String(media.path), mimeType: String(media.mime_type) }) : null;
+      const etag = `"${String(media.sha256)}${thumb ? "-v" : ""}"`;
+      reply.header("Cache-Control", REVALIDATED).header("ETag", etag).header("X-Content-Type-Options", "nosniff");
+      if (request.headers["if-none-match"] === etag) return reply.code(304).send();
+      if (thumb) return reply.header("Content-Type", "image/jpeg").send(thumb);
       return reply
         .header("Content-Type", String(media.mime_type))
-        .header("Cache-Control", "private, max-age=86400")
-        .header("X-Content-Type-Options", "nosniff")
         .header("Content-Length", String(statSync(file).size))
         // En flux : un gros scan n'est pas chargé en entier dans la mémoire du serveur.
         .send(createReadStream(file));
-    });
+    };
+    app.get<WithId>("/:id/file", (request, reply) => sendImage(request, reply, false));
+    app.get<WithId>("/:id/thumb", (request, reply) => sendImage(request, reply, true));
   };

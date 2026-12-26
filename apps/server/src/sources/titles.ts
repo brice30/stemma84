@@ -19,7 +19,7 @@
  * saisie : date de création, puis ordre d'enregistrement.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { sourceTitleParts, standardSourceTitle, type CitationSubject } from "@stemma84/core";
+import { documentFromTitle, documentProves, eventTypeOfDocument, sourceTitleParts, standardSourceTitle, type CitationSubject } from "@stemma84/core";
 import { updateRow } from "../tree/write.ts";
 
 /** Toutes les citations d'une source, dans l'ordre de saisie : événement cité et personnes. */
@@ -68,9 +68,12 @@ export function sourceSubject(
   const parts = sourceTitleParts(titles?.title, all, titles?.title_original);
   if (parts && !parts.citation) return { eventType: parts.conflict[0]?.eventType ?? null, people: [], ambiguous: true };
   const chosen = parts?.citation ?? all[0];
-  return chosen
-    ? { eventType: chosen.eventType, people: chosen.people.map((p) => ({ surname: p.surname, given: p.given ?? "" })), ambiguous: false }
-    : { eventType: null, people: [], ambiguous: false };
+  // Un acte de décès cité seulement pour dater une naissance, ou rattaché à la
+  // personne sans événement, reste un acte de décès : son titre le dit.
+  const document = documentFromTitle(titles?.title) ?? documentFromTitle(titles?.title_original);
+  const cited = chosen?.eventType ?? null;
+  const eventType = document && !documentProves(document, cited) ? eventTypeOfDocument(document) : cited;
+  return { eventType, people: (chosen?.people ?? []).map((p) => ({ surname: p.surname, given: p.given ?? "" })), ambiguous: false };
 }
 
 /** Titre standard d'une source, ou null s'il ne peut pas être calculé. */

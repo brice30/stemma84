@@ -5,7 +5,7 @@
  *
  * `from` et `to` (années, facultatives) limitent à une période ce qui est daté :
  * nombre d'événements, naissances et décès par période, âge à la première union,
- * écart d'âge entre conjoints (année du mariage ou du PACS), origine des ancêtres (année de
+ * écart d'âge entre conjoints (année de l'union), origine des ancêtres (année de
  * naissance) et communes les plus présentes. Sans dates, rien n'est compté dans
  * une période choisie. Les tuiles de synthèse (individus, sources…) restent
  * sur tout l'arbre.
@@ -25,7 +25,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { regionOfDepartment } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
-import { BIRTH, DEATH, UNION } from "../persons/record.ts";
+import { BIRTH, DEATH } from "../persons/record.ts";
 import { readPreferences } from "./preferences.ts";
 import { livingPersonIds } from "../privacy/living.ts";
 import { couple, parentFamily } from "./tree.ts";
@@ -39,12 +39,20 @@ const ACTS = ["BIRT", "CHR", "BAPM", "MARR", "DEAT", "BURI"];
 
 const inList = (list: string[]) => list.map(() => "?").join(",");
 /**
- * Union d'un couple, pour l'âge à la première union et l'écart entre conjoints :
- * le mariage, ou le PACS. Le PACS n'a pas de balise GEDCOM à lui : c'est un
- * événement de couple « EVEN » dont le type (TYPE PACS chez Heredis) donne le libellé.
+ * Ce qui fait compter un couple parmi les unions (tuile, âge à la première
+ * union, écart entre conjoints) : un mariage, un PACS ou une union libre, même
+ * sans source ; et tout autre événement du couple daté et sourcé, quel que soit
+ * son type ou son libellé, sauf ce qui dit la fin du couple (divorce,
+ * séparation). PACS et union libre n'ont pas de balise GEDCOM : ce sont des
+ * événements « EVEN » dont le type (TYPE PACS chez Heredis) donne le libellé.
  */
 const PACS = (e: string) => `(${e}.type = 'EVEN' AND (lower(${e}.label) LIKE '%pacs%' OR lower(${e}.label) LIKE '%pacte civil%'))`;
-const UNION_EVENT = (e: string) => `(${e}.type = 'MARR' OR ${PACS(e)})`;
+const FREE_UNION = (e: string) => `(${e}.type = 'EVEN' AND (lower(${e}.label) LIKE '%union libre%' OR lower(${e}.label) LIKE '%concubinage%'))`;
+const ENDING = (e: string) =>
+  `(${e}.type IN ('DIV', 'DIVF', 'ANUL') OR lower(COALESCE(${e}.label, '')) LIKE '%divorce%' OR lower(COALESCE(${e}.label, '')) LIKE '%paration%' OR lower(COALESCE(${e}.label, '')) LIKE '%dissolution%')`;
+const SOURCED = (e: string) => `EXISTS (SELECT 1 FROM citations uc JOIN sources us ON us.id = uc.source_id AND us.deleted_at IS NULL WHERE uc.event_id = ${e}.id AND uc.deleted_at IS NULL)`;
+const UNION_EVENT = (e: string) =>
+  `(NOT ${ENDING(e)} AND (${e}.type = 'MARR' OR ${PACS(e)} OR ${FREE_UNION(e)} OR (${e}.date_sort IS NOT NULL AND ${SOURCED(e)})))`;
 const yearOf = (sort: unknown) => {
   const y = Number(String(sort ?? "").slice(0, 4));
   return Number.isFinite(y) && y > 0 ? y : null;
@@ -145,20 +153,30 @@ export const dashboardRoutes =
              UNION ALL SELECT MAX(updated_at) FROM citations)`,
         )
         .get() as Row;
-      // `pacs` : compter aussi les PACS (tuile des unions).
-      const count = (types: string[], pacs = false) =>
+      const count = (types: string[]) =>
         num(
           (
             db
               .prepare(
-                `SELECT COUNT(*) AS n FROM events e WHERE e.deleted_at IS NULL AND (e.type IN (${inList(types)})${pacs ? ` OR ${PACS("e")}` : ""})
+                `SELECT COUNT(*) AS n FROM events e WHERE e.deleted_at IS NULL AND e.type IN (${inList(types)})
                    AND (e.person_id IS NULL OR EXISTS (SELECT 1 FROM persons p WHERE p.id = e.person_id AND p.deleted_at IS NULL))
                    AND (e.family_id IS NULL OR EXISTS (SELECT 1 FROM families f WHERE f.id = e.family_id AND f.deleted_at IS NULL))${ep.sql}`,
               )
               .get(...types, ...ep.params) as Row
           ).n,
         );
-      const events = { birth: count(["BIRT"]), baptism: count(["BAPM", "CHR"]), union: count(UNION, true), death: count(["DEAT"]), burial: count(["BURI", "CREM"]) };
+      // Les unions sont des couples, comptés une fois chacun ; le détail suit le mariage, sinon le PACS, sinon l'union libre.
+      const unionRow = db
+        .prepare(
+          `SELECT COUNT(*) AS total, SUM(married) AS married, SUM(NOT married AND pacs) AS pacs, SUM(NOT married AND NOT pacs AND free) AS free
+           FROM (SELECT MAX(e.type = 'MARR') AS married, MAX(COALESCE(${PACS("e")}, 0)) AS pacs, MAX(COALESCE(${FREE_UNION("e")}, 0)) AS free
+                 FROM events e JOIN families f ON f.id = e.family_id AND f.deleted_at IS NULL
+                 WHERE e.deleted_at IS NULL AND ${UNION_EVENT("e")}${ep.sql} GROUP BY f.id)`,
+        )
+        .get(...ep.params) as Row;
+      const unions = { total: num(unionRow.total), married: num(unionRow.married), pacs: num(unionRow.pacs), free: num(unionRow.free), other: 0 };
+      unions.other = unions.total - unions.married - unions.pacs - unions.free;
+      const events = { birth: count(["BIRT"]), baptism: count(["BAPM", "CHR"]), union: unions.total, death: count(["DEAT"]), burial: count(["BURI", "CREM"]) };
 
       const usedPlaces = `SELECT DISTINCT place_id FROM events WHERE place_id IS NOT NULL AND deleted_at IS NULL`;
       const placesRow = db
@@ -231,7 +249,7 @@ export const dashboardRoutes =
         }
       }
 
-      // Âge moyen à la première union (mariage ou PACS), par demi-siècle de l'union.
+      // Âge moyen à la première union (voir UNION_EVENT), par demi-siècle de l'union.
       const firstUnions = db
         .prepare(
           `SELECT p.id, p.sex, MIN(e.date_sort) AS married,
@@ -260,7 +278,7 @@ export const dashboardRoutes =
 
       // Écart d'âge entre conjoints, par demi-siècle de l'union : de combien d'années
       // le mari est l'aîné (négatif : l'épouse est l'aînée). Couples homme-femme
-      // dont les deux naissances et l'union (mariage ou PACS, le plus ancien) sont datées.
+      // dont les deux naissances et l'union (la plus ancienne) sont datées.
       const couples = db
         .prepare(
           `SELECT f.id,
@@ -427,6 +445,7 @@ export const dashboardRoutes =
         progress: { startedAt: str(people.started), lastChangeAt: str(lastChange.at) },
         people: { total: num(people.total), recent: num(people.recent), male: num(people.male), female: num(people.female), unknown: num(people.unknown), living: canSeeLiving ? living.size : null },
         events,
+        unions,
         places,
         sources,
         names,

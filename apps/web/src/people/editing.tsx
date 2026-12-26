@@ -3,7 +3,8 @@
  * Dates are typed in French and checked while typing (the result is shown
  * under the field); the server reads them the same way (parseDateInput).
  */
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type HTMLAttributes, type ReactNode, type Ref } from "react";
+import { useFileDrop } from "../sources/fileDrop.ts";
 import { IconLibraryPhoto, IconCheck, IconChevronDown, IconChevronRight, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
 import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
@@ -389,9 +390,9 @@ export const placeBody = (places: Place[], typed: string) => {
   return { placeName: typed };
 };
 
-export function Field({ label, hint, children, wide }: { label: string; hint?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Field({ label, hint, children, wide, className, dropProps }: { label: string; hint?: ReactNode; children: ReactNode; wide?: boolean; className?: string; dropProps?: HTMLAttributes<HTMLLabelElement> }) {
   return (
-    <label className={wide ? "wide" : undefined}>
+    <label className={[wide && "wide", className].filter(Boolean).join(" ") || undefined} {...dropProps}>
       {label}
       {children}
       {hint && <span className="hint">{hint}</span>}
@@ -580,6 +581,16 @@ const NO_AGE = ["BIRT", "OCCU"];
 
 const PERSON_TYPES = ["BIRT", "BAPM", "OCCU", "RESI", "CENS", "MILI", "EDUC", "CONF", "FCOM", "EMIG", "IMMI", "NATU", "WILL", "PROB", "DEAT", "BURI", "EVEN"];
 const FAMILY_TYPES = ["MARR", "MARB", "MARC", "ENGA", "DIV", "EVEN"];
+/**
+ * Unions sans balise GEDCOM : proposées comme des types dans la liste, elles
+ * sont enregistrées en « autre événement » avec ce libellé, comme Heredis.
+ */
+const UNION_LABELS = [
+  { choice: "PACS", label: "PACS" },
+  { choice: "FREE", label: "Union libre" },
+] as const;
+const choiceOf = (type: string, label: string) =>
+  (type === "EVEN" && UNION_LABELS.find((u) => u.label.toLowerCase() === label.trim().toLowerCase())?.choice) || type;
 const RESEARCH = ["none", "to_do", "in_progress", "done"] as const;
 
 const typeName = (type: string) => {
@@ -685,6 +696,7 @@ export function EventForm({
   // Images déjà dans l'arbre, choisies pour l'acte (rangées aussi dans sa source à l'enregistrement).
   const [picked, setPicked] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
+  const fileDrop = useFileDrop(!event, (dropped) => setFiles((old) => [...old, ...dropped]));
   // Nouvel événement : l'état de recherche proposé est celui des préférences, pour que le formulaire montre ce qui sera enregistré.
   useEffect(() => {
     if (event) return;
@@ -829,12 +841,28 @@ export function EventForm({
     <EditForm onSubmit={submit} onCancel={onCancel} dirty={dirty} onKeyDown={keyDown}>
       <div className="form-grid">
         <Field label={t("edit.type")}>
-          <select value={v.type} onChange={(e) => set({ type: e.target.value })} autoFocus={!focusDate && (initialType === undefined || chooseType)}>
-            {typeList.map((type) => (
+          <select
+            value={isFamily ? choiceOf(v.type, v.label) : v.type}
+            onChange={(e) => {
+              const union = UNION_LABELS.find((u) => u.choice === e.target.value);
+              // Quitter « PACS » pour un mariage ne doit pas laisser « PACS » en libellé.
+              const label = choiceOf(v.type, v.label) !== v.type ? "" : v.label;
+              set(union ? { type: "EVEN", label: union.label } : { type: e.target.value, label });
+            }}
+            autoFocus={!focusDate && (initialType === undefined || chooseType)}
+          >
+            {typeList.flatMap((type) => [
               <option key={type} value={type}>
                 {typeName(type)}
-              </option>
-            ))}
+              </option>,
+              ...(isFamily && type === "MARR"
+                ? UNION_LABELS.map((u) => (
+                    <option key={u.choice} value={u.choice}>
+                      {t(`edit.union.${u.choice}`)}
+                    </option>
+                  ))
+                : []),
+            ])}
           </select>
         </Field>
         {!labelInDetails && labelField}
@@ -842,7 +870,7 @@ export function EventForm({
         <PlaceField label={t("edit.place")} value={v.place} onChange={(place) => set({ place })} />
         {ageUpFront && ageFields}
         {!event && v.type !== "OCCU" && (
-          <Field label={t("edit.actFiles")} wide hint={files.length > 0 ? t("edit.actFilesChosen", { count: files.length }) : t("edit.actFilesHint")}>
+          <Field label={t("edit.actFiles")} wide className={fileDrop.over ? "file-drop drop-over" : "file-drop"} dropProps={fileDrop.props} hint={files.length > 0 ? t("edit.actFilesChosen", { count: files.length }) : t("edit.actFilesHint")}>
             <input type="file" multiple accept={ACCEPTED_TYPES} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
             <button type="button" className="secondary small" onClick={() => setPicking((p) => !p)} title={t("picker.openHint")}>
               <IconLibraryPhoto size={14} /> {t("picker.open")}

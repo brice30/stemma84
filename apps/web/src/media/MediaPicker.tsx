@@ -12,7 +12,8 @@ import { IconCheck, IconFile, IconSearch, IconX } from "@tabler/icons-react";
 import { fold } from "@stemma84/core";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
-import { fileUrl, opensAsFile } from "../sources/SourceImages.tsx";
+import { opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
+import { useAutoMore } from "./useAutoMore.ts";
 
 interface MediaItem {
   id: string;
@@ -55,6 +56,7 @@ export function MediaPicker({
       return words.every((w) => text.includes(w));
     });
   }, [items, query]);
+  const more = useAutoMore<HTMLButtonElement>(shown.length > limit ? limit : 0, () => setLimit((l) => l + PAGE));
 
   return (
     <div className="media-picker card">
@@ -86,7 +88,7 @@ export function MediaPicker({
           {shown.slice(0, limit).map((m) => (
             <li key={m.id}>
               <button type="button" className="media-picker-item" disabled={busy} onClick={() => onPick(m.id)} title={t("picker.choose")}>
-                <span className="source-thumb">{opensAsFile(m.mimeType) ? <IconFile size={36} /> : <img src={fileUrl(m.id)} alt="" loading="lazy" />}</span>
+                <span className="source-thumb">{opensAsFile(m.mimeType) ? <IconFile size={36} /> : <img src={thumbUrl(m.id)} alt="" loading="lazy" />}</span>
                 <span className="media-picker-caption">
                   {m.source?.title ?? m.fileName}
                   {m.source?.view && <span className="hint"> · {t("sourceImages.viewShort", { view: m.source.view })}</span>}
@@ -100,7 +102,7 @@ export function MediaPicker({
         </ul>
       )}
       {shown.length > limit && (
-        <button type="button" className="secondary small" onClick={() => setLimit((l) => l + PAGE)}>
+        <button ref={more} type="button" className="secondary small" onClick={() => setLimit((l) => l + PAGE)}>
           {t("picker.more", { count: shown.length - limit })}
         </button>
       )}

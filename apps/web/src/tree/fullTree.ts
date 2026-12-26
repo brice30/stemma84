@@ -1,0 +1,392 @@
+/**
+ * Affichage complet : tous les individus de l'arbre d'un coup, chacun une seule
+ * fois (fratries, conjoints, leurs parents, leurs enfants…).
+ *
+ * Disposition : les personnes unies forment un groupe, côte à côte sur la même
+ * rangée ; les enfants sont une rangée sous leurs parents (deux rangées ou plus
+ * quand une union relie des générations différentes). L'ordre dans chaque rangée
+ * est cherché en rapprochant chacun de ses parents et de ses enfants, puis les
+ * places sont calculées de même, sans que rien ne se chevauche. Les branches
+ * reliées à personne d'autre sont dessinées à part, en dessous, et les personnes
+ * sans aucun lien en grille, tout en bas.
+ */
+import type { CompactPerson } from "./compact.ts";
+
+export interface FullFamily {
+  id: string;
+  partners: string[];
+  children: string[];
+  marriageYear: string | null;
+  marriagePlace: string | null;
+}
+export interface FullData {
+  refId: string | null;
+  people: Record<string, CompactPerson>;
+  families: FullFamily[];
+}
+
+export const FULL_W = 150;
+export const FULL_H = 62;
+const PARTNER_GAP = 20;
+const GROUP_GAP = 16;
+/** Écart entre deux rangées, sans les traits ; chaque barre de fratrie qui en croise une autre en ajoute une. */
+const ROW_GAP = 44;
+const LANE = 7;
+const MARGIN = 40;
+const BLOCK_GAP = 70;
+
+export interface FullBox {
+  id: string;
+  x: number;
+  y: number;
+}
+export interface FullLine {
+  d: string;
+  /** Cadre du trait, pour ne dessiner que ce qui est à l'écran. */
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+export interface FullLayout {
+  width: number;
+  height: number;
+  boxes: FullBox[];
+  lines: FullLine[];
+  labels: { key: string; x: number; y: number; family: FullFamily }[];
+  /** Nombre de branches séparées, et de personnes sans aucun lien. */
+  branches: number;
+  loners: number;
+}
+
+/** Personnes unies entre elles, dans l'ordre où elles sont dessinées. */
+interface Group {
+  members: string[];
+  row: number;
+  x: number;
+  width: number;
+  up: Edge[];
+  down: Edge[];
+}
+/** Lien parents → enfant : les deux groupes, et où il s'attache dans chacun. */
+interface Edge {
+  parent: Group;
+  child: Group;
+  parentAt: () => number;
+  childAt: () => number;
+}
+
+const memberX = (g: Group, id: string) => g.members.indexOf(id) * (FULL_W + PARTNER_GAP) + FULL_W / 2;
+
+/** Ordre des personnes unies : chacune à côté de son conjoint, celle qui a plusieurs unions au milieu. */
+function chain(ids: string[], partnersOf: Map<string, string[]>, sexOf: (id: string) => string): string[] {
+  if (ids.length === 1) return ids;
+  const degree = (id: string) => partnersOf.get(id)?.length ?? 0;
+  // Partir d'un bout : une personne unie une seule fois, un homme de préférence (le mari à gauche).
+  const start = [...ids].sort((a, b) => degree(a) - degree(b) || Number(sexOf(b) === "M") - Number(sexOf(a) === "M"))[0]!;
+  const order: string[] = [];
+  const seen = new Set([start]);
+  const stack = [start];
+  while (stack.length) {
+    const id = stack.pop()!;
+    order.push(id);
+    // Les plus reliés en dernier sur la pile, donc visités après les bouts de chaîne.
+    const next = (partnersOf.get(id) ?? []).filter((p) => !seen.has(p)).sort((a, b) => degree(b) - degree(a));
+    for (const p of next) {
+      seen.add(p);
+      stack.push(p);
+    }
+  }
+  return order;
+}
+
+/** Places les plus proches des places voulues, dans l'ordre donné et sans chevauchement (moindres carrés). */
+function spread(groups: Group[], wanted: number[]): void {
+  const blocks: { sum: number; n: number; from: number }[] = [];
+  let offset = 0;
+  const offsets = groups.map((g) => {
+    const at = offset;
+    offset += g.width + GROUP_GAP;
+    return at;
+  });
+  groups.forEach((_, i) => {
+    blocks.push({ sum: wanted[i]! - offsets[i]!, n: 1, from: i });
+    while (blocks.length > 1) {
+      const b = blocks[blocks.length - 1]!;
+      const a = blocks[blocks.length - 2]!;
+      if (a.sum / a.n <= b.sum / b.n) break;
+      blocks.pop();
+      a.sum += b.sum;
+      a.n += b.n;
+    }
+  });
+  blocks.forEach((b, k) => {
+    const end = blocks[k + 1]?.from ?? groups.length;
+    for (let i = b.from; i < end; i++) groups[i]!.x = b.sum / b.n + offsets[i]!;
+  });
+}
+
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+
+export function layoutFull(data: FullData): FullLayout {
+  const sexOf = (id: string) => data.people[id]?.sex ?? "U";
+  const families = data.families
+    .map((f) => ({ ...f, partners: f.partners.filter((p) => data.people[p]), children: f.children.filter((c) => data.people[c]) }))
+    .filter((f) => f.partners.length + f.children.length > 1);
+
+  // 1. Groupes de personnes unies.
+  const partnersOf = new Map<string, string[]>();
+  for (const f of families) {
+    const [a, b] = f.partners;
+    if (!a || !b || a === b) continue;
+    if (!partnersOf.get(a)?.includes(b)) partnersOf.set(a, [...(partnersOf.get(a) ?? []), b]);
+    if (!partnersOf.get(b)?.includes(a)) partnersOf.set(b, [...(partnersOf.get(b) ?? []), a]);
+  }
+  const groupOf = new Map<string, Group>();
+  for (const id of Object.keys(data.people)) {
+    if (groupOf.has(id)) continue;
+    const ids = [id];
+    const seen = new Set(ids);
+    for (let i = 0; i < ids.length; i++) for (const p of partnersOf.get(ids[i]!) ?? []) if (!seen.has(p)) (seen.add(p), ids.push(p));
+    const members = chain(ids, partnersOf, sexOf);
+    const group: Group = { members, row: 0, x: 0, width: members.length * (FULL_W + PARTNER_GAP) - PARTNER_GAP, up: [], down: [] };
+    for (const m of members) groupOf.set(m, group);
+  }
+
+  // 2. Liens entre groupes. Une fratrie dont aucun parent n'est connu est tenue ensemble par son premier membre.
+  const siblings = new Map<Group, Set<Group>>();
+  const tie = (a: Group, b: Group) => {
+    if (a === b) return;
+    siblings.set(a, (siblings.get(a) ?? new Set()).add(b));
+    siblings.set(b, (siblings.get(b) ?? new Set()).add(a));
+  };
+  for (const f of families) {
+    if (f.partners.length === 0) {
+      for (const c of f.children.slice(1)) tie(groupOf.get(f.children[0]!)!, groupOf.get(c)!);
+      continue;
+    }
+    const parent = groupOf.get(f.partners[0]!)!;
+    for (const c of f.children) {
+      const child = groupOf.get(c)!;
+      if (child === parent) continue;
+      const edge: Edge = { parent, child, parentAt: () => mean(f.partners.map((p) => memberX(parent, p))), childAt: () => memberX(child, c) };
+      parent.down.push(edge);
+      child.up.push(edge);
+    }
+  }
+
+  // 3. Branches séparées et rangée de chaque groupe, en partant de la personne de référence.
+  const blocks: Group[][] = [];
+  const placed = new Set<Group>();
+  const starts = [data.refId, ...Object.keys(data.people)].filter((id): id is string => id !== null && groupOf.has(id));
+  const loners: string[] = [];
+  for (const id of starts) {
+    const first = groupOf.get(id)!;
+    if (placed.has(first)) continue;
+    placed.add(first);
+    const block = [first];
+    for (let i = 0; i < block.length; i++) {
+      const g = block[i]!;
+      const visit = (other: Group, row: number) => {
+        if (placed.has(other)) return;
+        placed.add(other);
+        other.row = row;
+        block.push(other);
+      };
+      for (const s of siblings.get(g) ?? []) visit(s, g.row);
+      for (const e of g.up) visit(e.parent, g.row - 1);
+      for (const e of g.down) visit(e.child, g.row + 1);
+    }
+    if (block.length === 1 && first.members.length === 1) loners.push(first.members[0]!);
+    else blocks.push(block);
+  }
+  for (const block of blocks) settleRows(block);
+  // La branche de la personne de référence d'abord, puis les autres de la plus grande à la plus petite.
+  const main = blocks[0] && data.refId && blocks[0].includes(groupOf.get(data.refId)!) ? blocks.shift()! : null;
+  blocks.sort((a, b) => b.length - a.length);
+  if (main) blocks.unshift(main);
+
+  // 4. Chaque branche est disposée à part, puis rangée sous les précédentes, côte à côte quand elles sont petites.
+  const boxes: FullBox[] = [];
+  const lines: FullLine[] = [];
+  const labels: FullLayout["labels"] = [];
+  const familiesOf = new Map<Group, FullFamily[]>();
+  for (const f of families) {
+    const g = groupOf.get((f.partners[0] ?? f.children[0])!)!;
+    familiesOf.set(g, [...(familiesOf.get(g) ?? []), f]);
+  }
+  let shelfX = MARGIN;
+  let shelfY = MARGIN;
+  let shelfH = 0;
+  let width = 0;
+  let shelfWidth = 0;
+  for (const block of blocks) {
+    const drawn = layoutBlock(block, familiesOf, groupOf);
+    shelfWidth ||= Math.max(drawn.width, 3000);
+    if (shelfX > MARGIN && shelfX + drawn.width > shelfWidth + MARGIN) {
+      shelfX = MARGIN;
+      shelfY += shelfH + BLOCK_GAP;
+      shelfH = 0;
+    }
+    const [dx, dy] = [shelfX, shelfY];
+    for (const b of drawn.boxes) boxes.push({ id: b.id, x: b.x + dx, y: b.y + dy });
+    for (const l of drawn.labels) labels.push({ ...l, x: l.x + dx, y: l.y + dy });
+    for (const s of drawn.segments) lines.push(lineOf(s, dx, dy));
+    // La première branche est seule sur sa rangée : les autres sont « à part », en dessous.
+    shelfX = block === blocks[0] ? Infinity : shelfX + drawn.width + BLOCK_GAP;
+    shelfH = Math.max(shelfH, drawn.height);
+    width = Math.max(width, dx + drawn.width);
+  }
+  let height = blocks.length ? shelfY + shelfH : 0;
+  if (loners.length) {
+    const top = blocks.length ? height + BLOCK_GAP : MARGIN;
+    const perRow = Math.max(1, Math.floor((Math.max(shelfWidth, 1200) + GROUP_GAP) / (FULL_W + GROUP_GAP)));
+    loners.forEach((id, i) => boxes.push({ id, x: MARGIN + (i % perRow) * (FULL_W + GROUP_GAP), y: top + Math.floor(i / perRow) * (FULL_H + GROUP_GAP) }));
+    width = Math.max(width, MARGIN + Math.min(perRow, loners.length) * (FULL_W + GROUP_GAP) - GROUP_GAP);
+    height = top + Math.ceil(loners.length / perRow) * (FULL_H + GROUP_GAP) - GROUP_GAP;
+  }
+  return { width: width + MARGIN, height: height + MARGIN, boxes, lines, labels, branches: blocks.length, loners: loners.length };
+}
+
+/** Un enfant est toujours plus bas que ses parents ; un ancêtre sans parents connus, juste au-dessus de son premier enfant. */
+function settleRows(block: Group[]): void {
+  // Nombre de passes borné : une boucle dans les données (quelqu'un parmi ses propres ancêtres) ne bloque rien.
+  for (let pass = 0, moved = true; moved && pass < 200; pass++) {
+    moved = false;
+    for (const g of block) {
+      for (const e of g.down) {
+        if (e.child.row <= g.row) {
+          e.child.row = g.row + 1;
+          moved = true;
+        }
+      }
+    }
+  }
+  for (const g of block) if (g.up.length === 0 && g.down.length > 0) g.row = Math.max(g.row, Math.min(...g.down.map((e) => e.child.row)) - 1);
+  const top = Math.min(...block.map((g) => g.row));
+  for (const g of block) g.row -= top;
+  // Les rangées vides (après une boucle) sont retirées.
+  const used = [...new Set(block.map((g) => g.row))].sort((a, b) => a - b);
+  const rank = new Map(used.map((r, i) => [r, i]));
+  for (const g of block) g.row = rank.get(g.row)!;
+}
+
+type Segment = [number, number][];
+
+function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, groupOf: Map<string, Group>) {
+  const rows: Group[][] = [];
+  for (const g of block) (rows[g.row] ??= []).push(g);
+
+  // Ordre de départ : un parcours en profondeur, pour que chaque branche soit d'un seul tenant.
+  const order = new Map<Group, number>();
+  const stack = [block[0]!];
+  while (stack.length) {
+    const g = stack.pop()!;
+    if (order.has(g)) continue;
+    order.set(g, order.size);
+    for (const e of [...g.down].reverse()) if (!order.has(e.child)) stack.push(e.child);
+    for (const e of [...g.up].reverse()) if (!order.has(e.parent)) stack.push(e.parent);
+  }
+  const rankOf = (g: Group) => order.get(g) ?? order.size;
+  for (const row of rows) {
+    row.sort((a, b) => rankOf(a) - rankOf(b));
+    spread(row, row.map((_, i) => i));
+  }
+
+  const target = (g: Group, edges: Edge[]) =>
+    mean(edges.map((e) => (e.child === g ? e.parent.x + e.parentAt() - e.childAt() : e.child.x + e.childAt() - e.parentAt())));
+  const sweep = (row: Group[], edgesOf: (g: Group) => Edge[], reorder: boolean) => {
+    const wanted = new Map(row.map((g) => [g, edgesOf(g).length ? target(g, edgesOf(g)) : g.x]));
+    if (reorder) {
+      row.sort((a, b) => wanted.get(a)! + a.width / 2 - (wanted.get(b)! + b.width / 2));
+      // Un couple se retourne si chacun se retrouve ainsi du côté de ses propres parents.
+      for (const g of row) if (g.members.length > 1 && g.up.length > 1 && facesAway(g)) g.members.reverse();
+    }
+    spread(row, row.map((g) => wanted.get(g)!));
+  };
+  const down = [...rows.keys()];
+  const upward = [...down].reverse();
+  for (let i = 0; i < 24; i++) {
+    const reorder = i < 16;
+    for (const r of down) sweep(rows[r]!, (g) => g.up, reorder);
+    for (const r of upward) sweep(rows[r]!, (g) => g.down, reorder);
+  }
+  for (let i = 0; i < 12; i++) for (const r of i % 2 ? upward : down) sweep(rows[r]!, (g) => [...g.up, ...g.down], false);
+
+  // Barres des fratries : dans chaque intervalle, deux barres qui se croisent prennent deux hauteurs.
+  const bars = new Map<FullFamily, { row: number; lane: number; from: number; at: number; low: number }>();
+  const lanes: number[][] = rows.map(() => []);
+  const list = block.flatMap((g) => (familiesOf.get(g) ?? []).map((family) => ({ family, g })));
+  const centre = (id: string) => {
+    const g = groupOf.get(id)!;
+    return g.x + memberX(g, id);
+  };
+  const spans = list
+    .filter(({ family }) => family.children.length > 0)
+    .map(({ family, g }) => {
+      const kids = family.children.map(centre);
+      const at = family.partners.length ? mean(family.partners.map(centre)) : mean(kids);
+      // Sans parents connus, la barre passe au-dessus de la fratrie.
+      const row = family.partners.length ? g.row : Math.min(...family.children.map((c) => groupOf.get(c)!.row)) - 1;
+      return { family, row, at, lo: Math.min(at, ...kids), hi: Math.max(at, ...kids) };
+    })
+    .sort((a, b) => a.lo - b.lo);
+  for (const s of spans) {
+    const free = s.row >= 0 ? lanes[s.row]! : [];
+    let lane = free.findIndex((end) => end < s.lo - 4);
+    if (lane === -1) lane = free.length;
+    free[lane] = s.hi;
+    bars.set(s.family, { row: s.row, lane, from: s.lo, at: s.at, low: s.hi });
+  }
+  const tops: number[] = [];
+  let y = bars.size && [...bars.values()].some((b) => b.row < 0) ? 20 : 0;
+  rows.forEach((_, r) => {
+    tops[r] = y;
+    y += FULL_H + ROW_GAP + (lanes[r]!.length ? lanes[r]!.length - 1 : 0) * LANE;
+  });
+
+  const minX = Math.min(...block.map((g) => g.x));
+  const maxX = Math.max(...block.map((g) => g.x + g.width));
+  const px = (x: number) => Math.round(x - minX);
+  const boxes = block.flatMap((g) => g.members.map((id) => ({ id, x: px(centre(id) - FULL_W / 2), y: tops[g.row]! })));
+  const segments: Segment[] = [];
+  const labels: FullLayout["labels"] = [];
+  for (const { family, g } of list) {
+    const top = tops[g.row]!;
+    const [a, b] = family.partners.map(centre).sort((m, n) => m - n);
+    let from = top + FULL_H;
+    if (a !== undefined && b !== undefined && a !== b) {
+      if (b - a < FULL_W + PARTNER_GAP + 1) {
+        from = top + FULL_H / 2;
+        segments.push([[px(a + FULL_W / 2), from], [px(b - FULL_W / 2), from]]);
+      } else {
+        // Conjoints séparés par un autre : le trait passe sous les cases.
+        from = top + FULL_H + 7;
+        segments.push([[px(a), top + FULL_H], [px(a), from], [px(b), from], [px(b), top + FULL_H]]);
+      }
+      labels.push({ key: family.id, x: px((a + b) / 2), y: top + FULL_H + 2, family });
+    }
+    const bar = bars.get(family);
+    if (!bar) continue;
+    const barY = bar.row >= 0 ? tops[bar.row]! + FULL_H + ROW_GAP - 16 + bar.lane * LANE : tops[0]! - 12;
+    if (family.partners.length) segments.push([[px(bar.at), from], [px(bar.at), barY]]);
+    if (bar.low > bar.from) segments.push([[px(bar.from), barY], [px(bar.low), barY]]);
+    for (const c of family.children) segments.push([[px(centre(c)), barY], [px(centre(c)), tops[groupOf.get(c)!.row]!]]);
+  }
+  return { boxes, segments, labels, width: maxX - minX, height: tops[rows.length - 1]! + FULL_H };
+}
+
+/** Les parents de chacun sont-ils du côté opposé à leur enfant dans le couple ? */
+function facesAway(g: Group): boolean {
+  const own = g.up.map((e) => e.childAt());
+  const parents = g.up.map((e) => e.parent.x + e.parentAt());
+  const [mo, mp] = [mean(own), mean(parents)];
+  return own.reduce((s, x, i) => s + (x - mo) * (parents[i]! - mp), 0) < 0;
+}
+
+function lineOf(points: Segment, dx: number, dy: number): FullLine {
+  const at = points.map(([x, y]) => [x + dx, y + dy] as const);
+  const xs = at.map((p) => p[0]);
+  const ys = at.map((p) => p[1]);
+  return { d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+}

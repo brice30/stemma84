@@ -1,18 +1,23 @@
 /**
  * Médiathèque : toutes les images de l'arbre au même endroit, en vignettes.
  * Images d'actes (rangées dans leur source) et portraits, avec les personnes
- * concernées ; filtre par genre, recherche par nom, visionneuse plein écran.
+ * concernées ; filtre par genre et par type d'acte, tri, recherche par nom,
+ * visionneuse plein écran, suppression. Les vignettes sont de petites copies ;
+ * la visionneuse montre l'image d'origine.
  * On ajoute un média depuis l'acte, la source ou la fiche de la personne, ou
  * d'un coup en rattachant un dossier d'images déjà classées (FolderImport).
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconX } from "@tabler/icons-react";
+import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, t } from "../i18n.ts";
+import { errorText, hasText, localeTag, t } from "../i18n.ts";
 import { FolderImport } from "./FolderImport.tsx";
-import { opensAsFile } from "../sources/SourceImages.tsx";
+import { fileUrl, opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
+import { DeleteMedia } from "./DeleteMedia.tsx";
+import { useAutoMore } from "./useAutoMore.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { OrderWarning } from "../sources/ImageOrder.tsx";
+import { Refile } from "./Refile.tsx";
 
 /** Un acte dont les images ne suivent pas les noms de leurs fichiers (GET /api/media/order-check). */
 interface OrderCheck {
@@ -47,6 +52,8 @@ function OrderChecks({ checks, canEdit, onOpenSource, onChanged }: { checks: Ord
 interface MediaItem {
   id: string;
   kind: "act" | "portrait";
+  /** Types des actes que l'image montre (BIRT, MARR…, PRESS). */
+  types: string[];
   fileName: string;
   mimeType: string;
   sizeBytes: number;
@@ -58,7 +65,18 @@ interface MediaItem {
 }
 
 type Filter = "all" | "act" | "portrait";
-const fileUrl = (id: string) => `/api/media/${id}/file`;
+/** « Sans acte » : aucun acte reconnu (portrait, source sans événement…). */
+const NO_ACT = "none";
+const TYPE_ORDER = ["BIRT", "BAPM", "MARB", "MARC", "MARR", "DIV", "DEAT", "BURI"];
+const typeRank = (type: string) => (TYPE_ORDER.includes(type) ? TYPE_ORDER.indexOf(type) : type === NO_ACT ? 99 : 50);
+const typeLabel = (type: string): string => {
+  if (type === NO_ACT) return t("media.noAct");
+  if (type === "PRESS") return t("source.kind.press");
+  const key: string = `event.${type}`;
+  return hasText(key) ? t(key) : type;
+};
+const typesOf = (m: MediaItem) => (m.types.length ? m.types : [NO_ACT]);
+type Sort = "added" | "type" | "name";
 const isPdf = (m: MediaItem) => m.mimeType === "application/pdf";
 /** PDF ou TIFF : ouvert dans un nouvel onglet, sans aperçu (la plupart des navigateurs n'affichent pas le TIFF). */
 const asFile = (m: MediaItem) => opensAsFile(m.mimeType);
@@ -68,10 +86,13 @@ const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.g
 /** Les vignettes arrivent par paquets, pour ne pas charger mille images d'un coup. */
 const PAGE = 60;
 
-export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
+export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { canEdit: boolean; isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [type, setType] = useState("");
+  const [sort, setSort] = useState<Sort>("added");
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -88,15 +109,26 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
 
   const shown = useMemo(() => {
     const q = fold(query.trim());
-    return (items ?? []).filter(
-      (m) => (filter === "all" || m.kind === filter) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")}`).includes(q)),
+    const list = (items ?? []).filter(
+      (m) => (filter === "all" || m.kind === filter) && (!type || typesOf(m).includes(type)) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")}`).includes(q)),
     );
-  }, [items, filter, query]);
+    if (sort === "added") return list;
+    const name = (m: MediaItem) => m.source?.title ?? (m.people[0] ? nameOf(m.people[0]) : m.fileName);
+    const rank = (m: MediaItem) => Math.min(...typesOf(m).map(typeRank));
+    return [...list].sort((a, b) => (sort === "type" ? rank(a) - rank(b) || typesOf(a)[0]!.localeCompare(typesOf(b)[0]!) : 0) || name(a).localeCompare(name(b), localeTag(), { numeric: true }));
+  }, [items, filter, query, type, sort]);
+  /** Types présents et leur nombre d'images ; une page de plusieurs actes compte dans chacun. */
+  const types = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const m of items ?? []) for (const x of typesOf(m)) n.set(x, (n.get(x) ?? 0) + 1);
+    return [...n.entries()].sort(([a], [b]) => typeRank(a) - typeRank(b) || typeLabel(a).localeCompare(typeLabel(b)));
+  }, [items]);
+  const more = useAutoMore<HTMLButtonElement>(shown.length > limit ? limit : 0, () => setLimit((l) => l + PAGE));
   const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0 }), [items]);
 
   // Visionneuse : flèches du clavier et Échap.
   useEffect(() => {
-    if (viewing === null) return;
+    if (viewing === null || deleting) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setViewing(null);
       if (e.key === "ArrowRight") setViewing((i) => (i === null ? i : Math.min(shown.length - 1, i + 1)));
@@ -104,7 +136,7 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [viewing, shown.length]);
+  }, [viewing, shown.length, deleting]);
 
   if (error) return <p className="error">{error}</p>;
   if (!items) return <p className="hint">{t("common.loading")}</p>;
@@ -127,6 +159,7 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
       </div>
       {importing && <FolderImport onClose={() => setImporting(false)} onDone={() => setVersion((v) => v + 1)} />}
       <p className="hint">{t("media.intro")}</p>
+      {isOwner && <Refile onDone={() => setVersion((v) => v + 1)} />}
       {checks.length > 0 && <OrderChecks checks={checks} canEdit={canEdit} onOpenSource={onOpenSource} onChanged={() => setVersion((v) => v + 1)} />}
       <div className="media-toolbar">
         <div className="segmented" role="group" aria-label={t("media.filter")}>
@@ -136,6 +169,27 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
             </button>
           ))}
         </div>
+        <label className="media-choice">
+          {t("media.type")}
+          <select value={type} onChange={(e) => (setType(e.target.value), setLimit(PAGE))}>
+            <option value="">{t("media.type.all")}</option>
+            {types.map(([x, n]) => (
+              <option key={x} value={x}>
+                {typeLabel(x)} ({n})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="media-choice">
+          {t("media.sort")}
+          <select value={sort} onChange={(e) => (setSort(e.target.value as Sort), setLimit(PAGE))}>
+            {(["added", "type", "name"] as const).map((s) => (
+              <option key={s} value={s}>
+                {t(`media.sort.${s}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="search-field">
           <IconSearch size={16} aria-hidden="true" />
           <input type="search" value={query} onChange={(e) => (setQuery(e.target.value), setLimit(PAGE))} placeholder={t("media.search")} aria-label={t("media.search")} />
@@ -154,12 +208,17 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
           {shown.slice(0, limit).map((m, i) => (
             <li key={m.id} className="media-tile">
               <button type="button" className="media-thumb" onClick={() => (asFile(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : asFile(m) ? "sourceImages.openFile" : "media.enlarge")}>
-                {asFile(m) ? <FileIcon m={m} size={44} /> : <img src={fileUrl(m.id)} alt="" loading="lazy" />}
-                <span className={`media-kind kind-${m.kind}`}>{t(`media.kind.${m.kind}`)}</span>
+                {asFile(m) ? <FileIcon m={m} size={44} /> : <img src={thumbUrl(m.id)} alt="" loading="lazy" />}
+                <span className={`media-kind kind-${m.kind}`}>{m.types.length ? m.types.map(typeLabel).join(", ") : t(`media.kind.${m.kind}`)}</span>
                 {m.otherActs && m.otherActs.length > 0 && (
                   <span className="media-acts" title={t("media.severalActsHint")}>{t("media.severalActs", { count: m.otherActs.length + 1 })}</span>
                 )}
               </button>
+              {canEdit && (
+                <button type="button" className="icon-button media-delete" onClick={() => setDeleting(m.id)} title={t("media.delete")} aria-label={t("media.delete")}>
+                  <IconTrash size={15} />
+                </button>
+              )}
               <div className="media-caption">
                 {m.source ? (
                   <button type="button" className="link" onClick={() => onOpenSource(m.source!.id)} title={t("media.openSource")}>
@@ -198,11 +257,22 @@ export function MediaScreen({ canEdit, onOpenPerson, onOpenSource }: { canEdit: 
         </ul>
       )}
       {shown.length > limit && (
-        <button type="button" className="secondary more-button" onClick={() => setLimit((l) => l + PAGE)}>
+        <button ref={more} type="button" className="secondary more-button" onClick={() => setLimit((l) => l + PAGE)}>
           {t("media.more", { count: Math.min(PAGE, shown.length - limit) })}
         </button>
       )}
 
+      {deleting && (
+        <DeleteMedia
+          ids={[deleting]}
+          onCancel={() => setDeleting(null)}
+          onDone={() => {
+            setDeleting(null);
+            setViewing(null);
+            setVersion((v) => v + 1);
+          }}
+        />
+      )}
       {current && viewing !== null && (
         <div className="media-viewer" role="dialog" aria-modal="true" aria-label={current.source?.title ?? current.fileName} onClick={() => setViewing(null)}>
           <div className="media-viewer-bar" onClick={(e) => e.stopPropagation()}>

@@ -6,6 +6,28 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.27.0
+
+**Médias**
+- Les actes se rangent par type puis par **numéro de département seul** (`naissances/30`), par **pays** pour l'étranger (`naissances/Autriche`), ou dans `sans-departement`. Corrigé : après un import GEDCOM, la plupart des images allaient dans un dossier `AD` sans numéro. Les images déjà rangées ne bougent pas seules : l'écran **Médias** montre au propriétaire ce qui va changer, et attend son accord.
+- **Vignettes légères** : la médiathèque et les fiches montrent de petites copies ; l'original reste intact et s'ouvre en pleine qualité. La suite de la liste se charge toute seule en descendant.
+- **Type d'acte** (naissance, baptême, mariage…, ou sans acte) et **Trier par** dans la médiathèque.
+- Supprimer une image demande **Supprimer aussi le fichier sur le serveur ?**
+- **Glisser-déposer** des images sur un acte, dans le formulaire d'un événement et sur la fiche d'une source.
+- **Outils → Ménage** : sources citées nulle part, images rattachées à rien et fichiers inconnus, à trier, cocher et supprimer.
+
+**Arbre**
+- **Affichage complet** : tous les individus de l'arbre sur une vue, branches isolées à part, avec zoom et recherche.
+
+**Unions**
+- Le tableau de bord compte chaque couple une fois : mariage, PACS, union libre, et tout événement du couple daté et sourcé, quel que soit son libellé (divorce exclu). Même règle pour l'âge à la première union et l'écart entre conjoints.
+- **PACS** et **Union libre** dans les types d'événement d'un couple ; bouton **Ajouter une source** sous chaque union.
+
+**Autres**
+- Export GEDCOM : on choisit ce que contient le fichier (personnes vivantes, données privées, sources, notes, recherches, médias), avec ou sans les images (archive ZIP).
+- Carte : corrigé, OpenStreetMap refusait ses cartes (« Access blocked ») sur certains ordinateurs. S'il refuse encore, le Plan IGN s'affiche à la place.
+- Sources : les repères **M** (média) et **T** (transcription) apparaissent aussitôt dans la liste.
+
 ## 0.26.0
 
 **Les lieux, à la façon d'Heredis**

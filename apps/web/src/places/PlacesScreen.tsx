@@ -80,6 +80,8 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
   const [to, setTo] = useState("");
   const [density, setDensity] = useState(localStorage.getItem(VIEW_KEY) === "density");
   const [base, setBase] = useState<Base>((BASES as readonly string[]).includes(localStorage.getItem(BASE_KEY) ?? "") ? (localStorage.getItem(BASE_KEY) as Base) : "osm");
+  /** OpenStreetMap a refusé sa carte : Plan IGN à la place, sans changer le choix retenu. */
+  const [osmRefused, setOsmRefused] = useState(false);
   const [query, setQuery] = useState("");
   const [onlyUnplaced, setOnlyUnplaced] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -243,6 +245,7 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
     localStorage.setItem(VIEW_KEY, value ? "density" : "points");
   };
   const changeBase = (value: Base) => {
+    setOsmRefused(false);
     setBase(value);
     localStorage.setItem(BASE_KEY, value);
   };
@@ -407,8 +410,10 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
               </button>
             </div>
           )}
+          {osmRefused && <p className="notice">{t("places.osmRefused")}</p>}
           <PlaceMap
-            base={base}
+            base={osmRefused && base === "osm" ? "ign" : base}
+            onRefused={() => setOsmRefused(true)}
             points={points}
             density={density && scope !== "journey"}
             journey={journeySteps}

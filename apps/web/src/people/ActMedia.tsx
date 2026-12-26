@@ -8,14 +8,15 @@
  * La visionneuse montre les images d'une source à la fois, avec sa transcription
  * à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
  */
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState } from "react";
 import { IconFile, IconFileTypePdf, IconLibraryPhoto, IconPhotoPlus } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
-import { ACCEPTED_TYPES, MAX_BYTES, Viewer, fileUrl, formatNotices, opensAsFile, readAsDataUrl, type SourceImage } from "../sources/SourceImages.tsx";
-import { MoveImage, OrderWarning, ThumbTools, isMediaDrag, useImageDrag } from "../sources/ImageOrder.tsx";
+import { ACCEPTED_TYPES, MAX_BYTES, Viewer, fileUrl, formatNotices, opensAsFile, readAsDataUrl, thumbUrl, type SourceImage } from "../sources/SourceImages.tsx";
+import { MoveImage, OrderWarning, ThumbTools, useImageDrag } from "../sources/ImageOrder.tsx";
+import { useFileDrop } from "../sources/fileDrop.ts";
 
 interface CitedSource {
   sourceId: string;
@@ -60,7 +61,6 @@ export function ActMedia({
   const [notice, setNotice] = useState("");
   /** Image ouverte : sa source et sa place parmi les images de cette source. */
   const [open, setOpen] = useState<{ sourceId: string; index: number } | null>(null);
-  const [over, setOver] = useState(false);
   const [moving, setMoving] = useState<{ id: string; sourceId: string; mode: "move" | "share" } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
@@ -72,7 +72,9 @@ export function ActMedia({
     setError,
   );
 
-  if (all.length === 0 && !canAdd) return null;
+  const fileDrop = useFileDrop(canEdit && !busy, (files) => void send(files));
+
+  if (all.length === 0 && !canEdit) return null;
 
   /** La source où ranger l'image : celle choisie, ou une nouvelle, citée par l'événement. */
   const targetSource = async (): Promise<string> => {
@@ -125,13 +127,6 @@ export function ActMedia({
     setNotice(formatNotices(sent));
     onChanged();
   };
-  const drop = (e: DragEvent) => {
-    // Une image de l'acte glissée hors d'une vignette : rien (seuls les fichiers déposés s'ajoutent).
-    if (isMediaDrag(e)) return setOver(false);
-    e.preventDefault();
-    setOver(false);
-    if (canAdd && !busy) void send([...e.dataTransfer.files]);
-  };
   const openSource = open ? unique.find((s) => s.sourceId === open.sourceId) : undefined;
   const viewerImages: SourceImage[] = pictures
     .filter((p) => p.sourceId === open?.sourceId)
@@ -141,18 +136,8 @@ export function ActMedia({
 
   return (
     <div
-      className={`act-media${over ? " drop-over" : ""}`}
-      onDragOver={
-        canAdd
-          ? (e) => {
-              if (isMediaDrag(e)) return;
-              e.preventDefault();
-              setOver(true);
-            }
-          : undefined
-      }
-      onDragLeave={() => setOver(false)}
-      onDrop={canAdd ? drop : undefined}
+      className={`act-media${fileDrop.over ? " drop-over" : ""}`}
+      {...fileDrop.props}
     >
       {canEdit &&
         unique
@@ -169,7 +154,7 @@ export function ActMedia({
                 </a>
               ) : (
                 <button type="button" className="source-thumb" onClick={() => openImage(image)} title={`${image.title} — ${t("sourceImages.open")}`}>
-                  <img src={fileUrl(image.id)} alt={t("sourceImages.alt", { title: image.title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
+                  <img src={thumbUrl(image.id)} alt={t("sourceImages.alt", { title: image.title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
                 </button>
               )}
               {canAdd && (
@@ -219,6 +204,7 @@ export function ActMedia({
           <span className="hint">{t(unique.length === 0 ? "act.addHintNew" : "act.addHint")}</span>
         </div>
       )}
+      {!canAdd && canEdit && <span className="hint">{busy || t("act.dropHint")}</span>}
       {canAdd && picking && (
         <MediaPicker excludeSourceId={unique.length === 1 ? unique[0]!.sourceId : undefined} busy={Boolean(busy)} onPick={(id) => void pick(id)} onCancel={() => setPicking(false)} />
       )}

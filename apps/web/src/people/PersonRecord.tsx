@@ -195,7 +195,7 @@ export interface PersonRecordData {
   events: RecordEvent[];
   citations: Citation[];
   parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[] }[];
-  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: Note[] }[];
+  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: Note[]; citations: Citation[] }[];
   notes: Note[];
   pending: Pending;
   /** Média de la photo, ou null. */
@@ -889,6 +889,14 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                   </div>
                   <div className="union-body">
                     {eventsOf(u.events, { familyId: u.familyId }, u.partner ? [main, u.partner] : [main])}
+                    {/* Un seul événement (le mariage, le PACS…) : c'est lui que la source prouve ; sinon, le couple. */}
+                    {changing && !editing && u.events.length === 1 && (
+                      <button className="add-button small" data-focus={`union-source-${u.familyId}`} onClick={() => citeOn(u.events[0]!.id)}>
+                        <IconPlus size={14} /> {t("cite.addUnion")}
+                      </button>
+                    )}
+                    {(u.citations.length > 0 || (changing && u.events.length !== 1)) &&
+                      citationsOf(u.citations, { familyId: u.familyId }, u.partner ? [main, u.partner] : [main], "MARR", t(u.events.length === 1 ? "cite.addCouple" : "cite.addUnion"))}
                     {(u.children.length > 0 || changing) && (
                       <>
                         <h3 className="kin-title">{t("record.children")}</h3>

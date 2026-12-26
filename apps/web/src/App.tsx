@@ -8,6 +8,7 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconBinaryTree,
+  IconEraser,
   IconCalendarEvent,
   IconListCheck,
   IconShieldCheck,
@@ -46,6 +47,7 @@ import { TreeScreen } from "./tree/TreeScreen.tsx";
 import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
+import { CleanupScreen } from "./tools/CleanupScreen.tsx";
 import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
@@ -81,6 +83,7 @@ const NAV: NavEntry[] = [
     icon: IconTool,
     children: [
       { key: "nav.checks", icon: IconShieldCheck },
+      { key: "nav.cleanup", icon: IconEraser },
       { key: "nav.gedcom", icon: IconFileImport },
       { key: "nav.calendar", icon: IconCalendarEvent },
     ],
@@ -215,6 +218,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return <CalendarTool />;
       case "nav.checks":
         return <ChecksScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCorrections={() => openScreen("nav.corrections")} />;
+      case "nav.cleanup":
+        return <CleanupScreen isOwner={user.role === "owner"} onOpenSource={openSource} />;
       case "nav.home":
         return <DashboardScreen key={treeVersion} role={user.role} onNavigate={openScreen} onOpenPerson={openPerson} />;
       case "nav.tree":
@@ -226,7 +231,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.research":
         return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.media":
-        return <MediaScreen canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
+        return <MediaScreen canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.places":
         return (
           <Suspense fallback={<p className="hint">{t("common.loading")}</p>}>
@@ -296,7 +301,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
                 <Icon size={19} stroke={1.75} className="icon" aria-hidden="true" /> {t(key)}
               </span>
               {children
-                .filter(({ key: child }) => (child !== "nav.proposals" && child !== "nav.revisions") || canEdit)
+                .filter(({ key: child }) => !["nav.proposals", "nav.revisions", "nav.cleanup"].includes(child) || canEdit)
                 .map(({ key: child, icon: ChildIcon }) => (
                   <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
                     <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}

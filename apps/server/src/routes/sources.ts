@@ -164,7 +164,7 @@ function personName(db: DatabaseSync, id: string | null): string {
   return n ? `${n.given} ${n.surname}`.trim() : "";
 }
 
-function deleteSource(db: DatabaseSync, id: string): boolean {
+export function deleteSource(db: DatabaseSync, id: string): boolean {
   if (!exists(db, "sources", id)) return false;
   for (const c of db.prepare("SELECT id FROM citations WHERE source_id = ? AND deleted_at IS NULL").all(id)) deleteRow(db, "citations", String(c.id));
   for (const m of db.prepare("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "media", String(m.id), { source_id: null });

@@ -77,7 +77,7 @@ describe("dossier d'import", () => {
     const attached = await b.request("POST", "/api/media/import/attach", { file: "AD30/AD30_5E1234_0071.jpg", sourceId });
     expect(attached.status).toBe(200);
     expect(attached.json).toMatchObject({ sourceId, sourceCreated: false });
-    expect(attached.json.path).toBe("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean.jpg");
+    expect(attached.json.path).toBe("naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean.jpg");
     expect(existsSync(path.join(t.config.mediaDir, attached.json.path))).toBe(true);
     expect(existsSync(file)).toBe(false);
     const images = (await b.request("GET", `/api/sources/${sourceId}`)).json.images;

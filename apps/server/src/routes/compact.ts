@@ -69,7 +69,7 @@ interface Event {
 }
 
 /** Tout ce qu'il faut est lu d'un coup : quelques requêtes pour tout l'arbre, au lieu d'une par personne. */
-function loadTree(db: DatabaseSync) {
+export function loadTree(db: DatabaseSync) {
   const persons = new Map<string, { sex: string; surname: string; given: string }>();
   for (const p of db
     .prepare(
@@ -128,7 +128,7 @@ function loadTree(db: DatabaseSync) {
 }
 type Loaded = ReturnType<typeof loadTree>;
 
-const first = (events: Event[] | undefined, types: string[]) => {
+export const first = (events: Event[] | undefined, types: string[]) => {
   for (const type of types) {
     const e = events?.find((x) => x.type === type);
     if (e) return e;
@@ -149,7 +149,7 @@ export function ageBetween(from: string | null, to: string | null): { age: numbe
   return age >= 0 && age < 130 ? { age, approx } : null;
 }
 
-function personOf(data: Loaded, id: string): CompactPerson {
+export function personOf(data: Loaded, id: string): CompactPerson {
   const p = data.persons.get(id)!;
   const events = data.personEvents.get(id);
   const birth = first(events, BIRTH);

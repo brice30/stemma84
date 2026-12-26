@@ -6,7 +6,8 @@
  *   inside another site's frame (clickjacking).
  * - HSTS, only when the request came over HTTPS (through the reverse proxy):
  *   browsers will then refuse plain HTTP for this site.
- * - API answers are never cached: they may contain private data.
+ * - API answers are never cached: they may contain private data. Images only
+ *   may be kept by the browser, which must ask again before each use.
  */
 import type { FastifyInstance } from "fastify";
 
@@ -24,6 +25,9 @@ const CSP = [
   "form-action 'self'",
 ].join("; ");
 
+/** Gardé par le navigateur, mais jamais montré sans repasser par le serveur (avec une ETag). */
+export const REVALIDATED = "private, no-cache";
+
 export function registerSecurityHeaders(app: FastifyInstance): void {
   app.addHook("onSend", async (request, reply) => {
     reply.header("Content-Security-Policy", CSP);
@@ -35,6 +39,8 @@ export function registerSecurityHeaders(app: FastifyInstance): void {
     if (request.protocol === "https") {
       reply.header("Strict-Transport-Security", "max-age=31536000");
     }
-    if (request.url.startsWith("/api/")) reply.header("Cache-Control", "no-store");
+    // Une route peut demander « no-cache » : le navigateur garde l'image, mais redemande au serveur
+    // (qui vérifie la session) avant chaque emploi. Images et vignettes seulement (routes/media.ts).
+    if (request.url.startsWith("/api/") && reply.getHeader("Cache-Control") !== REVALIDATED) reply.header("Cache-Control", "no-store");
   });
 }

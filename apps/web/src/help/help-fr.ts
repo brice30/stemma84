@@ -103,6 +103,7 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 - **Sablier** : ancêtres au-dessus, descendance en dessous.
 - **Descendants** : enfants, petits-enfants… avec tous leurs conjoints.
 - **Compact** : toute la descendance d'un ancêtre d'un coup, avec le lien de parenté de chacun ; la liste **Depuis** choisit l'ancêtre de départ.
+- **Affichage complet** : tous les individus de l'arbre, chacun une fois : fratries, conjoints, leurs parents et leurs enfants. Les branches reliées à personne d'autre sont en dessous, les personnes sans aucun lien tout en bas. De loin, chacun est un rectangle de couleur : zoomez pour lire. **Trouver quelqu'un dans l'arbre** amène la vue sur une personne.
 - **Éventail** : les ancêtres en cercle, idéal pour 10 générations et plus ; l'ouverture se règle (180°, 240°, 360°).
 - **Parenté** : le lien entre la personne au centre et une autre (« cousin issu de germain »), avec le schéma depuis l'ancêtre commun.
 - **Frise** : la vie de la personne dans l'ordre, avec son âge et les événements de ses proches.
@@ -181,9 +182,17 @@ Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier u
 
 ## Parcourir
 - Les boutons **Tout**, **Actes** et **Portraits** filtrent ; la recherche porte sur les noms, le titre de la source et le nom du fichier.
+- **Type d'acte** ne garde que les naissances, les baptêmes, les mariages… d'après l'acte lié, ou ce qui est **sans acte**. Une page qui porte plusieurs actes apparaît sous chacun. **Trier par** : date d'ajout, type ou nom.
+- La suite de la liste se charge toute seule en descendant. Les vignettes sont de petites copies ; l'original n'est jamais modifié et s'ouvre en pleine qualité.
 - Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
 - Une page qui porte plusieurs actes est marquée **2 actes** (ou plus), avec les autres actes sous la vignette.
 - Un clic sur l'image l'agrandit ; les flèches passent à la suivante, Échap ferme.
+
+## Supprimer une image
+La corbeille d'une vignette demande **Supprimer aussi le fichier sur le serveur ?** « Non » retire l'image de l'arbre et garde son fichier ; « Oui » efface le fichier, que seule une sauvegarde pourrait rendre. Pour faire le tri en une fois : Outils → Ménage.
+
+## Rangement des fichiers
+Les actes sont rangés par type, puis par numéro de département : **naissances/30**, **mariages/84**… À l'étranger, par pays : **naissances/Autriche**. Sans lieu connu : **naissances/sans-departement**. S'il reste des images à ranger, le propriétaire voit la liste en haut de l'écran et décide ; rien ne bouge avant.
 
 ## Rattacher un dossier d'images déjà nommées
 Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_0071_naissance_DUPONT_Jean.jpg ») :
@@ -359,6 +368,21 @@ Chaque point est une **erreur** (impossible), **à vérifier** (improbable) ou u
 4. Dans l'onglet **Ignorés**, **Ne plus ignorer** remet un problème dans la liste.`,
 
   // ---------------------------------------------------------------------------
+  "help.cleanup.title": "Le ménage",
+  "help.cleanup.body": `Cet écran montre ce qui ne sert à rien dans l'arbre. **Rien n'est supprimé tout seul.**
+
+## Les listes
+- **Sources citées nulle part** : aucune personne, aucun couple ni événement ne les cite, et aucune recherche ne les a trouvées.
+- **Images rattachées à rien** : ni acte, ni portrait.
+- **Fichiers inconnus de l'arbre** (propriétaire seulement) : fichiers du dossier des médias qui n'appartiennent à aucune image.
+
+## Faire le tri
+1. Cliquez sur un titre de colonne pour trier ; la recherche réduit la liste.
+2. Cochez ce qui doit partir (la case du haut coche toute la liste affichée).
+3. **Supprimer** demande une confirmation et, s'il y a des images, une seule question pour toute la sélection : **Supprimer aussi le fichier sur le serveur ?**
+
+Une source ou une image supprimée se retrouve par l'historique ; un fichier effacé, seulement dans une sauvegarde.`,
+
   "help.gedcom.title": "Import et export GEDCOM",
   "help.gedcom.body": `Le GEDCOM est le format d'échange de tous les logiciels de généalogie (Heredis, Geneatique, Gramps…).
 
@@ -370,10 +394,11 @@ Chaque point est une **erreur** (impossible), **à vérifier** (improbable) ou u
 Ce que Heredis ajoute (coordonnées GPS des précisions de lieu, étiquettes, recherches…) est aussi repris.
 
 ## Exporter l'arbre
-1. Dans le cadre « Exporter l'arbre », cochez la case **Sans les individus, événements, sources et notes marqués privés** si le fichier est destiné à quelqu'un d'autre.
-2. Cliquez sur **Télécharger le fichier GEDCOM**.
+1. Dans le cadre « Exporter l'arbre », décochez ce que le fichier ne doit pas contenir : personnes vivantes, données privées, sources, notes, recherches, médias.
+2. Pour les médias, choisissez **le GEDCOM seul, avec le nom des images**, ou **une archive ZIP** avec le GEDCOM et les images.
+3. Cliquez sur **Télécharger**.
 
-Le fichier ne contient pas les images (seulement leur nom). Pour tout garder, utilisez les sauvegardes (Réglages → Sauvegardes).`,
+Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes vivantes et les données privées. Pour tout garder, utilisez les sauvegardes (Réglages → Sauvegardes).`,
 
   // ---------------------------------------------------------------------------
   "help.calendar.title": "Le calendrier républicain",

@@ -150,7 +150,7 @@ Les images de l'acte font partie de l'événement. Déplié, un événement mont
 
 Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui fait de même à l'enregistrement. **Choisir dans les médias**, à côté (et sur l'événement en mode Modifier), prend une image déjà dans l'arbre au lieu d'en envoyer une : voir plus bas. On complète ensuite la source (dépôt, cote, vue) depuis le crayon de la citation. Si un fichier est refusé (trop gros, format inconnu), l'événement reste enregistré et un message dit lequel.
 
-Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union.
+Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union, comme **+ Ajouter une source** pour une union : quand le couple n'a qu'un événement (mariage, PACS…), la source est citée pour cet événement ; sinon, pour le couple.
 
 Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on revient en arrière en restaurant la sauvegarde de la nuit (Réglages → Sauvegardes).
 
@@ -277,7 +277,9 @@ Le nom suit la source : si son titre est recalculé (une personne renommée, une
 
 Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
 
-La corbeille d'une vignette retire l'image de la source ; le fichier reste dans le dossier des médias.
+On peut aussi **déposer des fichiers** n'importe où dans le cadre des images de la source, ou sur l'acte dans la fiche d'une personne, même hors du mode Modifier.
+
+**Supprimer.** La corbeille d'une vignette demande **Supprimer aussi le fichier sur le serveur ?** « Non » retire l'image de l'arbre et laisse son fichier dans le dossier des médias ; « Oui » efface le fichier. L'historique remet la fiche de l'image, mais pas un fichier effacé : seule une sauvegarde le garde. Dans l'application Windows, le fichier concerné est la copie du PC.
 
 #### L'ordre des images et leur place
 
@@ -374,6 +376,15 @@ La vue **Compact** montre **toute la descendance d'un ancêtre d'un coup** (insp
 
 Les conjoints sont à droite, en case pointillée ; la date et la commune du mariage sont sous le trait qui les relie, et les enfants de chaque union en dessous. La liste **Depuis** choisit l'ancêtre de départ : par défaut le plus lointain de la lignée paternelle ; elle propose tous les ancêtres dont on ne connaît pas les parents, avec leur génération (la personne de référence est la 1re, comme pour les numéros Sosa). Mêmes gestes que les autres vues : glisser, zoomer, clic pour la fiche à côté, double-clic pour la modifier. Au-delà de 4 000 personnes, les branches les plus basses sont coupées et un message le dit : choisir un ancêtre plus proche.
 
+### L'affichage complet
+
+La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun une seule fois : fratries, conjoints des frères et sœurs, leurs parents, leurs enfants, belles-familles… Les personnes unies sont côte à côte, leurs enfants en dessous. Les branches reliées à personne d'autre sont dessinées à part, sous la branche principale, et les personnes sans aucun lien en grille tout en bas.
+
+- De loin, chaque personne n'est qu'un rectangle bleu, rose ou gris ; en zoomant, son nom, ses années et son lieu apparaissent. Seul ce qui est à l'écran est dessiné, pour que des milliers de personnes restent fluides.
+- **Trouver quelqu'un dans l'arbre** : tapez un nom, un prénom ou une année, choisissez, la vue va sur la personne.
+- Un clic ouvre la fiche à côté sans déplacer l'arbre ; un double-clic l'ouvre en grand.
+- Dans une grande famille où des cousins se sont mariés, des traits se croisent forcément.
+
 ### L'individu principal
 
 C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même. Le propriétaire le choisit soit dans l'arbre, avec le bouton **Définir comme individu principal** quand la personne est au centre, soit dans la tuile **Ancêtres** du tableau de bord. Son nom porte alors l'étiquette « individu principal » en haut de l'arbre.
@@ -382,17 +393,17 @@ C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même.
 
 L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 
-- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements (dont les unions : mariages, bans, contrats et PACS), sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
+- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements (dont les unions, voir ci-dessous), sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
 - **naissances et décès par quart de siècle**, en barres, avec les chiffres au survol et un tableau dépliable ;
 - **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts montre les implexes ;
 - **actes sourcés par génération** d'ancêtres directs ;
-- **âge moyen à la première union** (mariage ou PACS), hommes et femmes, par demi-siècle ;
-- **écart d'âge entre conjoints**, par demi-siècle de l'union (mariage ou PACS, le plus ancien des deux) : de combien d'années l'homme est en moyenne l'aîné (négatif : la femme), et la part des couples où c'est l'un ou l'autre qui est l'aîné. Un PACS se saisit comme un événement du couple de type « Événement » avec « PACS » pour libellé, comme Heredis l'exporte (`EVEN`, `TYPE PACS`) ;
+- **âge moyen à la première union**, hommes et femmes, par demi-siècle ;
+- **écart d'âge entre conjoints**, par demi-siècle de l'union (la plus ancienne du couple) : de combien d'années l'homme est en moyenne l'aîné (négatif : la femme), et la part des couples où c'est l'un ou l'autre qui est l'aîné. **Unions** : chaque couple compte une fois. Un mariage, un PACS ou une union libre compte même sans source ; tout autre événement du couple compte s'il est **daté et sourcé**, quel que soit son type ou son libellé, sauf un divorce, une séparation ou une annulation. **PACS** et **Union libre** se choisissent dans la liste des types d'un événement de couple ; ils sont enregistrés comme Heredis les exporte (`EVEN`, `TYPE PACS`) ;
 - **origine des ancêtres par région** : la région actuelle du lieu de naissance (ou de baptême) de chaque ancêtre de l'individu principal, d'après la région du lieu ou son département ; un lieu hors de France compte pour son pays ;
 - **recherches à faire par département**, **noms**, **prénoms**, **professions** et **communes** les plus fréquents ;
 - les **anniversaires** des 30 prochains jours (personnes sans décès connu nées il y a moins de 110 ans ; propriétaire et éditeurs seulement) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
 
-**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année du mariage ou du PACS), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
+**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année de l'union), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
 
 **Personnaliser** : chaque tuile et chaque tableau prend des flèches pour le déplacer et une croix pour le retirer ; la liste **Ajouter un bloc** remet un bloc retiré, **Disposition par défaut** revient à l'ordre d'origine. La disposition et la période sont gardées dans le navigateur (chacun la sienne, sur chaque appareil).
 
@@ -463,6 +474,12 @@ L'écran **Médias** montre toutes les images de l'arbre en vignettes : les imag
 
 Une image s'ajoute d'ordinaire là où elle a un sens : dans l'acte (champ « Images de l'acte »), dans la fiche de la source, ou par la photo d'une fiche.
 
+**Trier et filtrer.** **Type d'acte** ne garde que les naissances, baptêmes, mariages, décès, inhumations… d'après l'acte lié ; une page qui porte plusieurs actes apparaît sous chacun, et **Sans acte** montre le reste (portraits, sources sans événement reconnu). **Trier par** date d'ajout, type d'acte ou nom.
+
+**Vignettes légères.** La liste montre de petites copies JPEG (400 pixels au plus), faites par le serveur et gardées dans `<données>/cache/vignettes` ; l'image d'origine n'est jamais modifiée et s'ouvre en pleine qualité. Celles des images déjà présentes se préparent peu à peu en arrière-plan, une à la fois. Ce dossier peut être effacé : il se refait. La suite de la liste se charge toute seule en descendant.
+
+**Rangement des images.** S'il reste des images dans les anciens dossiers (`naissances/AD30`, `naissances/AD`), le propriétaire voit en haut de l'écran ce qui changera de place, et rien ne bouge avant son accord. Voir [nommage-des-medias.md](nommage-des-medias.md).
+
 ### Rattacher un dossier existant
 
 Pour qui a déjà un dossier d'images d'actes bien nommées, **Rattacher un dossier** (propriétaire et éditeurs) les range d'un coup :
@@ -493,6 +510,10 @@ Les points sont marqués **erreur** (impossible), **à vérifier** (improbable) 
 - **C'est normal, ignorer** (après confirmation) le retire de la liste (un vrai remariage, un enfant né posthume…). Juste après, **Annuler** le remet en place si on s'est trompé. Les points ignorés se retrouvent dans l'onglet **Ignorés** : **Ne plus ignorer** remet un point dans la liste, **Tout remontrer** les remet tous. Un point ignoré disparaît de cet onglet une fois le problème corrigé dans l'arbre.
 
 Rien n'est modifié automatiquement : le contrôle signale, vous décidez.
+
+## Le ménage
+
+**Outils → Ménage** (propriétaire et éditeurs) liste ce qui ne sert à rien : les **sources citées nulle part**, les **images rattachées à rien** et, pour le propriétaire, les **fichiers inconnus de l'arbre** dans le dossier des médias. Chaque liste se trie par colonne, se filtre par la recherche et se coche. Rien n'est supprimé sans confirmation ; pour les images, la question du fichier est posée une fois pour toute la sélection. Au moment de supprimer, le serveur vérifie de nouveau que chaque élément ne sert pas. Une source trouvée par une recherche n'est pas proposée.
 
 ## Les dates
 
@@ -580,7 +601,7 @@ Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre
 
 **Placer les communes connues** donne leurs coordonnées aux lieux qui n'en ont pas, d'après le catalogue, quand le nom et le département désignent une seule commune, et d'après les pays téléchargés pour un lieu hors de France (même nom, même pays, un seul endroit). Les homonymes sans département et les lieux-dits restent à placer à la main (case « Seulement les lieux sans coordonnées »).
 
-Les fonds de carte viennent d'Internet (OpenStreetMap et Géoplateforme de l'IGN) : sans connexion, la carte reste grise, mais la liste et les fiches fonctionnent. Ces services voient la zone affichée, pas les noms de l'arbre.
+Les fonds de carte viennent d'Internet (OpenStreetMap et Géoplateforme de l'IGN) : sans connexion, la carte reste grise, mais la liste et les fiches fonctionnent. Ces services voient la zone affichée et l'adresse de votre Stemma84 (sans la page), pas les noms de l'arbre : OpenStreetMap refuse les demandes qui ne disent pas de quel site elles viennent. S'il refuse quand même d'envoyer sa carte à un ordinateur, le Plan IGN s'affiche à la place et un message le dit ; le fond choisi reste retenu.
 
 ## Ce qui est enregistré à chaque modification
 
@@ -599,10 +620,12 @@ Tout cela est réécrit à l'export, sous les balises de Heredis.
 
 ## Exporter en GEDCOM
 
+**Ce que contient le fichier** se choisit par des cases, toutes cochées au départ : personnes vivantes, données privées, sources, notes, recherches, médias. Sans les personnes vivantes, leurs unions et les sources qui ne parlent que d'elles sont écartées aussi. Pour les médias : **le GEDCOM seul, avec le nom des images**, ou **une archive ZIP** avec le GEDCOM et les images dans un dossier `media` ; une image dont le fichier manque est nommée dans `images-manquantes.txt`.
+
 **Outils → Import / export GEDCOM**, cadre « Exporter l'arbre » : le bouton **Télécharger le fichier GEDCOM** donne un fichier `stemma84-AAAA-MM-JJ.ged` (GEDCOM 5.5.1, UTF-8) avec tout l'arbre : individus et leurs noms, couples et enfants (avec la filiation), événements avec date, lieu, cause, âge et notes, lieux avec coordonnées, sources, dépôts et cotes, citations avec fiabilité et preuve directe ou indirecte, recherches encore ouvertes, notes de recherche (en `_RECH`, comme Heredis) et état de recherche des événements.
 
-- **Sans les données privées** : la case à cocher retire les individus, événements, sources et notes marqués privés ; utile pour partager le fichier.
-- **Les images** ne sont pas dans le fichier : il cite seulement leur nom dans le dossier des médias. Pour tout garder, utilisez les sauvegardes (Réglages, Sauvegardes).
+- **Pour partager le fichier**, décochez au moins les personnes vivantes et les données privées (individus, événements, sources et notes marqués privés).
+- **Pour tout garder**, utilisez les sauvegardes (Réglages, Sauvegardes).
 - **Ce que GEDCOM ne prévoit pas** (étiquettes de la fiche, fiche terminée, numéro Sosa, type d'acte et vue d'une source) est écrit dans une balise propre à Stemma84 : les autres logiciels l'ignorent, et Stemma84 la relit si vous réimportez le fichier.
 - Seul le propriétaire peut exporter ; chaque export est noté dans le journal.
 

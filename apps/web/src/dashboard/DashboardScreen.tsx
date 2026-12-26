@@ -51,6 +51,8 @@ interface Dashboard {
   progress: { startedAt: string | null; lastChangeAt: string | null };
   people: { total: number; recent: number; male: number; female: number; unknown: number; living: number | null };
   events: { birth: number; baptism: number; union: number; death: number; burial: number };
+  /** Couples, une fois chacun, d'après ce qui les unit. */
+  unions: { total: number; married: number; pacs: number; free: number; other: number };
   places: { total: number; mapped: number; top: Ranked[] };
   sources: { total: number; recent: number; bare: number };
   names: { surnames: number; topSurnames: Ranked[]; given: number; topGiven: Ranked[]; occupations: number; topOccupations: Ranked[] };
@@ -311,7 +313,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               [
                 ["event.BIRT", data.events.birth],
                 ["event.BAPM", data.events.baptism],
-                ["event.MARR", data.events.union],
+                ["dashboard.unions", data.unions.total],
                 ["event.DEAT", data.events.death],
                 ["event.BURI", data.events.burial],
               ] as [TextKey, number][]
@@ -322,6 +324,15 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               </div>
             ))}
           </dl>
+          {data.unions.total > data.unions.married && (
+            <p className="tile-line" title={t("dashboard.unionsHint")}>
+              {t("dashboard.unionsDetail")}{" "}
+              {(["married", "pacs", "free", "other"] as const)
+                .filter((k) => data.unions[k] > 0)
+                .map((k) => `${t(`dashboard.unions.${k}`)} ${nf.format(data.unions[k])}`)
+                .join(" · ")}
+            </p>
+          )}
         </Tile>
         );
       case "sources":

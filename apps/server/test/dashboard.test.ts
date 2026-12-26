@@ -126,11 +126,30 @@ describe("tableau de bord", () => {
     await b.request("POST", "/api/events", { familyId: third2.familyId, type: "EVEN", label: "Déménagement", date: "2005" });
 
     const d = (await b.request("GET", "/api/dashboard")).json;
-    // Tuile des unions : 1 mariage et 2 PACS (le déménagement ne compte pas).
-    expect(d.events.union).toBe(3);
+    // Tuile des unions : 2 couples, l'un marié (et pacsé avant), l'autre pacsé (le déménagement ne compte pas).
+    expect(d.events.union).toBe(2);
+    expect(d.unions).toEqual({ total: 2, married: 1, pacs: 1, free: 0, other: 0 });
     expect(d.spouseGap).toEqual([{ from: 2000, to: 2049, count: 2, average: 2.5, manOlder: 2, womanOlder: 0, sameYear: 0 }]);
     // Hugo pacsé à 28 ans, Marc à 30 ; Léa à 25, Inès à 28.
     expect(d.unionAge).toEqual([{ from: 2000, to: 2049, men: 29, menCount: 2, women: 26.5, womenCount: 2 }]);
+  });
+
+  it("compte tout couple uni par un événement daté et sourcé, quel que soit son libellé, sauf un divorce", async () => {
+    const pair = async (name: string, event: Record<string, unknown>, sourced: boolean) => {
+      const one = (await b.request("POST", "/api/persons", { given: name, surname: "Exemple", sex: "M" })).json.id as string;
+      const two = await relative(one, "partner", { given: "Ada", surname: "Modèle", sex: "F" });
+      const id = (await b.request("POST", "/api/events", { familyId: two.familyId, ...event })).json.id as string;
+      if (sourced) await b.request("POST", "/api/citations", { eventId: id, newSource: { title: `Pièce ${name}`, kind: "other" } });
+    };
+    const before = (await b.request("GET", "/api/dashboard")).json.unions.total;
+    await pair("Un", { type: "EVEN", label: "Union", date: "2001" }, true);
+    await pair("Deux", { type: "EVEN", label: "Union", date: "2002" }, false); // sans source
+    await pair("Trois", { type: "EVEN", label: "Union" }, true); // sans date
+    await pair("Quatre", { type: "DIV", date: "2003" }, true);
+    await pair("Cinq", { type: "EVEN", label: "Union libre" }, false);
+    const unions = (await b.request("GET", "/api/dashboard")).json.unions;
+    expect(unions.total).toBe(before + 2);
+    expect(unions).toMatchObject({ free: 1, other: 1 });
   });
 
   it("trouve la région d'un département", () => {

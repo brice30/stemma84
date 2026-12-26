@@ -6,12 +6,14 @@ La règle est codée dans `packages/core/src/media-naming.ts` ; `apps/server/src
 
 Pour une image d'acte, les éléments viennent de la source : son dépôt, sa cote, sa vue (celle indiquée à l'ajout de l'image, sinon celle que porte le nom du fichier d'origine, sinon celle de la source), et le type d'acte et les personnes de l'événement qui correspond au titre de la source (voir « Le titre des sources » dans saisie.md). Ce qui manque est simplement omis du nom (`AD_5E1234_naissance_DUPONT_Jean-Pierre.jpg` sans département ni vue).
 
-Le nom suit la source : quand ce qu'elle montre change (titre recalculé, personne renommée, cote ou vue corrigée), ses images sont renommées après l'enregistrement de la modification, et au démarrage du serveur (`renameSourceImages` dans `apps/server/src/routes/media.ts`). Le nom d'origine reste dans la base (`original_name`). Une image garde son nom quand sa source est citée par des événements sans rapport (rien ne dit quelles personnes elle montre), quand son fichier sert aussi à une autre image, ou quand il manque.
+Le **département du dossier** est celui du dépôt de la source, sinon celui que porte le nom d'un dépôt départemental (« Archives départementales du Gard »), sinon celui du lieu de l'événement (département, ou code postal). Le **type d'acte** est celui de l'événement cité ; quand le titre de la source en dit un autre (« Acte de décès » cité par une naissance), c'est le titre qui l'emporte. Code : `filingPlace` dans `routes/media.ts`, `packages/core/src/departments.ts` et `source-title.ts`.
+
+Le nom suit la source : quand ce qu'elle montre change (titre recalculé, personne renommée, cote ou vue corrigée), ses images sont renommées après l'enregistrement de la modification, et au démarrage du serveur (`renameSourceImages` dans `apps/server/src/routes/media.ts`). Exception : tant qu'il reste des images rangées à la façon d'avant la 0.27 (`naissances/AD30/`, `naissances/AD/`), le démarrage ne déplace rien ; le propriétaire voit la liste des déplacements dans l'écran Médias, **Rangement des images**, et donne son accord (`GET` puis `POST /api/media/refile`). Le nom d'origine reste dans la base (`original_name`). Une image garde son nom quand sa source est citée par des événements sans rapport (rien ne dit quelles personnes elle montre), quand son fichier sert aussi à une autre image, ou quand il manque.
 
 ## Format
 
 ```
-<dossier>/<dépôt>/<dépôt>_<cote>_<vue>_<type d'acte>_<NOM>_<Prénoms>.<extension>
+<dossier>/<département>/<dépôt>_<cote>_<vue>_<type d'acte>_<NOM>_<Prénoms>.<extension>
 ```
 
 | Élément | Règle | Exemple |
@@ -29,25 +31,31 @@ La commune n'apparaît pas : le département suffit à retrouver le fonds, la co
 
 | Dossier | Contenu |
 |---|---|
-| `naissances/` | naissances et baptêmes |
+| `naissances/` | naissances et baptêmes (toutes les balises de baptême) |
 | `mariages/` | mariages, publications, contrats de mariage, divorces |
-| `deces/` | décès et inhumations |
+| `deces/` | décès, inhumations et crémations |
 | `militaire/` | registres matricules, fiches militaires |
 | `recensements/` | recensements |
-| `notaires/` | actes notariés |
+| `notaires/` | actes notariés, testaments, successions |
 | `presse/` | articles de presse (sans sous-dossier de dépôt) |
 | `portraits/` | photos des personnes, nommées `NOM_Prénoms` (sans sous-dossier de dépôt) |
 | `autres/` | tout le reste |
 
-Sous chaque dossier, un sous-dossier par dépôt (`AD30/`, `AD39/`…).
+Sous chaque dossier, un sous-dossier :
+
+- le **numéro du département**, seul (`30`, `05`, `2A`), que l'acte vienne d'archives départementales ou communales ;
+- pour un acte étranger, le **pays** (`naissances/Autriche/`) ;
+- `sans-departement` quand ni le dépôt ni le lieu ne disent où.
+
+Le nom du fichier garde le code du dépôt (`AD30_…`).
 
 ## Exemples (fictifs)
 
 ```
-naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg
-mariages/AD39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg
-deces/AD05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg
-militaire/AD13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
+naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg
+mariages/39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg
+deces/05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg
+militaire/13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
 presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
 portraits/DUPONT_Jean-Pierre.jpg
 ```

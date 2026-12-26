@@ -106,6 +106,11 @@ export function documentFromTitle(title: string | null | undefined): string | nu
   return DOCUMENT_SPELLINGS[head] ?? null;
 }
 
+/** Type d'événement que prouve d'abord un document : « Acte de décès » → DEAT. */
+export const eventTypeOfDocument = (document: string | null | undefined): string | null => (document ? (DOCUMENT_EVENTS[document]?.[0] ?? null) : null);
+/** L'événement est-il de ceux que ce document prouve (le baptême ou la naissance pour un acte de naissance) ? */
+export const documentProves = (document: string, eventType: string | null): boolean => Boolean(eventType && DOCUMENT_EVENTS[document]?.includes(eventType));
+
 /** Une citation d'une source : l'événement cité (ou null) et ses personnes. */
 export interface CitationSubject {
   eventType: string | null;

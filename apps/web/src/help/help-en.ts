@@ -97,6 +97,7 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 - **Hourglass**: ancestors above, descendants below.
 - **Descendants**: children, grandchildren… with all their spouses.
 - **Compact**: all the descendants of one ancestor at once, with everyone's relationship; **From** picks the starting ancestor.
+- **Whole tree**: everyone in the tree, each once: siblings, spouses, their parents and their children. Branches linked to no one else are below, people with no link at the very bottom. From afar, each person is a coloured rectangle: zoom in to read. **Find someone in the tree** brings the view to a person.
 - **Fan**: ancestors in a circle, best for 10 generations and more; the opening can be set (180°, 240°, 360°).
 - **Relationship**: how the person in the centre is related to someone else, drawn from the common ancestor.
 - **Timeline**: the person's life in order, with their age and their relatives' events.
@@ -172,9 +173,17 @@ For a press article, the list is called **People named**. **Link a person named*
 
 ## Browsing
 - **All**, **Records** and **Portraits** filter; the search looks in names, source titles and file names.
+- **Record type** keeps only births, baptisms, marriages… based on the linked record, or what is **without a record**. A page holding several records appears under each. **Sort by**: date added, type or name.
+- The rest of the list loads by itself as you scroll. Thumbnails are small copies; the original is never changed and opens in full quality.
 - Under each thumbnail, the title opens the source and the names open the records.
 - A page that holds several records is marked **2 records** (or more), with the other records under the thumbnail.
 - Click an image to enlarge it; the arrows go to the next one, Esc closes.
+
+## Deleting an image
+The bin on a thumbnail asks **Also delete the file on the server?** "No" removes the image from the tree and keeps its file; "Yes" erases the file, which only a backup could bring back. To sort everything at once: Tools → Clean-up.
+
+## How files are filed
+Records are filed by type, then by département number: **naissances/30**, **mariages/84**… Abroad, by country: **naissances/Autriche**. With no known place: **naissances/sans-departement**. If images remain to be filed, the owner sees the list at the top of the screen and decides; nothing moves before.
 
 ## Attaching a folder of well-named images
 If you already have a folder of record images named like "AD30_5E1234_0071_birth_DUPONT_Jean.jpg":
@@ -343,6 +352,21 @@ Each item is an **error** (impossible), **to check** (unlikely) or a **remark** 
 3. Or **It's normal, ignore** (a real remarriage, a posthumous child…): you are asked to confirm, and **Undo** puts it back at once if you made a mistake.
 4. In the **Ignored** tab, **Stop ignoring** puts a problem back in the list.`,
 
+  "help.cleanup.title": "Clean-up",
+  "help.cleanup.body": `This screen shows what is of no use in the tree. **Nothing is deleted by itself.**
+
+## The lists
+- **Sources cited nowhere**: no person, couple or event cites them, and no research found them.
+- **Images linked to nothing**: neither record nor portrait.
+- **Files unknown to the tree** (owner only): files of the media folder that belong to no image.
+
+## Sorting things out
+1. Click a column title to sort; the search narrows the list.
+2. Tick what must go (the top box ticks the whole list shown).
+3. **Delete** asks for confirmation and, if there are images, a single question for the whole selection: **Also delete the file on the server?**
+
+A deleted source or image can be found again through the history; an erased file, only in a backup.`,
+
   "help.gedcom.title": "GEDCOM import and export",
   "help.gedcom.body": `GEDCOM is the exchange format of all genealogy software (Heredis, Geneatique, Gramps…).
 
@@ -354,10 +378,11 @@ Each item is an **error** (impossible), **to check** (unlikely) or a **remark** 
 What Heredis adds (GPS coordinates of place details, tags, research…) is read too.
 
 ## Exporting the tree
-1. In "Export the tree", tick **Without the people, events, sources and notes marked private** if the file is for someone else.
-2. Click **Download the GEDCOM file**.
+1. In "Export the tree", untick what the file must not contain: living people, private data, sources, notes, research, media.
+2. For media, choose **the GEDCOM alone, with the names of the images**, or **a ZIP archive** with the GEDCOM and the images.
+3. Click **Download**.
 
-The file does not contain the images (only their names). To keep everything, use backups (Settings → Backups).`,
+For a file meant for someone else, untick at least living people and private data. To keep everything, use backups (Settings → Backups).`,
 
   "help.calendar.title": "The Republican calendar",
   "help.calendar.body": `Converts dates between the French Republican calendar (1792-1805) and the Gregorian calendar.

@@ -32,8 +32,8 @@ const names = async (source: string) => (await detail(source)).images.map((i: { 
 describe("ordre des images d'un acte", () => {
   it("reprend la vue du nom du fichier, image par image, quand elle n'est pas donnée", async () => {
     const source = await marriageSource();
-    expect((await add(source, 1, "AD30_2E45_0071.jpg")).path).toBe("deces/AD30/AD30_2E45_0071_deces_EXEMPLE_Paul.jpg");
-    expect((await add(source, 2, "IMG_2041.jpg")).path).toBe("deces/AD30/AD30_2E45_deces_EXEMPLE_Paul.jpg");
+    expect((await add(source, 1, "AD30_2E45_0071.jpg")).path).toBe("deces/30/AD30_2E45_0071_deces_EXEMPLE_Paul.jpg");
+    expect((await add(source, 2, "IMG_2041.jpg")).path).toBe("deces/30/AD30_2E45_deces_EXEMPLE_Paul.jpg");
     // Dossier d'import, plusieurs fichiers : chacun sa vue, même si une vue commune est donnée.
     const { writeFileSync } = await import("node:fs");
     writeFileSync(path.join(t.config.importDir, "AD30_2E45_0072.jpg"), Buffer.from(jpeg(3), "base64"));
@@ -65,7 +65,7 @@ describe("ordre des images d'un acte", () => {
     expect(s.imageOrder).toEqual([a.mediaId, c.mediaId]);
     // Les noms des fichiers suivent l'ordre : la première image n'a pas de suffixe.
     expect(s.images[0].fileName).toBe("AD30_2E45_deces_EXEMPLE_Paul.jpg");
-    expect(existsSync(path.join(t.config.mediaDir, "deces/AD30", s.images[1].fileName))).toBe(true);
+    expect(existsSync(path.join(t.config.mediaDir, "deces/30", s.images[1].fileName))).toBe(true);
 
     const check = (await b.request("GET", "/api/media/order-check")).json;
     expect(check).toEqual([expect.objectContaining({ sourceId: source, expected: [a.mediaId, c.mediaId], expectedNames: ["acte_recto.jpg", "acte_verso.jpg"] })]);
@@ -78,7 +78,7 @@ describe("ordre des images d'un acte", () => {
     s = await detail(source);
     expect(s.imageOrder).toBeNull();
     expect(s.images.map((i: { fileName: string }) => i.fileName)).toEqual(["AD30_2E45_deces_EXEMPLE_Paul.jpg", "AD30_2E45_deces_EXEMPLE_Paul_2.jpg"]);
-    for (const i of s.images) expect(existsSync(path.join(t.config.mediaDir, "deces/AD30", i.fileName))).toBe(true);
+    for (const i of s.images) expect(existsSync(path.join(t.config.mediaDir, "deces/30", i.fileName))).toBe(true);
     expect((await b.request("GET", "/api/media/order-check")).json).toEqual([]);
   });
 

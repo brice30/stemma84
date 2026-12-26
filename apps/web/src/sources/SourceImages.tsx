@@ -10,6 +10,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
+import { DeleteMedia } from "../media/DeleteMedia.tsx";
+import { useFileDrop } from "./fileDrop.ts";
 import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
@@ -38,6 +40,8 @@ export interface PageSuggestion {
 }
 
 export const fileUrl = (id: string) => `/api/media/${id}/file`;
+/** Petite copie de l'image, pour les vignettes ; l'original ne sert qu'à l'ouvrir en grand. */
+export const thumbUrl = (id: string) => `/api/media/${id}/thumb`;
 const isPdf = (image: SourceImage) => image.mimeType === "application/pdf";
 
 /** PDF ou TIFF : ouvert comme un fichier, pas d'aperçu ni de visionneuse. */
@@ -102,6 +106,7 @@ export function SourceImages({
   const [moving, setMoving] = useState<{ id: string; mode: "move" | "share" } | null>(null);
   const [reusing, setReusing] = useState("");
   const [picking, setPicking] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const reuse = async (mediaId: string) => {
     setReusing(mediaId);
     setError("");
@@ -122,13 +127,15 @@ export function SourceImages({
     setError,
   );
 
+  const fileDrop = useFileDrop(canEdit && !busy, (files) => void send(files));
+
   if (!canEdit && images.length === 0) return null;
   const nameOf = (id: string) => {
     const image = images.find((i) => i.id === id);
     return image?.originalName || image?.fileName || "";
   };
 
-  const send = async (files: FileList | null) => {
+  const send = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     setError("");
     setNotice("");
@@ -152,20 +159,11 @@ export function SourceImages({
     onChanged();
   };
 
-  const remove = async (image: SourceImage) => {
-    if (!confirm(t("sourceImages.confirmRemove"))) return;
-    try {
-      await api("DELETE", `/api/sources/${sourceId}/images/${image.id}`, {});
-      onChanged();
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-
   return (
-    <section className="record-section">
+    <section className={`record-section file-drop${fileDrop.over ? " drop-over" : ""}`} {...fileDrop.props}>
       <h2>{t("sourceImages.title")}</h2>
       {images.length === 0 && <p className="hint">{t("sourceImages.none")}</p>}
+      {canEdit && <p className="hint">{t("sourceImages.dropHint")}</p>}
       {imageOrder && <OrderWarning sourceId={sourceId} expected={imageOrder} names={imageOrder.map(nameOf)} canEdit={canEdit} onChanged={onChanged} />}
       <ul className="source-images">
         {images.map((image) => (
@@ -177,11 +175,11 @@ export function SourceImages({
               </a>
             ) : (
               <button type="button" className="source-thumb" onClick={() => setOpen(pictures.indexOf(image))} title={t("sourceImages.open")}>
-                <img src={fileUrl(image.id)} alt={t("sourceImages.alt", { title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
+                <img src={thumbUrl(image.id)} alt={t("sourceImages.alt", { title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
               </button>
             )}
             {canEdit && (
-              <button type="button" className="icon-button thumb-remove" onClick={() => void remove(image)} title={t("sourceImages.remove")} aria-label={t("sourceImages.remove")}>
+              <button type="button" className="icon-button thumb-remove" onClick={() => setDeleting(image.id)} title={t("sourceImages.remove")} aria-label={t("sourceImages.remove")}>
                 <IconTrash size={14} />
               </button>
             )}
@@ -222,7 +220,7 @@ export function SourceImages({
             {pageSuggestions.map((p) => (
               <li key={p.mediaId}>
                 <span className="source-thumb">
-                  <img src={fileUrl(p.mediaId)} alt={p.fileName} loading="lazy" />
+                  <img src={thumbUrl(p.mediaId)} alt={p.fileName} loading="lazy" />
                 </span>
                 <p className="page-acts">
                   {onOpenSource ? (
@@ -241,6 +239,16 @@ export function SourceImages({
             ))}
           </ul>
         </div>
+      )}
+      {deleting && (
+        <DeleteMedia
+          ids={[deleting]}
+          onCancel={() => setDeleting(null)}
+          onDone={() => {
+            setDeleting(null);
+            onChanged();
+          }}
+        />
       )}
       {moving && (
         <MoveImage

@@ -9,6 +9,12 @@
  * Plan IGN, carte de l'état-major (1820-1866), carte de Cassini (XVIIIe siècle).
  * Les tuiles viennent d'Internet : hors connexion (application Windows sans réseau),
  * le fond reste vide, les points restent affichés et un message le dit.
+ *
+ * OpenStreetMap refuse les demandes qui ne disent pas de quel site elles viennent
+ * (il envoie alors une image « Access blocked » à la place de chaque tuile). Le
+ * reste de l'application ne le dit à personne (Referrer-Policy: same-origin) ;
+ * pour ces tuiles seulement, l'adresse du site est jointe, sans la page. S'il
+ * refuse quand même, la carte passe au Plan IGN (onRefused).
  */
 import { useEffect, useRef } from "react";
 import L from "leaflet";
@@ -56,6 +62,22 @@ export interface JourneyStep {
   label: string;
 }
 
+/** Contenu d'une tuile réduit à 16 × 16 points, ou null (tuile unie, comme la mer, ou illisible). */
+function tilePrint(tile: HTMLImageElement): string | null {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 16;
+    const c = canvas.getContext("2d")!;
+    c.drawImage(tile, 0, 0, 16, 16);
+    const data = c.getImageData(0, 0, 16, 16).data;
+    return data.some((v, i) => v !== data[i % 4]) ? data.join() : null;
+  } catch {
+    return null;
+  }
+}
+/** Tuiles identiques et non unies à partir desquelles OpenStreetMap est tenu pour bloqué. */
+const SAME_TILES = 4;
+
 export function PlaceMap({
   base,
   points,
@@ -65,8 +87,11 @@ export function PlaceMap({
   focus,
   onPointClick,
   onPick,
+  onRefused,
 }: {
   base: Base;
+  /** OpenStreetMap refuse d'envoyer la carte à cet ordinateur. */
+  onRefused: () => void;
   points: MapPoint[];
   /** Carte de densité au lieu des points. */
   density: boolean;
@@ -86,8 +111,8 @@ export function PlaceMap({
   const line = useRef<L.LayerGroup | null>(null);
   const fitted = useRef("");
   // Les rappels changent à chaque rendu : on garde les derniers sans recréer la carte.
-  const callbacks = useRef({ onPointClick, onPick, picking });
-  callbacks.current = { onPointClick, onPick, picking };
+  const callbacks = useRef({ onPointClick, onPick, onRefused, picking });
+  callbacks.current = { onPointClick, onPick, onRefused, picking };
 
   useEffect(() => {
     const m = L.map(box.current!, { zoomControl: true, worldCopyJump: true }).setView([46.6, 2.4], 6);
@@ -109,20 +134,35 @@ export function PlaceMap({
     const m = map.current!;
     tiles.current?.remove();
     const spec = TILES[base];
-    tiles.current = L.tileLayer(spec.url, { minZoom: spec.minZoom, maxZoom: spec.maxZoom, attribution: spec.attribution, crossOrigin: true }).addTo(m);
+    tiles.current = L.tileLayer(spec.url, { minZoom: spec.minZoom, maxZoom: spec.maxZoom, attribution: spec.attribution, crossOrigin: true, referrerPolicy: "strict-origin-when-cross-origin" }).addTo(m);
     // Aucune tuile reçue pour ce fond : sans doute pas de connexion. Une tuile isolée qui manque
     // (bord d'une carte ancienne) ne compte pas dès qu'une autre est arrivée.
     let loaded = 0;
+    const prints = new Map<string, Set<string>>();
+    let refused = false;
     const hideOffline = () => {
       offline.current?.remove();
       offline.current = null;
     };
     hideOffline();
-    tiles.current.on("tileload", () => {
+    const refuse = () => {
+      if (refused) return;
+      refused = true;
+      callbacks.current.onRefused();
+    };
+    tiles.current.on("tileload", (e: L.TileEvent) => {
       loaded++;
       hideOffline();
+      if (base !== "osm" || refused) return;
+      // La même image partout, qui n'est pas une étendue unie : l'avis de blocage, pas une carte.
+      const print = tilePrint(e.tile as HTMLImageElement);
+      if (!print) return;
+      const at = prints.get(print) ?? prints.set(print, new Set()).get(print)!;
+      at.add(`${e.coords.z}/${e.coords.x}/${e.coords.y}`);
+      if (at.size >= SAME_TILES) refuse();
     });
     tiles.current.on("tileerror", () => {
+      if (base === "osm" && loaded === 0 && navigator.onLine) return refuse();
       if (loaded > 0 || offline.current) return;
       const notice = new L.Control({ position: "bottomleft" });
       notice.onAdd = () => {

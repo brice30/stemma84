@@ -1412,3 +1412,33 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .merge-both { display: flex; gap: 6px; align-items: center; }
 .merge-portrait { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
 .merge-warning { color: var(--danger); }
+
+/* --- Zones où déposer des fichiers, rangement et suppression des médias ------ */
+.file-drop.drop-over { outline: 2px dashed var(--accent); outline-offset: 3px; background: var(--accent-soft); border-radius: var(--radius); }
+.refile-list { max-height: 260px; overflow: auto; font-size: 0.85rem; }
+.media-choice { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 0.9rem; margin: 0; }
+.media-tile { position: relative; }
+.media-delete { position: absolute; top: 6px; right: 6px; background: var(--surface); opacity: 0; }
+.media-tile:hover .media-delete, .media-delete:focus-visible { opacity: 1; }
+@media (hover: none) { .media-delete { opacity: 0.9; } }
+.erase-answers { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cleanup-file { display: inline-flex; align-items: center; gap: 8px; }
+.cleanup-file img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
+.export-parts { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; display: grid; gap: 8px; }
+.export-media { display: grid; gap: 6px; margin-left: 26px; }
+
+/* --- Affichage complet de l'arbre ------------------------------------------- */
+.full-tree { position: absolute; inset: 0; }
+.full-tree path, .full-tree rect { vector-effect: non-scaling-stroke; }
+.full-line { fill: none; stroke: var(--text-muted); stroke-width: 1; opacity: 0.6; }
+.full-far { fill: var(--text-muted); cursor: pointer; }
+.full-far.sex-M { fill: #60a5fa; }
+.full-far.sex-F { fill: #f472b6; }
+.full-mark { fill: none; stroke: var(--accent); stroke-width: 4; pointer-events: none; }
+.tree-find { position: relative; }
+.tree-find input { width: 280px; max-width: 100%; }
+.tree-find-results {
+  position: absolute; z-index: 20; top: 100%; left: 0; min-width: 280px; max-height: 320px; overflow: auto; margin: 4px 0 0; padding: 6px 10px;
+  list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.tree-find-results button { text-align: left; padding: 5px 0; }

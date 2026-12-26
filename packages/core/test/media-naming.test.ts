@@ -22,7 +22,7 @@ describe("buildMediaName", () => {
       extension: "JPG",
     });
     expect(result.relativePath).toBe(
-      "naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg",
+      "naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg",
     );
   });
 
@@ -35,7 +35,7 @@ describe("buildMediaName", () => {
       people: [{ surname: "Dupont", given: "Jean" }, { surname: "Martin", given: "Marie" }],
       extension: "jpg",
     });
-    expect(result.relativePath).toBe("mariages/AD39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg");
+    expect(result.relativePath).toBe("mariages/39/AD39_3E5678_0012_mariage_DUPONT_MARTIN.jpg");
   });
 
   it("removes accents from file names", () => {
@@ -48,7 +48,7 @@ describe("buildMediaName", () => {
       extension: "jpeg",
     });
     expect(result.relativePath).toBe(
-      "deces/AD05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg",
+      "deces/05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg",
     );
   });
 
@@ -72,11 +72,11 @@ describe("buildMediaName", () => {
       people: [{ surname: "Dupont", given: "Jean" }],
       extension: "jpg",
     });
-    expect(result.relativePath).toBe("militaire/AD13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg");
+    expect(result.relativePath).toBe("militaire/13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg");
   });
 
   it("still produces a name when almost nothing is known", () => {
-    expect(buildMediaName({ extension: "pdf" }).relativePath).toBe("autres/sans-nom.pdf");
+    expect(buildMediaName({ extension: "pdf" }).relativePath).toBe("autres/sans-departement/sans-nom.pdf");
   });
 });
 

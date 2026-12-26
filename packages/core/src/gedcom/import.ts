@@ -25,6 +25,7 @@
  * Everything else that is not understood is kept as found in the
  * `gedcom_extras` table, so that it can be written back on export.
  */
+import { departmentCodeInText } from "../departments.ts";
 import { dateSortKey, parseGedcomDate } from "../dates.ts";
 import { child, childValue, parseGedcom, pointer, toGedcomText, type GedcomNode } from "./parse.ts";
 import { STEMMA_LABELS } from "./export.ts";
@@ -599,7 +600,8 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
       id,
       name,
       kind: repositoryKind(name),
-      department_code: null,
+      // Le GEDCOM ne donne pas le département : lu dans le nom (« Archives départementales du Gard »).
+      department_code: repositoryKind(name) === "AD" ? departmentCodeInText(name) : null,
       website: childValue(r, "WWW") ?? null,
       email: childValue(r, "EMAIL") ?? null,
       ...meta(ctx, r),

@@ -1,0 +1,130 @@
+// Rangement avec accord, vignettes, types d'actes, suppression et ménage des médias. Données fictives.
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { waitsForRefiling } from "../src/routes/media.ts";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0]).toString("base64");
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let b: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  b = browser(t.app);
+  await b.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => {
+  await t.close();
+});
+
+const file = (relative: string) => path.join(t.config.mediaDir, relative);
+const post = async (url: string, body: unknown) => (await b.request("POST", url, body)).json;
+/** Un acte cité par un événement, avec son image. */
+async function act(type: string, title: string, place: Record<string, unknown> = {}, data = PNG) {
+  const person = (await post("/api/persons", { given: "Jean", surname: "Exemple", sex: "M" })).id as string;
+  const event = (await post("/api/events", { personId: person, type, date: "1825", ...place })).id as string;
+  const source = (await post("/api/citations", { eventId: event, newSource: { title, kind: "civil" } })).sourceId as string;
+  const image = await post(`/api/sources/${source}/images`, { data });
+  return { person, source, mediaId: image.mediaId as string, path: image.path as string };
+}
+
+describe("rangement des images", () => {
+  it("range par département, par pays ou à part quand le lieu est inconnu", async () => {
+    expect((await act("BIRT", "Acte de naissance", { placeName: "Nîmes", placeDepartment: "30", placeCountry: "France" })).path).toMatch(/^naissances\/30\//);
+    expect((await act("DEAT", "Acte de décès", { placeName: "Vienne", placeCountry: "Autriche" })).path).toMatch(/^deces\/Autriche\//);
+    expect((await act("BIRT", "Acte de naissance")).path).toMatch(/^naissances\/sans-departement\//);
+  });
+
+  it("montre d'abord les images rangées à l'ancienne façon, puis les range après accord", async () => {
+    const a = await act("BIRT", "Acte de naissance", { placeName: "Nîmes", placeDepartment: "30", placeCountry: "France" });
+    const old = "naissances/AD/ancien.png";
+    mkdirSync(path.dirname(file(old)), { recursive: true });
+    writeFileSync(file(old), Buffer.from(PNG, "base64"));
+    t.store.realDb.prepare("UPDATE media SET path = ? WHERE id = ?").run(old, a.mediaId);
+    expect(waitsForRefiling(t.store.realDb, t.config.mediaDir)).toBe(true);
+    const plan = (await b.request("GET", "/api/media/refile")).json;
+    expect(plan.count).toBe(1);
+    expect(plan.moves[0].from).toBe(old);
+    expect(plan.moves[0].to).toMatch(/^naissances\/30\//);
+    expect(existsSync(file(old))).toBe(true);
+    expect((await post("/api/media/refile", {})).renamed).toBe(1);
+    expect(existsSync(file(plan.moves[0].to))).toBe(true);
+    expect((await b.request("GET", "/api/media/refile")).json.count).toBe(0);
+    expect(waitsForRefiling(t.store.realDb, t.config.mediaDir)).toBe(false);
+  });
+});
+
+describe("médiathèque", () => {
+  it("donne le type d'acte de chaque image, dans chacun de ses actes", async () => {
+    const a = await act("BIRT", "Acte de naissance");
+    const c = await act("DEAT", "Acte de décès", {}, JPEG);
+    await post(`/api/sources/${c.source}/images/reuse`, { mediaId: a.mediaId });
+    const items = (await b.request("GET", "/api/media")).json as { id: string; types: string[] }[];
+    expect([...items.find((m) => m.id === a.mediaId)!.types].sort()).toEqual(["BIRT", "DEAT"]);
+    expect(items.find((m) => m.id === c.mediaId)!.types).toEqual(["DEAT"]);
+  });
+
+  it("sert une vignette, gardée à part, et répond 304 quand le navigateur l'a déjà", async () => {
+    const a = await act("BIRT", "Acte de naissance");
+    const thumb = (await b.request("GET", `/api/media/${a.mediaId}/thumb`)).response;
+    expect(thumb.statusCode).toBe(200);
+    expect(thumb.headers["content-type"]).toBe("image/jpeg");
+    expect(thumb.headers["cache-control"]).toBe("private, no-cache");
+    expect(readdirSync(path.join(t.dir, "cache", "vignettes"))).toHaveLength(1);
+    const cookie = thumb.headers.etag as string;
+    expect(cookie).toMatch(/-v"$/);
+    const original = (await b.request("GET", `/api/media/${a.mediaId}/file`)).response;
+    expect(original.headers["content-type"]).toBe("image/png");
+    expect(original.rawPayload.equals(Buffer.from(PNG, "base64"))).toBe(true);
+    // Une image illisible est servie telle quelle.
+    const broken = await act("DEAT", "Acte de décès", {}, JPEG);
+    const same = (await b.request("GET", `/api/media/${broken.mediaId}/thumb`)).response;
+    expect(same.statusCode).toBe(200);
+    expect(same.rawPayload.equals(Buffer.from(JPEG, "base64"))).toBe(true);
+    // Sans session, rien.
+    expect((await browser(t.app).request("GET", `/api/media/${a.mediaId}/thumb`)).status).toBe(401);
+  });
+
+  it("supprime une image en gardant ou en effaçant son fichier", async () => {
+    const a = await act("BIRT", "Acte de naissance");
+    const c = await act("DEAT", "Acte de décès", {}, JPEG);
+    expect(await post("/api/media/delete", { ids: [a.mediaId], eraseFiles: false })).toEqual({ media: 1, erased: 0 });
+    expect(existsSync(file(a.path))).toBe(true);
+    expect(await post("/api/media/delete", { ids: [c.mediaId], eraseFiles: true })).toEqual({ media: 1, erased: 1 });
+    expect(existsSync(file(c.path))).toBe(false);
+    expect((await b.request("GET", "/api/media")).json).toEqual([]);
+    expect((await b.request("POST", "/api/media/delete", { ids: [a.mediaId] })).status).toBe(404);
+    expect((await b.request("POST", "/api/media/delete", { ids: [] })).status).toBe(400);
+  });
+});
+
+describe("ménage", () => {
+  it("liste et supprime ce qui ne sert à rien, et rien d'autre", async () => {
+    const used = await act("BIRT", "Acte de naissance");
+    const unusedSource = (await post("/api/sources", { title: "Source oubliée", kind: "civil" })).id as string;
+    const image = await post(`/api/sources/${unusedSource}/images`, { data: JPEG });
+    writeFileSync(file("perdu.txt"), "rien");
+    mkdirSync(file("@eaDir"), { recursive: true });
+    writeFileSync(file("@eaDir/vignette.jpg"), "x");
+    let list = (await b.request("GET", "/api/cleanup")).json;
+    expect(list.sources.map((s: { id: string }) => s.id)).toEqual([unusedSource]);
+    expect(list.sources[0].images).toBe(1);
+    expect(list.media).toEqual([]);
+    expect(list.files).toEqual([{ path: "perdu.txt", size: 4 }]);
+
+    // Ce qui sert, ou n'est pas dans la liste, est refusé en silence.
+    const nothing = await post("/api/cleanup/delete", { sourceIds: [used.source], mediaIds: [used.mediaId], files: [used.path, "../stemma84.db"], eraseFiles: true });
+    expect(nothing).toEqual({ sources: 0, media: 0, erased: 0 });
+    expect(existsSync(file(used.path))).toBe(true);
+
+    expect(await post("/api/cleanup/delete", { sourceIds: [unusedSource], files: ["perdu.txt"], eraseFiles: false })).toEqual({ sources: 1, media: 1, erased: 1 });
+    expect(existsSync(file("perdu.txt"))).toBe(false);
+    list = (await b.request("GET", "/api/cleanup")).json;
+    expect(list.sources).toEqual([]);
+    // Le fichier gardé est maintenant inconnu de l'arbre.
+    expect(list.files.map((f: { path: string }) => f.path)).toEqual([image.path]);
+  });
+});

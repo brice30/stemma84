@@ -53,11 +53,22 @@ export interface ExportOptions {
   now?: Date;
   /** Sans les personnes, événements, sources et notes marqués privés. */
   withoutPrivate?: boolean;
+  /** Personnes à ne pas écrire (les vivants), avec leurs couples et les sources qui ne parlent que d'elles. */
+  hiddenPersons?: ReadonlySet<string>;
+  /** À false, cette partie de l'arbre n'est pas écrite (écrite par défaut). */
+  media?: boolean;
+  notes?: boolean;
+  sources?: boolean;
+  research?: boolean;
+  /** Mis devant le chemin de chaque image (« media/ » dans une archive ZIP). */
+  mediaPrefix?: string;
 }
 
 export interface ExportResult {
   text: string;
   counts: { persons: number; families: number; sources: number; repositories: number; events: number };
+  /** Chemins des images citées dans le fichier. */
+  media: string[];
 }
 
 /** Ordre des parties d'un lieu, annoncé dans l'en-tête (le même que Heredis). */
@@ -152,18 +163,34 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   const visible = (r: Row) => !(hide && yes(r.is_private));
   const all = (name: keyof ExportTables) => (tables[name] ?? []).filter((r) => r.deleted_at === null || r.deleted_at === undefined);
 
-  const persons = all("persons").filter(visible);
+  const on = (part: "media" | "notes" | "sources" | "research") => options[part] !== false;
+  const everyone = all("persons");
+  const persons = everyone.filter((p) => visible(p) && !options.hiddenPersons?.has(s(p.id)));
   const personSet = new Set(persons.map((p) => s(p.id)));
+  // Un couple dont un membre est caché garde ses enfants, mais ni ses événements ni ses notes.
+  const hiddenSet = new Set(everyone.map((p) => s(p.id)).filter((id) => !personSet.has(id)));
   const families = all("families");
-  const sources = all("sources").filter(visible);
+  const hiddenFamilies = new Set(families.filter((f) => hiddenSet.has(s(f.partner1_id)) || hiddenSet.has(s(f.partner2_id))).map((f) => s(f.id)));
+  const ownerHidden = (r: Row) => hiddenSet.has(s(r.person_id)) || hiddenFamilies.has(s(r.family_id));
+  const events = all("events").filter((e) => visible(e) && !ownerHidden(e));
+  const eventSet = new Set(events.map((e) => s(e.id)));
+  const shownCitations = all("citations").filter((c) => (c.event_id ? eventSet.has(s(c.event_id)) : !ownerHidden(c)));
+  // Une source citée seulement par ce qui est caché porte leur nom dans son titre : cachée aussi.
+  const citedAnywhere = new Set(all("citations").map((c) => s(c.source_id)));
+  const citedHere = new Set(shownCitations.map((c) => s(c.source_id)));
+  const sources = on("sources") ? all("sources").filter((x) => visible(x) && (citedHere.has(s(x.id)) || !citedAnywhere.has(s(x.id)))) : [];
   const sourceSet = new Set(sources.map((x) => s(x.id)));
-  const repositories = all("repositories");
+  const repositories = on("sources") ? all("repositories") : [];
   const places = new Map(all("places").map((p) => [s(p.id), p]));
-  const events = all("events").filter(visible);
-  const citations = all("citations").filter((c) => sourceSet.has(s(c.source_id)));
-  const notes = all("notes").filter(visible);
-  const research = all("research_tasks").filter((r) => r.status === "todo" || r.status === "in_progress");
-  const media = all("media");
+  const citations = shownCitations.filter((c) => sourceSet.has(s(c.source_id)));
+  const notes = all("notes").filter((n) => visible(n) && !ownerHidden(n) && (n.kind === "research" ? on("research") : on("notes")));
+  const research = on("research") ? all("research_tasks").filter((r) => (r.status === "todo" || r.status === "in_progress") && !ownerHidden(r)) : [];
+  const media = on("media") ? all("media") : [];
+  const written = new Set<string>();
+  const mediaFile = (row: Row) => {
+    written.add(s(row.path));
+    return `${options.mediaPrefix ?? ""}${s(row.path)}`;
+  };
 
   const group = <K extends string>(rows: Row[], key: K) => {
     const map = new Map<string, Row[]>();
@@ -229,7 +256,8 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
    * (le PLAC d'un événement, le REPO d'une source) ne donne que ses enfants,
    * glissés sous la balise écrite, pour ne pas la doubler.
    */
-  const extrasOf = (table: string, id: string) => extraBlocks(extras.get(`${table}:${id}`));
+  const unwanted = new Set([...(on("media") ? [] : ["OBJE"]), ...(on("notes") ? [] : ["NOTE"]), ...(on("sources") ? [] : ["SOUR"]), ...(on("research") ? [] : ["_RECH", "_FNA"])]);
+  const extrasOf = (table: string, id: string) => extraBlocks(extras.get(`${table}:${id}`)).filter((b) => !unwanted.has(b.tag));
   const putBlocks = (blocks: { tag: string; lines: string[] }[], level: number) => {
     for (const b of blocks) w.raw(b.lines, level);
   };
@@ -342,10 +370,10 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       w.add(3, "AGE", wifeAge);
     }
     // Ce qui reste des détails d'un événement « typé » va en note, pour ne rien perdre.
-    const rest = [detailLines.join("\n"), s(e.notes)].filter(Boolean).join("\n\n");
+    const rest = [detailLines.join("\n"), on("notes") ? s(e.notes) : ""].filter(Boolean).join("\n\n");
     if (rest) w.add(2, "NOTE", rest);
     if (yes(e.is_private)) w.add(2, "RESN", "privacy");
-    const fna = FNA[s(e.research_state)];
+    const fna = on("research") ? FNA[s(e.research_state)] : undefined;
     if (fna) w.add(2, "_FNA", fna);
     putTags(e.tags, 2);
     for (const c of citesOfEvent.get(s(e.id)) ?? []) putCitation(c, 2);
@@ -407,7 +435,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     const portrait = p.portrait_media_id ? mediaById.get(s(p.portrait_media_id)) : undefined;
     if (portrait) {
       w.add(1, "OBJE");
-      w.add(2, "FILE", s(portrait.path));
+      w.add(2, "FILE", mediaFile(portrait));
       w.add(3, "FORM", s(portrait.path).split(".").pop()?.toLowerCase() ?? "");
       w.add(2, "_PRIM", "Y");
     }
@@ -463,7 +491,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       w.add(1, "DATA");
       w.add(2, "TEXT", s(x.transcription));
     }
-    if (x.notes) w.add(1, "NOTE", s(x.notes));
+    if (x.notes && on("notes")) w.add(1, "NOTE", s(x.notes));
     if (yes(x.is_private)) w.add(1, "RESN", "privacy");
     w.add(1, "_STEMMA");
     w.add(2, "KIND", s(x.kind) || "other");
@@ -476,7 +504,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     if (x.article_genre) w.add(2, "GENRE", s(x.article_genre));
     for (const m of (imagesOfSource.get(id) ?? []).sort(byPosition)) {
       w.add(1, "OBJE");
-      w.add(2, "FILE", s(m.path));
+      w.add(2, "FILE", mediaFile(m));
       w.add(3, "FORM", s(m.path).split(".").pop()?.toLowerCase() ?? "");
       if (m.original_name) w.add(2, "TITL", s(m.original_name));
     }
@@ -495,6 +523,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   w.add(0, "TRLR");
 
   return {
+    media: [...written],
     text: `${w.lines.join("\r\n")}\r\n`,
     counts: { persons: persons.length, families: keptFamilies.length, sources: sources.length, repositories: repositories.length, events: events.filter((e) => personSet.has(s(e.person_id)) || keptFamilySet.has(s(e.family_id))).length },
   };

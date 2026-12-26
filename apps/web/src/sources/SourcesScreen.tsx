@@ -147,9 +147,11 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
       .then(setSources)
       .catch((e) => setError(errorText(e)));
   }, [version]);
+  // Une fois la liste arrivée, pas à chaque mise à jour : elle ne doit pas défiler pendant qu'on travaille.
+  const listed = sources !== null;
   useEffect(() => {
-    if (initialId) requestAnimationFrame(() => document.getElementById(`source-${initialId}`)?.scrollIntoView({ block: "nearest" }));
-  }, [initialId, sources]);
+    if (initialId && listed) requestAnimationFrame(() => document.getElementById(`source-${initialId}`)?.scrollIntoView({ block: "nearest" }));
+  }, [initialId, listed]);
 
   const shown = useMemo(() => {
     if (!sources) return [];
@@ -408,7 +410,11 @@ function SourceView({
         onOpenSource={onOpenSource}
         transcription={source.transcription}
         canEdit={canEdit}
-        onChanged={() => setVersion((v) => v + 1)}
+        // La liste aussi : repères M (images) et T (transcription) à jour tout de suite.
+        onChanged={() => {
+          setVersion((v) => v + 1);
+          onChanged();
+        }}
       />
       {source.transcription && (
         <section className="record-section">

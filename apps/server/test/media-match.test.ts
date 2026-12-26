@@ -18,7 +18,7 @@ afterEach(async () => {
 
 describe("lecture des noms de fichiers", () => {
   it("lit les noms de Stemma84 et ceux des archives complétés à la main", () => {
-    expect(readMediaFileName("naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg")).toMatchObject({
+    expect(readMediaFileName("naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg")).toMatchObject({
       departmentCode: "30",
       view: "71",
       eventTypes: ["BIRT", "BAPM", "CHR"],

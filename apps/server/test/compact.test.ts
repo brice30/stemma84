@@ -21,6 +21,21 @@ afterEach(async () => {
 const person = async (given: string, surname: string, sex: string) => (await b.request("POST", "/api/persons", { given, surname, sex })).json.id as string;
 const relative = async (id: string, body: unknown) => (await b.request("POST", `/api/persons/${id}/relatives`, body)).json;
 
+describe("affichage complet", () => {
+  it("donne tous les individus, même isolés, et les sources du couple sur la fiche", async () => {
+    const paul = await person("Paul", "Exemple", "M");
+    const seule = await person("Ada", "Isolée", "F");
+    const lise = await relative(paul, { relation: "partner", newPerson: { given: "Lise", surname: "Modèle", sex: "F" } });
+    const enfant = await relative(paul, { relation: "child", familyId: lise.familyId, newPerson: { given: "Tom", surname: "Exemple", sex: "M" } });
+    const full = (await b.request("GET", "/api/tree/full")).json;
+    expect(Object.keys(full.people).sort()).toEqual([paul, seule, lise.personId, enfant.personId].sort());
+    expect(full.families).toEqual([{ id: lise.familyId, partners: expect.arrayContaining([paul, lise.personId]), children: [enfant.personId], marriageYear: null, marriagePlace: null }]);
+
+    await b.request("POST", "/api/citations", { familyId: lise.familyId, newSource: { title: "Livret de famille", kind: "other" } });
+    expect((await b.request("GET", `/api/persons/${paul}`)).json.unions[0].citations).toEqual([expect.objectContaining({ title: "Livret de famille" })]);
+  });
+});
+
 describe("âge au décès", () => {
   it("compte les années révolues, et dit quand il est approché", () => {
     expect(ageBetween("1825-03-12", "1890-03-11")).toEqual({ age: 64, approx: false });

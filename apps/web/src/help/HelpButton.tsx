@@ -29,6 +29,7 @@ export type HelpTopic =
   | "history"
   | "chronology"
   | "checks"
+  | "cleanup"
   | "gedcom"
   | "calendar"
   | "settings.backups"

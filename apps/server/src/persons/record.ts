@@ -147,7 +147,7 @@ export interface PersonRecord {
   /** Sources cited for the person as a whole, not for one event. */
   citations: RecordCitation[];
   parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[] }[];
-  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: RecordNote[] }[];
+  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: RecordNote[]; citations: RecordCitation[] }[];
   notes: RecordNote[];
   /** Open research tasks and corrections, as in the list badge. */
   pending: { research: number; corrections: number };
@@ -423,6 +423,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       events: eventsOf("family_id", String(f.id), spouses(f)),
       children: childrenOf(String(f.id)),
       notes: notesOf("family_id", String(f.id)),
+      citations: citationsFor("family_id", String(f.id), true),
     }))
     // Unions in time order, by their first dated event; undated ones last.
     .sort((a, b) => {

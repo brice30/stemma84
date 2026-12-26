@@ -3,7 +3,10 @@
  *
  *   POST /analyse   { content }                    -> what the file contains, nothing stored
  *   POST /import    { content, fileName, replace } -> backup, then import
- *   GET  /export    ?private=without               -> the whole tree as a GEDCOM file
+ *   GET  /export    ?private=without&living=without&media=none|names|zip
+ *                   &notes=without&sources=without&research=without
+ *                                                  -> the tree as a GEDCOM file, or a ZIP archive
+ *                                                     (GEDCOM and images) with media=zip
  *
  * The file is sent as text inside JSON (the API only accepts JSON bodies, see
  * auth/guard.ts); a family tree of a few thousand people is a few megabytes.
@@ -18,6 +21,10 @@ import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
 import { audit } from "../auth/audit.ts";
+import { existsSync } from "node:fs";
+import { insideFolder } from "../backup/service.ts";
+import { zipStream, type ZipEntry } from "../media/zip.ts";
+import { livingPersonIds } from "../privacy/living.ts";
 import { storeImport, treeSize } from "../gedcom/store-import.ts";
 import { refreshSourceTitles } from "../sources/titles.ts";
 import { transaction } from "../tree/write.ts";
@@ -53,7 +60,7 @@ export function readTreeForExport(db: DatabaseSync): ExportTables {
 }
 
 export const gedcomRoutes =
-  (store: Store, backups: BackupService): FastifyPluginAsync =>
+  (store: Store, backups: BackupService, mediaDir: string): FastifyPluginAsync =>
   async (app) => {
     app.addHook("preHandler", async (request, reply) => {
       if (!requireRole(request, reply, "owner")) return reply;
@@ -65,17 +72,48 @@ export const gedcomRoutes =
       return { report: result.report, currentPersons: treeSize(store.db) };
     });
 
-    app.get<{ Querystring: { private?: string } }>("/export", async (request, reply) => {
-      const withoutPrivate = request.query.private === "without";
-      const result = exportGedcom(readTreeForExport(store.db), { version: SERVER_VERSION, withoutPrivate });
+    app.get<{ Querystring: Partial<Record<"private" | "living" | "media" | "notes" | "sources" | "research", string>> }>("/export", async (request, reply) => {
+      const without = (part: "private" | "living" | "notes" | "sources" | "research") => request.query[part] === "without";
+      const media = request.query.media === "none" || request.query.media === "zip" ? request.query.media : "names";
+      const withoutPrivate = without("private");
+      const withoutLiving = without("living");
+      const parts = { notes: !without("notes"), sources: !without("sources"), research: !without("research") };
+      const result = exportGedcom(readTreeForExport(store.db), {
+        version: SERVER_VERSION,
+        withoutPrivate,
+        hiddenPersons: withoutLiving ? livingPersonIds(store.db) : undefined,
+        media: media !== "none",
+        mediaPrefix: media === "zip" ? "media/" : "",
+        ...parts,
+      });
       audit(store.realDb, {
         action: "gedcom_export",
         userId: request.user!.id,
         username: request.user!.username,
         ip: request.ip,
-        detail: { withoutPrivate, persons: result.counts.persons },
+        detail: { withoutPrivate, withoutLiving, media, ...parts, persons: result.counts.persons },
       });
       const day = new Date().toISOString().slice(0, 10);
+      if (media === "zip") {
+        const files: ZipEntry[] = [];
+        const missing: string[] = [];
+        for (const relative of result.media) {
+          let file: string | null = null;
+          try {
+            file = insideFolder(mediaDir, relative);
+          } catch {
+            // Chemin hors du dossier des médias : jamais lu.
+          }
+          if (file && existsSync(file)) files.push({ name: `media/${relative}`, file });
+          else missing.push(relative);
+        }
+        const entries: ZipEntry[] = [
+          { name: `stemma84-${day}.ged`, data: Buffer.from(result.text, "utf8") },
+          ...(missing.length ? [{ name: "images-manquantes.txt", data: Buffer.from(`${missing.join("\r\n")}\r\n`, "utf8") }] : []),
+          ...files,
+        ];
+        return reply.header("Content-Type", "application/zip").header("Content-Disposition", `attachment; filename="stemma84-${day}.zip"`).send(zipStream(entries));
+      }
       return reply
         .header("Content-Type", "text/plain; charset=utf-8")
         .header("Content-Disposition", `attachment; filename="stemma84-${day}.ged"`)
