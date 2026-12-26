@@ -23,7 +23,11 @@ medias/
 *.db-shm
 *.sqlite
 *.ged
+*.gdz
 !tests/fixtures/*.ged
+# Exemples officiels de GEDCOM 7 (personnes inventées), utilisés par les tests.
+!tests/fixtures/gedcom7/*.ged
+!tests/fixtures/gedcom7/*.gdz
 *.familyx
 
 # Local configuration and secrets

@@ -7,6 +7,7 @@ media
 medias
 *.db
 *.ged
+*.gdz
 !tests/fixtures/*.ged
 **/catalogues/.cache
 sauvegardes
