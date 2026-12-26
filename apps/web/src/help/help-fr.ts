@@ -103,7 +103,7 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 - **Sablier** : ancêtres au-dessus, descendance en dessous.
 - **Descendants** : enfants, petits-enfants… avec tous leurs conjoints.
 - **Compact** : toute la descendance d'un ancêtre d'un coup, avec le lien de parenté de chacun ; la liste **Depuis** choisit l'ancêtre de départ.
-- **Affichage complet** : tous les individus de l'arbre, chacun une fois : fratries, conjoints, leurs parents et leurs enfants. Les branches reliées à personne d'autre sont en dessous, les personnes sans aucun lien tout en bas. De loin, chacun est un rectangle de couleur : zoomez pour lire. **Trouver quelqu'un dans l'arbre** amène la vue sur une personne.
+- **Affichage complet** : tous les individus de l'arbre, chacun une fois : fratries, conjoints, leurs parents et leurs enfants. Les branches reliées à personne d'autre sont en dessous, les personnes sans aucun lien tout en bas. De loin, chacun est un rectangle de couleur : zoomez pour lire. Chaque union a sa couleur de trait, pour la suivre quand des traits se croisent ; un clic sur une personne épaissit les traits de ses unions et de ses parents. **Trouver quelqu'un dans l'arbre** amène la vue sur une personne.
 - **Éventail** : les ancêtres en cercle, idéal pour 10 générations et plus ; l'ouverture se règle (180°, 240°, 360°).
 - **Parenté** : le lien entre la personne au centre et une autre (« cousin issu de germain »), avec le schéma depuis l'ancêtre commun.
 - **Frise** : la vie de la personne dans l'ordre, avec son âge et les événements de ses proches.
@@ -183,7 +183,7 @@ Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier u
 ## Parcourir
 - Les boutons **Tout**, **Actes** et **Portraits** filtrent ; la recherche porte sur les noms, le titre de la source et le nom du fichier.
 - **Type d'acte** ne garde que les naissances, les baptêmes, les mariages… d'après l'acte lié, ou ce qui est **sans acte**. Une page qui porte plusieurs actes apparaît sous chacun. **Trier par** : date d'ajout, type ou nom.
-- La suite de la liste se charge toute seule en descendant. Les vignettes sont de petites copies ; l'original n'est jamais modifié et s'ouvre en pleine qualité.
+- La liste montre quatre lignes d'images ; les quatre suivantes viennent quand on descend. Les vignettes sont de petites copies ; l'original n'est jamais modifié et s'ouvre en pleine qualité.
 - Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
 - Une page qui porte plusieurs actes est marquée **2 actes** (ou plus), avec les autres actes sous la vignette.
 - Un clic sur l'image l'agrandit ; les flèches passent à la suivante, Échap ferme.

@@ -31,7 +31,7 @@ const PARTNER_GAP = 20;
 const GROUP_GAP = 16;
 /** Écart entre deux rangées, sans les traits ; chaque barre de fratrie qui en croise une autre en ajoute une. */
 const ROW_GAP = 44;
-const LANE = 7;
+const LANE = 10;
 const MARGIN = 40;
 const BLOCK_GAP = 70;
 
@@ -40,8 +40,13 @@ export interface FullBox {
   x: number;
   y: number;
 }
+/** Nombre de couleurs de traits (styles.css, .full-line.union-0 à .union-5). */
+export const UNION_COLOURS = 6;
 export interface FullLine {
   d: string;
+  /** Union que le trait dessine : toutes ses parties ont la même couleur. */
+  family: string;
+  colour: number;
   /** Cadre du trait, pour ne dessiner que ce qui est à l'écran. */
   x1: number;
   y1: number;
@@ -53,7 +58,7 @@ export interface FullLayout {
   height: number;
   boxes: FullBox[];
   lines: FullLine[];
-  labels: { key: string; x: number; y: number; family: FullFamily }[];
+  labels: { key: string; x: number; y: number; colour: number; family: FullFamily }[];
   /** Nombre de branches séparées, et de personnes sans aucun lien. */
   branches: number;
   loners: number;
@@ -271,7 +276,37 @@ function settleRows(block: Group[]): void {
   for (const g of block) g.row = rank.get(g.row)!;
 }
 
-type Segment = [number, number][];
+interface Segment {
+  family: string;
+  colour: number;
+  points: [number, number][];
+}
+
+/** Première hauteur libre pour un trait horizontal de `lo` à `hi` ; `free` : la fin de chaque hauteur déjà prise. */
+function laneFor(free: number[], lo: number, hi: number): number {
+  // La marge laisse la place aux décalages de freeX.
+  let lane = free.findIndex((end) => end < lo - 2 * MAX_SHIFT);
+  if (lane === -1) lane = free.length;
+  free[lane] = hi;
+  return lane;
+}
+
+/** Décalage entre deux traits verticaux qui tomberaient au même endroit, et décalage le plus grand. */
+const SHIFT = 9;
+const MAX_SHIFT = 36;
+/** Place les traits verticaux : deux traits ne se superposent jamais, le second est décalé de quelques points. */
+function verticals() {
+  const taken = new Map<number, { x: number; y1: number; y2: number }[]>();
+  const cell = (x: number) => Math.floor(x / SHIFT);
+  const free = (x: number, y1: number, y2: number) =>
+    [-1, 0, 1].every((n) => (taken.get(cell(x) + n) ?? []).every((v) => Math.abs(v.x - x) >= SHIFT - 1 || v.y2 <= y1 || v.y1 >= y2));
+  return (x: number, y1: number, y2: number): number => {
+    let at = x;
+    for (let d = SHIFT; d <= MAX_SHIFT && !free(at, y1, y2); d += SHIFT) at = free(x + d, y1, y2) ? x + d : x - d;
+    taken.set(cell(at), [...(taken.get(cell(at)) ?? []), { x: at, y1, y2 }]);
+    return at;
+  };
+}
 
 function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, groupOf: Map<string, Group>) {
   const rows: Group[][] = [];
@@ -314,7 +349,7 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
   for (let i = 0; i < 12; i++) for (const r of i % 2 ? upward : down) sweep(rows[r]!, (g) => [...g.up, ...g.down], false);
 
   // Barres des fratries : dans chaque intervalle, deux barres qui se croisent prennent deux hauteurs.
-  const bars = new Map<FullFamily, { row: number; lane: number; from: number; at: number; low: number }>();
+  const bars = new Map<FullFamily, { row: number; lane: number; at: number }>();
   const lanes: number[][] = rows.map(() => []);
   const list = block.flatMap((g) => (familiesOf.get(g) ?? []).map((family) => ({ family, g })));
   const centre = (id: string) => {
@@ -332,17 +367,24 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
     })
     .sort((a, b) => a.lo - b.lo);
   for (const s of spans) {
-    const free = s.row >= 0 ? lanes[s.row]! : [];
-    let lane = free.findIndex((end) => end < s.lo - 4);
-    if (lane === -1) lane = free.length;
-    free[lane] = s.hi;
-    bars.set(s.family, { row: s.row, lane, from: s.lo, at: s.at, low: s.hi });
+    bars.set(s.family, { row: s.row, lane: laneFor(s.row >= 0 ? lanes[s.row]! : [], s.lo, s.hi), at: s.at });
   }
+  // Conjoints séparés par un autre : le trait passe sous les cases, chacun à sa hauteur.
+  const links = new Map<FullFamily, number>();
+  const linkLanes: number[][] = rows.map(() => []);
+  const couples = list
+    .filter(({ family }) => family.partners.length === 2 && family.partners[0] !== family.partners[1])
+    .map(({ family, g }) => ({ family, g, xs: family.partners.map(centre).sort((m, n) => m - n) as [number, number] }))
+    .sort((a, b) => a.xs[0] - b.xs[0] || a.xs[1] - b.xs[1]);
+  const isFar = ([a, b]: [number, number]) => b - a > FULL_W + PARTNER_GAP + 1;
+  for (const c of couples) if (isFar(c.xs)) links.set(c.family, laneFor(linkLanes[c.g.row]!, c.xs[0], c.xs[1]));
+  const extra = (r: number) => Math.max(0, linkLanes[r]!.length - 1) * LANE;
+  const colourOf = colours(list, centre);
   const tops: number[] = [];
   let y = bars.size && [...bars.values()].some((b) => b.row < 0) ? 20 : 0;
   rows.forEach((_, r) => {
     tops[r] = y;
-    y += FULL_H + ROW_GAP + (lanes[r]!.length ? lanes[r]!.length - 1 : 0) * LANE;
+    y += FULL_H + ROW_GAP + extra(r) + (lanes[r]!.length ? lanes[r]!.length - 1 : 0) * LANE;
   });
 
   const minX = Math.min(...block.map((g) => g.x));
@@ -351,29 +393,78 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
   const boxes = block.flatMap((g) => g.members.map((id) => ({ id, x: px(centre(id) - FULL_W / 2), y: tops[g.row]! })));
   const segments: Segment[] = [];
   const labels: FullLayout["labels"] = [];
+  const place = verticals();
+  /** Les unions entre les deux mêmes personnes (remariage) : un trait chacune. */
+  const between = new Map<string, number>();
   for (const { family, g } of list) {
     const top = tops[g.row]!;
+    const colour = colourOf.get(family)!;
+    const draw = (...points: [number, number][]) => segments.push({ family: family.id, colour, points });
     const [a, b] = family.partners.map(centre).sort((m, n) => m - n);
     let from = top + FULL_H;
     if (a !== undefined && b !== undefined && a !== b) {
-      if (b - a < FULL_W + PARTNER_GAP + 1) {
-        from = top + FULL_H / 2;
-        segments.push([[px(a + FULL_W / 2), from], [px(b - FULL_W / 2), from]]);
+      const lane = links.get(family);
+      if (lane === undefined) {
+        const key = [...family.partners].sort().join(" ");
+        const nth = between.get(key) ?? 0;
+        between.set(key, nth + 1);
+        from = top + FULL_H / 2 + (nth % 4) * SHIFT;
+        draw([px(a + FULL_W / 2), from], [px(b - FULL_W / 2), from]);
       } else {
-        // Conjoints séparés par un autre : le trait passe sous les cases.
-        from = top + FULL_H + 7;
-        segments.push([[px(a), top + FULL_H], [px(a), from], [px(b), from], [px(b), top + FULL_H]]);
+        from = top + FULL_H + 7 + lane * LANE;
+        const [xa, xb] = [place(px(a), top + FULL_H, from), place(px(b), top + FULL_H, from)];
+        draw([xa, top + FULL_H], [xa, from], [xb, from], [xb, top + FULL_H]);
       }
-      labels.push({ key: family.id, x: px((a + b) / 2), y: top + FULL_H + 2, family });
+      labels.push({ key: family.id, x: px((a + b) / 2), y: lane === undefined ? top + FULL_H + 2 : from + 2, colour, family });
     }
     const bar = bars.get(family);
     if (!bar) continue;
-    const barY = bar.row >= 0 ? tops[bar.row]! + FULL_H + ROW_GAP - 16 + bar.lane * LANE : tops[0]! - 12;
-    if (family.partners.length) segments.push([[px(bar.at), from], [px(bar.at), barY]]);
-    if (bar.low > bar.from) segments.push([[px(bar.from), barY], [px(bar.low), barY]]);
-    for (const c of family.children) segments.push([[px(centre(c)), barY], [px(centre(c)), tops[groupOf.get(c)!.row]!]]);
+    const barY = bar.row >= 0 ? tops[bar.row]! + FULL_H + ROW_GAP + extra(bar.row) - 16 + bar.lane * LANE : tops[0]! - 12;
+    const ends: number[] = [];
+    if (family.partners.length) {
+      const x = place(px(bar.at), from, barY);
+      ends.push(x);
+      draw([x, from], [x, barY]);
+    }
+    for (const c of family.children) {
+      const low = tops[groupOf.get(c)!.row]!;
+      const x = place(px(centre(c)), Math.min(barY, low), Math.max(barY, low));
+      ends.push(x);
+      draw([x, barY], [x, low]);
+    }
+    const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
+    if (hi > lo) draw([lo, barY], [hi, barY]);
   }
   return { boxes, segments, labels, width: maxX - minX, height: tops[rows.length - 1]! + FULL_H };
+}
+
+/** Couleur de chaque union : différente de celles des unions voisines sur la même rangée et de celles de ses propres membres. */
+function colours(list: { family: FullFamily; g: Group }[], centre: (id: string) => number): Map<FullFamily, number> {
+  const NEAR = 2 * (FULL_W + PARTNER_GAP);
+  const spans = list
+    .map(({ family, g }) => {
+      const xs = [...family.partners, ...family.children].map(centre);
+      return { family, row: g.row, lo: Math.min(...xs), hi: Math.max(...xs) };
+    })
+    .sort((a, b) => a.row - b.row || a.lo - b.lo);
+  const out = new Map<FullFamily, number>();
+  const ofPerson = new Map<string, number[]>();
+  let row: typeof spans = [];
+  let last = -1;
+  for (const s of spans) {
+    row = row.filter((o) => o.row === s.row && o.hi > s.lo - NEAR);
+    const members = [...s.family.partners, ...s.family.children];
+    const used = [...members.flatMap((m) => ofPerson.get(m) ?? []), ...row.map((o) => out.get(o.family)!)];
+    // La moins employée autour ; à égalité, celle qui suit la dernière donnée.
+    const cost = (c: number) => used.filter((u) => u === c).length;
+    const turn = Array.from({ length: UNION_COLOURS }, (_, i) => (last + 1 + i) % UNION_COLOURS);
+    const colour = turn.reduce((best, c) => (cost(c) < cost(best) ? c : best));
+    out.set(s.family, colour);
+    for (const m of members) ofPerson.set(m, [...(ofPerson.get(m) ?? []), colour]);
+    row.push(s);
+    last = colour;
+  }
+  return out;
 }
 
 /** Les parents de chacun sont-ils du côté opposé à leur enfant dans le couple ? */
@@ -384,9 +475,9 @@ function facesAway(g: Group): boolean {
   return own.reduce((s, x, i) => s + (x - mo) * (parents[i]! - mp), 0) < 0;
 }
 
-function lineOf(points: Segment, dx: number, dy: number): FullLine {
+function lineOf({ family, colour, points }: Segment, dx: number, dy: number): FullLine {
   const at = points.map(([x, y]) => [x + dx, y + dy] as const);
   const xs = at.map((p) => p[0]);
   const ys = at.map((p) => p[1]);
-  return { d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+  return { family, colour, d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
 }

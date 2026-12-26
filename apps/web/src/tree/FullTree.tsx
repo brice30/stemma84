@@ -7,7 +7,14 @@
 import { useMemo, type MouseEvent } from "react";
 import { t, yearText } from "../i18n.ts";
 import { lifeText } from "./compact.ts";
-import { FULL_H, FULL_W, type FullBox, type FullData, type FullLayout } from "./fullTree.ts";
+import { FULL_H, FULL_W, UNION_COLOURS, type FullBox, type FullData, type FullLayout, type FullLine } from "./fullTree.ts";
+
+/** Un tracé par couleur d'union. */
+const byColour = (lines: FullLine[]) => {
+  const paths = Array.from({ length: UNION_COLOURS }, () => "");
+  for (const l of lines) paths[l.colour] += l.d;
+  return paths;
+};
 
 /** En dessous de cette échelle, le texte serait illisible : rectangles seulement. */
 const READABLE = 0.38;
@@ -48,8 +55,14 @@ export function FullTree({
     }
     return paths;
   }, [layout, data]);
-  const allLines = useMemo(() => layout.lines.map((l) => l.d).join(""), [layout]);
-  const lines = readable ? layout.lines.filter((l) => l.x2 >= x1 && l.x1 <= x2 && l.y2 >= y1 && l.y1 <= y2).map((l) => l.d).join("") : allLines;
+  const allLines = useMemo(() => byColour(layout.lines), [layout]);
+  const lines = readable ? byColour(layout.lines.filter((l) => l.x2 >= x1 && l.x1 <= x2 && l.y2 >= y1 && l.y1 <= y2)) : allLines;
+  // Les unions de la personne choisie (la sienne, celle de ses parents) ressortent en trait épais.
+  const chosen = useMemo(() => {
+    if (!selectedId) return null;
+    const ids = new Set(data.families.filter((f) => f.partners.includes(selectedId) || f.children.includes(selectedId)).map((f) => f.id));
+    return byColour(layout.lines.filter((l) => ids.has(l.family)));
+  }, [layout, data, selectedId]);
 
   const at = (e: MouseEvent): FullBox | undefined => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -70,7 +83,8 @@ export function FullTree({
         onDoubleClick={(e) => !readable && at(e) && onDoubleClick(at(e)!.id)}
       >
         <g transform={`translate(${view.x} ${view.y}) scale(${view.s})`}>
-          <path className="full-line" d={lines} />
+          {lines.map((d, c) => d && <path key={c} className={`full-line union-${c}`} d={d} />)}
+          {chosen?.map((d, c) => d && <path key={c} className={`full-line chosen union-${c}`} d={d} />)}
           {!readable && (
             <>
               <path className="full-far sex-U" d={far.U} />
@@ -91,7 +105,7 @@ export function FullTree({
             const text = [yearText(l.family.marriageYear), l.family.marriagePlace].filter(Boolean).join(" · ");
             if (!text || l.x < x1 || l.x > x2 || l.y < y1 || l.y > y2) return null;
             return (
-              <span key={l.key} className="compact-marriage" style={{ left: l.x, top: l.y }} title={`${t("tree.union")} : ${text}`}>
+              <span key={l.key} className={`compact-marriage union-${l.colour}`} style={{ left: l.x, top: l.y }} title={`${t("tree.union")} : ${text}`}>
                 <span className="tree-symbol" aria-hidden="true">{symbol}</span> {text}
               </span>
             );

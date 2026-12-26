@@ -14,7 +14,7 @@ import { errorText, hasText, localeTag, t } from "../i18n.ts";
 import { FolderImport } from "./FolderImport.tsx";
 import { fileUrl, opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
 import { DeleteMedia } from "./DeleteMedia.tsx";
-import { useAutoMore } from "./useAutoMore.ts";
+import { useRowsOnScroll } from "./useRowsOnScroll.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { OrderWarning } from "../sources/ImageOrder.tsx";
 import { Refile } from "./Refile.tsx";
@@ -83,8 +83,6 @@ const asFile = (m: MediaItem) => opensAsFile(m.mimeType);
 const FileIcon = ({ m, size }: { m: MediaItem; size: number }) => (isPdf(m) ? <IconFileTypePdf size={size} aria-hidden="true" /> : <IconFile size={size} aria-hidden="true" />);
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName");
-/** Les vignettes arrivent par paquets, pour ne pas charger mille images d'un coup. */
-const PAGE = 60;
 
 export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { canEdit: boolean; isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
@@ -94,7 +92,6 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
   const [sort, setSort] = useState<Sort>("added");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
   const [viewing, setViewing] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const [version, setVersion] = useState(0);
@@ -123,7 +120,7 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
     for (const m of items ?? []) for (const x of typesOf(m)) n.set(x, (n.get(x) ?? 0) + 1);
     return [...n.entries()].sort(([a], [b]) => typeRank(a) - typeRank(b) || typeLabel(a).localeCompare(typeLabel(b)));
   }, [items]);
-  const more = useAutoMore<HTMLButtonElement>(shown.length > limit ? limit : 0, () => setLimit((l) => l + PAGE));
+  const list = useRowsOnScroll(shown.length);
   const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0 }), [items]);
 
   // Visionneuse : flèches du clavier et Échap.
@@ -164,14 +161,14 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
       <div className="media-toolbar">
         <div className="segmented" role="group" aria-label={t("media.filter")}>
           {(["all", "act", "portrait"] as const).map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => (setFilter(f), setLimit(PAGE))}>
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => (setFilter(f), list.reset())}>
               {t(`media.filter.${f}`)} <span className="count">{counts[f]}</span>
             </button>
           ))}
         </div>
         <label className="media-choice">
           {t("media.type")}
-          <select value={type} onChange={(e) => (setType(e.target.value), setLimit(PAGE))}>
+          <select value={type} onChange={(e) => (setType(e.target.value), list.reset())}>
             <option value="">{t("media.type.all")}</option>
             {types.map(([x, n]) => (
               <option key={x} value={x}>
@@ -182,7 +179,7 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
         </label>
         <label className="media-choice">
           {t("media.sort")}
-          <select value={sort} onChange={(e) => (setSort(e.target.value as Sort), setLimit(PAGE))}>
+          <select value={sort} onChange={(e) => (setSort(e.target.value as Sort), list.reset())}>
             {(["added", "type", "name"] as const).map((s) => (
               <option key={s} value={s}>
                 {t(`media.sort.${s}`)}
@@ -192,7 +189,7 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
         </label>
         <label className="search-field">
           <IconSearch size={16} aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => (setQuery(e.target.value), setLimit(PAGE))} placeholder={t("media.search")} aria-label={t("media.search")} />
+          <input type="search" value={query} onChange={(e) => (setQuery(e.target.value), list.reset())} placeholder={t("media.search")} aria-label={t("media.search")} />
         </label>
       </div>
 
@@ -204,8 +201,8 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
       ) : shown.length === 0 ? (
         <p className="hint">{t("media.none")}</p>
       ) : (
-        <ul className="media-grid">
-          {shown.slice(0, limit).map((m, i) => (
+        <ul className="media-grid" ref={list.grid}>
+          {shown.slice(0, list.limit).map((m, i) => (
             <li key={m.id} className="media-tile">
               <button type="button" className="media-thumb" onClick={() => (asFile(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : asFile(m) ? "sourceImages.openFile" : "media.enlarge")}>
                 {asFile(m) ? <FileIcon m={m} size={44} /> : <img src={thumbUrl(m.id)} alt="" loading="lazy" />}
@@ -254,12 +251,14 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
               </div>
             </li>
           ))}
+          {shown.length > list.limit && (
+            <li ref={list.end} className="list-end">
+              <button type="button" className="secondary more-button" onClick={list.more}>
+                {t("media.more", { count: list.step })}
+              </button>
+            </li>
+          )}
         </ul>
-      )}
-      {shown.length > limit && (
-        <button ref={more} type="button" className="secondary more-button" onClick={() => setLimit((l) => l + PAGE)}>
-          {t("media.more", { count: Math.min(PAGE, shown.length - limit) })}
-        </button>
       )}
 
       {deleting && (

@@ -383,7 +383,7 @@ La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun un
 - De loin, chaque personne n'est qu'un rectangle bleu, rose ou gris ; en zoomant, son nom, ses années et son lieu apparaissent. Seul ce qui est à l'écran est dessiné, pour que des milliers de personnes restent fluides.
 - **Trouver quelqu'un dans l'arbre** : tapez un nom, un prénom ou une année, choisissez, la vue va sur la personne.
 - Un clic ouvre la fiche à côté sans déplacer l'arbre ; un double-clic l'ouvre en grand.
-- Dans une grande famille où des cousins se sont mariés, des traits se croisent forcément.
+- **Traits des unions** : chaque union a sa couleur (six couleurs, jamais la même pour deux unions voisines, sauf quand elles sont trop nombreuses). Les traits se croisent forcément dans une grande famille, mais ne se superposent pas : ils sont décalés de quelques points. Un clic sur une personne épaissit les traits de ses unions et de ses parents.
 
 ### L'individu principal
 
@@ -476,7 +476,7 @@ Une image s'ajoute d'ordinaire là où elle a un sens : dans l'acte (champ « Im
 
 **Trier et filtrer.** **Type d'acte** ne garde que les naissances, baptêmes, mariages, décès, inhumations… d'après l'acte lié ; une page qui porte plusieurs actes apparaît sous chacun, et **Sans acte** montre le reste (portraits, sources sans événement reconnu). **Trier par** date d'ajout, type d'acte ou nom.
 
-**Vignettes légères.** La liste montre de petites copies JPEG (400 pixels au plus), faites par le serveur et gardées dans `<données>/cache/vignettes` ; l'image d'origine n'est jamais modifiée et s'ouvre en pleine qualité. Celles des images déjà présentes se préparent peu à peu en arrière-plan, une à la fois. Ce dossier peut être effacé : il se refait. La suite de la liste se charge toute seule en descendant.
+**Vignettes légères.** La liste montre de petites copies JPEG (400 pixels au plus), faites par le serveur et gardées dans `<données>/cache/vignettes` ; l'image d'origine n'est jamais modifiée et s'ouvre en pleine qualité. Celles des images déjà présentes se préparent peu à peu en arrière-plan, une à la fois. Ce dossier peut être effacé : il se refait. La liste montre quatre lignes d'images ; les quatre suivantes ne sont demandées au serveur que quand on descend.
 
 **Rangement des images.** S'il reste des images dans les anciens dossiers (`naissances/AD30`, `naissances/AD`), le propriétaire voit en haut de l'écran ce qui changera de place, et rien ne bouge avant son accord. Voir [nommage-des-medias.md](nommage-des-medias.md).
 

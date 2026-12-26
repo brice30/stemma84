@@ -13,7 +13,7 @@ import { fold } from "@stemma84/core";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
-import { useAutoMore } from "./useAutoMore.ts";
+import { useRowsOnScroll } from "./useRowsOnScroll.ts";
 
 interface MediaItem {
   id: string;
@@ -24,7 +24,6 @@ interface MediaItem {
   people: { surname: string; given: string }[];
 }
 
-const PAGE = 60;
 
 export function MediaPicker({
   excludeSourceId,
@@ -41,7 +40,6 @@ export function MediaPicker({
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
   useEffect(() => {
     api<MediaItem[]>("GET", "/api/media")
       .then((list) => setItems(list.filter((m) => m.kind === "act" && m.source?.id !== excludeSourceId)))
@@ -56,7 +54,7 @@ export function MediaPicker({
       return words.every((w) => text.includes(w));
     });
   }, [items, query]);
-  const more = useAutoMore<HTMLButtonElement>(shown.length > limit ? limit : 0, () => setLimit((l) => l + PAGE));
+  const list = useRowsOnScroll(shown.length);
 
   return (
     <div className="media-picker card">
@@ -76,7 +74,7 @@ export function MediaPicker({
           placeholder={t("picker.search")}
           onChange={(e) => {
             setQuery(e.target.value);
-            setLimit(PAGE);
+            list.reset();
           }}
         />
       </label>
@@ -84,8 +82,8 @@ export function MediaPicker({
       {!items && !error && <p className="hint">{t("picker.loading")}</p>}
       {items && shown.length === 0 && <p className="hint">{t(items.length === 0 ? "picker.empty" : "picker.noMatch")}</p>}
       {shown.length > 0 && (
-        <ul className="media-picker-grid">
-          {shown.slice(0, limit).map((m) => (
+        <ul className="media-picker-grid" ref={list.grid}>
+          {shown.slice(0, list.limit).map((m) => (
             <li key={m.id}>
               <button type="button" className="media-picker-item" disabled={busy} onClick={() => onPick(m.id)} title={t("picker.choose")}>
                 <span className="source-thumb">{opensAsFile(m.mimeType) ? <IconFile size={36} /> : <img src={thumbUrl(m.id)} alt="" loading="lazy" />}</span>
@@ -99,12 +97,14 @@ export function MediaPicker({
               </button>
             </li>
           ))}
+          {shown.length > list.limit && (
+            <li ref={list.end} className="list-end">
+              <button type="button" className="secondary small" onClick={list.more}>
+                {t("picker.more", { count: shown.length - list.limit })}
+              </button>
+            </li>
+          )}
         </ul>
-      )}
-      {shown.length > limit && (
-        <button ref={more} type="button" className="secondary small" onClick={() => setLimit((l) => l + PAGE)}>
-          {t("picker.more", { count: shown.length - limit })}
-        </button>
       )}
     </div>
   );

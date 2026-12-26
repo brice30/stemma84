@@ -60,6 +60,32 @@ describe("affichage complet", () => {
     expect(layoutFull({ refId: null, people: {}, families: [] }).boxes).toEqual([]);
   });
 
+  it("ne superpose jamais les traits de deux unions, et leur donne des couleurs différentes", () => {
+    const { layout } = check(
+      tree(["p", "a", "b", "c", "d", "ea", "eb", "ec", "ed", "x"], [
+        family("f1", ["p", "a"], ["ea"]),
+        family("f2", ["p", "b"], ["eb", "x"]),
+        family("f3", ["p", "c"], ["ec"]),
+        family("f4", ["p", "d"], ["ed"]),
+        // Le même enfant dans deux unions (naissance et adoption), et un remariage des mêmes personnes.
+        family("f5", ["p", "a"], ["x"]),
+      ]),
+    );
+    const parts = layout.lines.flatMap((l) => {
+      const points = [...l.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      return points.slice(1).map((q, i) => ({ family: l.family, p: points[i]!, q }));
+    });
+    const overlap = (a1: number, a2: number, b1: number, b2: number) => Math.min(Math.max(a1, a2), Math.max(b1, b2)) - Math.max(Math.min(a1, a2), Math.min(b1, b2)) > 0;
+    for (const s of parts)
+      for (const o of parts) {
+        if (s.family >= o.family) continue;
+        if (s.p[0] === s.q[0] && o.p[0] === o.q[0] && s.p[0] === o.p[0]) expect(overlap(s.p[1], s.q[1], o.p[1], o.q[1]), `${s.family} et ${o.family}`).toBe(false);
+        if (s.p[1] === s.q[1] && o.p[1] === o.q[1] && s.p[1] === o.p[1]) expect(overlap(s.p[0], s.q[0], o.p[0], o.q[0]), `${s.family} et ${o.family}`).toBe(false);
+      }
+    expect(new Set(layout.lines.map((l) => `${l.family} ${l.colour}`)).size).toBe(5);
+    expect(new Set(layout.lines.map((l) => l.colour)).size).toBe(5);
+  });
+
   it("dispose des milliers de personnes en peu de temps", () => {
     const ids: string[] = ["r"];
     const families: FullFamily[] = [];

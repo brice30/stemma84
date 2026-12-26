@@ -1418,6 +1418,7 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .refile-list { max-height: 260px; overflow: auto; font-size: 0.85rem; }
 .media-choice { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 0.9rem; margin: 0; }
 .media-tile { position: relative; }
+.list-end { grid-column: 1 / -1; display: flex; justify-content: center; list-style: none; overflow-anchor: none; }
 .media-delete { position: absolute; top: 6px; right: 6px; background: var(--surface); opacity: 0; }
 .media-tile:hover .media-delete, .media-delete:focus-visible { opacity: 1; }
 @media (hover: none) { .media-delete { opacity: 0.9; } }
@@ -1430,7 +1431,16 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 /* --- Affichage complet de l'arbre ------------------------------------------- */
 .full-tree { position: absolute; inset: 0; }
 .full-tree path, .full-tree rect { vector-effect: non-scaling-stroke; }
-.full-line { fill: none; stroke: var(--text-muted); stroke-width: 1; opacity: 0.6; }
+/* Une couleur par union, pour suivre ses traits quand ils en croisent d'autres (couleurs données par fullTree.ts). */
+.union-0 { --union: #b45309; } .union-1 { --union: #008a7a; } .union-2 { --union: #7c3aed; }
+.union-3 { --union: #c2185b; } .union-4 { --union: #0369a1; } .union-5 { --union: #4d7c0f; }
+@media (prefers-color-scheme: dark) {
+  .union-0 { --union: #d97706; } .union-1 { --union: #0fa68f; } .union-2 { --union: #9b7bf0; }
+  .union-3 { --union: #e8518d; } .union-4 { --union: #0e9bd8; } .union-5 { --union: #6fa30f; }
+}
+.full-line { fill: none; stroke: var(--union); stroke-width: 1.5; }
+.full-line.chosen { stroke-width: 3; }
+.compact-marriage[class*="union-"] .tree-symbol { color: var(--union); }
 .full-far { fill: var(--text-muted); cursor: pointer; }
 .full-far.sex-M { fill: #60a5fa; }
 .full-far.sex-F { fill: #f472b6; }

@@ -97,7 +97,7 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 - **Hourglass**: ancestors above, descendants below.
 - **Descendants**: children, grandchildren… with all their spouses.
 - **Compact**: all the descendants of one ancestor at once, with everyone's relationship; **From** picks the starting ancestor.
-- **Whole tree**: everyone in the tree, each once: siblings, spouses, their parents and their children. Branches linked to no one else are below, people with no link at the very bottom. From afar, each person is a coloured rectangle: zoom in to read. **Find someone in the tree** brings the view to a person.
+- **Whole tree**: everyone in the tree, each once: siblings, spouses, their parents and their children. Branches linked to no one else are below, people with no link at the very bottom. From afar, each person is a coloured rectangle: zoom in to read. Each union has its own line colour, so you can follow it where lines cross; clicking a person thickens the lines of their unions and parents. **Find someone in the tree** brings the view to a person.
 - **Fan**: ancestors in a circle, best for 10 generations and more; the opening can be set (180°, 240°, 360°).
 - **Relationship**: how the person in the centre is related to someone else, drawn from the common ancestor.
 - **Timeline**: the person's life in order, with their age and their relatives' events.
@@ -174,7 +174,7 @@ For a press article, the list is called **People named**. **Link a person named*
 ## Browsing
 - **All**, **Records** and **Portraits** filter; the search looks in names, source titles and file names.
 - **Record type** keeps only births, baptisms, marriages… based on the linked record, or what is **without a record**. A page holding several records appears under each. **Sort by**: date added, type or name.
-- The rest of the list loads by itself as you scroll. Thumbnails are small copies; the original is never changed and opens in full quality.
+- The list shows four rows of images; the next four come as you scroll. Thumbnails are small copies; the original is never changed and opens in full quality.
 - Under each thumbnail, the title opens the source and the names open the records.
 - A page that holds several records is marked **2 records** (or more), with the other records under the thumbnail.
 - Click an image to enlarge it; the arrows go to the next one, Esc closes.

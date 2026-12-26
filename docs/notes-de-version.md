@@ -6,6 +6,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.27.1
+
+- **Arbre, affichage complet** : chaque union a sa couleur de trait et les traits ne se superposent plus. Un clic sur une personne épaissit ceux de ses unions et de ses parents. Corrigé : la vue pouvait s'ouvrir sur un coin vide.
+- **Médias** : quatre lignes de vignettes à la fois, les quatre suivantes quand on descend. Corrigé : arrivé en bas de page, tout le reste se chargeait à la file ; **Choisir dans les médias** chargeait aussi toutes les images d'un coup.
+
 ## 0.27.0
 
 **Médias**

@@ -229,7 +229,9 @@ export function TreeScreen({
   );
   // L'arbre compact ou complet peut être immense : on y part de la personne de référence, à une taille lisible.
   const wide = mode === "compact" || mode === "full";
-  useLayoutEffect(() => centre(!wide), [centre]);
+  // La zone n'existe qu'une fois tout reçu (l'arbre complet peut arriver avant l'arbre lui-même).
+  const ready = tree !== null && (mode !== "full" || full !== null);
+  useLayoutEffect(() => centre(!wide), [centre, ready]);
   // Fenêtre redimensionnée ou téléphone tourné : on recentre sur la personne.
   useEffect(() => {
     const el = viewport.current;
@@ -247,7 +249,7 @@ export function TreeScreen({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [centre]);
+  }, [centre, ready]);
 
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
     const box = viewport.current?.getBoundingClientRect();
