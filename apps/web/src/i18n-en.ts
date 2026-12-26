@@ -855,6 +855,7 @@ export const en: Record<TextKey, string> = {
   "edit.addNote": "Add a note",
   "edit.type": "Type",
   "edit.label": "Description",
+  "edit.occupationHint": "several occupations: separate them with a comma, each gets its own line",
   "edit.labelHint": "for \"Event\": 1851 census, lawsuit…",
   "edit.date": "Date",
   "edit.dateHint": "12 March 1825, about 1890, before 1802, between 1790 and 1795, 13 Frimaire Year II…",

@@ -18,3 +18,4 @@ export * from "./departments.ts";
 export * from "./media-order.ts";
 export * from "./archive-link.ts";
 export * from "./military.ts";
+export * from "./occupations.ts";

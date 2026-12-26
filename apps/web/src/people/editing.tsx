@@ -833,7 +833,7 @@ export function EventForm({
   );
 
   const labelField = (
-    <Field label={t(v.type === "OCCU" ? "edit.occupationName" : "edit.label")} hint={v.type === "EVEN" ? t("edit.labelHint") : undefined}>
+    <Field label={t(v.type === "OCCU" ? "edit.occupationName" : "edit.label")} hint={v.type === "EVEN" ? t("edit.labelHint") : v.type === "OCCU" ? t("edit.occupationHint") : undefined}>
       <input value={v.label} onChange={(e) => set({ label: e.target.value })} autoFocus={initialType !== undefined && !chooseType && LABELLED.includes(initialType)} required={v.type === "OCCU"} />
     </Field>
   );

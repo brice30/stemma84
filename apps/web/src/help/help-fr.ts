@@ -508,7 +508,7 @@ Chaque prénom employé, avec le nombre de personnes qui le portent (dont hommes
 - Un prénom féminin porté par un homme (ou l'inverse), d'après le catalogue des prénoms, est signalé en orange : c'est souvent le sexe de la personne qu'il faut corriger.
 
 ## Professions
-Chaque profession employée, dans les événements **Profession** et la profession de la fiche, avec la définition des métiers anciens (brassier, ménager…). Le crayon la corrige partout de la même façon.
+Chaque profession employée, dans les événements **Profession** et la profession de la fiche, avec la définition des métiers anciens (brassier, ménager…). Le crayon la corrige partout de la même façon. Un métier par ligne : « Menuisier, Cultivateur » compte pour deux professions.
 
 ## Dépôts d'archives
 Chaque dépôt avec son type, son département et son nombre de sources.

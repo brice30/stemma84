@@ -49,14 +49,13 @@ const compact = (s: string) => fold(s).replace(/[^a-z0-9]/g, "");
 /** Genre de source selon l'acte (pour une source créée). */
 export const KIND_OF: Record<string, string> = { CENS: "census", MILI: "military", WILL: "notarial", PROB: "notarial", MARC: "notarial" };
 
-/** Les vues d'une source : « 71 », « 13-18 » ou « 13 à 18 » couvrent les vues dites. */
+/** Les vues d'une source : « 71 », « 71, 73 », « 13-18 » ou « 13 à 18 » couvrent les vues dites. */
 function viewMatches(sourceView: string | null, view: string | null): boolean {
   if (!sourceView || !view) return true;
-  const n = Number(view);
-  const range = /(\d+)\s*(?:-|à|a)\s*(\d+)/.exec(sourceView);
-  if (range) return n >= Number(range[1]) && n <= Number(range[2]);
-  const single = /\d+/.exec(sourceView);
-  return single ? Number(single[0]) === n : true;
+  // Un fichier de deux vues (« 12-13 ») se reconnaît à la première.
+  const n = Number.parseInt(view, 10);
+  const ranges = [...sourceView.matchAll(/(\d+)(?:\s*(?:-|à|a)\s*(\d+))?/g)];
+  return ranges.length === 0 || ranges.some((r) => n >= Number(r[1]) && n <= Number(r[2] ?? r[1]));
 }
 
 export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchResult[] {

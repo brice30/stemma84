@@ -487,7 +487,7 @@ Each given name used, with the number of people who bear it (men and women) and 
 - A female name borne by a man (or the reverse), according to the given names catalogue, is flagged in orange: often it is the person's sex that needs correcting.
 
 ## Occupations
-Each occupation used, in **Occupation** events and the occupation of the record, with the definition of old trades. The pencil corrects it everywhere in the same way.
+Each occupation used, in **Occupation** events and the occupation of the record, with the definition of old trades. The pencil corrects it everywhere in the same way. One occupation per line: "Carpenter, Farmer" counts as two.
 
 ## Repositories
 Each repository with its type, department and number of sources.

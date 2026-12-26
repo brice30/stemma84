@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { waitsForRefiling } from "../src/routes/media.ts";
+import { renameSourceImages, repairViews, waitsForRefiling } from "../src/routes/media.ts";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -54,6 +54,38 @@ describe("rangement des images", () => {
     expect(existsSync(file(plan.moves[0].to))).toBe(true);
     expect((await b.request("GET", "/api/media/refile")).json.count).toBe(0);
     expect(waitsForRefiling(t.store.realDb, t.config.mediaDir)).toBe(false);
+  });
+});
+
+describe("vue prise dans la cote (avant la 0.28.1)", () => {
+  it("corrige la vue de l'image et de la source, et renomme ; ne touche pas une vue tapée à la main", async () => {
+    const a = await act("DEAT", "Acte de décès");
+    const c = await act("DEAT", "Acte de décès", {}, JPEG);
+    const db = t.store.realDb;
+    const wrong = db.prepare("UPDATE media SET view = ?, original_name = ? WHERE id = ?");
+    const source = db.prepare("UPDATE sources SET view = ?, call_number = ? WHERE id = ?");
+    wrong.run("1234", "Décés - 3E 1234 - Lot 1 - Média 282 - EXEMPLE Jean.jpg", a.mediaId);
+    source.run("1234", "3 E 1234", a.source);
+    // Ici la vue 71 est aussi un nombre de la cote, mais le nom du fichier ne la contient pas : elle a été tapée.
+    wrong.run("71", "3E 71 - Lot 1 - Média 72 - EXEMPLE Jean.jpg", c.mediaId);
+    source.run("71", "3 E 71", c.source);
+    expect(repairViews(db)).toBe(1);
+    renameSourceImages(db, t.config.mediaDir);
+    const of = (id: string) => db.prepare("SELECT m.view, s.view AS source_view, m.path FROM media m JOIN sources s ON s.id = m.source_id WHERE m.id = ?").get(id) as Record<string, string>;
+    expect(of(a.mediaId)).toMatchObject({ view: "282", source_view: "282" });
+    expect(of(a.mediaId).path).toMatch(/_?3E1234_0282_deces_/);
+    expect(existsSync(file(of(a.mediaId).path!))).toBe(true);
+    expect(of(c.mediaId)).toMatchObject({ view: "71", source_view: "71" });
+    expect(repairViews(db)).toBe(0);
+  });
+
+  it("garde « 136-137 » de la source quand l'image unique est la vue 136", async () => {
+    const a = await act("BIRT", "Acte de naissance");
+    const db = t.store.realDb;
+    db.prepare("UPDATE media SET view = NULL, original_name = ? WHERE id = ?").run("Naissance - 3E 1234 - Lot 1 - Média 136 - EXEMPLE Jean.jpg", a.mediaId);
+    db.prepare("UPDATE sources SET view = '136-137', call_number = '3 E 1234' WHERE id = ?").run(a.source);
+    renameSourceImages(db, t.config.mediaDir);
+    expect((db.prepare("SELECT path FROM media WHERE id = ?").get(a.mediaId) as { path: string }).path).toContain("3E1234_0136-0137_naissance");
   });
 });
 

@@ -866,6 +866,7 @@ const fr = {
   "edit.addNote": "Ajouter une note",
   "edit.type": "Type",
   "edit.label": "Description",
+  "edit.occupationHint": "plusieurs métiers : séparez-les par une virgule, chacun aura sa ligne",
   "edit.labelHint": "pour « Événement » : recensement de 1851, procès…",
   "edit.date": "Date",
   "edit.dateHint": "12 mars 1825, vers 1890, avant 1802, entre 1790 et 1795, 13 frimaire an II…",

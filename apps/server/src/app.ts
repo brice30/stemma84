@@ -12,6 +12,7 @@ import type { BackupService } from "./backup/service.ts";
 import { registerGuard } from "./auth/guard.ts";
 import { refreshSourceTitles } from "./sources/titles.ts";
 import { transaction } from "./tree/write.ts";
+import { splitStoredOccupations } from "./persons/occupations.ts";
 import { correctionRoutes, researchRoutes } from "./routes/research.ts";
 import { treeRoutes } from "./routes/tree.ts";
 import { kinshipRoutes } from "./routes/kinship.ts";
@@ -21,7 +22,7 @@ import { checkRoutes } from "./routes/checks.ts";
 import { cleanupRoutes } from "./routes/cleanup.ts";
 import { fullTreeRoutes } from "./routes/full-tree.ts";
 import { Thumbnails } from "./media/thumbnails.ts";
-import { mediaRoutes, portraitRoutes, renameSourceImages, sourceImageRoutes, waitsForRefiling } from "./routes/media.ts";
+import { mediaRoutes, portraitRoutes, renameSourceImages, repairViews, sourceImageRoutes, waitsForRefiling } from "./routes/media.ts";
 import { convertedSummary, convertStoredImages } from "./media/convert-stored.ts";
 import { mediaImportRoutes } from "./routes/media-import.ts";
 import { ImageJobs } from "./media/image-jobs.ts";
@@ -97,6 +98,18 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
       if ((result.converted || result.failed) && process.env.NODE_ENV !== "test") console.info(convertedSummary(result));
     } catch {
       // Une conversion ratée ne doit pas empêcher le démarrage.
+    }
+    try {
+      const repaired = repairViews(store.realDb);
+      if (repaired && process.env.NODE_ENV !== "test") console.info(`Vues corrigées (la cote avait été prise pour la vue) : ${repaired}`);
+    } catch {
+      // Une réparation ratée non plus.
+    }
+    try {
+      const split = splitStoredOccupations(store.realDb);
+      if (split && process.env.NODE_ENV !== "test") console.info(`Professions séparées (plusieurs métiers en un) : ${split}`);
+    } catch {
+      // Même chose.
     }
   }
   // Des images encore rangées à l'ancienne façon (naissances/AD30/) : rien ne bouge sans l'accord du

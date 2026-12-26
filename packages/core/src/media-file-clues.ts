@@ -16,7 +16,7 @@ import { fold } from "./entry-format.ts";
 export interface MediaFileClues {
   /** « 30 », « 2A », « 971 » ; null si le nom ne le dit pas. */
   departmentCode: string | null;
-  /** Numéro de vue sans zéros devant (« 71 »), ou null. */
+  /** Numéro de vue sans zéros devant (« 71 », « 12-13 »), ou null. */
   view: string | null;
   /** Types d'événements GEDCOM possibles, du plus probable au moins probable. */
   eventTypes: string[];
@@ -68,6 +68,48 @@ const UPPER = /^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]+$/;
 /** Un prénom : une capitale puis des minuscules, éventuellement composé (« Jean-Pierre »). */
 const GIVEN = /^[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ'’]+(?:-[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ'’]+)*$/;
 
+/** La vue nommée : « Média 282 » (visionneuse du Jura), « vue 12 », « vues 12-13 », « image 45 ». Texte replié. */
+const NAMED_VIEW = /(?:^|[^a-z])(?:media|vues?|image)[\s_.-]*(?:n[°o]?[\s_.]*)?(\d{1,5})(?!\d)(?:-(\d{1,5})(?!\d))?/;
+
+/**
+ * Le numéro de vue d'un nom de fichier (sans extension), ou null.
+ *
+ * Nommée (« Média 282 »), elle l'emporte. Sinon c'est le dernier nombre de 3 à 5
+ * chiffres avant le type d'acte, APRÈS la cote, et qui n'en fait pas partie :
+ *   AD30_5E1234_0071_naissance…        71
+ *   FRAD012_EC_000540_4E123456_017…    17
+ *   ad071-5e-326-02-0014_naissance…    14
+ *   ad06_02E_0189_00271_deces…         271 (0189 suit « 02E » : c'est la cote)
+ *   3E 6496 - Lot 1.jpg                rien
+ */
+function viewInName(base: string): string | null {
+  const named = NAMED_VIEW.exec(fold(base));
+  if (named) {
+    const [from, to] = [Number(named[1]), Number(named[2] ?? 0)];
+    return to > from && to - from <= 20 ? `${from}-${to}` : String(from);
+  }
+  const all = base.split(/[\s_-]+/).filter(Boolean);
+  const type = all.findIndex((t) => TYPE_WORDS[fold(t)]);
+  for (const tokens of type > 0 ? [all.slice(0, type), all] : [all]) {
+    const call = tokens.findLastIndex((t) => /[A-Za-z]/.test(t) && /\d/.test(t) && !DEPARTMENT.test(t));
+    const found: { at: number; text: string }[] = [];
+    tokens.forEach((text, at) => {
+      if (at <= call || !/^\d{3,5}$/.test(text)) return;
+      const before = tokens[at - 1] ?? "";
+      // « 3E 6496 », « 5MI_00299 » : la suite de la cote ; « Lot 100 » n'est pas une vue non plus.
+      if (/^\d+[A-Za-z]{1,3}$/.test(before) || /^lot$/i.test(before)) return;
+      found.push({ at, text });
+    });
+    const last = found.at(-1);
+    if (!last) continue;
+    // « …_0003_1851 » : une année juste après la vue.
+    const previous = found.at(-2);
+    const year = /^1[5-9]\d\d$/.test(last.text) && previous?.at === last.at - 1 && /^0\d{3}$/.test(previous.text);
+    return String(Number(year ? previous!.text : last.text));
+  }
+  return null;
+}
+
 export function readMediaFileName(relativePath: string): MediaFileClues {
   const parts = relativePath.split(/[\\/]+/).filter(Boolean);
   const file = parts.pop() ?? "";
@@ -75,7 +117,7 @@ export function readMediaFileName(relativePath: string): MediaFileClues {
   const tokens = base.split(/[\s_]+/).filter(Boolean);
 
   let departmentCode: string | null = null;
-  for (const token of [...tokens, ...parts]) {
+  for (const token of [...tokens, ...parts, ...base.split(/[\s_-]+/)]) {
     const m = DEPARTMENT.exec(token);
     if (m) {
       departmentCode = m[1]!.toUpperCase();
@@ -83,11 +125,7 @@ export function readMediaFileName(relativePath: string): MediaFileClues {
     }
   }
 
-  // La vue : un nombre de 4 chiffres seul ; celui qui commence par 0 d'abord (« 0071 »),
-  // car un nombre comme 1851 peut être une année.
-  const fourDigits = tokens.filter((t) => /^\d{4}$/.test(t));
-  const viewToken = [...fourDigits].reverse().find((t) => t.startsWith("0")) ?? fourDigits.at(-1) ?? null;
-  const view = viewToken ? String(Number(viewToken)) : null;
+  const view = viewInName(base);
 
   const types: string[] = [];
   const typeAt: number[] = [];
@@ -127,7 +165,7 @@ export function readMediaFileName(relativePath: string): MediaFileClues {
 /**
  * La vue lue dans le nom d'un fichier, quand on peut s'y fier : le nom porte un
  * code de dépôt (« AD30 », « FRAD030 ») ou une cote (lettres et chiffres mêlés,
- * « 5E1234 »), et un nombre de 4 chiffres (« AD30_5E1234_0071.jpg »).
+ * « 5E1234 »), et une vue (« AD30_5E1234_0071.jpg », voir viewInName).
  * « IMG_0042.jpg » ou « scan_0012.jpg » (numéros d'appareil ou de scanner) ne donnent rien. Sert à nommer une
  * image ajoutée sans vue (voir apps/server/src/routes/media.ts).
  */
@@ -136,7 +174,7 @@ export function viewFromFileName(fileName: string | null | undefined): string | 
   const clues = readMediaFileName(fileName);
   if (!clues.view) return null;
   const base = (fileName.split(/[\\/]+/).pop() ?? "").replace(/\.[A-Za-z0-9]{2,5}$/, "");
-  const tokens = base.split(/[\s_]+/);
+  const tokens = base.split(/[\s_-]+/);
   const callLike = tokens.some((t) => /[A-Za-z]/.test(t) && /\d/.test(t) && !/^\d{4}$/.test(t));
   return clues.departmentCode || callLike ? clues.view : null;
 }

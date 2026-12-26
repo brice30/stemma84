@@ -6,6 +6,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.28.1
+
+- **Vue lue dans le nom des images** : la cote n'est plus prise pour la vue (« 3E 1234 - Lot 1 - Média 282 » donne la vue 282). Les numéros à 3 ou 5 chiffres et les noms séparés par des tirets sont lus aussi.
+- **Images déjà rangées** : au premier démarrage, les vues fausses sont corrigées sur l'image et sur sa source, et les fichiers renommés. Les vues tapées à la main ne changent pas.
+- **Un métier par ligne** : « Menuisier, Cultivateur, Meunier » donne trois professions, à la saisie, à l'import GEDCOM et dans le dictionnaire. Celles déjà enregistrées sont séparées au premier démarrage, avec leur date, leur lieu et leurs sources.
+
 ## 0.28.0
 
 **GEDCOM 7**

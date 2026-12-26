@@ -94,7 +94,9 @@ Beaucoup d'actes donnent l'âge de la personne : « décédé âgé de 52 ans »
 
 Une personne peut exercer plusieurs métiers au cours de sa vie : **+ Ajouter une profession** (en mode Modifier) en ajoute un, autant de fois que nécessaire. Seul le nom du métier est demandé ; la date, le lieu et la source sont facultatifs. Chaque profession est une ligne de la vie de la personne (« Profession : Laboureur »), et toutes apparaissent sous le nom, en haut de la fiche (« Laboureur, Cultivateur »). Les professions datées sont rangées à leur date, les autres en fin de liste.
 
-À l'import d'un fichier GEDCOM, chaque profession (balise OCCU) devient ainsi une ligne, datée ou non.
+**Un métier par ligne.** Plusieurs métiers tapés à la suite (« Menuisier, Cultivateur, Meunier ») donnent autant de professions : les suivantes reprennent la date, le lieu et les sources ; les détails et les notes restent sur la première. Séparent deux métiers : la virgule, le point-virgule, le tiret entre espaces, « / », « + » et « puis ». Restent entiers : « Sage-femme » (trait d'union), « Employé des postes et télégraphes » (« et »), « Domestique, chez un notaire » et « Gendarme, retraité » (une précision, pas un autre métier).
+
+À l'import d'un fichier GEDCOM, chaque profession (balise OCCU) devient ainsi une ligne, datée ou non, séparée de la même façon.
 
 ### Les notes
 

@@ -516,6 +516,43 @@ export function planRefiling(db: DatabaseSync, mediaDir: string): { from: string
   return sourcesWithImages(db).flatMap((id) => planInOrder(db, mediaDir, id).map(({ from, to }) => ({ from, to })));
 }
 
+/**
+ * Répare les vues lues dans la cote avant la 0.28.1 : « 3E 6496 - Lot 1 - Média 282 »
+ * donnait la vue 6496. Une vue n'est corrigée que si tout concorde : c'est un nombre
+ * de la cote, elle est écrite en 4 chiffres dans le nom d'origine, et ce nom donne
+ * maintenant une autre vue. Une vue tapée à la main n'est donc pas touchée. Les
+ * fichiers sont renommés ensuite (renameSourceImages). Renvoie le nombre d'images corrigées.
+ */
+export function repairViews(db: DatabaseSync): number {
+  const rows = db
+    .prepare(
+      `SELECT m.id, m.view, m.original_name, s.id AS source_id, s.view AS source_view, s.call_number
+       FROM media m JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL
+       WHERE m.deleted_at IS NULL AND s.call_number IS NOT NULL AND m.original_name IS NOT NULL ORDER BY m.position, m.created_at`,
+    )
+    .all() as Record<string, string | null>[];
+  const wrong = (view: string | null, r: Record<string, string | null>) =>
+    view !== null &&
+    /^\d+$/.test(view) &&
+    (r.call_number!.match(/\d+/g) ?? []).some((n) => Number(n) === Number(view)) &&
+    r.original_name!.split(/[\s_.]+/).some((t) => /^\d{4}$/.test(t) && Number(t) === Number(view));
+  let repaired = 0;
+  const views = new Map<string, Set<string>>();
+  transaction(db, () => {
+    for (const r of rows) {
+      const read = viewFromFileName(r.original_name);
+      if (!read) continue;
+      if (wrong(r.view!, r) && read !== r.view) {
+        updateRow(db, "media", r.id!, { view: read });
+        repaired++;
+      }
+      if (wrong(r.source_view!, r) && read !== r.source_view) (views.get(r.source_id!) ?? views.set(r.source_id!, new Set()).get(r.source_id!)!).add(read);
+    }
+    for (const [id, found] of views) updateRow(db, "sources", id, { view: [...found].join(", ") });
+  });
+  return repaired;
+}
+
 /** Dossiers d'avant la 0.27 : « naissances/AD30/ », « deces/AD/ », ou le type d'acte seul. */
 const OLD_LAYOUT = /^(naissances|mariages|deces|militaire|recensements|notaires|autres)\/((AD|AM|AN|SHD)[0-9AB]*\/)?[^/]+$/;
 /** Reste-t-il des images rangées à l'ancienne façon, à montrer au propriétaire avant de les déplacer ? */
@@ -538,10 +575,14 @@ function planInOrder(db: DatabaseSync, mediaDir: string, sourceId: string): { id
   const seen = new Map<string, number>();
   const taken = new Set<string>();
   const plan: { id: string; from: string; to: string }[] = [];
+  const sourceView = (db.prepare("SELECT view FROM sources WHERE id = ?").get(sourceId) as { view: string | null } | undefined)?.view ?? null;
   for (const image of images) {
     const ext = path.extname(image.path).slice(1).toLowerCase() || "jpg";
-    // Une image rangée sans vue reprend celle de son nom d'origine (rattrape les anciens ajouts).
-    const named = sourceImagePath(db, sourceId, image.view ?? viewFromFileName(image.originalName), ext);
+    // Une image rangée sans vue reprend celle de son nom d'origine (rattrape les anciens ajouts),
+    // sauf si la source en dit plus (« 136-137 » pour l'image 136, seule image de l'acte).
+    const read = viewFromFileName(image.originalName);
+    const covered = images.length === 1 && read !== null && [...viewNumbers(read)].every((v) => viewNumbers(sourceView).has(v));
+    const named = sourceImagePath(db, sourceId, image.view ?? (covered ? null : read), ext);
     // Citations sans rapport : rien ne dit quelles personnes l'image montre, elle garde son nom.
     const wanted = keepNames ? `${path.posix.dirname(named)}/${path.posix.basename(image.path)}` : named;
     const n = (seen.get(wanted) ?? 0) + 1;

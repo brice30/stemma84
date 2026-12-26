@@ -1,5 +1,6 @@
 // Dictionnaires de l'arbre : prénoms, professions, dépôts d'archives. Arbre fictif.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { splitStoredOccupations } from "../src/persons/occupations.ts";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -40,6 +41,39 @@ describe("dictionnaires", () => {
     expect(list).toEqual([expect.objectContaining({ events: 2, persons: 1 })]);
     expect((await owner.request("POST", "/api/dictionaries/occupations/rename", { from: "CULTIVATEUR", to: "Laboureur" })).json).toEqual({ changed: 3 });
     expect((await owner.request("GET", "/api/dictionaries/occupations")).json).toEqual([expect.objectContaining({ name: "Laboureur", events: 2, persons: 1 })]);
+  });
+
+  it("donne un événement par métier : saisie, modification, remplacement et professions déjà enregistrées", async () => {
+    const a = await person("Jean", "M");
+    const jobs = async () => (await owner.request("GET", `/api/persons/${a}`)).json.occupations as string[];
+    const names = async () => ((await owner.request("GET", "/api/dictionaries/occupations")).json as { name: string }[]).map((o) => o.name);
+    const id = (await owner.request("POST", "/api/events", { personId: a, type: "OCCU", label: "Menuisier, Cultivateur", date: "1850" })).json.id as string;
+    expect((await jobs()).sort()).toEqual(["Cultivateur", "Menuisier"]);
+    await owner.request("PATCH", `/api/events/${id}`, { label: "Menuisier - Meunier" });
+    expect(await names()).toEqual(["Cultivateur", "Menuisier", "Meunier"]);
+    await owner.request("POST", "/api/dictionaries/occupations/rename", { from: "Meunier", to: "Berger, Boucher" });
+    expect(await names()).toEqual(["Berger", "Boucher", "Cultivateur", "Menuisier"]);
+
+    // Enregistrée avant la séparation, avec une source, un détail, et un métier déjà présent à cette date.
+    await owner.request("POST", "/api/citations", { eventId: id, newSource: { title: "Recensement fictif", kind: "census" } });
+    const db = t.store.realDb;
+    db.prepare("UPDATE events SET label = 'Sabotier, Tisserand, Cultivateur', details = 'Lu dans un acte' WHERE id = ?").run(id);
+    expect(splitStoredOccupations(db)).toBe(1);
+    expect(splitStoredOccupations(db)).toBe(0);
+    const rows = db
+      .prepare(
+        `SELECT e.label, e.date_gedcom AS date, e.details, (SELECT COUNT(*) FROM citations c WHERE c.event_id = e.id AND c.deleted_at IS NULL) AS cited
+         FROM events e WHERE e.type = 'OCCU' AND e.deleted_at IS NULL ORDER BY e.label`,
+      )
+      .all()
+      .map((r) => ({ ...r }));
+    expect(rows).toEqual([
+      { label: "Berger", date: "1850", details: null, cited: 0 },
+      { label: "Boucher", date: "1850", details: null, cited: 0 },
+      { label: "Cultivateur", date: "1850", details: null, cited: 0 },
+      { label: "Sabotier", date: "1850", details: "Lu dans un acte", cited: 1 },
+      { label: "Tisserand", date: "1850", details: null, cited: 1 },
+    ]);
   });
 
   it("modifie, fusionne et supprime les dépôts ; crée le dépôt d'une source sans doublon", async () => {

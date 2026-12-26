@@ -37,6 +37,7 @@ import { DATE_PHRASE, DECLARANT, ROLE_WORDS } from "./v7-common.ts";
 import { MILITARY_NOTE } from "../military.ts";
 import { DOCUMENT_WORDS } from "../source-title.ts";
 import { PRESS_GENRES } from "../model.ts";
+import { splitOccupations } from "../occupations.ts";
 
 export type Row = Record<string, string | number | null>;
 
@@ -508,11 +509,12 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   // EVEN and FACT carry their meaning in TYPE; for other events TYPE refines (religious marriage...).
   const written = childValue(node, "TYPE");
   const type = own && written === OWN_EVENTS[own] ? undefined : written;
-  ctx.rows.events.push({
+  // Pour une profession, le libellé est le métier lui-même (« Laboureur ») ; les suivants sont ajoutés plus bas.
+  const jobs = node.tag === "OCCU" ? splitOccupations(node.value.trim() || type) : [];
+  const row: Row = {
     id,
     type: own ?? node.tag,
-    // Pour une profession, le libellé est le métier lui-même (« Laboureur »).
-    label: node.tag === "OCCU" ? node.value.trim() || type || null : (type ?? (TYPED.has(node.tag) && !own ? node.value || null : null)),
+    label: node.tag === "OCCU" ? (jobs[0] ?? null) : (type ?? (TYPED.has(node.tag) && !own ? node.value || null : null)),
     person_id: owner.person_id ?? null,
     family_id: owner.family_id ?? null,
     date_gedcom: date?.value || null,
@@ -532,7 +534,8 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
     research_state: RESEARCH_STATES[childValue(node, "_FNA") ?? ""] ?? "done",
     notes: notesOf(ctx, node),
     ...meta(ctx),
-  });
+  };
+  ctx.rows.events.push(row);
   for (const sour of node.children.filter((c) => c.tag === "SOUR")) citation(ctx, sour, { event_id: id });
   for (const rech of node.children.filter((c) => c.tag === "_RECH")) {
     research(ctx, rech, { ...owner, event_type: node.tag });
@@ -542,6 +545,13 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   const placeExtras = (child(node, "PLAC")?.children ?? []).filter((c) => c.tag !== "MAP" && c.tag !== "_SUBMAP");
   if (placeExtras.length) kept.push({ ...child(node, "PLAC")!, children: placeExtras });
   keepAsFound(ctx, "events", id, kept, `${path}.${node.tag}`);
+  // « Menuisier, Cultivateur » : un événement par métier, avec la même date, le même lieu et les mêmes sources.
+  const cited = jobs.length > 1 ? ctx.rows.citations.filter((c) => c.event_id === id) : [];
+  for (const label of jobs.slice(1)) {
+    const copy = uuid();
+    ctx.rows.events.push({ ...row, id: copy, label, details: null, notes: null });
+    for (const c of cited) ctx.rows.citations.push({ ...c, id: uuid(), event_id: copy });
+  }
 }
 
 /** "Jean Pierre /DUPONT/" and its GIVN / SURN parts. */

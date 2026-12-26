@@ -96,7 +96,7 @@ export const OPERATIONS = {
     path: () => "/api/events",
     target: false,
     fields:
-      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDepartment (code du département français, « 38 ») ou placeCountry (« Autriche ») pour dire lequel des lieux de ce nom (créé s'il manque), placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label",
+      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDepartment (code du département français, « 38 ») ou placeCountry (« Autriche ») pour dire lequel des lieux de ce nom (créé s'il manque), placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label (pour une profession, OCCU : le métier, un événement par métier)",
   },
   update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDepartment ou placeCountry, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
   create_note: { method: "POST", path: () => "/api/notes", target: false, fields: "personId ou familyId, title, text" },

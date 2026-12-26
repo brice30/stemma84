@@ -36,6 +36,7 @@ import {
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { readPreferences } from "./preferences.ts";
+import { splitOccupationEvent } from "../persons/occupations.ts";
 import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, updateRow, type RevisionInfo, type Values } from "../tree/write.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 import { eventsWithCitationChanges, followCitations } from "../research/auto.ts";
@@ -386,11 +387,18 @@ export const eventRoutes =
         if (!values.type) throw new Invalid();
         // Une profession n'est pas une recherche : par défaut, aucun état de recherche.
         if (!has(body, "researchState")) values.research_state = values.type === "OCCU" ? "none" : prefs.entry.defaultResearchState;
-        return { id: insertRow(db, "events", { ...owner(db, body), ...values }) };
+        const id = insertRow(db, "events", { ...owner(db, body), ...values });
+        // « Menuisier, Cultivateur » : un événement par métier ; l'identifiant rendu est celui du premier.
+        splitOccupationEvent(db, id);
+        return { id };
       }),
     );
     app.patch<WithId>("/:id", async (request, reply) =>
-      edit(store, request, reply, (db, body, prefs) => updateRow(db, "events", request.params.id, eventValues(db, body, prefs)) && { ok: true }),
+      edit(store, request, reply, (db, body, prefs) => {
+        if (!updateRow(db, "events", request.params.id, eventValues(db, body, prefs))) return false;
+        if (has(body, "label") || has(body, "type")) splitOccupationEvent(db, request.params.id);
+        return { ok: true };
+      }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteEvent(db, request.params.id) && { ok: true }));
   };

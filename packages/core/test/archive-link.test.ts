@@ -48,6 +48,30 @@ describe("view in a file name", () => {
     expect(viewFromFileName("acte_recto.jpg")).toBeNull();
     expect(viewFromFileName(null)).toBeNull();
   });
+  it("is not confused with the call number", () => {
+    const names: [string, string | null][] = [
+      ["Décés - 3E 1234 - Lot 1 - Média 282 - EXEMPLE Marie.jpg", "282"],
+      ["Naissance - 3E 1234 - Lot 1 - Me\u0301dia 7 - EXEMPLE Paul.jpg", "7"],
+      ["ad39-3E 1234 - Lot 1 - Média 105_mariage_DUPONT_MARTIN.jpg", "105"],
+      ["5E1234 vues 12-13 mariage DUPONT.jpg", "12-13"],
+      ["Naissance - 3E 1234 - Lot 1 - EXEMPLE Paul.jpg", null],
+      ["3E 1234.jpg", null],
+      ["AD13_201E_1234_0018_naissance EXEMPLE Paul.jpg", "18"],
+      ["FRAD005_5MI_00123_1133_naissance EXEMPLE.JPG", "1133"],
+      ["ad06_02E_0123_00271_deces EXEMPLE Paul.jpg", "271"],
+      ["FRAD012_EC_000123_4E012345_017_mariage DUPONT.jpg", "17"],
+      ["FRAD012_EC_000123_4E012345.jpg", null],
+      ["FRAD030_135_5E12340000.jpg", null],
+      ["FRAD030_135_05MI123456_0137_naissance EXEMPLE.jpg", "137"],
+      ["FRAD007_156_07_BM_0123_bapteme EXEMPLE.JPG", "123"],
+      ["ad071-5mi1234-01118-c_naissance EXEMPLE Paul.jpg", "1118"],
+      ["ad071-5e-123-02-0014_naissance_EXEMPLE_Paul 2.jpg", "14"],
+      ["AD30_5E1234_0071_2.jpg", "71"],
+      ["AD30_5E1234_0071_1851.jpg", "71"],
+      ["Capture d'écran 2026-03-29 223613.png", null],
+    ];
+    for (const [name, view] of names) expect([name, viewFromFileName(name)]).toEqual([name, view]);
+  });
 });
 
 describe("liens d'articles de presse", () => {

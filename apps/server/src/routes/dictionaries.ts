@@ -27,9 +27,10 @@
 import { existsSync } from "node:fs";
 import type { FastifyPluginAsync } from "fastify";
 import { DatabaseSync } from "node:sqlite";
-import { fold, formatGivenNames } from "@stemma84/core";
+import { fold, formatGivenNames, splitOccupations } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
+import { splitOccupationEvent } from "../persons/occupations.ts";
 import { updateRow } from "../tree/write.ts";
 import { edit, Invalid, text } from "./edit.ts";
 import { DEFAULT_CATALOGUE } from "./places.ts";
@@ -139,7 +140,7 @@ export function occupations(db: DatabaseSync, cataloguePath: string) {
     .all() as Row[])
     add(String(r.label), "events");
   for (const r of db.prepare("SELECT occupation FROM persons WHERE deleted_at IS NULL AND occupation IS NOT NULL AND occupation <> ''").all() as Row[])
-    add(String(r.occupation), "persons");
+    for (const job of splitOccupations(String(r.occupation))) add(job, "persons");
   const definition = fromCatalogue(cataloguePath, "SELECT definition AS value FROM occupations WHERE folded = ?", all.keys());
   return [...all.entries()]
     .map(([k, e]) => ({ name: e.name, events: e.events, persons: e.persons, definition: definition.get(k) ?? null }))
@@ -153,10 +154,16 @@ export function renameOccupation(db: DatabaseSync, from: string, to: string): nu
   if (!target || !replacement) throw new Invalid("invalid");
   let changed = 0;
   for (const r of db.prepare("SELECT id, label FROM events WHERE type = 'OCCU' AND deleted_at IS NULL AND label IS NOT NULL").all() as Row[]) {
-    if (fold(String(r.label)).trim() === target && String(r.label) !== replacement && updateRow(db, "events", String(r.id), { label: replacement })) changed++;
+    if (fold(String(r.label)).trim() !== target || String(r.label) === replacement) continue;
+    if (updateRow(db, "events", String(r.id), { label: replacement })) changed++;
+    // Remplacée par deux métiers : deux événements.
+    splitOccupationEvent(db, String(r.id));
   }
   for (const r of db.prepare("SELECT id, occupation FROM persons WHERE deleted_at IS NULL AND occupation IS NOT NULL").all() as Row[]) {
-    if (fold(String(r.occupation)).trim() === target && String(r.occupation) !== replacement && updateRow(db, "persons", String(r.id), { occupation: replacement })) changed++;
+    const jobs = splitOccupations(String(r.occupation));
+    if (!jobs.some((job) => fold(job).trim() === target)) continue;
+    const occupation = jobs.map((job) => (fold(job).trim() === target ? replacement : job)).join(", ");
+    if (occupation !== String(r.occupation) && updateRow(db, "persons", String(r.id), { occupation })) changed++;
   }
   return changed;
 }
