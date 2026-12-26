@@ -264,6 +264,9 @@ export function TreeScreen({
   };
 
   // La molette zoome autour du pointeur ; l'écouteur doit pouvoir empêcher le défilement de la page.
+  // La zone apparaît avec le dessin, parfois bien après l'arbre (affichage complet), et disparaît
+  // dans les vues sans dessin : l'écouteur est posé à chaque fois qu'elle revient.
+  const drawn = tree !== null && layout !== null;
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
@@ -274,7 +277,7 @@ export function TreeScreen({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [tree]);
+  }, [drawn]);
 
   // Glisser pour déplacer, pincer à deux doigts pour zoomer.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -291,6 +294,16 @@ export function TreeScreen({
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const [a, b] = [...pointers.current.values()];
       const distance = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+      // Les deux doigts sont suivis par la zone : les fiches qu'ils touchent peuvent disparaître en zoomant.
+      if (!drag.current.pinch) {
+        for (const id of pointers.current.keys()) {
+          try {
+            viewport.current!.setPointerCapture(id);
+          } catch {
+            // Doigt déjà levé : rien à suivre.
+          }
+        }
+      }
       if (drag.current.pinch) zoomAt(distance / drag.current.pinch, (a!.x + b!.x) / 2 - box.left, (a!.y + b!.y) / 2 - box.top);
       drag.current.pinch = distance;
       drag.current.moved = true;

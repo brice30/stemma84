@@ -6,6 +6,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.28.2
+
+- **Arbre, affichage complet** : la molette (et le pincement sur un pavé tactile) ne zoomait pas ; seuls les boutons − et + marchaient. Sur tablette, le zoom à deux doigts ne s'interrompt plus quand les fiches sont remplacées par des rectangles.
+
 ## 0.28.1
 
 - **Vue lue dans le nom des images** : la cote n'est plus prise pour la vue (« 3E 1234 - Lot 1 - Média 282 » donne la vue 282). Les numéros à 3 ou 5 chiffres et les noms séparés par des tirets sont lus aussi.
