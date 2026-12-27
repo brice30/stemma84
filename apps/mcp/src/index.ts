@@ -51,7 +51,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
 - Dépôts d'archives : list_repositories donne ceux de l'arbre (nom, type, département, nombre de sources). Quand l'acte que vous proposez vient d'un dépôt absent de l'arbre (des archives municipales, un autre département, un service d'archives militaires), ne laissez pas la source sans dépôt : mettez newRepository {name, kind, departmentCode} dans create_source, update_source ou le newSource de cite_source ; le dépôt est créé à l'acceptation, ou repris s'il existe déjà sous ce nom. Nommez-le comme le service se nomme (« Archives départementales du Gard », « Archives municipales de Nîmes », « Service historique de la Défense »). Pour corriger un dépôt existant (site, adresse électronique, département) : update_repository.
 - Lieux : list_places donne ceux de l'arbre. Plusieurs lieux portent souvent le même nom (Vienne en Isère, Vienne en Autriche ; Saint-Martin dans bien des départements) : dans create_event et update_event, passez placeId quand le lieu est déjà dans l'arbre ; sinon placeName avec placeDepartment (en France) ou placeCountry (ailleurs), d'après l'acte, pour ne pas le confondre avec un homonyme. create_place crée un lieu seul ; update_place corrige un lieu existant (pays, département, coordonnées), par exemple un lieu étranger rangé à tort en France.
-- Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
+- Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée ; seules les preuves directes comptent. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
 - Registres matricules (source de type military, événement MILI) : une fiche occupe souvent une moitié de double page ; regardez la page entière, puis lisez la fiche par bandes (état civil et signalement en haut, détail des services au milieu, localités successives à droite ou en bas). Transcrivez-la dans la source, puis proposez deux notes de la personne, à part des autres (create_note, ou update_note si elles existent déjà : get_person les montre) :
   · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
   · note « ${PHYSICAL_NOTE.fr} » : ${rubrics(PHYSICAL_FIELDS)}.
@@ -62,6 +62,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · ce que l'article apprend : un événement (create_event : décès, obsèques BURI, mariage, décoration EVEN…) daté d'après l'article et citant l'article, une profession (OCCU) ou un domicile (RESI) à la date du numéro ;
   · un récit (fait divers, nécrologie, procès) : une note de la personne (create_note) qui le résume en citant le journal et la date, sans le recopier en entier.
   Un avis paraît souvent quelques jours après l'événement : écrivez « avant le 14 juillet 1934 » quand l'article ne donne pas la date.
+- Pour débarrasser l'utilisateur des recherches terminées, à sa demande : list_research (status found), puis une seule proposition delete_research avec la liste ids. Ne proposez pas de supprimer les introuvables (not_found) : leurs notes disent où l'on a déjà cherché.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition, et donnez sourceId (l'acte lu) : l'utilisateur voit alors l'acte à côté de la proposition. Quand un mot, un chiffre, un nom ou une date reste douteux à la lecture, dites-le dans doubt (« le nom peut se lire DUPONT ou DUPOND ») au lieu de choisir en silence : la proposition est alors signalée à vérifier sur l'acte.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
@@ -159,6 +160,13 @@ export const OPERATIONS = {
     fields: "personId ou familyId, eventId (l'événement de l'arbre dont on cherche l'acte, quand il existe : la recherche se fermera seule quand il aura une source), eventType, expectedDate, departmentCode, whereToSearch, register, estimatedView, url, priority (1 à 5), notes",
   },
   update_research: { method: "PATCH", path: (id: string) => `/api/research/${id}`, target: true, fields: "status (todo, in_progress, found, not_found), foundCallNumber, notes, priority" },
+  delete_research: {
+    method: "POST",
+    path: () => "/api/research/delete",
+    target: false,
+    fields:
+      "targetId = la recherche (list_research), ou ids : une liste d'identifiants (500 au plus), pour une seule proposition. L'événement, la source et les citations restent ; l'utilisateur peut annuler depuis l'historique. Pour les recherches trouvées (status found) ; pas pour les introuvables (not_found), dont les notes disent où l'on a déjà cherché, sauf si l'utilisateur le demande",
+  },
   create_correction: {
     method: "POST",
     path: () => "/api/corrections",
@@ -230,6 +238,7 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   update_place: ["name", "country", "departmentCode", "departmentName", "regionName", "postalCode", "gps"],
   create_research: ["personId", "familyId", "eventId", ...RESEARCH_FIELDS],
   update_research: RESEARCH_FIELDS,
+  delete_research: ["ids"],
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
   reorder_images: ["mediaIds"],
@@ -686,8 +695,17 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
           return failure(
             `${operation} : champ(s) inconnu(s) ${unknown.join(", ")}. Champs acceptés : ${OPERATION_FIELDS[operation].join(", ") || "aucun (fields vide)"}.${operation === "attach_media" && (unknown.includes("path") || unknown.includes("filePath")) ? " Le chemin du fichier va dans « file »." : ""}`,
           );
+        let body = fields;
+        if (operation === "delete_research") {
+          // Une recherche (targetId) ou plusieurs (fields.ids) : une seule proposition.
+          const listed = fields.ids === undefined ? [] : fields.ids;
+          if (!Array.isArray(listed) || !listed.every((x) => typeof x === "string")) return failure("delete_research : fields.ids est une liste d'identifiants de recherches.");
+          const ids = [...new Set([...(targetId ? [targetId] : []), ...(listed as string[])])];
+          if (ids.length === 0 || ids.length > 500) return failure("delete_research : donnez targetId (une recherche) ou fields.ids (de 1 à 500 recherches), d'après list_research.");
+          body = { ids };
+        }
         const path = op.path(encodeURIComponent(targetId ?? ""));
-        return call("POST", "/api/proposals", { operation, method: op.method, path, body: fields, summary, reason, sourceId, doubt }, (p: { id: string }) => ({
+        return call("POST", "/api/proposals", { operation, method: op.method, path, body, summary, reason, sourceId, doubt }, (p: { id: string }) => ({
           proposal: p.id,
           status: "pending",
           message: "Proposition enregistrée : elle s'appliquera quand l'utilisateur l'aura acceptée dans Stemma84.",

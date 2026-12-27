@@ -121,6 +121,7 @@ export function TaskBoard<T extends { id: string; status: string }>({
   onMove,
   card,
   empty,
+  hidden,
 }: {
   rows: T[];
   statusLabel: (s: string) => string;
@@ -128,6 +129,8 @@ export function TaskBoard<T extends { id: string; status: string }>({
   onMove: (row: T, status: string) => void;
   card: (row: T) => ReactNode;
   empty: string;
+  /** Statuts écartés par le filtre, avec leur nombre : la colonne reste, pour y glisser une carte. */
+  hidden?: Partial<Record<string, number>>;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -157,10 +160,10 @@ export function TaskBoard<T extends { id: string; status: string }>({
             }}
           >
             <h3 className={`task-column-head task-${status}`}>
-              {statusLabel(status)} <span className="hint">{column.length}</span>
+              {statusLabel(status)} <span className="hint">{hidden?.[status] ?? column.length}</span>
             </h3>
             {column.length === 0 ? (
-              <p className="hint task-column-empty">{empty}</p>
+              <p className="hint task-column-empty">{hidden?.[status] ? t("tasks.hiddenColumn") : empty}</p>
             ) : (
               <ul>
                 {column.map((r) => (

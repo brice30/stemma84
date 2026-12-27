@@ -11,6 +11,12 @@ import { errorText, t } from "../i18n.ts";
 
 const STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
 
+/** Réponse d'une suppression : combien de lignes, et la révision de l'historique qui les a supprimées. */
+export interface Deleted {
+  count: number;
+  revisionId: string | null;
+}
+
 export function BulkBar({
   endpoint,
   ids,
@@ -25,7 +31,8 @@ export function BulkBar({
   ids: string[];
   labels: "research" | "corrections";
   withPriority?: boolean;
-  onDone: () => void;
+  /** Après l'action ; `deleted` : ce qui a été supprimé, et la révision à annuler pour le remettre. */
+  onDone: (deleted?: Deleted) => void;
   onClear: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -38,8 +45,8 @@ export function BulkBar({
     setBusy(true);
     setError("");
     try {
-      await api("POST", `${endpoint}/bulk`, { ids, ...change });
-      onDone();
+      const result = await api<Deleted>("POST", `${endpoint}/bulk`, { ids, ...change });
+      onDone(change.delete ? result : undefined);
     } catch (e) {
       setError(errorText(e));
     } finally {

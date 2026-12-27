@@ -89,7 +89,12 @@ export function FullTree({
         width="100%"
         height="100%"
         aria-hidden="true"
-        onClick={(e) => !readable && at(e) && onClick(at(e)!.id)}
+        onClick={(e) => {
+          const box = readable ? undefined : at(e);
+          if (!box) return;
+          e.stopPropagation(); // sinon l'arbre croirait qu'on a touché le fond
+          onClick(box.id);
+        }}
         onDoubleClick={(e) => !readable && at(e) && onDoubleClick(at(e)!.id)}
       >
         <g transform={`translate(${view.x} ${view.y}) scale(${view.s})`}>

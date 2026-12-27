@@ -1,14 +1,16 @@
 /**
- * « Purger… » des tableaux Recherches et Corrections, et de l'historique des
- * propositions de l'IA : supprime d'un coup les lignes terminées (trouvées ou
- * introuvables ; corrigées ou sans suite ; acceptées ou refusées),
+ * « Purger… » du tableau Corrections et de l'historique des
+ * propositions de l'IA : supprime d'un coup les lignes terminées (corrigées
+ * ou sans suite ; acceptées ou refusées),
  * toutes ou seulement celles qui n'ont pas bougé depuis un certain temps. Le
  * nombre de lignes concernées est montré avant de confirmer ; une ligne à faire
  * ou en cours n'est jamais supprimée. « Choisir dans le tableau » coche ces
  * lignes à la place : on décoche celles à garder, puis Supprimer dans la barre
  * des lignes cochées (BulkBar).
  *
- * Serveur : POST /api/research/purge, /api/corrections/purge et /api/proposals/purge
+ * Les recherches ont leur propre bouton, qui ne prend que les « trouvées » (ResearchScreen).
+ *
+ * Serveur : POST /api/corrections/purge et /api/proposals/purge
  * {statuses, olderThanDays, dryRun?} (routes/research.ts, routes/proposals.ts).
  */
 import { useEffect, useState } from "react";
@@ -27,7 +29,7 @@ export function PurgeDone({
   onChoose,
 }: {
   endpoint: string;
-  labels: "research" | "corrections" | "proposals";
+  labels: "corrections" | "proposals";
   onClose: () => void;
   onDone: () => void;
   /** Coche ces lignes dans le tableau, pour n'en supprimer que certaines (absent : pas de tableau). */
@@ -43,9 +45,7 @@ export function PurgeDone({
   const statusLabel = (s: string) =>
     labels === "proposals"
       ? t(`proposals.status.${s}` as "proposals.status.accepted")
-      : labels === "corrections"
-        ? t(`corrections.status.${s}` as "corrections.status.todo")
-        : t(`record.task.${s}` as "record.task.todo");
+      : t(`corrections.status.${s}` as "corrections.status.todo");
 
   // Combien de lignes partiraient, recompté à chaque choix.
   useEffect(() => {
@@ -84,7 +84,7 @@ export function PurgeDone({
   return (
     <section className="purge-panel" aria-label={t("purge.title")}>
       <div className="move-image-head">
-        <strong>{t(labels === "proposals" ? "purge.titleProposals" : labels === "corrections" ? "purge.titleCorrections" : "purge.titleResearch")}</strong>
+        <strong>{t(labels === "proposals" ? "purge.titleProposals" : "purge.titleCorrections")}</strong>
         <button type="button" className="icon-button" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}>
           <IconX size={16} />
         </button>

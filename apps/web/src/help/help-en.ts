@@ -118,7 +118,7 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 
 ## Moving around
 - **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; the third button shows everything.
-- **One click** on a card centres the tree on it and opens its record alongside; **a double click** opens the record full size, in edit mode.
+- **One click** on a card centres the tree on it and opens its record alongside; **a double click** opens the record full size, in edit mode. The **cross** on the record, or a click on the **background of the tree**, closes it.
 - **Main person** recentres the tree on you; the person in the centre can also be set as the main person (Sosa 1).
 
 ## Adding relatives
@@ -247,19 +247,21 @@ Base maps come from the Internet: those services see the area shown, never the n
 
 ## Working
 - **List** or **Board** (top right): the board shows one column per status; drag a card to another column to change its status. The choice is remembered by your browser.
-- By default, the order follows the work: status (finished ones last), then priority. Click a **column title** to sort otherwise (click again to reverse).
-- **Done**: research marked “Found” or “Not found” hides itself 14 days after its last change (adjustable, or never). **Show the N older ones** brings it back.
-- The **status badges** (To do, In progress, Found, Not found) filter; the lists filter by record type and département.
-- The **status is changed right in the table**; the pencil opens the whole line.
+- By default, the order follows the work: status, then priority. Click a **column title** to sort otherwise (click again to reverse).
+- At first, only the research to do and in progress is shown. **Finished** adds the “Found” and “Not found” ones.
+- The **status badges** (To do, In progress, Found, Not found) filter and show the number of each; the lists filter by record type and département.
+- The **status is changed right in the table**; the pencil opens the whole line, the bin deletes it.
 - The person's name opens their record.
 
 ## Several lines at once
 1. Tick the lines (the header box ticks all the lines shown, for example after filtering on a département).
 2. In the bar that appears under the table, give them the same status or priority, or delete them.
 
-## Purging finished research
-- **Purge…** deletes the research marked “Found” or “Not found”: all of it, or what has not changed for some time. The number is shown before you confirm.
-- To delete only some: **Choose in the table** ticks them; untick those to keep, then **Delete** in the bar.
+## Deleting finished research
+- **Delete the research found** deletes everything marked “Found”. The number is shown before you confirm.
+- The “Not found” ones are kept: their notes say where you have already looked. To delete some, tick them.
+- The event, its source and its citations stay, and **Refresh** does not create the task again for a record that has a source.
+- **Undo the deletion** appears at once; later, use the change history.
 
 ## When the record is found
 - Cite the source on the event (by hand, or by accepting a proposal from Claude): the research task for that record becomes "Found" **by itself**, with the source and what locates it ("cote 5 E 12, vue 71, acte n° 34"), and the event becomes "research done".
@@ -268,7 +270,7 @@ Base maps come from the Internet: those services see the area shown, never the n
 - **Catch up** does the same, once, for older tasks: the list of what will be closed is shown first, and nothing changes before **Close these research tasks**; a backup is made just before.
 - **Where to look** filters: **To look for online**, **Without date or place**, or **Too recent to be online** (birth under 100 years, marriage under 75, death under 25; thresholds adjustable). The total at the top leaves out tasks without date or place.
 
-A research task is never deleted by itself: only **Purge…** and the bin do that, when you ask.`,
+A research task is never deleted by itself: only **Delete the research found**, **Delete** and the bin do that, when you ask.`,
 
   "help.corrections.title": "Corrections",
   "help.corrections.body": `The errors and doubts already in the tree, to check and then fix.

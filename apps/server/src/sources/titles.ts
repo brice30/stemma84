@@ -29,7 +29,7 @@ export function citationSubjects(db: DatabaseSync, sourceId: string): CitationSu
       | { surname: string | null; given: string | null }
       | undefined;
   const citations = db
-    .prepare("SELECT event_id, person_id, family_id FROM citations WHERE source_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid")
+    .prepare("SELECT event_id, person_id, family_id, evidence FROM citations WHERE source_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid")
     .all(sourceId) as Record<string, string | null>[];
   return citations.map((c) => {
     const event = c.event_id
@@ -47,6 +47,7 @@ export function citationSubjects(db: DatabaseSync, sourceId: string): CitationSu
       eventType: event?.type ?? null,
       people: named.map(({ n }) => ({ surname: n.surname ?? "", given: n.given ?? "" })),
       personIds: named.map(({ id }) => id),
+      evidence: c.evidence ?? undefined,
     };
   });
 }

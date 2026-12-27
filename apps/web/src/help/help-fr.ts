@@ -124,7 +124,7 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 
 ## Se déplacer
 - **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; le troisième bouton montre tout.
-- **Un clic** sur une carte centre l'arbre sur elle et ouvre sa fiche à côté ; **un double-clic** ouvre la fiche en grand, en mode Modifier.
+- **Un clic** sur une carte centre l'arbre sur elle et ouvre sa fiche à côté ; **un double-clic** ouvre la fiche en grand, en mode Modifier. La **croix** de la fiche, ou un clic sur le **fond de l'arbre**, la referme.
 - **Individu principal** recentre l'arbre sur vous ; **Définir comme individu principal** fait de la personne au centre le point de départ (Sosa 1).
 
 ## Ajouter des proches
@@ -258,21 +258,23 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 
 ## Travailler
 - **Liste** ou **Tableau** (en haut à droite) : le tableau range les recherches en une colonne par statut ; glissez une carte dans une autre colonne pour changer son statut. Le choix est retenu par votre navigateur.
-- Par défaut, l'ordre est celui du travail : statut (les terminées en dernier), puis priorité. Un clic sur le **titre d'une colonne** trie autrement (un second clic inverse l'ordre).
-- **Terminées** : les recherches « Trouvé » ou « Introuvable » se masquent seules 14 jours après leur dernière modification (délai réglable, ou jamais). **Afficher les N plus anciennes** les fait revenir.
-- Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent ; les listes filtrent par acte et par département.
+- Par défaut, l'ordre est celui du travail : statut, puis priorité. Un clic sur le **titre d'une colonne** trie autrement (un second clic inverse l'ordre).
+- Au départ, seules les recherches à faire et en cours sont montrées. **Terminées** ajoute les « Trouvé » et les « Introuvable ».
+- Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent et donnent le nombre de chacun ; les listes filtrent par acte et par département.
 - **Où chercher** : **À chercher en ligne**, **Sans date ni lieu** (rien ne dit où chercher), ou **Trop récent pour être en ligne** (naissance de moins de 100 ans, mariage de moins de 75 ans, décès de moins de 25 ans : les archives ne publient pas encore ces registres). Les seuils se changent à côté de la liste et sont retenus par votre navigateur.
 - Le total en haut ne compte pas les recherches **sans date ni lieu** : leur nombre est donné à part.
-- Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne entière.
+- Le **statut se change directement dans le tableau** ; le crayon ouvre la ligne entière, la corbeille la supprime.
 - Le nom de la personne ouvre sa fiche.
 
 ## Plusieurs lignes d'un coup
 1. Cochez les lignes (la case du titre coche toutes celles qui sont affichées, par exemple après un filtre par département).
 2. Dans la barre qui apparaît sous le tableau, donnez-leur le même statut ou la même priorité, ou supprimez-les.
 
-## Purger les recherches terminées
-- **Purger…** supprime les recherches « Trouvé » ou « Introuvable » : toutes, ou celles qui n'ont pas changé depuis un certain temps. Le nombre s'affiche avant de confirmer.
-- Pour n'en supprimer que certaines : **Choisir dans le tableau** les coche ; décochez celles à garder, puis **Supprimer** dans la barre.
+## Supprimer les recherches terminées
+- **Supprimer les recherches trouvées** supprime toutes les « Trouvé ». Le nombre s'affiche avant de confirmer.
+- Les « Introuvable » sont gardées : leurs notes disent où vous avez déjà cherché. Pour en supprimer, cochez-les.
+- L'événement, sa source et ses citations restent, et **Actualiser** ne recrée pas la recherche d'un acte qui a une source.
+- **Annuler la suppression** s'affiche aussitôt ; plus tard, passez par l'historique des modifications.
 
 ## Quand l'acte est trouvé
 - Citez la source sur l'événement (à la main, ou en acceptant une proposition de Claude) : la recherche de cet acte passe **seule** à « Trouvé », avec la source et ce qui la situe (« cote 5 E 12, vue 71, acte n° 34 »), et l'événement passe à « recherches terminées ».
@@ -280,7 +282,7 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 - Si la citation est retirée et que l'acte n'a plus de source, la recherche revient « À faire ».
 - **Rattraper** fait la même chose, une fois, pour les recherches plus anciennes : la liste de ce qui sera fermé s'affiche d'abord, rien ne change avant **Fermer ces recherches** ; une sauvegarde est faite juste avant.
 
-Une recherche n'est jamais supprimée toute seule : seuls **Purger…** et la corbeille le font, à votre demande.`,
+Une recherche n'est jamais supprimée toute seule : seuls **Supprimer les recherches trouvées**, **Supprimer** et la corbeille le font, à votre demande.`,
 
   // ---------------------------------------------------------------------------
   "help.corrections.title": "Les corrections",

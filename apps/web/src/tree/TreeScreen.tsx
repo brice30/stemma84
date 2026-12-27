@@ -11,7 +11,7 @@
  * - Les cases « + » en pointillés ajoutent un père ou une mère ; sous la barre,
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
@@ -194,6 +194,7 @@ export function TreeScreen({
   const fullDrawing = useMemo(() => (mode === "full" && full ? layoutFull(full, marks.twins) : null), [mode, full, marks.twins]);
   const [findQuery, setFindQuery] = useState("");
   const panelRef = useRef(panelId);
+  const panelElement = useRef<HTMLElement>(null);
   panelRef.current = panelId;
   const fullLayout = useMemo(() => {
     if (!fullDrawing) return null;
@@ -360,6 +361,13 @@ export function TreeScreen({
       }
       setPanelId(id);
     }, 250);
+  };
+  /** Toucher le fond de l'arbre referme la fiche, sauf après un glissement ou si une saisie y est en cours. */
+  const onBackgroundClick = (e: ReactMouseEvent) => {
+    if (!panelId || drag.current.moved) return;
+    if ((e.target as Element).closest("button, a, input, select, [role=button]")) return;
+    if (panelElement.current?.querySelector("form, .inline-edit")) return;
+    setPanelId(null);
   };
   const onCardDoubleClick = (id: string) => {
     window.clearTimeout(clickTimer.current);
@@ -659,6 +667,7 @@ export function TreeScreen({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onClick={onBackgroundClick}
       >
         {fullDrawing && full && (
           <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId} symbol={symbols.union} marks={marks} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
@@ -772,13 +781,13 @@ export function TreeScreen({
       </div>
       )}
       {panelId && (
-        <aside className="tree-panel card" aria-label={t("tree.panel")}>
+        <aside ref={panelElement} className="tree-panel card" aria-label={t("tree.panel")}>
           <div className="tree-panel-bar">
             <button type="button" className="secondary" onClick={() => onOpenPerson(panelId, false)} title={t("tree.fullScreenHint")}>
               <IconArrowsMaximize size={15} /> {t("tree.fullScreen")}
             </button>
-            <button type="button" className="icon-button" onClick={() => setPanelId(null)} title={t("common.close")} aria-label={t("common.close")}>
-              <IconX size={18} />
+            <button type="button" className="icon-button tree-panel-close" onClick={() => setPanelId(null)} title={t("common.close")} aria-label={t("common.close")}>
+              <IconX size={24} />
             </button>
           </div>
           <PersonRecord

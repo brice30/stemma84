@@ -6,12 +6,18 @@
  *   PATCH  /api/research/:id                                                               (éditeurs)
  *   DELETE /api/research/:id                                                               (éditeurs)
  *   POST   /api/research/bulk         {ids, status?, priority?, delete?} plusieurs recherches d'un coup
+ *                                     -> {count, revisionId} (revisionId, pour une suppression : à annuler
+ *                                     par POST /api/revisions/:id/undo)
+ *   POST   /api/research/delete       {ids} supprime ces recherches, sans rien d'autre : l'événement, la
+ *                                     source et les citations restent (opération MCP delete_research)
+ *                                     -> {count, revisionId}
  *   POST   /api/research/purge        {statuses?, olderThanDays?, dryRun?} supprime les recherches
  *                                     terminées (trouvées, introuvables) ; voir purge()
- *                                     -> {count}                                            (éditeurs)
+ *                                     -> {count, revisionId}                                (éditeurs)
  *   POST   /api/research/generate     {dryRun?} crée une recherche pour chaque acte sans source
  *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
- *                                     une -> {count}                                       (éditeurs)
+ *                                     une -> {count}. Un acte qui a une source n'en reçoit jamais :
+ *                                     une recherche trouvée puis supprimée ne revient pas   (éditeurs)
  *   POST   /api/research/reconcile    {dryRun?} rattrapage : les recherches ouvertes dont l'acte a
  *                                     déjà une source, à fermer (« trouvées »). dryRun : la liste
  *                                     seule ; sinon, une sauvegarde d'abord, puis la fermeture
@@ -254,21 +260,28 @@ type WithId = { Params: { id: string } };
 const BULK_MAX = 5000;
 
 /**
+ * Supprime ces lignes, en une seule révision de l'historique. `revisionId`
+ * la désigne, pour proposer « Annuler » aussitôt (null si rien n'a été supprimé).
+ */
+function deleteAll(db: DatabaseSync, table: "research_tasks" | "corrections", ids: string[]): { count: number; revisionId: string | null } {
+  let count = 0;
+  for (const id of ids) if (deleteRow(db, table, id)) count++;
+  const last = count ? (db.prepare("SELECT revision_id FROM change_log ORDER BY seq DESC LIMIT 1").get() as { revision_id: string | null }) : null;
+  return { count, revisionId: last?.revision_id ?? null };
+}
+
+/**
  * Action groupée : la même modification (ou la suppression) sur chaque ligne
  * choisie, en une seule transaction. Chaque ligne passe par updateRow / deleteRow,
  * donc garde son historique et son entrée au journal comme une modification à la main.
  */
-function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body, values: (body: Body) => Values): { count: number } {
+function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body, values: (body: Body) => Values): { count: number; revisionId?: string | null } {
   const ids = body.ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > BULK_MAX || !ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 100)) {
     throw new Invalid("invalid");
   }
   const unique = [...new Set(ids as string[])];
-  if (body.delete === true) {
-    let count = 0;
-    for (const id of unique) if (deleteRow(db, table, id)) count++;
-    return { count };
-  }
+  if (body.delete === true) return deleteAll(db, table, unique);
   const { ids: _ids, delete: _delete, ...rest } = body;
   const v = values(rest);
   if (Object.keys(v).length === 0) throw new Invalid("invalid");
@@ -289,7 +302,7 @@ const DONE_STATUSES = ["found", "not_found"];
  * Les lignes supprimées le sont comme une à une
  * (corbeille de la synchronisation, journal des modifications).
  */
-function purge(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body): { count: number; ids?: string[] } {
+function purge(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body): { count: number; ids?: string[]; revisionId?: string | null } {
   const statuses = body.statuses === undefined ? DONE_STATUSES : body.statuses;
   if (!Array.isArray(statuses) || statuses.length === 0 || !statuses.every((v) => DONE_STATUSES.includes(v as string))) throw new Invalid("invalid");
   const days = body.olderThanDays === undefined || body.olderThanDays === null ? 0 : Number(body.olderThanDays);
@@ -301,9 +314,7 @@ function purge(db: DatabaseSync, table: "research_tasks" | "corrections", body: 
       .all(...(statuses as string[]), ...(before ? [before] : [])) as { id: string }[]
   ).map((r) => r.id);
   if (body.dryRun === true) return { count: ids.length, ids };
-  let count = 0;
-  for (const id of ids) if (deleteRow(db, table, id)) count++;
-  return { count };
+  return deleteAll(db, table, ids);
 }
 
 /** Une action groupée ne change que le statut et la priorité : rien d'autre n'est accepté. */
@@ -379,6 +390,14 @@ export const researchRoutes =
     app.post("/purge", async (request, reply) => edit(store, request, reply, (db, body) => purge(db, "research_tasks", body)));
     app.post("/bulk", async (request, reply) =>
       edit(store, request, reply, (db, body) => bulk(db, "research_tasks", body, (b) => taskValues(only(b, ["status", "priority"])))),
+    );
+
+    app.post("/delete", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const result = bulk(db, "research_tasks", { ids: body.ids, delete: true }, () => ({}));
+        // Plus aucune de ces recherches n'existe (déjà supprimées) : on le dit.
+        return result.count > 0 && result;
+      }),
     );
 
     app.post<{ Body: { dryRun?: boolean } }>("/reconcile", async (request, reply) => {

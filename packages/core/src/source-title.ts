@@ -117,6 +117,8 @@ export interface CitationSubject {
   people: { surname: string; given?: string }[];
   /** Identifiants des personnes, dans l'ordre de people (pour les signaler). */
   personIds?: string[];
+  /** Type de preuve de la citation : « direct », « indirect »… (pour le contrôle des données). */
+  evidence?: string;
 }
 
 /** Clé des personnes d'une citation : deux citations des mêmes personnes ont la même. */

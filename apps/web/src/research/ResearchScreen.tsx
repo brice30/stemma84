@@ -16,7 +16,11 @@
  *
  * Comme le tableau des tâches de Gramps Web (taskViews.tsx) : liste ou tableau
  * par statut (glisser une carte change son statut), tri par statut puis
- * priorité, et les terminées masquées seules après quelques jours.
+ * priorité. Par défaut, seules les recherches à faire et en cours sont montrées ;
+ * « Terminées » ajoute les trouvées et les introuvables, et chaque statut donne
+ * son nombre. « Supprimer les recherches trouvées » ne prend jamais les
+ * introuvables : leurs notes disent où l'on a déjà cherché. Toute suppression
+ * se défait, aussitôt (Annuler) ou plus tard depuis l'historique.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconChecks, IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh, IconTrash } from "@tabler/icons-react";
@@ -24,8 +28,7 @@ import { api } from "../api.ts";
 import { dateText, errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
-import { BulkBar } from "./BulkBar.tsx";
-import { PurgeDone } from "./PurgeDone.tsx";
+import { BulkBar, type Deleted } from "./BulkBar.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -34,7 +37,7 @@ import { readLimits, saveLimits, tooRecent, withoutDateOrPlace, type RecentLimit
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource, plainNote } from "../notes/format.ts";
 
-import { byStatusThen, DoneHiding, isOldDone, LayoutSwitch, StatusPicker, STATUSES, TaskBoard, useTaskPrefs } from "./taskViews.tsx";
+import { byStatusThen, DONE, LayoutSwitch, StatusPicker, STATUSES, TaskBoard, useTaskPrefs } from "./taskViews.tsx";
 export { STATUSES };
 const EVENT_TYPES = ["BIRT", "BAPM", "MARR", "MARB", "MARC", "DIV", "DEAT", "BURI", "CENS", "MILI", "WILL", "PROB", "RESI", "OCCU", "EVEN"];
 
@@ -104,8 +107,18 @@ export function People({ people, onOpenPerson }: { people: { id: string; name: s
   );
 }
 
-/** Filtre par statut : une case par statut ; par défaut, ce qui reste à faire. */
-export function StatusFilter({ value, onChange, labels = "research" }: { value: string[]; onChange: (v: string[]) => void; labels?: "research" | "corrections" }) {
+/** Filtre par statut : une case par statut, avec son nombre si `counts` est donné. */
+export function StatusFilter({
+  value,
+  onChange,
+  labels = "research",
+  counts,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  labels?: "research" | "corrections";
+  counts?: Record<string, number>;
+}) {
   const label = (s: string) => (labels === "corrections" ? t(`corrections.status.${s}` as "corrections.status.todo") : t(`record.task.${s}` as "record.task.todo"));
   return (
     <fieldset className="status-filter">
@@ -114,6 +127,7 @@ export function StatusFilter({ value, onChange, labels = "research" }: { value: 
         <label key={s} className={`chip task-${s} ${value.includes(s) ? "on" : "off"}`}>
           <input type="checkbox" checked={value.includes(s)} onChange={(e) => onChange(e.target.checked ? [...value, s] : value.filter((x) => x !== s))} />
           {label(s)}
+          {counts && <span className="count"> {counts[s] ?? 0}</span>}
         </label>
       ))}
     </fieldset>
@@ -126,15 +140,14 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const [notice, setNotice] = useState("");
   const [version, setVersion] = useState(0);
   const [query, setQuery] = useState("");
-  // Tous les statuts : les terminées anciennes sont masquées par le réglage « Terminées ».
-  const [statuses, setStatuses] = useState<string[]>([...STATUSES]);
+  // Ce qui reste à faire ; « Terminées » ajoute les autres.
+  const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
   const [prefs, setPrefs] = useTaskPrefs("research");
-  const [showOld, setShowOld] = useState(false);
   const [department, setDepartment] = useState("");
   const [eventType, setEventType] = useState("");
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [purging, setPurging] = useState(false);
+  const [deleted, setDeleted] = useState<Deleted | null>(null);
   const [reconciling, setReconciling] = useState(false);
   /** Filtre « où en est-on » : toutes, celles à chercher en ligne, sans date ni lieu, trop récentes. */
   const [focus, setFocus] = useState<"" | "online" | "noDateNoPlace" | "tooRecent">("");
@@ -152,6 +165,11 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const refresh = () => setVersion((v) => v + 1);
 
   const departments = useMemo(() => [...new Set((tasks ?? []).map((r) => r.departmentCode).filter((d): d is string => Boolean(d)))].sort(), [tasks]);
+  const counts = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const r of tasks ?? []) n[r.status] = (n[r.status] ?? 0) + 1;
+    return n;
+  }, [tasks]);
   const matching = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     return (tasks ?? []).filter(
@@ -166,14 +184,11 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         words.every((w) => fold([r.people.map((p) => p.name).join(" "), r.whereToSearch, r.register, r.notes, r.landmark, r.toCompare, r.foundCallNumber].join(" ")).includes(w)),
     );
   }, [tasks, query, statuses, department, eventType, focus, limits]);
-  const oldCount = matching.filter((r) => isOldDone(r, prefs.hideDays)).length;
   // Tri par défaut : statut (terminées en dernier), puis priorité, puis ancienneté.
   const shown = useMemo(
     () =>
-      matching
-        .filter((r) => showOld || !isOldDone(r, prefs.hideDays))
-        .sort(byStatusThen<Task>((a, b) => a.priority - b.priority || a.createdAt.localeCompare(b.createdAt))),
-    [matching, showOld, prefs.hideDays],
+      [...matching].sort(byStatusThen<Task>((a, b) => a.priority - b.priority || a.createdAt.localeCompare(b.createdAt))),
+    [matching],
   );
 
   if (error) return <p className="error">{error}</p>;
@@ -184,12 +199,50 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   const setStatus = async (task: Task, status: string) => {
     try {
       await api("PATCH", `/api/research/${task.id}`, { status });
-      // Une recherche que l'on vient de terminer reste visible : sa modification est récente.
       setTasks((list) => list?.map((r) => (r.id === task.id ? { ...r, status, updatedAt: new Date().toISOString() } : r)) ?? null);
     } catch (e) {
       setError(errorText(e));
     }
   };
+  const afterDelete = (result: Deleted) => {
+    setNotice("");
+    setDeleted(result);
+    setEditing(null);
+    setChecked(new Set());
+    refresh();
+  };
+  const removeOne = async (task: Task) => {
+    if (!confirm(t("research.confirmDelete"))) return;
+    try {
+      afterDelete(await api<Deleted>("POST", "/api/research/delete", { ids: [task.id] }));
+    } catch (e) {
+      setNotice(errorText(e));
+    }
+  };
+  /** Les « trouvées » seulement ; le nombre vient du serveur, au moment de confirmer. */
+  const removeFound = async () => {
+    try {
+      const { count } = await api<{ count: number }>("POST", "/api/research/purge", { statuses: ["found"], dryRun: true });
+      if (count === 0) return refresh();
+      if (!confirm(t("research.deleteFoundConfirm", { count }))) return;
+      afterDelete(await api<Deleted>("POST", "/api/research/purge", { statuses: ["found"] }));
+    } catch (e) {
+      setNotice(errorText(e));
+    }
+  };
+  const undoDelete = async () => {
+    if (!deleted?.revisionId) return;
+    try {
+      await api("POST", `/api/revisions/${deleted.revisionId}/undo`, {});
+      setNotice(t("research.deleteUndone", { count: deleted.count }));
+    } catch (e) {
+      setNotice(errorText(e));
+    }
+    setDeleted(null);
+    refresh();
+  };
+  const allDone = [...DONE].every((s) => statuses.includes(s));
+  const doneCount = [...DONE].reduce((n, s) => n + (counts[s] ?? 0), 0);
   const generate = async () => {
     setNotice("");
     try {
@@ -235,6 +288,11 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
               <IconPencil size={15} />
             </button>
           )}
+          {canEdit && (
+            <button type="button" className="icon-button" onClick={() => void removeOne(r)} title={t("research.delete")} aria-label={t("research.delete")}>
+              <IconTrash size={15} />
+            </button>
+          )}
         </span>
       ),
     },
@@ -258,8 +316,8 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             <button type="button" className="secondary" onClick={() => setReconciling(true)} title={t("research.reconcileHint")}>
               <IconChecks size={16} /> {t("research.reconcile")}
             </button>
-            <button type="button" className="secondary" onClick={() => setPurging(true)} title={t("purge.hint")}>
-              <IconTrash size={16} /> {t("purge.open")}
+            <button type="button" className="secondary" disabled={!counts.found} onClick={() => void removeFound()} title={t("research.deleteFoundHint")}>
+              <IconTrash size={16} /> {t("research.deleteFound", { count: counts.found ?? 0 })}
             </button>
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("research.new")}
@@ -278,36 +336,21 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
           }}
         />
       )}
-      {purging && (
-        <PurgeDone
-          endpoint="/api/research"
-          labels="research"
-          onClose={() => setPurging(false)}
-          onDone={() => {
-            setPurging(false);
-            setChecked(new Set());
-            setVersion((v) => v + 1);
-          }}
-          onChoose={(ids) => {
-            // Les lignes terminées, toutes visibles et cochées : on décoche celles à garder.
-            setPurging(false);
-            setQuery("");
-            setDepartment("");
-            setEventType("");
-            setFocus("");
-            setStatuses(["found", "not_found"]);
-            // Toutes les terminées, anciennes comprises, dans la liste où on les coche.
-            setShowOld(true);
-            setPrefs({ layout: "list" });
-            setChecked(new Set(ids));
-          }}
-        />
-      )}
       <details className="how-it-works">
         <summary>{t("common.howItWorks")}</summary>
         <p>{t("research.how")}</p>
       </details>
       {notice && <p className="notice">{notice}</p>}
+      {deleted && (
+        <p className="notice" role="status">
+          {t("research.deleted", { count: deleted.count })}{" "}
+          {deleted.revisionId && (
+            <button type="button" className="link" onClick={() => void undoDelete()}>
+              {t("research.deleteUndo")}
+            </button>
+          )}
+        </p>
+      )}
       {editing && (
         <TaskForm
           key={editing === "new" ? "new" : editing.id}
@@ -317,6 +360,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             refresh();
           }}
           onCancel={() => setEditing(null)}
+          onDelete={editing === "new" ? undefined : () => void removeOne(editing)}
         />
       )}
       <div className="filters">
@@ -324,7 +368,16 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
           <IconSearch size={18} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("research.search")} aria-label={t("research.search")} />
         </label>
-        <StatusFilter value={statuses} onChange={setStatuses} />
+        <StatusFilter value={statuses} onChange={setStatuses} counts={counts} />
+        <button
+          type="button"
+          className={`chip filter-chip${allDone ? " on" : ""}`}
+          aria-pressed={allDone}
+          title={t("research.doneHint")}
+          onClick={() => setStatuses(allDone ? statuses.filter((s) => !DONE.has(s)) : [...new Set([...statuses, ...DONE])])}
+        >
+          {t("research.done")} {doneCount}
+        </button>
         <select value={eventType} onChange={(e) => setEventType(e.target.value)} aria-label={t("research.event")}>
           <option value="">{t("research.allEvents")}</option>
           {EVENT_TYPES.filter((e) => tasks.some((r) => r.eventType === e)).map((e) => (
@@ -364,7 +417,6 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
             ))}
           </span>
         )}
-        <DoneHiding days={prefs.hideDays} onDays={(hideDays) => setPrefs({ hideDays })} hidden={oldCount} showing={showOld} onShow={setShowOld} />
         <LayoutSwitch value={prefs.layout} onChange={(layout) => setPrefs({ layout })} />
       </div>
       {prefs.layout === "board" ? (
@@ -374,6 +426,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
           canEdit={canEdit}
           onMove={(r, s) => void setStatus(r, s)}
           empty={t("tasks.emptyColumn")}
+          hidden={Object.fromEntries(STATUSES.filter((s) => !statuses.includes(s)).map((s) => [s, counts[s] ?? 0]))}
           card={(r) => (
             <>
               <div className="task-card-head">
@@ -411,7 +464,8 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
           ids={chosen}
           labels="research"
           withPriority
-          onDone={() => {
+          onDone={(result) => {
+            if (result) return afterDelete(result);
             setChecked(new Set());
             refresh();
           }}
@@ -424,7 +478,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
 
 const asText = (v: string | null | undefined) => v ?? "";
 
-function TaskForm({ task, onDone, onCancel }: { task: Task | null; onDone: () => void; onCancel: () => void }) {
+function TaskForm({ task, onDone, onCancel, onDelete }: { task: Task | null; onDone: () => void; onCancel: () => void; onDelete?: () => void }) {
   const [person, setPerson] = useState<PersonListItem | null>(null);
   const [d, setD] = useState({
     priority: task?.priority ?? 3,
@@ -450,12 +504,6 @@ function TaskForm({ task, onDone, onCancel }: { task: Task | null; onDone: () =>
     const body = { ...d, registerReliability: d.registerReliability === "" ? null : Number(d.registerReliability) };
     void run(async () => (task ? api("PATCH", `/api/research/${task.id}`, body) : api("POST", "/api/research", { ...body, personId: person!.id })));
   };
-  const remove = task
-    ? () => {
-        if (!confirm(t("research.confirmDelete"))) return;
-        void run(async () => api("DELETE", `/api/research/${task.id}`));
-      }
-    : undefined;
 
   return (
     <form className="edit-form tracking-form" onSubmit={submit}>
@@ -538,7 +586,7 @@ function TaskForm({ task, onDone, onCancel }: { task: Task | null; onDone: () =>
       </div>
       {!task && !person && <p className="hint">{t("research.choosePerson")}</p>}
       {error && <p className="error">{error}</p>}
-      <Buttons busy={busy} onCancel={onCancel} onDelete={remove} deleteLabel={t("research.delete")} />
+      <Buttons busy={busy} onCancel={onCancel} onDelete={onDelete} deleteLabel={t("research.delete")} />
     </form>
   );
 }

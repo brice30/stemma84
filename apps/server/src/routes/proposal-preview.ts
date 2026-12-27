@@ -118,7 +118,10 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
     case "media":
       return { name: str(r.original_name) || str(r.path) };
     case "research_tasks":
-      return { name: r.person_id ? personName(db, r.person_id) : r.family_id ? familyName(db, r.family_id) : "?" };
+      return {
+        name: r.person_id ? personName(db, r.person_id) : r.family_id ? familyName(db, r.family_id) : "?",
+        ...(r.event_type ? { eventType: str(r.event_type) } : {}),
+      };
     case "corrections":
       return { name: short(r.problem, 60) };
     default:

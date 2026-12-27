@@ -116,7 +116,7 @@ describe("actions groupées", () => {
     expect((await b.request("POST", "/api/research/bulk", { ids: [], status: "found" })).status).toBe(400);
     expect((await b.request("POST", "/api/research/bulk", { ids: "tout", status: "found" })).status).toBe(400);
 
-    expect((await b.request("POST", "/api/research/bulk", { ids: [ids[0], ids[1], "inconnu"], delete: true })).json).toEqual({ count: 2 });
+    expect((await b.request("POST", "/api/research/bulk", { ids: [ids[0], ids[1], "inconnu"], delete: true })).json).toEqual({ count: 2, revisionId: expect.any(String) });
     list = (await b.request("GET", "/api/research")).json;
     expect(list.map((r) => r.id)).toEqual([ids[2]]);
   });
@@ -154,6 +154,51 @@ describe("actions groupées", () => {
       const left = ((await b.request("GET", endpoint)).json as { id: string }[]).map((r) => r.id);
       expect(new Set(left)).toEqual(new Set([todo, going, found]));
     }
+  });
+});
+
+describe("se débarrasser des recherches trouvées", () => {
+  it("supprime les trouvées sans toucher à l'acte ni à sa source, garde les introuvables, ne les recrée pas, et s'annule", async () => {
+    const jean = await person("Jean", "Fictif");
+    const birth = (await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825" })).json.id as string;
+    await b.request("POST", "/api/events", { personId: jean, type: "DEAT", date: "1890" });
+    await b.request("POST", "/api/research/generate", {});
+    const { sourceId } = (await b.request("POST", "/api/citations", { eventId: birth, newSource: { title: "Acte", kind: "civil", callNumber: "3E 1234" } })).json;
+    const rows = async () => (await b.request("GET", "/api/research")).json as { id: string; eventType: string; status: string }[];
+    const death = (await rows()).find((r) => r.eventType === "DEAT")!;
+    await b.request("PATCH", `/api/research/${death.id}`, { status: "not_found", notes: "Cherché dans les tables 1883-1892" });
+
+    const done = (await b.request("POST", "/api/research/purge", { statuses: ["found"] })).json;
+    expect(done).toEqual({ count: 1, revisionId: expect.any(String) });
+    expect(await rows()).toEqual([expect.objectContaining({ id: death.id, status: "not_found" })]);
+    // L'événement, la source et la citation restent.
+    const source = (await b.request("GET", `/api/sources/${sourceId}`)).json;
+    expect(source.citations).toHaveLength(1);
+    expect((await b.request("GET", `/api/persons/${jean}`)).json.events.map((e: { id: string }) => e.id)).toContain(birth);
+
+    // L'acte a une source : ni « Actualiser », ni « Rattraper » ne refont la recherche.
+    expect((await b.request("POST", "/api/research/generate", {})).json).toEqual({ count: 0 });
+    await b.request("POST", "/api/research/reconcile", { dryRun: false });
+    expect(await rows()).toHaveLength(1);
+
+    // Dans l'historique, et annulable.
+    const history = (await b.request("GET", "/api/revisions")).json.revisions as { id: string; subjects: { table: string; eventType?: string }[] }[];
+    expect(history.find((r) => r.id === done.revisionId)!.subjects).toEqual([{ table: "research_tasks", name: "Jean FICTIF", eventType: "BIRT" }]);
+    expect((await b.request("POST", `/api/revisions/${done.revisionId}/undo`, {})).status).toBe(200);
+    expect((await rows()).map((r) => r.status).sort()).toEqual(["found", "not_found"]);
+  });
+
+  it("supprime une liste de recherches en une seule révision", async () => {
+    const jean = await person("Jean", "Fictif");
+    const ids: string[] = [];
+    for (const eventType of ["BIRT", "MARR", "DEAT"]) ids.push((await b.request("POST", "/api/research", { personId: jean, eventType })).json.id);
+    const done = (await b.request("POST", "/api/research/delete", { ids: ids.slice(0, 2) })).json;
+    expect(done.count).toBe(2);
+    expect(((await b.request("GET", "/api/research")).json as { id: string }[]).map((r) => r.id)).toEqual([ids[2]]);
+    expect((await b.request("POST", "/api/research/delete", { ids: ids.slice(0, 2) })).status).toBe(404);
+    expect((await b.request("POST", "/api/research/delete", {})).status).toBe(400);
+    await b.request("POST", `/api/revisions/${done.revisionId}/undo`, {});
+    expect((await b.request("GET", "/api/research")).json).toHaveLength(3);
   });
 });
 

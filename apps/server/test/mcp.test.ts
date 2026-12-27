@@ -126,6 +126,33 @@ describe("serveur MCP", () => {
     expect((await owner.request("GET", `/api/sources/${cited.sourceId}`)).json.citations).toHaveLength(0);
   });
 
+  it("propose de supprimer une ou plusieurs recherches en une seule proposition", async () => {
+    const { jean } = await family();
+    const ids: string[] = [];
+    for (const eventType of ["BAPM", "DEAT", "BURI", "CENS"]) ids.push((await owner.request("POST", "/api/research", { personId: jean, eventType, status: "found" })).json.id);
+    const client = await connect(await token("propose"));
+    const propose = (args: Record<string, unknown>) =>
+      client.callTool({ name: "propose_change", arguments: { operation: "delete_research", fields: {}, summary: "Supprimer des recherches", reason: "Actes trouvés (essai)", ...args } });
+    expect((await propose({})).isError).toBe(true);
+    expect((await propose({ fields: { ids: "tout" } })).isError).toBe(true);
+    const wrong = await propose({ targetId: "inconnue" });
+    expect(wrong.isError).toBe(true);
+    expect(textOf(wrong)).toContain("research_not_found");
+    expect((await propose({ targetId: ids[0] })).isError).toBeFalsy();
+    expect((await propose({ fields: { ids: [ids[1], ids[2]] } })).isError).toBeFalsy();
+    await client.close();
+
+    const pending = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; body: { ids: string[] } }[];
+    expect(pending.map((p) => p.body.ids).sort((a, c) => a.length - c.length)).toEqual([[ids[0]], [ids[1], ids[2]]]);
+    // Rien ne change avant l'accord ; l'aperçu dit ce qui partira.
+    expect((await owner.request("GET", "/api/research")).json).toHaveLength(4);
+    const list = pending.find((p) => p.body.ids.length === 2)!;
+    const preview = (await owner.request("POST", `/api/proposals/${list.id}/preview`, {})).json;
+    expect(preview.changes.map((c: { table: string; kind: string }) => [c.table, c.kind])).toEqual([["research_tasks", "delete"], ["research_tasks", "delete"]]);
+    for (const p of pending) expect((await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).status).toBe(200);
+    expect(((await owner.request("GET", "/api/research")).json as { id: string }[]).map((r) => r.id)).toEqual([ids[3]]);
+  });
+
   it("crée et corrige les lieux, et range un événement dans le bon homonyme", async () => {
     const { jean } = await family();
     // Lieu rangé à tort en France.

@@ -6,6 +6,24 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.29.1
+
+**Arbre sur tablette**
+- La croix qui referme la fiche est plus grande et reste visible quand on fait défiler la fiche.
+- Toucher le fond de l'arbre referme aussi la fiche, sauf si une saisie y est en cours.
+- Tablette tenue verticalement, les boutons au-dessus de l'arbre ne débordent plus de l'écran.
+
+**Contrôle des données**
+- « Source citée par des événements sans rapport » ne compte plus que les citations en preuve directe. Un acte de mariage qui donne la naissance des époux, ou un acte de naissance celle des parents, n'est plus signalé quand ces citations sont en preuve indirecte.
+- Les jumeaux déclarés dans le même acte et les recensements ne sont plus signalés.
+
+**Recherches**
+- L'écran ne montre au départ que les recherches à faire et en cours. Chaque statut affiche son nombre, et **Terminées** ajoute les trouvées et les introuvables.
+- **Supprimer les recherches trouvées** les supprime d'un coup, après confirmation avec leur nombre. Il remplace **Purger…** sur cet écran. Les introuvables sont gardées : leurs notes disent où l'on a déjà cherché.
+- Une corbeille sur chaque ligne supprime une seule recherche ; les cases à cocher en suppriment plusieurs.
+- L'événement, la source et les citations ne sont jamais touchés. La suppression s'annule aussitôt, ou plus tard depuis l'historique.
+- Claude peut proposer de supprimer une ou plusieurs recherches en une seule proposition (`delete_research`).
+
 ## 0.29.0
 
 - **Partage : choisir ce qui est montré**. Un lien de partage ou un compte lecteur masquait toujours les personnes vivantes, donc aussi le propriétaire de l'arbre. Trois cases permettent maintenant d'ajouter les personnes vivantes, les fiches privées, et les actes et notes privés (Réglages → Comptes et partage).

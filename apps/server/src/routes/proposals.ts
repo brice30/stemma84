@@ -21,8 +21,8 @@
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
- * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ; jamais
- * de suppression). L'acceptation rejoue
+ * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ; deux
+ * suppressions seulement : une citation erronée, des recherches). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la
  * modification est versionnée et inscrite au journal comme les autres.
@@ -146,6 +146,14 @@ export const proposalRoutes =
       // Un champ que l'opération ne lit pas : refusé tout de suite, plutôt qu'ignoré ou en échec à l'acceptation.
       const unknown = unknownFields(operation as Operation, body as Record<string, unknown>);
       if (unknown.length) return reply.code(400).send({ error: "unknown_fields", fields: unknown });
+      // Supprimer des recherches : chacune doit exister, sinon l'assistant s'est trompé d'identifiant.
+      if (operation === "delete_research") {
+        const ids = (body as Record<string, unknown>).ids;
+        if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((x) => typeof x === "string")) return reply.code(400).send({ error: "invalid" });
+        const alive = db().prepare("SELECT 1 FROM research_tasks WHERE id = ? AND deleted_at IS NULL");
+        const missing = (ids as string[]).filter((x) => !alive.get(x));
+        if (missing.length) return reply.code(400).send({ error: "research_not_found", ids: missing });
+      }
       // Rattacher une image : on vérifie dès maintenant ce qui ferait échouer l'acceptation,
       // pour que l'assistant corrige sa proposition au lieu de la laisser « à revoir ».
       if (operation === "attach_media") {
