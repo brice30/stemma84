@@ -7,6 +7,8 @@
 import { useMemo, type MouseEvent } from "react";
 import { t, yearText } from "../i18n.ts";
 import { lifeText } from "./compact.ts";
+import { PersonMarks } from "../related/Badges.tsx";
+import type { Marks } from "../related/marks.ts";
 import { FULL_H, FULL_W, UNION_COLOURS, type FullBox, type FullData, type FullLayout, type FullLine } from "./fullTree.ts";
 
 /** Un tracé par couleur d'union. */
@@ -26,6 +28,7 @@ export function FullTree({
   size,
   selectedId,
   symbol,
+  marks,
   onClick,
   onDoubleClick,
 }: {
@@ -37,6 +40,7 @@ export function FullTree({
   selectedId: string | null;
   /** Symbole d'union choisi dans les préférences. */
   symbol: string;
+  marks: Marks;
   onClick: (id: string) => void;
   onDoubleClick: (id: string) => void;
 }) {
@@ -64,6 +68,12 @@ export function FullTree({
     return byColour(layout.lines.filter((l) => ids.has(l.family)));
   }, [layout, data, selectedId]);
 
+  // Conjoints apparentés : trait double ; croisement entre deux branches : pointillés. On ne garde que le trait du couple.
+  const [related, crossing] = useMemo(
+    () => [layout.lines.filter((l) => l.couple && l.family in marks.couples).map((l) => l.d).join(""), layout.lines.filter((l) => l.couple && marks.crossings.has(l.family)).map((l) => l.d).join("")],
+    [layout, marks],
+  );
+
   const at = (e: MouseEvent): FullBox | undefined => {
     const box = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - box.left - view.x) / view.s;
@@ -85,6 +95,9 @@ export function FullTree({
         <g transform={`translate(${view.x} ${view.y}) scale(${view.s})`}>
           {lines.map((d, c) => d && <path key={c} className={`full-line union-${c}`} d={d} />)}
           {chosen?.map((d, c) => d && <path key={c} className={`full-line chosen union-${c}`} d={d} />)}
+          {related && <path className="related-line" d={related} />}
+          {related && <path className="related-core" d={related} />}
+          {crossing && <path className="crossing-line" d={crossing} />}
           {!readable && (
             <>
               <path className="full-far sex-U" d={far.U} />
@@ -130,6 +143,7 @@ export function FullTree({
                 </span>
                 <span className="compact-life">{lifeText(p, (n) => t("tree.compactAge", { n }))}</span>
                 {place && <span className="compact-place">{place}</span>}
+                <PersonMarks id={b.id} marks={marks} times={marks.repeats[b.id]} short />
               </button>
             );
           })}

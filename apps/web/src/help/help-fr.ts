@@ -15,6 +15,10 @@ export const helpFr = {
 - Chaque **tuile** donne un chiffre clé (individus, ancêtres, sources, lieux, médias, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
 - Les **tableaux** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
 - La tuile **Ancêtres** compte les ancêtres de l'**individu principal** (vous, en général). Le bouton **Changer d'individu principal…** permet de le choisir.
+- **Prénoms les plus originaux** : ceux de l'arbre que la France a le moins donnés depuis 1900, d'après l'Insee, avec les personnes qui les portent. Une faute de frappe peut s'y glisser : corrigez-la dans **Réglages → Dictionnaires**.
+- **Ascendants par génération** donne l'**implexe** : la part des ancêtres déjà comptés ailleurs, parce que deux lignées se rejoignent.
+- **Couples apparentés** : les conjoints qui ont un ancêtre commun, à trier par degré, période ou lieu. **Croisements entre branches** : deux de vos parents par le sang qui se sont unis sans être parents entre eux, par exemple un oncle paternel et une cousine maternelle.
+- **Naissances multiples** : jumeaux, triplés…, leur part dans les accouchements, les sexes, les périodes, les branches et la survie à un an.
 
 ## Limiter à une période
 1. En haut à droite, tapez la première et la dernière année (par exemple 1700 et 1850).
@@ -35,6 +39,7 @@ export const helpFr = {
 - Tapez un nom ou un prénom dans la zone de recherche, en haut : la liste se réduit pendant la frappe (les accents ne comptent pas).
 - La **barre A à Z** saute directement aux noms qui commencent par cette lettre.
 - Les barres colorées à droite d'un nom montrent si la fiche est complète ; une pastille verte ✓ signale une fiche marquée **terminée**, une pastille orange le nombre de recherches et de corrections en attente.
+- La liste **Montrer** ne garde que les **conjoints apparentés**, les personnes **issues d'un couple apparenté** ou les **naissances multiples**. Les badges « Apparenté » et « Jumeaux » les signalent aussi dans la liste.
 
 ## Ouvrir et créer une fiche
 - Un clic sur un nom ouvre sa **fiche** à côté de la liste.
@@ -52,6 +57,8 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 - Le **point** devant un événement dit s'il est complet (plein), à compléter (orange : le survol dit ce qui manque) ou vide.
 - Sur iPad, l'**Apple Pencil approché d'un nom**, sans toucher l'écran, montre une petite carte : années, naissance, décès, parents.
 - Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
+- **« Apparentés, 6e degré »** sur une union : les conjoints ont un ancêtre commun. Un clic montre le lien, les degrés civil et canonique, la consanguinité des enfants et les deux lignées. **« Croisement »** : les deux conjoints sont apparentés à l'individu principal, mais pas entre eux.
+- **« Jumeaux avec… »** au-dessus des frères et sœurs mène aux autres enfants de la même naissance.
 
 ## Modifier
 1. Cliquez sur **Modifier**, en haut à droite : les commandes de saisie apparaissent. Le mode reste actif quand on passe à un proche, jusqu'à **Terminer**.
@@ -78,6 +85,7 @@ Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une
 3. Choisissez **Nouvelle personne** (on la crée) ou **Personne de l'arbre** (on la cherche par son nom).
    Pour un nouvel enfant, sa **date et son lieu de naissance** se saisissent dans le même formulaire ; pour un conjoint marié, ceux du **mariage**. **Ajouter et ajouter un autre enfant** enchaîne une fratrie.
 4. L'icône ⛓ barrée retire un lien sans supprimer la personne.
+5. **Jumeaux, triplés…** : Stemma84 les reconnaît quand les dates de naissance sont complètes et à un jour près. **Confirmer** ou **Écarter** le dit pour de bon ; si une date manque, **Naissance multiple…** permet de cocher les frères et sœurs nés en même temps.
 
 ## Citer une source
 1. Sur la ligne d'un événement sans source, **+ Source** ; ou, l'événement déplié, **+ Citer une source**.
@@ -107,6 +115,12 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 - **Éventail** : les ancêtres en cercle, idéal pour 10 générations et plus ; l'ouverture se règle (180°, 240°, 360°).
 - **Parenté** : le lien entre la personne au centre et une autre (« cousin issu de germain »), avec le schéma depuis l'ancêtre commun.
 - **Frise** : la vie de la personne dans l'ordre, avec son âge et les événements de ses proches.
+
+## Les repères
+- **Trait double** entre deux conjoints : ils ont un ancêtre commun. **Pointillés** : croisement entre deux branches de l'individu principal.
+- **×2, ×3** : la personne figure plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
+- Les **jumeaux** partent d'un même trait et portent le badge « Jumeaux ».
+- On masque ces repères dans **Réglages → Affichage**.
 
 ## Se déplacer
 - **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; le troisième bouton montre tout.
@@ -442,7 +456,7 @@ Si une sauvegarde échoue, un bandeau rouge s'affiche en haut de l'application. 
 ## Donner un compte à quelqu'un
 1. **Ajouter un compte** : nom affiché, identifiant, et le rôle :
 - **éditeur** : saisit et modifie l'arbre, et voit tout ;
-- **lecteur** : consulte, sans les personnes vivantes ni ce qui est marqué privé.
+- **lecteur** : consulte sans rien modifier ; vous choisissez ce qu'il voit.
 2. Stemma84 affiche un **mot de passe provisoire**, montré une seule fois : transmettez-le à la personne.
 3. Elle se connecte avec, puis choisit son propre mot de passe.
 4. Si elle l'oublie : **Nouveau mot de passe** en donne un autre.
@@ -450,11 +464,23 @@ Si une sauvegarde échoue, un bandeau rouge s'affiche en haut de l'application. 
 ## Partager par un lien, sans compte
 1. **Créer un lien** : pour qui (« Cousins de la branche maternelle ») et pour combien de temps (7 jours, 30 jours, un an, sans limite).
 2. Copiez l'adresse affichée et envoyez-la (courriel, message).
-3. En l'ouvrant, on consulte l'arbre comme un lecteur.
+3. En l'ouvrant, on consulte l'arbre comme un lecteur, sans rien pouvoir modifier.
 4. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
 
-## Ce que voit un lecteur
-Les personnes décédées, leurs événements, sources, images et notes. Les **personnes vivantes** n'apparaissent nulle part : est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). Pour cacher aussi une personne décédée, une source ou un événement, cochez **Privé**.`,
+## Choisir ce qui est montré
+Au départ, un lecteur ou un lien ne montre que les personnes décédées, sans ce qui est privé : **vous n'y apparaissez donc pas vous-même**. Trois cases, à la création ou plus tard avec **Ce qui est montré**, permettent d'ajouter :
+- **les personnes vivantes** ;
+- **les fiches marquées privées** ;
+- **les actes et notes privés** (événements, sources, images et notes).
+
+Pour tout partager sauf les actes et notes privés, cochez les deux premières cases. Pour tout partager, cochez les trois. Un lien déjà envoyé suit le nouveau choix : inutile d'en créer un autre.
+
+Avant de montrer les personnes vivantes, demandez leur accord : toute personne qui a le lien verra leurs dates, leurs lieux et leurs photos.
+
+## Qui est tenu pour vivant
+Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). Le cadre **Règles de confidentialité** permet de changer ces durées, de ne plus tenir pour vivantes les personnes sans aucune date, et de choisir les cases cochées d'avance pour un nouvel accès. Ces règles valent aussi pour l'export GEDCOM et les anniversaires.
+
+ Pour masquer une personne décédée, une source ou un événement, cochez **Privé**.`,
 
   // ---------------------------------------------------------------------------
   "help.settings.tokens.title": "Brancher Claude (accès de l'IA)",
@@ -533,7 +559,8 @@ Chaque appareil a ses pays : ils ne sont ni sauvegardés ni synchronisés. Un li
 
 - **Langue** : français ou anglais. Seule l'interface change ; les noms, lieux, sources et notes restent tels qu'ils ont été saisis.
 - **Repères des sources** : les signes qui marquent, dans la liste des sources, une source transcrite (T) et une source avec images (M). Lettres, émojis (📝 🖼️) ou les signes de votre choix.
-- **Sigles des dates** : les signes devant les dates dans l'arbre : sigles généalogiques (* naissance, ⚭ union, † décès), lettres (N, M, D), émojis, ou les vôtres.`,
+- **Sigles des dates** : les signes devant les dates dans l'arbre : sigles généalogiques (* naissance, ⚭ union, † décès), lettres (N, M, D), émojis, ou les vôtres.
+- **Repères de parenté** : montre ou masque les badges et les traits des couples apparentés, des croisements et des naissances multiples.`,
 
   // ---------------------------------------------------------------------------
   "help.settings.security.title": "La sécurité du compte",

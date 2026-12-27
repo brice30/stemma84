@@ -60,6 +60,7 @@ Puis :
 - [x] **Arbre compact** : toute la descendance d'un ancêtre d'un coup, âge au décès, lieux abrégés, mariages, lien de parenté de chacun avec la personne de référence.
 - [x] **Sources et transcriptions** : saisie de la transcription à côté de l'image zoomable et déplaçable, signes de paléographie, filtres du catalogue (sans transcription, sans image, sans cote, non citées).
 - [x] **Tableau de bord, suite** : tuiles à ajouter, retirer et ranger ; filtre par période ; origine des ancêtres par région ; écart d'âge entre conjoints.
+- [x] **Couples apparentés, croisements et naissances multiples** : degrés, consanguinité, implexe, repères sur les fiches et dans les arbres, statistiques. Voir [saisie.md](saisie.md).
 
 ## Phase 3 : partage, hors ligne et IA
 

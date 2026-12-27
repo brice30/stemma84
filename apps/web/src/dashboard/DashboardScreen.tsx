@@ -5,7 +5,7 @@
  * l'écran correspondant. Puis les graphiques et tableaux : naissances et décès
  * par période, ascendants par génération (avec les implexes), actes non sourcés
  * par génération, âge à la première union, recherches par département, noms,
- * prénoms, professions et communes les plus fréquents, anniversaires à venir et
+ * prénoms, professions et communes les plus fréquents, prénoms les plus originaux, anniversaires à venir et
  * éphéméride du jour.
  *
  * Les ancêtres partent de la personne de référence (Sosa 1), que le
@@ -42,10 +42,18 @@ import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { Crossings, MultipleBirths, percent, RelatedCouples } from "../related/DashboardPanels.tsx";
 
 interface Ranked {
   name: string;
   count: number;
+}
+/** Prénom rare : naissances en France depuis 1900 (0 : absent du fichier de l'Insee). */
+interface RareName {
+  name: string;
+  births: number;
+  persons: number;
+  bearers: { id: string; name: string; year: number | null }[];
 }
 interface Dashboard {
   progress: { startedAt: string | null; lastChangeAt: string | null };
@@ -55,7 +63,7 @@ interface Dashboard {
   unions: { total: number; married: number; pacs: number; free: number; other: number };
   places: { total: number; mapped: number; top: Ranked[] };
   sources: { total: number; recent: number; bare: number };
-  names: { surnames: number; topSurnames: Ranked[]; given: number; topGiven: Ranked[]; occupations: number; topOccupations: Ranked[] };
+  names: { surnames: number; topSurnames: Ranked[]; given: number; topGiven: Ranked[]; rareGiven: RareName[]; occupations: number; topOccupations: Ranked[] };
   media: { total: number; used: number };
   periods: { from: number; to: number; births: number; deaths: number }[];
   unionAge: { from: number; to: number; men: number | null; menCount: number; women: number | null; womenCount: number }[];
@@ -66,13 +74,15 @@ interface Dashboard {
     rootName: string;
     total: number;
     monthAgo: number;
-    generations: { generation: number; theoretical: number; found: number; distinct: number }[];
+    implex: { found: number; distinct: number; rate: number };
+    generations: { generation: number; theoretical: number; found: number; distinct: number; implex: number }[];
     unsourced: { generation: number; acts: number; unsourced: number }[];
     origins: Ranked[];
     originsUnknown: number;
   } | null;
   research: { open: number; byDepartment: { code: string | null; count: number }[] };
   corrections: { open: number };
+  related: { couples: number; crossings: number; multipleBirths: { births: number } };
   birthdays: { personId: string; name: string; date: string; days: number; age: number }[];
   ephemeris: { type: string; year: number | null; people: { id: string; name: string }[] }[];
   backup: { alert: string | null; lastSuccessAt: string | null } | null;
@@ -80,7 +90,7 @@ interface Dashboard {
 
 /** Tuiles (chiffres clés) et tableaux, dans l'ordre par défaut. */
 const TILES = ["people", "ancestors", "events", "sources", "places", "media", "research", "corrections", "backup"] as const;
-const PANELS = ["periods", "generations", "origins", "unsourced", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
+const PANELS = ["periods", "generations", "relatedCouples", "crossings", "multipleBirths", "origins", "unsourced", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "rareGiven", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
 type BlockId = (typeof TILES)[number] | (typeof PANELS)[number];
 const LAYOUT_KEY = "stemma84.dashboard.layout";
 const PERIOD_KEY = "stemma84.dashboard.period";
@@ -396,14 +406,15 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "generations":
         return a && a.generations.length > 0 ? (
           <Panel title={t("dashboard.generations")} hint={t("dashboard.generationsHint")}>
-            <table className="table dash-table">
+            <table className="table dash-table tight">
               <thead>
                 <tr>
                   <th scope="col">{t("dashboard.generation")}</th>
                   <th scope="col" className="num">{t("dashboard.theoretical")}</th>
                   <th scope="col" className="num">{t("dashboard.found")}</th>
                   <th scope="col" className="num">{t("dashboard.distinct")}</th>
-                  <th scope="col">{t("dashboard.completeness")}</th>
+                  <th scope="col" className="num" title={t("dashboard.implexHint")}>{t("dashboard.implex")}</th>
+                  <th scope="col" className="num" title={t("dashboard.completeness")} aria-label={t("dashboard.completeness")}>%</th>
                 </tr>
               </thead>
               <tbody>
@@ -413,15 +424,45 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
                     <td className="num">{nf.format(g.theoretical)}</td>
                     <td className="num">{nf.format(g.found)}</td>
                     <td className="num">{nf.format(g.distinct)}</td>
-                    <td>
-                      <Meter value={pct(g.found, g.theoretical)} />
+                    <td className="num">{g.implex > 0 ? percent(g.implex) : "—"}</td>
+                    <td className="num" title={t("dashboard.completeness")}>
+                      {pct(g.found, g.theoretical)} %
                     </td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colSpan={2}>{t("dashboard.total")}</th>
+                  <td className="num">{nf.format(a.implex.found)}</td>
+                  <td className="num">{nf.format(a.implex.distinct)}</td>
+                  <td className="num">
+                    <strong>{percent(a.implex.rate)}</strong>
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
             </table>
           </Panel>
         ) : null;
+      case "relatedCouples":
+        return (
+          <Panel title={t("dashboard.relatedCouples", { n: nf.format(data.related.couples) })} hint={t("dashboard.relatedCouplesHint")}>
+            <RelatedCouples version={data} onOpen={onOpenPerson} />
+          </Panel>
+        );
+      case "crossings":
+        return a ? (
+          <Panel title={t("dashboard.crossings", { n: nf.format(data.related.crossings) })} hint={t("dashboard.crossingsHint", { name: a.rootName })}>
+            <Crossings version={data} onOpen={onOpenPerson} />
+          </Panel>
+        ) : null;
+      case "multipleBirths":
+        return (
+          <Panel title={t("dashboard.multipleBirths", { n: nf.format(data.related.multipleBirths.births) })}>
+            <MultipleBirths version={data} onOpen={onOpenPerson} />
+          </Panel>
+        );
       case "unsourced":
         return a ? (
           <Panel title={t("dashboard.unsourced")} hint={t("dashboard.unsourcedHint")}>
@@ -494,6 +535,30 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
             <RankedList items={data.names.topGiven} />
           </Panel>
         ) : null;
+      case "rareGiven":
+        return data.names.rareGiven.length > 0 ? (
+          <Panel title={t("dashboard.rareGiven")} hint={t("dashboard.rareGivenHint")}>
+            <ul className="plain-list dash-list">
+              {data.names.rareGiven.map((r) => (
+                <li key={r.name}>
+                  <strong>{r.name}</strong>{" "}
+                  <span className="hint">{r.births === 0 ? t("dashboard.rareAbsent") : t("dashboard.rareBirths", { n: nf.format(r.births) })}</span>
+                  <br />
+                  {r.bearers.map((p, i) => (
+                    <span key={p.id}>
+                      {i > 0 && ", "}
+                      <button type="button" className="link" onClick={() => onOpenPerson(p.id)}>
+                        {p.name}
+                      </button>
+                      {p.year !== null && ` (${p.year})`}
+                    </span>
+                  ))}
+                  {r.persons > r.bearers.length && <span className="hint"> {t("dashboard.rareMore", { n: nf.format(r.persons - r.bearers.length) })}</span>}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null;
       case "occupations":
         return data.names.topOccupations.length > 0 ? (
           <Panel title={t("dashboard.occupations", { n: nf.format(data.names.occupations) })}>
@@ -507,7 +572,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
           </Panel>
         ) : null;
       case "birthdays":
-        return role !== "reader" ? (
+        return role !== "reader" || data.birthdays.length > 0 ? (
           <Panel title={t("dashboard.birthdays")} icon={<IconCake size={18} />}>
             {data.birthdays.length === 0 ? (
               <p className="hint">{t("dashboard.noBirthdays")}</p>

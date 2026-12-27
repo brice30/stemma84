@@ -89,6 +89,8 @@ export interface Preferences {
   };
   /** Thresholds of the consistency checks (see consistency.ts). */
   consistency: ConsistencyThresholds;
+  /** Règles de confidentialité : qui est tenu pour vivant, et ce qu'un nouvel accès montre au départ. */
+  privacy: PrivacyRules;
   /** Words kept as listed by the automatic capitalisation (see entry-format.ts). */
   exceptions: {
     givenNames: { enabled: boolean; words: string[] };
@@ -96,6 +98,20 @@ export interface Preferences {
     places: { enabled: boolean; words: string[] };
   };
 }
+
+export interface PrivacyRules {
+  /** Années après la naissance à partir desquelles une personne est tenue pour décédée. */
+  livingYears: number;
+  /** Années après un mariage ou la naissance d'un enfant à partir desquelles les parents sont tenus pour décédés. */
+  parentYears: number;
+  /** Une personne sans aucune date (ni la sienne, ni celle d'une union ou d'un enfant) est tenue pour vivante. */
+  undatedIsLiving: boolean;
+  /** Cases cochées d'avance quand on crée un compte lecteur ou un lien. */
+  shows: { living: boolean; privatePeople: boolean; privateActs: boolean };
+}
+
+/** Valeurs permises : en dessous, on montrerait trop facilement des personnes encore en vie. */
+export const PRIVACY_YEARS = { livingYears: { min: 75, max: 130 }, parentYears: { min: 50, max: 130 } } as const;
 
 export interface ConsistencyThresholds {
   /** Age of a parent at the birth of a child. */
@@ -152,6 +168,12 @@ export const DEFAULT_PREFERENCES: Preferences = {
     maxMarriageAge: { male: 70, female: 60 },
     maxSpouseAgeGap: 30,
   },
+  privacy: {
+    livingYears: 100,
+    parentYears: 80,
+    undatedIsLiving: true,
+    shows: { living: false, privatePeople: false, privateActs: false },
+  },
   exceptions: {
     givenNames: {
       enabled: true,
@@ -186,5 +208,10 @@ export function withDefaults(stored: unknown, defaults: Preferences = DEFAULT_PR
     if (base === null) return typeof value === "string" || value === null ? value : base;
     return typeof value === typeof base ? value : base;
   };
-  return merge(defaults, stored) as Preferences;
+  const out = merge(defaults, stored) as Preferences;
+  for (const key of ["livingYears", "parentYears"] as const) {
+    const { min, max } = PRIVACY_YEARS[key];
+    out.privacy[key] = Math.min(max, Math.max(min, Math.round(out.privacy[key])));
+  }
+  return out;
 }

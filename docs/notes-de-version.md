@@ -6,6 +6,27 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.29.0
+
+- **Partage : choisir ce qui est montré**. Un lien de partage ou un compte lecteur masquait toujours les personnes vivantes, donc aussi le propriétaire de l'arbre. Trois cases permettent maintenant d'ajouter les personnes vivantes, les fiches privées, et les actes et notes privés (Réglages → Comptes et partage).
+- Les liens et comptes déjà créés ne montrent rien de plus tant que vous ne changez pas leur réglage, avec le bouton **Ce qui est montré** ; leur adresse reste la même.
+- **Règles de confidentialité réglables** (même écran) : à partir de combien d'années une personne est tenue pour décédée, que faire des personnes sans aucune date, et les cases cochées d'avance pour un nouvel accès. Sans changement de votre part, les règles restent celles d'avant.
+- **Tableau de bord : prénoms les plus originaux**. Les dix prénoms de l'arbre les moins donnés en France depuis 1900, d'après l'Insee, avec les personnes qui les portent.
+
+**Couples apparentés, croisements et naissances multiples**
+- **Couples apparentés** : quand des conjoints ont un ancêtre commun, l'union porte le badge « Apparentés, 6e degré ». Un clic montre le lien, les degrés civil et canonique, la consanguinité des enfants et les deux lignées, pour chaque lien s'il y en a plusieurs.
+- **Croisements** : les unions entre deux branches de votre famille, par exemple un oncle paternel et une cousine maternelle, avec le lien de chacun.
+- **Jumeaux, triplés…** reconnus d'après les dates de naissance, à confirmer, à écarter ou à indiquer à la main.
+- **Arbres** : trait double pour les couples apparentés, pointillés pour les croisements, « ×2 » sur un ancêtre présent plusieurs fois (toutes ses places s'éclairent au survol), un même départ de trait pour les jumeaux.
+- **Tableau de bord** : taux d'implexe par génération et au total, liste triable des couples apparentés, croisements, statistiques des naissances multiples.
+- **Liste des individus** : filtre **Montrer**. **Réglages → Affichage** : masquer ces repères.
+- **Claude** : outils `list_related_couples` et `list_multiple_births`, et ces chiffres dans `tree_overview`.
+- Si vous utilisez l'application Windows avec le serveur, mettez les deux à jour ensemble.
+
+**Corrigé**
+- Éventail : des triangles sombres apparaissaient sous les noms proches du centre.
+- Fiche en mode Modifier : dans une fenêtre moyenne, les boutons du haut recouvraient le prénom.
+
 ## 0.28.2
 
 - **Arbre, affichage complet** : la molette (et le pincement sur un pavé tactile) ne zoomait pas ; seuls les boutons − et + marchaient. Sur tablette, le zoom à deux doigts ne s'interrompt plus quand les fiches sont remplacées par des rectangles.

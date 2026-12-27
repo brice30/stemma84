@@ -52,6 +52,38 @@ async function family() {
 }
 
 describe("serveur MCP", () => {
+  it("donne les couples apparentés et les naissances multiples, avec les noms", async () => {
+    const add = async (given: string, surname: string, sex: string, birth?: string) => {
+      const id = (await owner.request("POST", "/api/persons", { given, surname, sex })).json.id as string;
+      if (birth) await owner.request("POST", "/api/events", { personId: id, type: "BIRT", date: birth });
+      return id;
+    };
+    const union = async (p1: string, p2: string, children: string[]) => {
+      const { familyId } = (await owner.request("POST", `/api/persons/${p1}/relatives`, { relation: "partner", personId: p2 })).json;
+      for (const c of children) expect((await owner.request("POST", `/api/persons/${p1}/relatives`, { relation: "child", personId: c, familyId })).status).toBeLessThan(300);
+    };
+    const [pere, mere, fils, fille, bru, gendre, cousin, cousine] = [
+      await add("Jean", "Fictif", "M"), await add("Marie", "Exemple", "F"),
+      await add("Paul", "Fictif", "M", "3 mai 1820"), await add("Rose", "Fictif", "F", "4 mai 1820"),
+      await add("Anne", "Martin", "F"), await add("Louis", "Dupont", "M"),
+      await add("Pierre", "Fictif", "M"), await add("Lucie", "Dupont", "F"),
+    ];
+    await union(pere, mere, [fils, fille]);
+    await union(fils, bru, [cousin]);
+    await union(gendre, fille, [cousine]);
+    await union(cousin, cousine, []);
+    const client = await connect(await token("read"));
+    const related = JSON.parse(textOf(await client.callTool({ name: "list_related_couples", arguments: {} })));
+    expect(related.couples).toHaveLength(1);
+    expect(related.couples[0]).toMatchObject({ kinship: "cousins germains", civil: 4, canonical: 2, coefficientText: "1/16" });
+    expect(related.couples[0].links[0].ancestors.map((p: { name: string }) => p.name).sort()).toEqual(["EXEMPLE Marie", "FICTIF Jean"]);
+    const births = JSON.parse(textOf(await client.callTool({ name: "list_multiple_births", arguments: {} })));
+    expect(births.births).toEqual([expect.objectContaining({ status: "detected", children: [expect.objectContaining({ id: fils }), expect.objectContaining({ id: fille })] })]);
+    const overview = JSON.parse(textOf(await client.callTool({ name: "tree_overview", arguments: {} })));
+    expect(overview.related).toMatchObject({ couples: 1, multipleBirths: { births: 1 } });
+    await client.close();
+  });
+
   it("lit l'arbre avec un jeton en lecture seule, sans outil de proposition", async () => {
     const { jean } = await family();
     const client = await connect(await token("read"));
@@ -72,7 +104,7 @@ describe("serveur MCP", () => {
     expect(record).toContain("1825");
     const missing = await client.callTool({ name: "get_person", arguments: { id: "inconnu" } });
     expect(missing.isError).toBe(true);
-    for (const name of ["tree_overview", "check_data", "list_research", "list_corrections", "list_sources", "list_places", "list_proposals"]) {
+    for (const name of ["tree_overview", "list_related_couples", "list_multiple_births", "check_data", "list_research", "list_corrections", "list_sources", "list_places", "list_proposals"]) {
       expect((await client.callTool({ name, arguments: {} })).isError, name).toBeFalsy();
     }
     await client.close();

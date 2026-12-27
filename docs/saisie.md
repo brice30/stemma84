@@ -197,6 +197,35 @@ Stemma84 refuse :
 - les doublons : le même couple deux fois, le même enfant deux fois dans un couple ;
 - un second père ou une seconde mère dans une même famille.
 
+### Couples apparentés et croisements
+
+Stemma84 cherche, pour chaque union, les **ancêtres communs** des deux conjoints. S'il en trouve, l'union porte le badge **« Apparentés, 6e degré »** ; un clic montre :
+
+- le lien en clair (« cousins issus de germains ») ;
+- le **degré civil** : le nombre de générations de l'un à l'ancêtre commun, plus celles de l'autre ;
+- le **degré canonique** (celui des dispenses de l'Église) : la plus longue des deux branches ; si elles sont inégales, les deux sont dites, « du 2e au 3e degré » ;
+- la **consanguinité des enfants** : pour chaque ancêtre commun et chaque chemin, (1/2) puissance (générations des deux côtés + 1), augmentée si l'ancêtre est lui-même issu d'un couple apparenté. Des cousins germains donnent 1/16, des cousins issus de germains 1/64 ;
+- un schéma des deux lignées, **un par lien** quand le couple est apparenté de plusieurs façons. Les ancêtres des ancêtres communs ne sont pas recomptés.
+
+Seuls les liens du sang connus dans l'arbre comptent : ni l'adoption, ni un même nom de famille. Deux DUPONT sans ancêtre commun connu ne sont pas signalés.
+
+Un **croisement** est l'inverse : deux personnes toutes deux parentes de l'**individu principal**, mais pas entre elles. Exemple : l'oncle paternel de Jean DUPONT épouse une cousine germaine de sa grand-mère maternelle. L'union porte le badge **« Croisement »** ; un clic dit le lien de chacun.
+
+La liste des individus se filtre sur les **conjoints apparentés** et les personnes **issues d'un couple apparenté** (liste **Montrer**).
+
+### Jumeaux, triplés…
+
+Des enfants du **même couple**, aux dates de naissance **complètes** et à **un jour près** (naissances autour de minuit), sont signalés d'eux-mêmes : badge « Jumeaux », « Jumelles », « Triplés »… sur la fiche, dans la liste et sur les cartes de l'arbre. Les dates approximatives et les années seules sont ignorées, de même que deux enfants de même prénom et de même sexe, qui sont plutôt un doublon.
+
+Sur la fiche, en mode Modifier, au-dessus des frères et sœurs :
+
+- **Confirmer** : vous l'avez vérifié dans les actes ;
+- **Écarter** : ce n'est pas une naissance multiple, Stemma84 n'en parlera plus ;
+- **Remettre à « détecté »** : revient à ce que disent les dates ;
+- **Naissance multiple…** : si une date manque, cochez les frères et sœurs nés en même temps ; **Retirer** l'annule.
+
+Ce choix figure dans l'historique et se synchronise. Il n'est pas écrit dans l'export GEDCOM, qui n'a pas de balise pour cela : les dates de naissance, elles, y sont.
+
 ## Les sources
 
 Sur la ligne d'un événement sans source, en mode Modifier, **+ Source** (repéré en orange) ouvre aussitôt la citation ; l'événement déplié, **+ Citer une source** fait de même ; sous les événements, **+ Citer une source pour la personne** (ce que la source dit de la personne sans être un événement : une signature, une parenté…). On choisit :
@@ -387,6 +416,14 @@ La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun un
 - Un clic ouvre la fiche à côté sans déplacer l'arbre ; un double-clic l'ouvre en grand.
 - **Traits des unions** : chaque union a sa couleur (six couleurs, jamais la même pour deux unions voisines, sauf quand elles sont trop nombreuses). Les traits se croisent forcément dans une grande famille, mais ne se superposent pas : ils sont décalés de quelques points. Un clic sur une personne épaissit les traits de ses unions et de ses parents.
 
+### Les repères dans l'arbre
+
+- **Trait double** entre deux conjoints apparentés, **pointillés** pour un croisement entre deux branches ; la légende paraît en haut quand la vue en contient.
+- **×2, ×3** sur une personne présente plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
+- Les enfants d'une **naissance multiple** partent d'un même trait et portent le badge « Jumeaux ».
+
+**Réglages → Affichage → Repères de parenté** masque les badges et ces traits sur l'appareil ; le tableau de bord et les filtres restent.
+
 ### L'individu principal
 
 C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même. Le propriétaire le choisit soit dans l'arbre, avec le bouton **Définir comme individu principal** quand la personne est au centre, soit dans la tuile **Ancêtres** du tableau de bord. Son nom porte alors l'étiquette « individu principal » en haut de l'arbre.
@@ -397,13 +434,16 @@ L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 
 - des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements (dont les unions, voir ci-dessous), sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
 - **naissances et décès par quart de siècle**, en barres, avec les chiffres au survol et un tableau dépliable ;
-- **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts montre les implexes ;
+- **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts est l'**implexe**, donné par génération et au total (1 − distincts ÷ trouvés) ;
+- **couples apparentés** : le lien, les degrés, les ancêtres communs et la consanguinité, triés par degré, période ou lieu ; **croisements entre branches** : le lien de chacun avec l'individu principal ;
+- **naissances multiples** : nombre et part des accouchements (les enfants connus d'un couple, une naissance multiple comptant pour un), sexes, branche paternelle ou maternelle, survie à 1 an quand le décès est connu, familles qui en comptent plusieurs, et répartition par demi-siècle ;
 - **actes sourcés par génération** d'ancêtres directs ;
 - **âge moyen à la première union**, hommes et femmes, par demi-siècle ;
 - **écart d'âge entre conjoints**, par demi-siècle de l'union (la plus ancienne du couple) : de combien d'années l'homme est en moyenne l'aîné (négatif : la femme), et la part des couples où c'est l'un ou l'autre qui est l'aîné. **Unions** : chaque couple compte une fois. Un mariage, un PACS ou une union libre compte même sans source ; tout autre événement du couple compte s'il est **daté et sourcé**, quel que soit son type ou son libellé, sauf un divorce, une séparation ou une annulation. **PACS** et **Union libre** se choisissent dans la liste des types d'un événement de couple ; ils sont enregistrés comme Heredis les exporte (`EVEN`, `TYPE PACS`) ;
 - **origine des ancêtres par région** : la région actuelle du lieu de naissance (ou de baptême) de chaque ancêtre de l'individu principal, d'après la région du lieu ou son département ; un lieu hors de France compte pour son pays ;
 - **recherches à faire par département**, **noms**, **prénoms**, **professions** et **communes** les plus fréquents ;
-- les **anniversaires** des 30 prochains jours (personnes sans décès connu nées il y a moins de 110 ans ; propriétaire et éditeurs seulement) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
+- **prénoms les plus originaux** : les dix prénoms de l'arbre les moins donnés en France depuis 1900, d'après le fichier des prénoms de l'Insee livré avec Stemma84, avec les personnes qui les portent (un clic ouvre la fiche). Tous les prénoms d'une personne comptent, et un prénom composé est lu morceau par morceau. Au-delà de 5 000 naissances, un prénom n'est plus retenu. « Absent du fichier de l'Insee » : prénom jamais ou presque jamais donné depuis 1900 ; s'il ne diffère que d'une lettre d'un prénom courant, il est écarté comme faute de frappe probable. La période choisie ne s'y applique pas ;
+- les **anniversaires** des 30 prochains jours (personnes tenues pour vivantes ; montrés au propriétaire, aux éditeurs, et aux lecteurs à qui l'on montre les personnes vivantes) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
 
 **Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année de l'union), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
 
@@ -647,10 +687,12 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 
 - **Ajouter un compte** : nom affiché, identifiant, et le rôle :
   - **éditeur** : saisit et modifie l'arbre, et voit tout ;
-  - **lecteur** : consulte l'arbre, sans les personnes vivantes ni ce qui est marqué privé.
+  - **lecteur** : consulte l'arbre sans rien modifier ; vous choisissez ce qu'il voit.
 
   Stemma84 affiche un **mot de passe provisoire** : transmettez-le à la personne (il n'est montré qu'une fois). Elle le change à sa première connexion. Si elle l'oublie, le bouton **Nouveau mot de passe** en donne un autre.
 - **Créer un lien** : indiquez pour qui (« Cousins de la branche maternelle »), et pour combien de temps (7 jours, 30 jours, un an, ou jusqu'à ce que vous le retiriez). Copiez l'adresse affichée et envoyez-la : en l'ouvrant, on consulte l'arbre comme un lecteur, sans compte ni mot de passe. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
-- **Ce que voit un lecteur** : les personnes décédées, leurs événements, sources, images et notes, sauf ce qui est marqué privé. Les personnes vivantes n'apparaissent nulle part (liste, arbre, tableau de bord, carte, sources). Est tenue pour vivante une personne sans aucun indice de décès : ni décès ou inhumation, ni naissance d'il y a 100 ans ou plus, ni mariage ou enfant né il y a 80 ans ou plus. **Pour montrer une personne âgée dont la mort n'est pas notée**, ajoutez-lui un décès, même sans date.
-- Pour cacher aux lecteurs une personne décédée, un événement ou une source, cochez **Privé** (étiquette de la fiche, case de l'événement ou de la source). Les images d'une source privée sont cachées avec elle.
+- **Choisir ce qui est montré** : au départ, un lecteur ou un lien ne montre que les personnes décédées, sans ce qui est marqué privé ; vous n'y apparaissez donc pas vous-même. Trois cases, à la création ou plus tard avec le bouton **Ce qui est montré**, ajoutent **les personnes vivantes**, **les fiches marquées privées**, et **les actes et notes privés** (événements, sources, images et notes). Pour tout partager sauf les actes et notes privés, cochez les deux premières. Un lien déjà envoyé suit le nouveau choix dès que la page est rechargée. Demandez leur accord aux personnes vivantes avant de les montrer.
+- **Qui est tenu pour vivant** : tant qu'elles sont masquées, les personnes vivantes n'apparaissent nulle part (liste, arbre, tableau de bord, carte, sources). Est tenue pour vivante une personne sans aucun indice de décès : ni décès ou inhumation, ni naissance d'il y a 100 ans ou plus, ni mariage ou enfant né il y a 80 ans ou plus. **Pour montrer une personne âgée dont la mort n'est pas notée** sans montrer les vivants, ajoutez-lui un décès, même sans date.
+- **Règles de confidentialité** (troisième cadre) : changez la durée après la naissance (100 ans au départ, de 75 à 130), celle après un mariage ou un enfant (80 ans au départ, de 50 à 130), et le cas des **personnes sans aucune date** (tenues pour vivantes au départ). Le nombre de personnes tenues pour vivantes s'affiche une fois les règles enregistrées. Vous y choisissez aussi les cases cochées d'avance pour un nouvel accès ; les accès déjà créés gardent leur choix. Ces règles valent aussi pour l'export GEDCOM sans personnes vivantes et les anniversaires du tableau de bord.
+- Pour masquer une personne décédée, un événement ou une source, cochez **Privé** (étiquette de la fiche, case de l'événement ou de la source). Les images d'une source privée sont cachées avec elle.
 - Désactiver ou supprimer un compte ou un lien déconnecte aussitôt les appareils qui l'utilisent. Les connexions sont au **Journal d'activité**.

@@ -11,6 +11,7 @@
  */
 import { kinshipName, ofThe } from "./kinshipName.ts";
 import { t, yearText } from "../i18n.ts";
+import { childDrops, type TreeLine } from "./lines.ts";
 
 export interface CompactPerson {
   id: string;
@@ -70,7 +71,7 @@ export interface CompactLayout {
   height: number;
   focus: { x: number; y: number };
   boxes: CompactBox[];
-  lines: string[];
+  lines: TreeLine[];
   labels: CompactLabel[];
 }
 
@@ -94,10 +95,10 @@ function measure(node: CompactNode): Measured {
   return { node, width: Math.max(rowWidth, childrenWidth), rowWidth, childrenWidth, unions };
 }
 
-export function layoutCompact(data: CompactData, marriageText: (u: CompactUnion) => string): CompactLayout | null {
+export function layoutCompact(data: CompactData, marriageText: (u: CompactUnion) => string, twins: ReadonlyMap<string, string> = new Map()): CompactLayout | null {
   if (!data.root) return null;
   const boxes: CompactBox[] = [];
-  const lines: string[] = [];
+  const lines: TreeLine[] = [];
   const labels: CompactLabel[] = [];
   let depth = 0;
 
@@ -113,7 +114,7 @@ export function layoutCompact(data: CompactData, marriageText: (u: CompactUnion)
       const px = rowX + partnerIndex * (BOX_W + PARTNER_GAP);
       boxes.push({ id: union.partnerId, x: px, y, blood: false });
       const jx = px - PARTNER_GAP / 2;
-      lines.push(`M${px - PARTNER_GAP} ${y + BOX_H / 2}H${px}`);
+      lines.push({ d: `M${px - PARTNER_GAP} ${y + BOX_H / 2}H${px}`, union: union.familyId });
       const text = marriageText(union);
       if (text) labels.push({ key: union.familyId, x: jx, y: y + BOX_H + 3, text });
       return jx;
@@ -127,16 +128,17 @@ export function layoutCompact(data: CompactData, marriageText: (u: CompactUnion)
       const jx = junctions[i]!;
       const busY = y + BOX_H + ROW_GAP / 2;
       const top = u.union.partnerId ? y + BOX_H / 2 : y + BOX_H;
-      const centres: number[] = [];
+      const kids: { id: string; x: number }[] = [];
       let kx = cx;
       for (const child of u.children) {
         place(child, kx, childY, level + 1);
-        centres.push(kx + (child.width - child.rowWidth) / 2 + BOX_W / 2);
+        kids.push({ id: child.node.id, x: kx + (child.width - child.rowWidth) / 2 + BOX_W / 2 });
         kx += child.width + BRANCH_GAP;
       }
-      lines.push(`M${jx} ${top}V${busY}`);
-      lines.push(`M${Math.min(jx, ...centres)} ${busY}H${Math.max(jx, ...centres)}`);
-      for (const c of centres) lines.push(`M${c} ${busY}V${childY}`);
+      const { starts: centres, paths } = childDrops(kids, busY, () => childY, twins);
+      lines.push({ d: `M${jx} ${top}V${busY}` });
+      lines.push({ d: `M${Math.min(jx, ...centres)} ${busY}H${Math.max(jx, ...centres)}` });
+      for (const d of paths) lines.push({ d });
       cx += u.width + BRANCH_GAP;
     });
   };

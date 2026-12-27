@@ -36,7 +36,7 @@ type Row = Record<string, unknown>;
 /** Tables dont les lignes appartiennent à une personne (colonne person_id). */
 const PERSON_TABLES = ["person_names", "events", "notes", "research_tasks", "corrections", "event_participants", "media_links"];
 /** Ce qui désigne le mieux une révision, dans l'ordre : la personne, l'événement, la source… */
-const SUBJECT_ORDER = ["persons", "events", "families", "sources", "citations", "notes", "places", "media", "research_tasks", "corrections"];
+const SUBJECT_ORDER = ["persons", "events", "families", "sources", "citations", "notes", "places", "media", "research_tasks", "corrections", "multiple_births"];
 
 function entriesOf(db: DatabaseSync, id: string): LogEntry[] {
   return db.prepare("SELECT seq, table_name, row_id, payload, previous FROM change_log WHERE revision_id = ? ORDER BY seq").all(id) as unknown as LogEntry[];

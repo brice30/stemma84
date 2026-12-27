@@ -92,13 +92,13 @@ Les liens dans les notes sont cliquables. Une note peut être privée.
 
 Un écran d'accueil fait de **tuiles** que l'on ajoute, retire et range à son goût (bouton « + »), chacune avec un bouton « Détail » qui ouvre la liste correspondante. Une période (« entre 1601 et 2026 ») filtre l'ensemble.
 
-**Tuiles de synthèse** : progression (commencé il y a…, dernière modification, nombre d'ancêtres il y a un mois et aujourd'hui) ; individus (total, ajoutés récemment, répartition par sexe) ; événements (naissances, baptêmes, décès, inhumations, unions) ; lieux (total, nuage des communes les plus citées, part des lieux placés sur la carte) ; sources (total, ajoutées récemment, sources sans média ni note) ; noms, prénoms, professions (total et nuage de mots, avec accès au dictionnaire) ; médias (utilisés et non utilisés) ; anniversaires à venir des personnes vivantes ; éphéméride.
+**Tuiles de synthèse** : progression (commencé il y a…, dernière modification, nombre d'ancêtres il y a un mois et aujourd'hui) ; individus (total, ajoutés récemment, répartition par sexe) ; événements (naissances, baptêmes, décès, inhumations, unions) ; lieux (total, nuage des communes les plus citées, part des lieux placés sur la carte) ; sources (total, ajoutées récemment, sources sans média ni note) ; noms, prénoms, professions (total et nuage de mots, avec accès au dictionnaire) ; prénoms les plus originaux ; médias (utilisés et non utilisés) ; anniversaires à venir des personnes vivantes ; éphéméride.
 
 **Graphiques** : naissances et décès par période ; origine des ancêtres par région ; âge moyen à la première union, hommes et femmes, par période ; **dénombrement des ascendants** par génération (trouvés et distincts, ce qui montre les implexes) ; noms les plus courants ; différence d'âge entre conjoints par période.
 
 **Tuiles propres à Stemma84**, tirées du suivi des recherches : recherches à faire par département et par dépôt, événements non sourcés par génération, corrections en attente, état de la dernière sauvegarde.
 
-Les anniversaires et toute tuile qui touche aux personnes vivantes ne sont montrés qu'au propriétaire et aux éditeurs.
+Les anniversaires et toute tuile qui touche aux personnes vivantes ne sont montrés qu'au propriétaire, aux éditeurs, et aux lecteurs à qui l'on montre les personnes vivantes.
 
 ## Vue arbre
 
@@ -113,6 +113,7 @@ Deux affichages, au choix :
 - Les parents inconnus apparaissent en **cases en pointillés « + »** : un clic pour les créer.
 - La personne centrale est agrandie ; son conjoint est à côté d'elle, ses frères et sœurs sur la même ligne, ses enfants en dessous.
 - Sous la personne centrale : le nombre de conjoints (passer de l'un à l'autre) et un bouton pour ajouter un enfant.
+- Conjoints apparentés : trait double ; croisement entre deux branches : pointillés ; personne présente plusieurs fois : « ×2 » ; jumeaux : un même départ de trait. Toujours un texte ou une forme avec la couleur ; masquables dans les réglages.
 
 ### Compact (inspiré de MyFamilyTree)
 

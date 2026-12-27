@@ -14,6 +14,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
 - **Fusion de doublons** : deux fiches de la même personne mises face à face ; on choisit détail par détail ce qu'on garde, avec deux confirmations, et la fusion s'annule depuis l'historique.
 - **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, affichage complet de tous les individus, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).
+- **Couples apparentés et jumeaux** : ancêtres communs des conjoints, degrés civil et canonique, consanguinité, taux d'implexe, croisements entre les branches paternelle et maternelle, naissances multiples ; repérés sur les fiches et dans les arbres, avec leurs statistiques.
 - **Chronologie** : tous les événements datés sur une frise que l'on zoome et fait glisser, filtrée sur une personne, ses ancêtres, ses descendants ou un lieu.
 - **Historique des modifications** : qui a changé quoi et quand, champ par champ, avec annulation (pour tout l'arbre ou pour une personne).
 - **Dictionnaires** : prénoms, professions et dépôts d'archives de l'arbre, corrigés partout d'un coup dans les réglages ; dépôts fusionnés sans doublon.
@@ -26,7 +27,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, terminées masquées après quelques jours et purge.
 - **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Claude lit aussi les images des actes pour les transcrire. Toute modification proposée est validée par l'utilisateur, avec un aperçu avant / après (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
-- **Partage en lecture seule** avec la famille, personnes vivantes masquées.
+- **Partage en lecture seule** avec la famille : vous choisissez si les personnes vivantes et ce qui est privé sont montrés (masqués au départ).
 - **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
 - **Accès sécurisé** : comptes, double authentification, partage révocable.
 - **Application Windows** : installable et utilisable sur un PC sans Internet, seule (sans serveur) ou synchronisée ensuite avec le serveur.

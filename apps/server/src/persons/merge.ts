@@ -25,6 +25,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { deleteRow, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { Invalid } from "../routes/edit.ts";
+import { repointBirths } from "./births.ts";
 
 type Row = Record<string, unknown>;
 export type Side = "a" | "b" | "both";
@@ -345,6 +346,7 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
   }
   for (const x of db.prepare("SELECT id FROM gedcom_extras WHERE owner_table = 'persons' AND owner_id = ? AND deleted_at IS NULL").all(b) as Row[])
     updateRow(db, "gedcom_extras", String(x.id), { owner_id: a });
+  repointBirths(db, b, a);
 
   // 4. Unions et filiations, puis les doublons qu'elles font.
   repoint(db, "families", "partner1_id", b, a);

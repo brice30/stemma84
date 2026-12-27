@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { t } from "../i18n.ts";
 import { readSymbols, saveSymbols, SYMBOL_PRESETS, type TreeSymbols } from "../tree/symbols.ts";
+import { saveShowsMarks, showsMarks } from "../related/marks.ts";
 import { LanguageSettings } from "./LanguageChoice.tsx";
 import { readSourceFlags, saveSourceFlags, SOURCE_FLAG_PRESETS, type SourceFlags } from "../sources/flags.ts";
 
@@ -17,8 +18,31 @@ export function DisplaySettings() {
     <>
       <LanguageSettings />
       <TreeSymbolSettings />
+      <KinshipMarkSettings />
       <SourceFlagSettings />
     </>
+  );
+}
+
+/** Montrer ou masquer les repères : couples apparentés, croisements, naissances multiples. */
+function KinshipMarkSettings() {
+  const [on, setOn] = useState(showsMarks);
+  return (
+    <div className="card">
+      <h2>{t("display.marks")}</h2>
+      <p className="hint">{t("display.marksHint")}</p>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setOn(e.target.checked);
+            saveShowsMarks(e.target.checked);
+          }}
+        />
+        {t("display.marksShow")}
+      </label>
+    </div>
   );
 }
 

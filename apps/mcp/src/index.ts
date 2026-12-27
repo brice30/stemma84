@@ -38,6 +38,7 @@ export interface ServerOptions {
 /** Ce que l'assistant lit en se connectant : à quoi sert ce serveur et comment s'en servir. */
 const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial français : actes d'état civil et registres paroissiaux, dates du calendrier républicain possibles).
 - Commencez par search_persons pour trouver une personne et son identifiant, puis get_person pour sa fiche complète (événements, sources citées, parents, unions, enfants).
+- Consanguinité, implexe, « nos familles se croisent-elles ? » : list_related_couples. Jumeaux, triplés : list_multiple_births. Un lien n'est donné que s'il est établi dans l'arbre ; n'en déduisez jamais un du seul nom de famille.
 - Les sources (actes) ont une transcription, une cote et une vue : get_source.
 - Lire et transcrire un acte : vous voyez les images vous-même, sans que l'utilisateur ait à les ouvrir. list_media liste les images de l'arbre avec leurs noms (filtre untranscribed : les actes pas encore transcrits) ; get_source donne celles d'un acte ; list_import_files celles du dossier d'import. view_image montre d'abord la page entière réduite (une image à la fois : le serveur n'en traite que peu en même temps, ne les demandez pas en parallèle) ; lisez ensuite l'écriture partie par partie (region, en bandes horizontales d'un quart ou d'un cinquième de la page, plus petites pour un passage difficile ; enhance pour une encre pâle, rotate pour une page de travers). Transcrivez ligne à ligne, sans moderniser l'orthographe, avec les conventions de Stemma84 : [illisible], [?] après un mot douteux, [sic], […] pour un passage omis. Une page porte souvent plusieurs actes : ne transcrivez que celui de la source. Proposez ensuite update_source avec transcription, et dans la raison la cote, la vue et ce qui reste douteux. Si la source a déjà une transcription, montrez les différences au lieu de la remplacer sans le dire. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections.
 - Pour proposer des recherches et des corrections, partez de find_leads, puis vérifiez dans les actes (get_source, get_person) :
@@ -246,6 +247,12 @@ export function unknownFields(operation: Operation, fields: Record<string, unkno
 export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): McpServer {
   const server = new McpServer({ name: "stemma84", title: "Stemma84 (généalogie)", version: options.version }, { instructions: INSTRUCTIONS });
 
+  /** Personnes citées dans une réponse : { id, name, years }. */
+  const named = (people: Record<string, { given: string; surname: string; years: string }>) => (id: string) => {
+    const p = people[id];
+    return { id, name: [p?.surname, p?.given].filter(Boolean).join(" "), years: p?.years ?? "" };
+  };
+
   /** Appelle l'API et met en forme la réponse, ou l'erreur. */
   const call = async (method: "GET" | "POST", path: string, body?: unknown, shape: (data: any) => unknown = (d) => d) => {
     const { status, data } = await api(method, path, body);
@@ -331,11 +338,61 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_kinship",
     {
       title: "Lien de parenté",
-      description: "Le lien de parenté entre deux personnes (« cousin issu de germain »…), avec l'ancêtre commun.",
+      description: "Le lien de parenté entre deux personnes (« cousin issu de germain »…), avec l'ancêtre commun. Pour savoir si des conjoints sont apparentés, voyez plutôt list_related_couples.",
       inputSchema: { a: z.string(), b: z.string() },
       annotations: readOnly,
     },
     async ({ a, b }) => call("GET", `/api/tree/kinship?${q({ a, b })}`),
+  );
+
+  server.registerTool(
+    "list_related_couples",
+    {
+      title: "Couples apparentés et croisements",
+      description:
+        "couples : les unions dont les conjoints ont un ancêtre commun (implexe), avec le lien en clair, les degrés civil et canonique, chaque lien indépendant (ancêtres communs et les deux lignées), et le coefficient de consanguinité des enfants. crossings : les unions entre deux parents par le sang de l'individu principal qui ne sont pas parents entre eux (par exemple un oncle paternel marié à une cousine maternelle), avec le lien de chacun. Seuls les liens connus dans l'arbre comptent : un même nom de famille ne suffit pas.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () => {
+      const crossings = await api("GET", "/api/related/crossings");
+      return call("GET", "/api/related/couples", undefined, (d) => {
+        const who = named(d.people);
+        const c = crossings.status === 200 ? (crossings.data as any) : { rootId: null, crossings: [], people: {} };
+        const root = named(c.people);
+        return {
+          couples: d.couples.map(({ a, b, links, seniorSex: _s, ...rest }: any) => ({
+            ...rest,
+            spouses: [who(a), who(b)],
+            links: links.map((l: any) => ({ ...l, ancestors: l.ancestors.map(who), pathA: l.pathA.map(who), pathB: l.pathB.map(who) })),
+          })),
+          crossings: c.crossings.map(({ a, b, kinA, kinB, ...rest }: any) => ({
+            ...rest,
+            spouses: [
+              { ...root(a), kinship: kinA.kinship, branch: kinA.branch },
+              { ...root(b), kinship: kinB.kinship, branch: kinB.branch },
+            ],
+          })),
+          mainPerson: c.rootId ? root(c.rootId) : null,
+        };
+      });
+    },
+  );
+
+  server.registerTool(
+    "list_multiple_births",
+    {
+      title: "Naissances multiples",
+      description:
+        "Jumeaux, triplés… : enfants d'un même couple nés à un jour près (dates complètes seulement), ou indiqués à la main. status : detected (d'après les dates), confirmed ou dismissed (décidé par l'utilisateur). stats : part des accouchements, sexes, périodes, branches, survie à 1 an, familles qui en comptent plusieurs.",
+      inputSchema: {},
+      annotations: readOnly,
+    },
+    async () =>
+      call("GET", "/api/related/births", undefined, (d) => {
+        const who = named(d.people);
+        return { births: d.births.map(({ key: _k, members, parents, ...rest }: any) => ({ ...rest, children: members.map(who), parents: parents.map(who) })), stats: d.stats };
+      }),
   );
 
   server.registerTool(
@@ -573,7 +630,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "tree_overview",
     {
       title: "Vue d'ensemble de l'arbre",
-      description: "Le tableau de bord : nombre de personnes, d'ancêtres, d'événements, de sources et de lieux ; répartitions par période et par génération ; noms, prénoms, métiers et communes les plus fréquents.",
+      description: "Le tableau de bord : nombre de personnes, d'ancêtres, d'événements, de sources et de lieux ; répartitions par période et par génération ; noms, prénoms, métiers et communes les plus fréquents ; taux d'implexe (ancestors.implex, et implex par génération) ; nombre de couples apparentés par degré, de croisements et de naissances multiples (related).",
       inputSchema: {},
       annotations: readOnly,
     },

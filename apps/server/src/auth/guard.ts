@@ -12,7 +12,8 @@
  *    change their password, can only reach the /api/auth routes until done.
  * 5. Un lecteur (compte « lecteur » ou lien de partage) est servi depuis une
  *    copie de la base sans les personnes vivantes ni les données privées
- *    (privacy/reader-view.ts), sauf pour /api/auth (son propre compte).
+ *    (privacy/reader-view.ts), sauf ce que le propriétaire a choisi de lui
+ *    montrer, et sauf pour /api/auth (son propre compte).
  *    Il ne peut rien modifier.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -225,7 +226,7 @@ export function registerGuard(
     }
     if (request.user.role === "reader" && !path.startsWith("/api/auth/")) {
       if (unsafe) return reply.code(403).send({ error: "forbidden" });
-      request.readerDb = readerDatabase(store.realDb);
+      request.readerDb = readerDatabase(store.realDb, request.user.shows);
     }
   });
   // Le reste de la requête (route comprise) voit la copie : `done` est appelé

@@ -1,15 +1,22 @@
 /**
  * Réglages → Comptes et partage (propriétaire seulement).
  *
- * Deux cartes : les comptes (éditeur : modifie l'arbre ; lecteur : consulte
- * sans les personnes vivantes ni les données privées) et les liens de partage
- * (lecture seule, sans mot de passe). Le mot de passe provisoire d'un compte et
- * l'adresse d'un lien ne sont montrés qu'une fois, à la création : le serveur ne
- * les garde pas en clair.
+ * Trois cartes : les comptes (éditeur : modifie l'arbre ; lecteur : consulte
+ * sans rien modifier) et les liens de partage
+ * (lecture seule, sans mot de passe). Le propriétaire choisit, pour chaque lecteur
+ * et chaque lien, s'il voit aussi les personnes vivantes et ce qui est privé.
+ * Le mot de passe provisoire d'un compte et l'adresse d'un lien ne sont montrés
+ * qu'une fois, à la création : le serveur ne les garde pas en clair.
+ * La troisième carte règle qui est tenu pour vivant et ce qu'un nouvel accès montre au départ.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, type Role } from "../api.ts";
+import { DEFAULT_PREFERENCES, PRIVACY_YEARS, type Preferences, type PrivacyRules } from "@stemma84/core";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
+
+/** Ce qu'un lecteur ou un lien voit en plus des personnes décédées. */
+type Shows = PrivacyRules["shows"];
+const SHOWS = ["living", "privatePeople", "privateActs"] as const;
 
 interface Account {
   id: string;
@@ -24,6 +31,7 @@ interface Account {
   lastSeenAt: string | null;
   totpEnabled: boolean;
   mustChangePassword: boolean;
+  shows: Shows;
 }
 
 /** Durées proposées pour un lien, en jours ; null = jusqu'à ce qu'on le retire. */
@@ -34,9 +42,11 @@ export const shareUrl = (token: string) => `${location.origin}${location.pathnam
 
 export function AccountsSettings() {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [rules, setRules] = useState<PrivacyRules | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     api<Account[]>("GET", "/api/accounts").then(setAccounts, (e) => setError(errorText(e)));
+    api<Preferences>("GET", "/api/preferences").then((p) => setRules(p.privacy), (e) => setError(errorText(e)));
   }, []);
   useEffect(load, [load]);
 
@@ -50,7 +60,7 @@ export function AccountsSettings() {
     load();
   };
 
-  if (!accounts) return <p>{error ?? t("common.loading")}</p>;
+  if (!accounts || !rules) return <p>{error ?? t("common.loading")}</p>;
   const people = accounts.filter((a) => a.kind === "account");
   const links = accounts.filter((a) => a.kind === "link");
   return (
@@ -78,7 +88,7 @@ export function AccountsSettings() {
             ))}
           </tbody>
         </table>
-        <NewAccount onCreated={load} />
+        <NewAccount defaults={rules.shows} onCreated={load} />
       </div>
       <div className="card">
         <h2>{t("links.title")}</h2>
@@ -95,44 +105,167 @@ export function AccountsSettings() {
             </thead>
             <tbody>
               {links.map((l) => (
-                <tr key={l.id} className={l.disabled || l.expired ? "row-muted" : ""}>
-                  <td>{l.displayName}</td>
-                  <td>
-                    {l.disabled
-                      ? t("accounts.disabled")
-                      : l.expired
-                        ? t("links.expired")
-                        : l.expiresAt
-                          ? t("links.until", { date: formatDateTime(l.expiresAt) })
-                          : t("links.noLimit")}
-                  </td>
-                  <td>{formatDateTime(l.lastSeenAt)}</td>
-                  <td className="row-actions">
-                    {!l.expired && (
-                      <button className="secondary" onClick={() => act(() => api("PATCH", `/api/accounts/${l.id}`, { disabled: !l.disabled }))}>
-                        {l.disabled ? t("accounts.enable") : t("links.suspend")}
-                      </button>
-                    )}
-                    <button
-                      className="secondary danger"
-                      onClick={() => confirm(t("links.deleteConfirm", { name: l.displayName })) && act(() => api("DELETE", `/api/accounts/${l.id}`))}
-                    >
-                      {t("edit.delete")}
-                    </button>
-                  </td>
-                </tr>
+                <LinkRow key={l.id} link={l} act={act} />
               ))}
             </tbody>
           </table>
         )}
-        <NewLink onCreated={load} />
+        <NewLink defaults={rules.shows} onCreated={load} />
       </div>
+      <PrivacyCard saved={rules} onSaved={load} />
     </>
+  );
+}
+
+/** Règles de confidentialité de l'arbre (préférences, `privacy`). */
+function PrivacyCard({ saved, onSaved }: { saved: PrivacyRules; onSaved: () => void }) {
+  const [rules, setRules] = useState(saved);
+  const [living, setLiving] = useState<number | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const count = useCallback(() => {
+    api<{ count: number }>("GET", "/api/accounts/living").then((r) => setLiving(r.count), () => setLiving(null));
+  }, []);
+  useEffect(count, [count]);
+
+  const change = (part: Partial<PrivacyRules>) => {
+    setMessage(null);
+    setRules({ ...rules, ...part });
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    try {
+      // Relues juste avant : une autre préférence a pu changer entre-temps.
+      const current = await api<Preferences>("GET", "/api/preferences");
+      const stored = await api<Preferences>("PUT", "/api/preferences", { ...current, privacy: rules });
+      setRules(stored.privacy);
+      setMessage(t("privacy.saved"));
+      count();
+      onSaved();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const years = (key: "livingYears" | "parentYears") => (
+    <label>
+      {t(`privacy.${key}`)}
+      <input
+        type="number"
+        required
+        min={PRIVACY_YEARS[key].min}
+        max={PRIVACY_YEARS[key].max}
+        value={rules[key] || ""}
+        onChange={(e) => change({ [key]: Number(e.target.value) })}
+      />
+    </label>
+  );
+
+  return (
+    <div className="card">
+      <h2>{t("privacy.title")}</h2>
+      <p className="hint">{t("privacy.hint")}</p>
+      <form className="form edit-form" onSubmit={submit}>
+        {years("livingYears")}
+        {years("parentYears")}
+        <label className="checkbox">
+          <input type="checkbox" checked={rules.undatedIsLiving} onChange={(e) => change({ undatedIsLiving: e.target.checked })} />
+          {t("privacy.undated")}
+        </label>
+        {living !== null && <p className="hint">{t("privacy.count", { n: living })}</p>}
+        <ShowsChoice legend={t("privacy.defaults")} value={rules.shows} onChange={(part) => change({ shows: { ...rules.shows, ...part } })} />
+        {error && <p className="error">{error}</p>}
+        {message && <p role="status">{message}</p>}
+        <div className="form-buttons">
+          <button className="primary">{t("edit.save")}</button>
+          <button type="button" className="secondary" onClick={() => change(DEFAULT_PREFERENCES.privacy)}>
+            {t("privacy.reset")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function LinkRow({ link: l, act }: { link: Account; act: (run: () => Promise<unknown>) => Promise<void> }) {
+  const [choosing, setChoosing] = useState(false);
+  return (
+    <>
+      <tr className={l.disabled || l.expired ? "row-muted" : ""}>
+        <td>
+          {l.displayName}
+          <br />
+          <small>{showsSummary(l.shows)}</small>
+        </td>
+        <td>
+          {l.disabled
+            ? t("accounts.disabled")
+            : l.expired
+              ? t("links.expired")
+              : l.expiresAt
+                ? t("links.until", { date: formatDateTime(l.expiresAt) })
+                : t("links.noLimit")}
+        </td>
+        <td>{formatDateTime(l.lastSeenAt)}</td>
+        <td className="row-actions">
+          {!l.expired && (
+            <button className="secondary" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+              {t("shows.button")}
+            </button>
+          )}
+          {!l.expired && (
+            <button className="secondary" onClick={() => act(() => api("PATCH", `/api/accounts/${l.id}`, { disabled: !l.disabled }))}>
+              {l.disabled ? t("accounts.enable") : t("links.suspend")}
+            </button>
+          )}
+          <button
+            className="secondary danger"
+            onClick={() => confirm(t("links.deleteConfirm", { name: l.displayName })) && act(() => api("DELETE", `/api/accounts/${l.id}`))}
+          >
+            {t("edit.delete")}
+          </button>
+        </td>
+      </tr>
+      {choosing && <ShowsRow account={l} act={act} />}
+    </>
+  );
+}
+
+/** « Tout est montré », ou la liste de ce qui est masqué. */
+function showsSummary(shows: Shows): string {
+  const hidden = SHOWS.filter((k) => !shows[k]).map((k) => t(`shows.${k}.short` as TextKey));
+  return hidden.length === 0 ? t("shows.all") : t("shows.hidden", { list: hidden.join(", ") });
+}
+
+function ShowsChoice({ legend, value, onChange }: { legend?: string; value: Shows; onChange: (change: Partial<Shows>) => void }) {
+  return (
+    <fieldset className="role-choice">
+      <legend>{legend ?? t("shows.legend")}</legend>
+      {SHOWS.map((k) => (
+        <label key={k} className="checkbox">
+          <input type="checkbox" checked={value[k]} onChange={(e) => onChange({ [k]: e.target.checked })} />
+          {t(`shows.${k}` as TextKey)}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Choix d'un accès déjà donné : enregistré à chaque case. */
+function ShowsRow({ account, act }: { account: Account; act: (run: () => Promise<unknown>) => Promise<void> }) {
+  return (
+    <tr>
+      <td colSpan={4}>
+        <ShowsChoice value={account.shows} onChange={(shows) => act(() => api("PATCH", `/api/accounts/${account.id}`, { shows }))} />
+        <p className="hint">{t("shows.savedHint")}</p>
+      </td>
+    </tr>
   );
 }
 
 function AccountRow({ account: a, act }: { account: Account; act: (run: () => Promise<unknown>) => Promise<void> }) {
   const [password, setPassword] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const owner = a.role === "owner";
   return (
     <>
@@ -141,6 +274,12 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
           {a.displayName}
           <br />
           <small>{a.username}</small>
+          {a.role === "reader" && (
+            <>
+              <br />
+              <small>{showsSummary(a.shows)}</small>
+            </>
+          )}
         </td>
         <td>
           {owner ? (
@@ -162,6 +301,11 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
         <td className="row-actions">
           {!owner && (
             <>
+              {a.role === "reader" && (
+                <button className="secondary" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+                  {t("shows.button")}
+                </button>
+              )}
               <button
                 className="secondary"
                 onClick={() =>
@@ -184,6 +328,7 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
           )}
         </td>
       </tr>
+      {choosing && a.role === "reader" && <ShowsRow account={a} act={act} />}
       {password && (
         <tr>
           <td colSpan={4}>
@@ -195,11 +340,12 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
   );
 }
 
-function NewAccount({ onCreated }: { onCreated: () => void }) {
+function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState<Role>("reader");
+  const [shows, setShows] = useState(defaults);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -207,7 +353,7 @@ function NewAccount({ onCreated }: { onCreated: () => void }) {
     event.preventDefault();
     setError(null);
     try {
-      const result = await api<{ password: string }>("POST", "/api/accounts", { username, displayName, role });
+      const result = await api<{ password: string }>("POST", "/api/accounts", { username, displayName, role, shows });
       setCreated({ username, password: result.password });
       setUsername("");
       setDisplayName("");
@@ -224,7 +370,13 @@ function NewAccount({ onCreated }: { onCreated: () => void }) {
         <OneTimeSecret label={t("accounts.tempPassword", { name: created.username })} value={created.password} onClose={() => setCreated(null)} />
       )}
       {!open ? (
-        <button className="primary" onClick={() => setOpen(true)}>
+        <button
+          className="primary"
+          onClick={() => {
+            setShows(defaults);
+            setOpen(true);
+          }}
+        >
           {t("accounts.add")}
         </button>
       ) : (
@@ -248,6 +400,7 @@ function NewAccount({ onCreated }: { onCreated: () => void }) {
               </label>
             ))}
           </fieldset>
+          {role === "reader" && <ShowsChoice value={shows} onChange={(change) => setShows({ ...shows, ...change })} />}
           {error && <p className="error">{error}</p>}
           <div className="form-buttons">
             <button className="primary">{t("accounts.create")}</button>
@@ -261,10 +414,11 @@ function NewAccount({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function NewLink({ onCreated }: { onCreated: () => void }) {
+function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [days, setDays] = useState<number | null>(30);
+  const [shows, setShows] = useState(defaults);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -272,7 +426,7 @@ function NewLink({ onCreated }: { onCreated: () => void }) {
     event.preventDefault();
     setError(null);
     try {
-      const result = await api<{ token: string }>("POST", "/api/accounts/links", { label, days });
+      const result = await api<{ token: string }>("POST", "/api/accounts/links", { label, days, shows });
       setUrl(shareUrl(result.token));
       setLabel("");
       setOpen(false);
@@ -286,7 +440,13 @@ function NewLink({ onCreated }: { onCreated: () => void }) {
     <>
       {url && <OneTimeSecret label={t("links.created")} value={url} onClose={() => setUrl(null)} />}
       {!open ? (
-        <button className="primary" onClick={() => setOpen(true)}>
+        <button
+          className="primary"
+          onClick={() => {
+            setShows(defaults);
+            setOpen(true);
+          }}
+        >
           {t("links.add")}
         </button>
       ) : (
@@ -305,6 +465,7 @@ function NewLink({ onCreated }: { onCreated: () => void }) {
               ))}
             </select>
           </label>
+          <ShowsChoice value={shows} onChange={(change) => setShows({ ...shows, ...change })} />
           {error && <p className="error">{error}</p>}
           <div className="form-buttons">
             <button className="primary">{t("links.create")}</button>

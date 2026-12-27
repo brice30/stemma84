@@ -64,6 +64,9 @@ import { CitationForm, type CitationTarget } from "../sources/forms.tsx";
 import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { NoteText } from "../notes/NoteText.tsx";
+import { UnionKinship } from "../related/UnionKinship.tsx";
+import { PersonBirth } from "../related/PersonBirth.tsx";
+import { useMarks } from "../related/marks.ts";
 import { MilitaryForm, militaryNotes } from "./MilitaryForm.tsx";
 
 interface PersonRef {
@@ -284,6 +287,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   const root = useRef<HTMLDivElement>(null);
   const placeListId = useId();
   const places = usePlaces();
+  const marks = useMarks(version);
 
   useEffect(() => {
     setError("");
@@ -602,6 +606,8 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     ...(record.sosa ? [t("record.sosa", { value: record.sosa })] : []),
     ...(Object.keys(record.labels) as (keyof typeof record.labels)[]).filter((k) => record.labels[k]).map((k) => t(`record.label.${k}`)),
     ...(record.isComplete ? [t("record.label.isComplete")] : []),
+    ...(marks.fromRelated.has(record.id) ? [t("related.fromRelated")] : []),
+    ...((marks.repeats[record.id] ?? 0) > 1 ? [t("related.repeated", { n: marks.repeats[record.id]! })] : []),
     ...(record.tags ?? []),
   ];
   /** Un proche : lien vers sa fiche et, en mode Modifier, le bouton pour le retirer de la famille. */
@@ -851,6 +857,8 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                     <dt>{t("record.mother")}</dt>
                     <dd>{f.mother ? relative(f.mother, f.familyId) : changing ? linkHere("mother", t("link.mother"), f.familyId) : <span className="hint">—</span>}</dd>
                   </dl>
+                  <UnionKinship familyId={f.familyId} marks={marks} onOpen={onOpen} />
+                  {f.siblings.length > 0 && <PersonBirth personId={record.id} siblings={f.siblings} version={version} changing={changing && !editing} onOpen={onOpen} onChanged={refresh} />}
                   {(f.siblings.length > 0 || changing) && (
                     <>
                       <h3 className="kin-title">{t("record.siblings")}</h3>
@@ -889,6 +897,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                     ) : (
                       <span className="union-kind">{t(`record.union.${u.kind}` as "record.union.married")}</span>
                     )}
+                    <UnionKinship familyId={u.familyId} marks={marks} onOpen={onOpen} />
                   </div>
                   <div className="union-body">
                     {eventsOf(u.events, { familyId: u.familyId }, u.partner ? [main, u.partner] : [main])}

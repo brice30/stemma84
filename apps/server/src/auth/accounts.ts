@@ -4,6 +4,7 @@
  */
 import { randomInt, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import type { ReaderShows } from "../privacy/reader-view.ts";
 import { hashPassword, randomToken, sha256 } from "../security/crypto.ts";
 
 export type Role = "owner" | "editor" | "reader";
@@ -17,6 +18,8 @@ export interface User {
   kind: "account" | "link";
   totpEnabled: boolean;
   mustChangePassword: boolean;
+  /** Lecteur ou lien : ce que le propriétaire a choisi de lui montrer en plus. */
+  shows: ReaderShows;
 }
 
 /** Full row, with the secrets, for the sign-in code only. */
@@ -27,6 +30,12 @@ export interface UserRow extends User {
   recoveryCodes: string[];
 }
 
+const showsOf = (row: Record<string, unknown>): ReaderShows => ({
+  living: row.shows_living === 1,
+  privatePeople: row.shows_private_people === 1,
+  privateActs: row.shows_private_acts === 1,
+});
+
 function toUserRow(row: Record<string, unknown>): UserRow {
   return {
     id: String(row.id),
@@ -36,6 +45,7 @@ function toUserRow(row: Record<string, unknown>): UserRow {
     kind: row.kind === "link" ? "link" : "account",
     totpEnabled: row.totp_enabled === 1,
     mustChangePassword: row.must_change_password === 1,
+    shows: showsOf(row),
     passwordHash: String(row.password_hash),
     totpSecret: (row.totp_secret as string | null) ?? null,
     totpLastStep: (row.totp_last_step as number | null) ?? null,
@@ -53,6 +63,7 @@ export function publicUser(u: UserRow): User {
     kind: u.kind,
     totpEnabled: u.totpEnabled,
     mustChangePassword: u.mustChangePassword,
+    shows: u.shows,
   };
 }
 
@@ -91,6 +102,7 @@ export interface AccountSummary {
   lastSeenAt: string | null;
   totpEnabled: boolean;
   mustChangePassword: boolean;
+  shows: ReaderShows;
 }
 
 export function listAccounts(db: DatabaseSync): AccountSummary[] {
@@ -115,6 +127,7 @@ export function listAccounts(db: DatabaseSync): AccountSummary[] {
     lastSeenAt: (r.last_seen as string | null) ?? null,
     totpEnabled: r.totp_enabled === 1,
     mustChangePassword: r.must_change_password === 1,
+    shows: showsOf(r),
   }));
 }
 
@@ -149,8 +162,17 @@ export function findShareLink(db: DatabaseSync, token: string): UserRow | null {
   return row ? toUserRow(row) : null;
 }
 
-export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean }): void {
+export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows }): void {
   const now = new Date().toISOString();
+  if (changes.shows) {
+    db.prepare("UPDATE users SET shows_living = ?, shows_private_people = ?, shows_private_acts = ?, updated_at = ? WHERE id = ?").run(
+      Number(changes.shows.living),
+      Number(changes.shows.privatePeople),
+      Number(changes.shows.privateActs),
+      now,
+      id,
+    );
+  }
   if (changes.role) db.prepare("UPDATE users SET role = ?, updated_at = ? WHERE id = ?").run(changes.role, now, id);
   if (changes.displayName) db.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?").run(changes.displayName.trim(), now, id);
   if (changes.disabled !== undefined) {

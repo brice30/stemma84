@@ -10,6 +10,8 @@
  * déplace et le zoome ensuite d'un bloc.
  */
 
+import { childDrops, type TreeLine } from "./lines.ts";
+
 export interface TreePerson {
   id: string;
   surname: string;
@@ -94,7 +96,7 @@ export interface Label {
 export interface Layout {
   cards: Card[];
   /** Chemins SVG des traits. */
-  lines: string[];
+  lines: TreeLine[];
   labels: Label[];
   width: number;
   height: number;
@@ -106,11 +108,13 @@ export interface Layout {
  * up : générations d'ancêtres (0 = aucun, vue Descendants) ; down : générations de
  * descendants (1 = les enfants) ; withSiblings : frères et sœurs à gauche.
  */
-export function layoutTree(tree: TreeData, up: number, unionIndex: number, withAdd: boolean, down = 1, withSiblings = true): Layout | null {
+export function layoutTree(tree: TreeData, up: number, unionIndex: number, withAdd: boolean, down = 1, withSiblings = true, twins: ReadonlyMap<string, string> = new Map()): Layout | null {
   const rootId = tree.rootId;
   if (!rootId) return null;
   const cards: Card[] = [];
-  const lines: string[] = [];
+  const lines: TreeLine[] = [];
+  /** Trait ordinaire, ou celui d'une union (`union`). */
+  const line = (d: string, union?: string) => lines.push(union ? { d, union } : { d });
   const labels: Label[] = [];
 
   // Largeur occupée par une personne et ses ancêtres (g : sa génération, 0 = personne centrale).
@@ -178,9 +182,9 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
         center = xs.reduce((a, b) => a + b, 0) / xs.length;
         const junction = top - (g === 0 && tree.siblings.length > 0 ? 40 : Math.round(ps.vgap * 0.4));
         const bottom = parentRow + ps.h;
-        for (const x of xs) lines.push(`M${x} ${bottom}V${junction}`);
-        if (xs.length > 1) lines.push(`M${Math.min(...xs)} ${junction}H${Math.max(...xs)}`);
-        lines.push(`M${center} ${junction}V${top}`);
+        for (const x of xs) line(`M${x} ${bottom}V${junction}`, c?.familyId);
+        if (xs.length > 1) line(`M${Math.min(...xs)} ${junction}H${Math.max(...xs)}`, c?.familyId);
+        line(`M${center} ${junction}V${top}`);
         if (c?.marriage && xs.length > 1 && g + 1 <= MARRIAGE_UP_TO) labels.push({ key: `m-${id}-${g}`, x: center, y: junction, text: c.marriage });
       }
     }
@@ -193,7 +197,7 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
       cards.push({ key: `o-${u.partnerId}-${id}-${g}`, kind: "person", personId: u.partnerId, x: x - own.w / 2, y, w: own.w, h: own.h, size: own.size, central: false, moreAbove: false, otherUnion: true });
       const from = center + dir * (own.w / 2 + i * (own.w + UNION_GAP));
       const to = x - dir * (own.w / 2);
-      lines.push(`M${Math.min(from, to)} ${y + own.h / 2}H${Math.max(from, to)}`);
+      line(`M${Math.min(from, to)} ${y + own.h / 2}H${Math.max(from, to)}`, u.familyId);
       labels.push({ key: `om-${u.familyId}-${g}`, x: (from + to) / 2, y: y + own.h / 2 - 12, text: u.marriage ?? "", small: true });
     });
     cards.push({
@@ -216,14 +220,19 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
   // Frères et sœurs à gauche, reliés par une barre au trait qui descend des parents.
   if (withSiblings && tree.siblings.length > 0) {
     const bar = rootY - 14;
-    const xs: number[] = [];
+    const others: { id: string; x: number }[] = [];
     tree.siblings.forEach((sid, i) => {
       const cx = rootX - ROOT_W / 2 - GAP - CARD_W / 2 - i * (CARD_W + GAP);
-      xs.push(cx);
+      const low = rootY + ROOT_H - CARD_H;
+      if (twins.has(sid) && twins.get(sid) === twins.get(rootId)) {
+        // Né avec la personne centrale : son trait part du même que le sien, sous la barre des autres.
+        line(`M${cx} ${low}V${bar + 7}H${rootX}`);
+      } else others.push({ id: sid, x: cx });
       cards.push({ key: `s-${sid}`, kind: "person", personId: sid, x: cx - CARD_W / 2, y: rootY + (ROOT_H - CARD_H), w: CARD_W, h: CARD_H, central: false, moreAbove: false, size: "full" });
-      lines.push(`M${cx} ${bar}V${rootY + ROOT_H - CARD_H}`);
     });
-    if (tree.parents[rootId]) lines.push(`M${Math.min(...xs)} ${bar}H${rootX}`);
+    const drops = childDrops(others, bar, () => rootY + ROOT_H - CARD_H, twins);
+    drops.paths.forEach((d) => line(d));
+    if (tree.parents[rootId] && others.length > 0) line(`M${Math.min(...drops.starts)} ${bar}H${rootX}`);
   }
 
   // Descendance : toutes les unions, de gauche à droite dans l'ordre des
@@ -291,22 +300,23 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
           otherUnion: g === 0 && u !== unionIndex && list.length > 1,
         });
       }
-      lines.push(`M${cursor} ${midY}H${union.partnerId ? partnerLeft : mid}`);
+      line(`M${cursor} ${midY}H${union.partnerId ? partnerLeft : mid}`, union.familyId);
       const n = union.children.length;
       if (n > 0) {
         const childTop = rowDown(g + 1);
         const bar = childTop - (g === 0 ? 16 : Math.round(own.vgap * 0.3));
-        const xs = union.children.map((c) => {
+        const kids = union.children.map((c) => {
           const w = subtree(c, g + 1);
           const center = placePerson(c, g + 1, childCursor);
           childCursor += w + sizeOf(g + 1).gap + 4;
-          return center;
+          return { id: c, x: center };
         });
-        lines.push(`M${mid} ${midY}V${bar}`);
+        const { starts: xs, paths } = childDrops(kids, bar, () => childTop, twins);
+        line(`M${mid} ${midY}V${bar}`);
         const lo = Math.min(mid, ...xs);
         const hi = Math.max(mid, ...xs);
-        if (hi > lo) lines.push(`M${lo} ${bar}H${hi}`);
-        xs.forEach((x) => lines.push(`M${x} ${bar}V${childTop}`));
+        if (hi > lo) line(`M${lo} ${bar}H${hi}`);
+        paths.forEach((d) => line(d));
       }
       if (g === 0) labels.push({ key: `m-union-${u}`, x: mid, y: n > 0 ? y + own.h + 26 : midY - 14, text: union.marriage ?? "", small: !union.marriage || n === 0 });
       else labels.push({ key: `m-${union.familyId}-${g}`, x: mid, y: midY - 12, text: union.marriage ?? "", small: true });
@@ -339,7 +349,7 @@ export function layoutTree(tree: TreeData, up: number, unionIndex: number, withA
   const maxY = Math.max(...cards.map((c) => c.y + c.h));
   return {
     cards: cards.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy })),
-    lines: lines.map((p) => shift(p, dx, dy)),
+    lines: lines.map((l) => ({ ...l, d: shift(l.d, dx, dy) })),
     labels: labels.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy })),
     width: maxX - minX + 2 * MARGIN,
     height: maxY - minY + 2 * MARGIN,

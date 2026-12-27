@@ -15,6 +15,7 @@ import { IMPORT_TABLES, type ImportResult, type TableName } from "@stemma84/core
 /** Tables of the family tree, children first: the order in which they can be emptied. */
 const TREE_TABLES_DELETE_ORDER = [
   "gedcom_extras",
+  "multiple_births",
   "change_log",
   "corrections",
   "research_tasks",

@@ -42,7 +42,7 @@ export interface RowChange {
 }
 
 /** Colonnes techniques, jamais montrées. */
-const HIDDEN = new Set(["id", "created_at", "updated_at", "version", "deleted_at", "date_sort", "document_date_sort", "sha256", "size_bytes", "title_original", "folded", "annotations"]);
+const HIDDEN = new Set(["id", "created_at", "updated_at", "version", "deleted_at", "date_sort", "document_date_sort", "sha256", "size_bytes", "title_original", "folded", "annotations", "member_ids"]);
 /** Tables de cuisine interne (dictionnaire des prénoms et métiers…), jamais montrées. */
 const HIDDEN_TABLES = new Set(["dictionary_entries", "gedcom_extras"]);
 /** Colonnes qui désignent une autre ligne, et la table de cette ligne. */
@@ -97,6 +97,8 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
       return { name: `${personName(db, r.child_id)} (${familyName(db, r.family_id)})` };
     case "events":
       return { name: r.person_id ? personName(db, r.person_id) : familyName(db, r.family_id), eventType: str(r.type), eventLabel: (r.label as string | null) ?? null };
+    case "multiple_births":
+      return { name: (JSON.parse(str(r.member_ids)) as string[]).map((m) => personName(db, m)).join(", ") };
     case "event_participants":
       return { name: personName(db, r.person_id) };
     case "citations": {

@@ -11,7 +11,7 @@
  * sur tout l'arbre.
  *
  * Tuiles de synthèse (progression, individus, événements, lieux, sources, noms,
- * médias), graphiques (naissances et décès par période, âge à la première
+ * médias), prénoms les plus originaux (persons/rare-names.ts), graphiques (naissances et décès par période, âge à la première
  * union, écart d'âge entre conjoints, ascendants par génération, origine des
  * ancêtres par région), suivi (recherches par département, actes
  * non sourcés par génération, corrections), anniversaires et éphéméride.
@@ -28,7 +28,9 @@ import type { BackupService } from "../backup/service.ts";
 import { BIRTH, DEATH } from "../persons/record.ts";
 import { readPreferences } from "./preferences.ts";
 import { livingPersonIds } from "../privacy/living.ts";
+import { rareNames } from "../persons/rare-names.ts";
 import { couple, parentFamily } from "./tree.ts";
+import { relatedSummary } from "./related.ts";
 
 type Row = Record<string, unknown>;
 const num = (v: unknown) => Number(v ?? 0);
@@ -133,7 +135,7 @@ export const dashboardRoutes =
       const within = (y: number | null) => y !== null && (period.from === null || y >= period.from) && (period.to === null || y <= period.to);
       const ep = periodSql(period);
       const role = request.user?.role ?? "reader";
-      const canSeeLiving = role === "owner" || role === "editor";
+      const canSeeLiving = role === "owner" || role === "editor" || request.user?.shows.living === true;
       const monthAgo = new Date(now.getTime() - 30 * DAY).toISOString();
       const living = livingPersonIds(db, now);
 
@@ -219,6 +221,7 @@ export const dashboardRoutes =
         ),
         occupations: num((db.prepare(`SELECT COUNT(DISTINCT label) AS n FROM events WHERE type = 'OCCU' AND label IS NOT NULL AND deleted_at IS NULL`).get() as Row).n),
         topOccupations: top(db, `SELECT label AS name, COUNT(*) AS count FROM events WHERE type = 'OCCU' AND label IS NOT NULL AND deleted_at IS NULL GROUP BY label ORDER BY count DESC, name`),
+        rareGiven: rareNames(db),
       };
 
       const mediaRow = db
@@ -322,7 +325,9 @@ export const dashboardRoutes =
         rootName: string;
         total: number;
         monthAgo: number;
-        generations: { generation: number; theoretical: number; found: number; distinct: number }[];
+        /** Implexe : part des ancêtres trouvés qui sont déjà comptés ailleurs dans l'ascendance (1 − distincts / trouvés). */
+        implex: { found: number; distinct: number; rate: number };
+        generations: { generation: number; theoretical: number; found: number; distinct: number; implex: number }[];
         unsourced: { generation: number; acts: number; unsourced: number }[];
         origins: { name: string; count: number }[];
         originsUnknown: number;
@@ -330,6 +335,7 @@ export const dashboardRoutes =
       if (root) {
         const gens = ancestry(db, root);
         const distinctIds = new Set(gens.flatMap((g) => g.ids));
+        const totalFound = gens.reduce((n, g) => n + g.found, 0);
         const createdBefore = db.prepare("SELECT created_at FROM persons WHERE id = ?");
         // Origine : la région du lieu de naissance (ou de baptême) de chaque ancêtre.
         const birthPlace = db.prepare(
@@ -367,7 +373,8 @@ export const dashboardRoutes =
           rootName: nameOf(db, root),
           total: distinctIds.size,
           monthAgo: [...distinctIds].filter((id) => String((createdBefore.get(id) as Row | undefined)?.created_at ?? "") < monthAgo).length,
-          generations: gens.map(({ ids: _ids, ...g }) => g),
+          implex: { found: totalFound, distinct: distinctIds.size, rate: totalFound ? 1 - distinctIds.size / totalFound : 0 },
+          generations: gens.map(({ ids: _ids, ...g }) => ({ ...g, implex: g.found ? 1 - g.distinct / g.found : 0 })),
           unsourced,
           origins,
           originsUnknown,
@@ -457,6 +464,7 @@ export const dashboardRoutes =
         ancestors,
         research,
         corrections,
+        related: relatedSummary(db, ancestors?.rootId ?? null),
         birthdays,
         ephemeris,
         backup,

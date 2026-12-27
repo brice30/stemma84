@@ -25,6 +25,9 @@ export function FanChart({
   onClick,
   onDoubleClick,
   onAdd,
+  times,
+  hoverId,
+  onHover,
 }: {
   layout: FanLayout;
   people: Record<string, TreePerson>;
@@ -32,6 +35,10 @@ export function FanChart({
   onClick: (id: string) => void;
   onDoubleClick: (id: string) => void;
   onAdd: (sector: FanSector) => void;
+  /** Nombre de cases de chaque personne dans l'éventail (2 ou plus : implexe). */
+  times: Map<string, number>;
+  hoverId: string | null;
+  onHover: (id: string | null) => void;
 }) {
   const { cx, cy } = layout;
   const root = people[rootId]!;
@@ -48,21 +55,26 @@ export function FanChart({
       {layout.sectors.map((s) => {
         const person = s.personId ? people[s.personId] : null;
         const name = person ? [person.surname.toUpperCase(), person.given].filter(Boolean).join(" ") : "";
-        const label = person ? `Sosa ${s.sosa} · ${name}${years(person) ? ` (${years(person)})` : ""}` : t(s.add?.relation === "father" ? "tree.addFather" : "tree.addMother");
+        const n = s.personId ? (times.get(s.personId) ?? 1) : 1;
+        const label = person ? `${n > 1 ? `×${n} · ` : ""}Sosa ${s.sosa} · ${name}${years(person) ? ` (${years(person)})` : ""}` : t(s.add?.relation === "father" ? "tree.addFather" : "tree.addMother");
         return (
           <g
             key={s.key}
-            className={`fan-sector${person ? ` lineage-${s.lineage} sex-${person.sex}` : " fan-add"}`}
+            className={`fan-sector${n > 1 ? " repeated" : ""}${n > 1 && s.personId === hoverId ? " same-person" : ""}${person ? ` lineage-${s.lineage} sex-${person.sex}` : " fan-add"}`}
             role="button"
             tabIndex={0}
             aria-label={label}
             onClick={() => activate(s)}
+            onMouseEnter={() => onHover(n > 1 ? s.personId : null)}
+            onMouseLeave={() => onHover(null)}
+            onFocus={() => onHover(n > 1 ? s.personId : null)}
+            onBlur={() => onHover(null)}
             onDoubleClick={() => s.personId && onDoubleClick(s.personId)}
             onKeyDown={(e) => onKey(e, s)}
           >
             <title>{`${label}\n${person ? t("tree.cardHint") : ""}`}</title>
             <path d={s.path} />
-            {person ? <SectorText sector={s} person={person} cx={cx} cy={cy} /> : s.generation < RADIAL_FROM && <AddMark sector={s} cx={cx} cy={cy} />}
+            {person ? <SectorText sector={s} person={person} times={n} cx={cx} cy={cy} /> : s.generation < RADIAL_FROM && <AddMark sector={s} cx={cx} cy={cy} />}
           </g>
         );
       })}
@@ -90,9 +102,10 @@ export function FanChart({
   );
 }
 
-function SectorText({ sector: s, person, cx, cy }: { sector: FanSector; person: TreePerson; cx: number; cy: number }) {
+function SectorText({ sector: s, person, times, cx, cy }: { sector: FanSector; person: TreePerson; times: number; cx: number; cy: number }) {
   const mid = (s.a0 + s.a1) / 2;
-  const surname = person.surname.toUpperCase();
+  // « ×2 » devant le nom d'un ancêtre présent plusieurs fois.
+  const surname = `${times > 1 ? `×${times} ` : ""}${person.surname.toUpperCase()}`;
   const given = person.given;
 
   if (s.generation < RADIAL_FROM) {

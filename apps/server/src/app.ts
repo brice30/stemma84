@@ -21,6 +21,7 @@ import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
 import { cleanupRoutes } from "./routes/cleanup.ts";
 import { fullTreeRoutes } from "./routes/full-tree.ts";
+import { relatedRoutes } from "./routes/related.ts";
 import { Thumbnails } from "./media/thumbnails.ts";
 import { mediaRoutes, portraitRoutes, renameSourceImages, repairViews, sourceImageRoutes, waitsForRefiling } from "./routes/media.ts";
 import { convertedSummary, convertStoredImages } from "./media/convert-stored.ts";
@@ -176,6 +177,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(kinshipRoutes(store), { prefix: "/api/tree" });
   await app.register(compactRoutes(store), { prefix: "/api/tree" });
   await app.register(fullTreeRoutes(store), { prefix: "/api/tree" });
+  await app.register(relatedRoutes(store), { prefix: "/api/related" });
   await app.register(dashboardRoutes(store, backups), { prefix: "/api/dashboard" });
   await app.register(checkRoutes(store), { prefix: "/api/checks" });
   await app.register(syncHubRoutes(store, config.mediaDir), { prefix: "/api/sync" });

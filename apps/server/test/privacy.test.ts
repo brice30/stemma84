@@ -174,6 +174,132 @@ describe("comptes et liens de partage", () => {
   });
 });
 
+describe("choix de ce qui est montré", () => {
+  const PLACE_NOTE = "note de lieu discrète";
+  /** La famille, avec un événement privé et une note privée sur Pierre. */
+  async function familyWithPrivateActs() {
+    const f = await family();
+    const occupation = await event({ personId: f.pierre, type: "OCCU", details: "Contrebandier" });
+    expect((await owner.request("PATCH", `/api/events/${occupation}`, { isPrivate: true })).status).toBe(200);
+    t.store.db.prepare("UPDATE sources SET is_private = 1 WHERE id = ?").run(f.pierreSource);
+    t.store.db.prepare("UPDATE places SET notes = ?, notes_private = 1").run(PLACE_NOTE);
+    return f;
+  }
+  const openLink = async (shows?: object) => {
+    const link = (await owner.request("POST", "/api/accounts/links", { label: "Famille", shows })).json as { id: string; token: string };
+    const visitor = browser(t.app);
+    expect((await visitor.request("POST", "/api/auth/link", { token: link.token })).status).toBe(200);
+    return { visitor, id: link.id };
+  };
+  const ids = async (visitor: ReturnType<typeof browser>) => ((await visitor.request("GET", "/api/persons")).json as { id: string }[]).map((p) => p.id).sort();
+
+  it("tout, sauf les actes et notes privés", async () => {
+    const f = await familyWithPrivateActs();
+    const { visitor } = await openLink({ living: true, privatePeople: true });
+    expect(await ids(visitor)).toEqual([f.pierre, f.anne, f.louis, f.zoe, f.lea, f.paul].sort());
+    expect(JSON.stringify((await visitor.request("GET", `/api/persons/${f.louis}`)).json)).toContain("1990");
+    expect((await visitor.request("GET", `/api/media/${f.zoeImage}/file`)).status).toBe(200);
+    expect(JSON.stringify((await visitor.request("GET", `/api/persons/${f.pierre}`)).json)).not.toContain("Contrebandier");
+    expect((await visitor.request("GET", `/api/sources/${f.pierreSource}`)).status).toBe(404);
+    const dashboard = (await visitor.request("GET", "/api/dashboard")).json;
+    expect(dashboard.people.living).toBe(2);
+    // Toujours en lecture seule, sans export ni comptes.
+    expect((await visitor.request("PATCH", `/api/persons/${f.louis}`, { sex: "F" })).status).toBe(403);
+    expect((await visitor.request("GET", "/api/gedcom/export")).status).toBe(403);
+    expect((await visitor.request("GET", "/api/accounts")).status).toBe(403);
+  });
+
+  it("chaque choix est séparé, et change sans refaire le lien", async () => {
+    const f = await familyWithPrivateActs();
+    const { visitor, id } = await openLink();
+    const other = await openLink({ living: true });
+    const dead = [f.pierre, f.anne, f.louis];
+    expect(await ids(visitor)).toEqual([...dead].sort());
+    expect(await ids(other.visitor)).toEqual([...dead, f.zoe, f.lea].sort());
+    const change = (shows: unknown) => owner.request("PATCH", `/api/accounts/${id}`, { shows });
+
+    expect((await change({ privatePeople: true })).status).toBe(200);
+    expect(await ids(visitor)).toEqual([...dead, f.paul].sort());
+    // Un choix partiel garde les autres.
+    expect((await change({ privateActs: true })).status).toBe(200);
+    expect(await ids(visitor)).toEqual([...dead, f.paul].sort());
+    expect(JSON.stringify((await visitor.request("GET", `/api/persons/${f.pierre}`)).json)).toContain("Contrebandier");
+    expect((await visitor.request("GET", `/api/sources/${f.pierreSource}`)).status).toBe(200);
+    // L'autre lien n'a pas bougé ; remasquer marche aussi.
+    expect(await ids(other.visitor)).toEqual([...dead, f.zoe, f.lea].sort());
+    await change({ privatePeople: false, privateActs: false });
+    expect(await ids(visitor)).toEqual([...dead].sort());
+
+    expect((await change({ living: "oui" })).status).toBe(400);
+    expect((await visitor.request("PATCH", `/api/accounts/${id}`, { shows: { living: true } })).status).toBe(403);
+    const accounts = (await owner.request("GET", "/api/accounts")).json as { id: string; shows: object }[];
+    expect(accounts.find((a) => a.id === id)!.shows).toEqual({ living: false, privatePeople: false, privateActs: false });
+  });
+
+  it("la note privée d'un lieu suit le choix des actes et notes", async () => {
+    await familyWithPrivateActs();
+    for (const privateActs of [false, true]) {
+      const copy = memoryCopy(t.store.db);
+      sanitize(copy, new Date("2026-06-01"), { living: true, privatePeople: true, privateActs });
+      const notes = JSON.stringify(copy.prepare("SELECT notes FROM places").all());
+      copy.close();
+      expect(notes.includes(PLACE_NOTE)).toBe(privateActs);
+    }
+  });
+});
+
+describe("règles de confidentialité", () => {
+  const rules = async (privacy: object) => {
+    const current = (await owner.request("GET", "/api/preferences")).json;
+    return owner.request("PUT", "/api/preferences", { ...current, privacy: { ...current.privacy, ...privacy } });
+  };
+
+  it("les durées et les personnes sans date se règlent", async () => {
+    const f = await family();
+    const sans = await person("Sans", "Date", "U");
+    const at = new Date("2026-06-01");
+    const now = () => [...livingPersonIds(t.store.db, at)].sort();
+    expect(now()).toEqual([f.zoe, f.lea, sans].sort());
+    expect((await rules({ undatedIsLiving: false })).status).toBe(200);
+    expect(now()).toEqual([f.zoe, f.lea].sort());
+    // Un parent sans date dont l'enfant est récent n'est pas « sans aucune date ».
+    const pere = (await relative(f.lea, { relation: "child", newPerson: { given: "Tom", surname: "Vivante", sex: "M" } })).personId;
+    await event({ personId: pere, type: "BIRT", date: "2020" });
+    const autre = await person("Autre", "Parent", "U");
+    const enfant = (await relative(autre, { relation: "child", newPerson: { given: "Max", surname: "Vivante", sex: "M" } })).personId;
+    await event({ personId: enfant, type: "BIRT", date: "2015" });
+    expect(now()).toEqual([f.zoe, f.lea, pere, autre, enfant].sort());
+    // Née en 1926 : 100 ans en 2026, mais encore vivante avec un seuil de 110 ans.
+    const agee = await person("Agée", "Ancienne", "F");
+    await event({ personId: agee, type: "BIRT", date: "1926" });
+    expect(now()).not.toContain(agee);
+    await rules({ livingYears: 110 });
+    expect(now()).toContain(agee);
+    expect((await owner.request("GET", "/api/accounts/living")).json.count).toBe(livingPersonIds(t.store.db).size);
+    // Une durée trop courte est ramenée au minimum permis ; le changement est au journal.
+    expect((await rules({ livingYears: 5, parentYears: 1 })).json.privacy).toMatchObject({ livingYears: 75, parentYears: 50 });
+    const logged = t.store.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'privacy_changed'").get() as { n: number };
+    expect(logged.n).toBe(3);
+  });
+
+  it("un nouvel accès prend les cases cochées d'avance, un lecteur suit les nouvelles règles", async () => {
+    const f = await family();
+    const { reader, id } = await readerSession();
+    expect((await reader.request("GET", "/api/accounts/living")).status).toBe(403);
+    expect((await reader.request("PUT", "/api/preferences", {})).status).toBe(403);
+    const sans = await person("Sans", "Date", "U");
+    const seen = async () => ((await reader.request("GET", "/api/persons")).json as { id: string }[]).map((p) => p.id);
+    expect(await seen()).not.toContain(sans);
+    await rules({ undatedIsLiving: false, shows: { living: true, privatePeople: false, privateActs: false } });
+    expect(await seen()).toContain(sans);
+    expect(await seen()).not.toContain(f.zoe);
+    const link = (await owner.request("POST", "/api/accounts/links", { label: "Nouveau" })).json.id as string;
+    const accounts = (await owner.request("GET", "/api/accounts")).json as { id: string; shows: { living: boolean } }[];
+    expect(accounts.find((a) => a.id === link)!.shows.living).toBe(true);
+    expect(accounts.find((a) => a.id === id)!.shows.living).toBe(false);
+  });
+});
+
 describe("lecteurs et fichiers", () => {
   it("un lecteur ne peut pas exporter l'arbre, ni ouvrir l'image d'une source cachée", async () => {
     const f = await family();

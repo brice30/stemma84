@@ -20,6 +20,7 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 | `dictionary_entries` | dictionnaires de l'arbre : noms, prénoms (avec sexe par défaut), professions, titres ; variantes rattachées à une forme principale |
 | `notes` | les notes d'une personne ou d'un couple, plusieurs par fiche : générale ou de recherche |
 | `families`, `family_children` | les couples et leurs enfants, avec la nature du lien (naturel, adopté, légitimé…) |
+| `multiple_births` | les naissances multiples confirmées, écartées ou indiquées à la main ; celles que les dates montrent sont calculées, pas enregistrées |
 | `events` | naissances, baptêmes, mariages, décès, recensements, service militaire… rattachés à une personne ou à un couple ; avec l'âge écrit dans l'acte (`age`, ou `husband_age` et `wife_age` pour un couple), sous la forme de la balise GEDCOM AGE (`35y 3m`, `<1y`, `~40y` pour « environ ») ou tel qu'écrit s'il n'est pas compris |
 | `event_participants` | témoins, parrain, marraine, déclarant, officiant d'un événement, avec leur signature (balise GEDCOM ASSO) |
 | `places` | communes et paroisses : code postal, département, région, code INSEE, coordonnées, commune actuelle pour une commune disparue ; `keep_case` (respecter la saisie), `notes` et `notes_private` (migration 021), `merged_into_id` (variante d'un autre lieu : ancien nom, autre orthographe). Les subdivisions (adresse, hameau) ne sont pas une table : ce sont les `place_detail` des événements du lieu, avec `place_detail_latitude` et `place_detail_longitude` |

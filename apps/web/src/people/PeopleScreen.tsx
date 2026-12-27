@@ -11,6 +11,14 @@ import { PersonRecord } from "./PersonRecord.tsx";
 import { NewPersonForm } from "./editing.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { PersonMarks } from "../related/Badges.tsx";
+import { NO_MARKS, showsMarks, useAllMarks, type Marks } from "../related/marks.ts";
+
+/** Filtres de la liste d'après les liens de sang et les naissances multiples. */
+const FILTERS = ["all", "relatedSpouses", "fromRelated", "multiple"] as const;
+type Filter = (typeof FILTERS)[number];
+const kept = (filter: Filter, marks: Marks, id: string) =>
+  filter === "all" || (filter === "multiple" ? marks.birthOf.has(id) : marks[filter].has(id));
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 /** Letter a person is filed under: first letter of the surname, without accent ("É" goes with "E"). */
@@ -71,6 +79,9 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
   // Changes after an edit, so that names, years and gauges are read again.
   const [listVersion, setListVersion] = useState(0);
   const refresh = () => setListVersion((v) => v + 1);
+  const allMarks = useAllMarks(listVersion);
+  const marks = showsMarks() ? allMarks : NO_MARKS;
+  const [filter, setFilter] = useState<Filter>("all");
 
   useEffect(() => {
     api<PersonListItem[]>("GET", "/api/persons")
@@ -84,9 +95,10 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
   const shown = useMemo(() => {
     if (!people) return [];
     const q = fold(query.trim());
-    if (!q) return people;
-    return people.filter((p) => fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q));
-  }, [people, query]);
+    const list = filter === "all" ? people : people.filter((p) => kept(filter, allMarks, p.id));
+    if (!q) return list;
+    return list.filter((p) => fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q));
+  }, [people, query, filter, allMarks]);
 
   if (error) return <p className="error">{error}</p>;
   if (!people) return <p className="hint">{t("common.loading")}</p>;
@@ -94,6 +106,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
   const created = (id: string) => {
     setCreating(false);
     setQuery("");
+    setFilter("all");
     refresh();
     setSelectedId(id);
     requestAnimationFrame(() => document.getElementById(`person-${id}`)?.scrollIntoView({ block: "nearest" }));
@@ -158,6 +171,16 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
             </button>
           )}
         </div>
+        <label className="people-filter">
+          {t("people.filter")}
+          <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+            {FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(`people.filter.${f}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="people-rows">
           {shown.map((p) => (
             <button key={p.id} id={`person-${p.id}`} data-person-id={p.id} className={`person-row ${p.id === selectedId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
@@ -166,6 +189,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
                 <span className="years">{years(p)}</span>
               </span>
               <span className="row-end">
+                <PersonMarks id={p.id} marks={marks} short />
                 <PendingBadge pending={p.pending} />
                 {p.isComplete ? <CompleteMark /> : <Gauge states={p.gauge} />}
               </span>

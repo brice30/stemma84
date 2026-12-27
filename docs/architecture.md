@@ -49,7 +49,7 @@ Sauvegarder ce dossier suffit à tout sauvegarder.
 
 - **Propriétaire** : tout.
 - **Éditeur** : modifie l'arbre, ne gère pas les comptes.
-- **Lecteur** (famille), par compte ou par lien de partage : consulte uniquement. Les personnes vivantes et tout ce qui est marqué « privé » sont retirés par le serveur, qui lui répond depuis une copie expurgée de la base (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md), « Partage avec la famille », pour la règle qui décide qui est vivant).
+- **Lecteur** (famille), par compte ou par lien de partage : consulte uniquement. Les personnes vivantes et tout ce qui est marqué « privé » sont retirés par le serveur, sauf ce que le propriétaire choisit de lui montrer ; le serveur lui répond depuis une copie expurgée de la base (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md), « Partage avec la famille », pour la règle qui décide qui est vivant).
 
 ## Synchronisation (travail hors ligne)
 
@@ -63,6 +63,16 @@ Le but : travailler sur le portable sans connexion, en salle d'archives, puis re
 6. **Médias.** Les fichiers sont transférés séparément, identifiés par leur empreinte SHA-256 : un fichier déjà présent n'est jamais renvoyé.
 
 L'iPad travaille connecté au serveur. Le détail (clé d'un portable, ordre de l'échange, conflits, recopie) est dans [synchronisation.md](synchronisation.md).
+
+## Couples apparentés et naissances multiples
+
+`apps/server/src/persons/related.ts` calcule les liens de sang, `births.ts` les naissances multiples ; les routes sont dans `routes/related.ts` (`/api/related/…`) et une seule, `/marks`, donne aux écrans tous leurs repères.
+
+- **Chemins** : pour chaque ancêtre commun, les paires de lignées qui n'ont que lui en commun. Un ancêtre des ancêtres communs n'est donc pas recompté. Deux époux ancêtres ensemble forment un seul lien.
+- **Coefficient** : calculé à part, par la récurrence du coefficient de parenté, exacte même quand les liens sont très nombreux ; la liste des liens montrés, elle, est limitée.
+- **Boucles de filiation** (données abîmées par un import) : le lien fautif est ignoré pendant le calcul.
+- **Cache** : en mémoire, un par base ouverte. Après une écriture, la filiation, les unions et les dates sont comparées à celles du calcul précédent ; seules les personnes changées et leur descendance sont recalculées. Un lecteur a sa propre base sans les personnes masquées, donc son propre cache : rien n'y transparaît d'un lien passant par une personne masquée.
+- **Statut** : seules les décisions de l'utilisateur sont enregistrées (table `multiple_births`) ; ce qui est détecté ne l'est jamais.
 
 ## Import GEDCOM
 

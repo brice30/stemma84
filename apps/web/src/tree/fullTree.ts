@@ -47,6 +47,8 @@ export interface FullLine {
   /** Union que le trait dessine : toutes ses parties ont la même couleur. */
   family: string;
   colour: number;
+  /** Trait qui relie les conjoints (et non les enfants). */
+  couple: boolean;
   /** Cadre du trait, pour ne dessiner que ce qui est à l'écran. */
   x1: number;
   y1: number;
@@ -133,7 +135,7 @@ function spread(groups: Group[], wanted: number[]): void {
 
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 
-export function layoutFull(data: FullData): FullLayout {
+export function layoutFull(data: FullData, twins: ReadonlyMap<string, string> = new Map()): FullLayout {
   const sexOf = (id: string) => data.people[id]?.sex ?? "U";
   const families = data.families
     .map((f) => ({ ...f, partners: f.partners.filter((p) => data.people[p]), children: f.children.filter((c) => data.people[c]) }))
@@ -226,7 +228,7 @@ export function layoutFull(data: FullData): FullLayout {
   let width = 0;
   let shelfWidth = 0;
   for (const block of blocks) {
-    const drawn = layoutBlock(block, familiesOf, groupOf);
+    const drawn = layoutBlock(block, familiesOf, groupOf, twins);
     shelfWidth ||= Math.max(drawn.width, 3000);
     if (shelfX > MARGIN && shelfX + drawn.width > shelfWidth + MARGIN) {
       shelfX = MARGIN;
@@ -279,6 +281,7 @@ function settleRows(block: Group[]): void {
 interface Segment {
   family: string;
   colour: number;
+  couple: boolean;
   points: [number, number][];
 }
 
@@ -308,7 +311,7 @@ function verticals() {
   };
 }
 
-function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, groupOf: Map<string, Group>) {
+function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, groupOf: Map<string, Group>, twins: ReadonlyMap<string, string>) {
   const rows: Group[][] = [];
   for (const g of block) (rows[g.row] ??= []).push(g);
 
@@ -399,7 +402,8 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
   for (const { family, g } of list) {
     const top = tops[g.row]!;
     const colour = colourOf.get(family)!;
-    const draw = (...points: [number, number][]) => segments.push({ family: family.id, colour, points });
+    let couple = true;
+    const draw = (...points: [number, number][]) => segments.push({ family: family.id, colour, couple, points });
     const [a, b] = family.partners.map(centre).sort((m, n) => m - n);
     let from = top + FULL_H;
     if (a !== undefined && b !== undefined && a !== b) {
@@ -417,6 +421,7 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
       }
       labels.push({ key: family.id, x: px((a + b) / 2), y: lane === undefined ? top + FULL_H + 2 : from + 2, colour, family });
     }
+    couple = false;
     const bar = bars.get(family);
     if (!bar) continue;
     const barY = bar.row >= 0 ? tops[bar.row]! + FULL_H + ROW_GAP + extra(bar.row) - 16 + bar.lane * LANE : tops[0]! - 12;
@@ -426,11 +431,29 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
       ends.push(x);
       draw([x, from], [x, barY]);
     }
+    const born = new Map<string, { x: number; low: number }[]>();
     for (const c of family.children) {
       const low = tops[groupOf.get(c)!.row]!;
       const x = place(px(centre(c)), Math.min(barY, low), Math.max(barY, low));
-      ends.push(x);
-      draw([x, barY], [x, low]);
+      const key = twins.has(c) ? `t${twins.get(c)}` : c;
+      born.set(key, [...(born.get(key) ?? []), { x, low }]);
+    }
+    for (const group of born.values()) {
+      const [lo, hi] = [Math.min(...group.map((c) => c.x)), Math.max(...group.map((c) => c.x))];
+      if (group.length === 1 || group.some((c) => c.low <= barY)) {
+        for (const c of group) {
+          ends.push(c.x);
+          draw([c.x, barY], [c.x, c.low]);
+        }
+        continue;
+      }
+      // Jumeaux, triplés… : un même départ sur la barre, puis une petite barre à eux.
+      const own = barY + LANE / 2;
+      const mid = place((lo + hi) / 2, barY, own);
+      ends.push(mid);
+      draw([mid, barY], [mid, own]);
+      draw([lo, own], [hi, own]);
+      for (const c of group) draw([c.x, own], [c.x, c.low]);
     }
     const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
     if (hi > lo) draw([lo, barY], [hi, barY]);
@@ -475,9 +498,9 @@ function facesAway(g: Group): boolean {
   return own.reduce((s, x, i) => s + (x - mo) * (parents[i]! - mp), 0) < 0;
 }
 
-function lineOf({ family, colour, points }: Segment, dx: number, dy: number): FullLine {
+function lineOf({ family, colour, couple, points }: Segment, dx: number, dy: number): FullLine {
   const at = points.map(([x, y]) => [x + dx, y + dy] as const);
   const xs = at.map((p) => p[0]);
   const ys = at.map((p) => p[1]);
-  return { family, colour, d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+  return { family, colour, couple, d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
 }

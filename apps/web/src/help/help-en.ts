@@ -12,6 +12,10 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 - Each **tile** gives a key figure (people, ancestors, sources, places, media, research, corrections, backup). The **Details** link opens the matching screen.
 - The **charts** (births and deaths per quarter century, ancestors per generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
 - The **Ancestors** tile counts the ancestors of the **main person** (usually you), who can be changed from that tile.
+- **Most original first names**: the names in the tree least given in France since 1900, according to Insee, with the people who bear them. A typing mistake may slip in: correct it in **Settings → Dictionaries**.
+- **Ancestors per generation** gives the **pedigree collapse**: the share of ancestors already counted elsewhere, because two lines meet.
+- **Related couples**: spouses who share an ancestor, sorted by degree, period or place. **Crossings between branches**: two of your blood relatives who formed a couple without being related to each other, for instance an uncle on the father's side and a cousin on the mother's side.
+- **Multiple births**: twins, triplets…, their share of all deliveries, sexes, periods, branches and survival at one year.
 
 ## Limiting to a period
 1. At the top right, type the first and last year (for example 1700 and 1850).
@@ -31,6 +35,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 - Type a surname or given name in the search box at the top: the list narrows as you type (accents do not matter).
 - The **A to Z bar** jumps to the surnames starting with that letter.
 - The coloured bars next to a name show how complete the record is; a green ✓ marks a record flagged **finished**, an orange badge the number of pending research tasks and corrections.
+- The **Show** list keeps only **related spouses**, **children of related couples** or **multiple births**. The badges “Related” and “Twins” also mark them in the list.
 
 ## Opening and creating a record
 - Click a name to open the **record** next to the list.
@@ -47,6 +52,8 @@ To link the person to their family, open the record and use the **Parents** and 
 - The **dot** before an event shows whether it is complete (filled), to complete (orange: hover to see what is missing) or empty.
 - On iPad, **holding the Apple Pencil over a name**, without touching the screen, shows a small card: years, birth, death, parents.
 - Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
+- **“Related, degree 6”** on a union: the spouses share an ancestor. Click to see the relationship, the civil and canonical degrees, the inbreeding of the children and both lines. **“Crossing”**: both spouses are related to the main person, but not to each other.
+- **“Twins with…”** above the siblings leads to the other children of the same birth.
 
 ## Editing
 1. Click **Edit**, at the top right: the editing controls appear. The mode stays on when you move to a relative, until **Done**.
@@ -73,6 +80,7 @@ Both notes show apart from the other notes, one field per line. A note already t
 3. Choose **New person** (created on the spot) or **Person in the tree** (searched by name).
    For a new child, the **date and place of birth** are typed in the same form; for a married spouse, those of the **marriage**. **Add and add another child** chains a family of siblings.
 4. The crossed-out ⛓ icon removes a link without deleting the person.
+5. **Twins, triplets…**: Stemma84 recognises them when the dates of birth are complete and within one day. **Confirm** or **Dismiss** settles it; when a date is missing, **Multiple birth…** lets you tick the siblings born at the same time.
 
 ## Citing a source
 1. On the line of an event without a source, **+ Source**; or, with the event expanded, **+ Cite a source**.
@@ -101,6 +109,12 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 - **Fan**: ancestors in a circle, best for 10 generations and more; the opening can be set (180°, 240°, 360°).
 - **Relationship**: how the person in the centre is related to someone else, drawn from the common ancestor.
 - **Timeline**: the person's life in order, with their age and their relatives' events.
+
+## Marks
+- **Double line** between two spouses: they share an ancestor. **Dashes**: crossing between two branches of the main person.
+- **×2, ×3**: the person appears several times in the view; hovering lights up all their places. In the whole tree, where everyone is drawn once, the figure counts their places among the main person's ancestors.
+- **Twins** start from the same line and bear the badge “Twins”.
+- These marks can be hidden in **Settings → Display**.
 
 ## Moving around
 - **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; the third button shows everything.
@@ -423,7 +437,7 @@ If a backup fails, a red banner appears at the top of the application. An error 
 ## Giving someone an account
 1. **Add an account**: display name, username, and the role:
 - **editor**: enters and edits the tree, and sees everything;
-- **reader**: browses, without living people or anything marked private.
+- **reader**: browses without changing anything; you choose what they see.
 2. Stemma84 shows a **temporary password**, displayed only once: pass it on to the person.
 3. They sign in with it, then choose their own password.
 4. If they forget it, a new temporary password can be given from the same list.
@@ -434,8 +448,20 @@ If a backup fails, a red banner appears at the top of the application. An error 
 3. Opening it, one browses the tree as a reader.
 4. Anyone with the address can open it: **Suspend** or delete the link when it is no longer needed.
 
-## What a reader sees
-Deceased people, their events, sources, images and notes. **Living people** appear nowhere: a person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). To also hide a deceased person, a source or an event, tick **Private**.`,
+## Choosing what is shown
+At first, a reader or a link only shows deceased people, without anything private: **so you do not appear yourself**. Three boxes, when creating it or later with **What is shown**, let you add:
+- **living people**;
+- **records marked private**;
+- **private events and notes** (events, sources, images and notes).
+
+To share everything except private events and notes, tick the first two boxes. To share everything, tick all three. A link already sent follows the new choice: no need to create another one.
+
+Before showing living people, ask for their consent: anyone who has the link will see their dates, places and photos.
+
+## Who is deemed living
+A person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). The **Privacy rules** box lets you change these durations, stop deeming people without any date to be living, and choose the boxes ticked in advance for a new access. These rules also apply to the GEDCOM export and the birthdays.
+
+ To hide a deceased person, a source or an event, tick **Private**.`,
 
   "help.settings.tokens.title": "Connecting Claude (AI access)",
   "help.settings.tokens.body": `You can ask Claude, Anthropic's assistant, to read your tree and suggest additions ("here is the transcription of the record: suggest the events"). It goes through Stemma84's **MCP server**. Stemma84 needs no subscription or API key. Two ways to connect it:
@@ -512,7 +538,8 @@ Each device has its own countries: they are neither backed up nor synchronised. 
 
 - **Language**: French or English. Only the interface changes; names, places, sources and notes stay as they were entered.
 - **Source markers**: the signs marking, in the source list, a transcribed source (T) and a source with images (M). Letters, emojis (📝 🖼️) or signs of your choice.
-- **Date symbols**: the signs before dates in the tree: genealogical symbols (* birth, ⚭ union, † death), letters, emojis, or your own.`,
+- **Date symbols**: the signs before dates in the tree: genealogical symbols (* birth, ⚭ union, † death), letters, emojis, or your own.
+- **Kinship marks**: shows or hides the badges and lines of related couples, crossings and multiple births.`,
 
   "help.settings.security.title": "Account security",
   "help.settings.security.body": `## Changing your password

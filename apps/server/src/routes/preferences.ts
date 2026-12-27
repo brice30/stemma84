@@ -10,6 +10,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import { withDefaults, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import { audit } from "../auth/audit.ts";
 import { requireRole } from "../auth/guard.ts";
 
 export function readPreferences(store: Store): Preferences {
@@ -24,6 +25,7 @@ export const preferencesRoutes =
 
     app.put("/", async (request, reply) => {
       if (!requireRole(request, reply, "owner")) return;
+      const before = readPreferences(store).privacy;
       const value = withDefaults(request.body);
       store.db
         .prepare(
@@ -31,6 +33,10 @@ export const preferencesRoutes =
            ON CONFLICT(id) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
         )
         .run(JSON.stringify(value), new Date().toISOString(), request.user!.id);
+      // Les règles de confidentialité décident de ce que voient les lecteurs : leur changement est au journal.
+      if (JSON.stringify(before) !== JSON.stringify(value.privacy)) {
+        audit(store.realDb, { action: "privacy_changed", userId: request.user!.id, username: request.user!.username, ip: request.ip, detail: { ...value.privacy } });
+      }
       return value;
     });
   };

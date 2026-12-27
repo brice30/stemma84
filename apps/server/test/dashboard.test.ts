@@ -1,6 +1,11 @@
 // Tableau de bord : chiffres de l'arbre, ancêtres de la personne de référence. Famille fictive.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_PREFERENCES, regionOfDepartment } from "@stemma84/core";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { oneLetterApart, rareNames } from "../src/persons/rare-names.ts";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -56,8 +61,8 @@ describe("tableau de bord", () => {
     d = (await b.request("GET", "/api/dashboard")).json;
     expect(d.ancestors).toMatchObject({ rootId: jean, rootName: "DUPONT Jean Pierre", total: 3 });
     expect(d.ancestors.generations).toEqual([
-      { generation: 2, theoretical: 2, found: 2, distinct: 2 },
-      { generation: 3, theoretical: 4, found: 1, distinct: 1 },
+      { generation: 2, theoretical: 2, found: 2, distinct: 2, implex: 0 },
+      { generation: 3, theoretical: 4, found: 1, distinct: 1, implex: 0 },
     ]);
     // Génération 1 : naissance et décès de Jean, non sourcés ; génération 2 : 2 naissances (1 sourcée) et le mariage.
     expect(d.ancestors.unsourced.slice(0, 2)).toEqual([
@@ -150,6 +155,36 @@ describe("tableau de bord", () => {
     const unions = (await b.request("GET", "/api/dashboard")).json.unions;
     expect(unions.total).toBe(before + 2);
     expect(unions).toMatchObject({ free: 1, other: 1 });
+  });
+
+  it("range les prénoms les plus originaux, sans fautes de frappe ni prénoms courants", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "stemma-prenoms-"));
+    const file = path.join(dir, "catalogues.db");
+    const catalogue = new DatabaseSync(file);
+    catalogue.exec(`CREATE TABLE given_names (name TEXT, folded TEXT, usual_sex TEXT, births_male INTEGER, births_female INTEGER);
+      INSERT INTO given_names VALUES ('Marie', 'marie', 'F', 100, 900000), ('Antoine', 'antoine', 'M', 300000, 0),
+        ('Cunégonde', 'cunegonde', 'F', 0, 30), ('Cunegonde', 'cunegonde', 'F', 0, 5), ('Pancrace', 'pancrace', 'M', 95, 0);`);
+    catalogue.close();
+    try {
+      const add = async (given: string) => (await b.request("POST", "/api/persons", { given, surname: "Exemple", sex: "U" })).json.id as string;
+      const first = await add("Marie-Cunégonde");
+      await b.request("POST", "/api/events", { personId: first, type: "BIRT", date: "1820" });
+      for (let i = 0; i < 4; i++) await add('Marie "Pancrace"');
+      await add("Antoinne"); // une lettre de trop : faute probable
+      await add("Inconnu");
+      await add("Zéphirolin");
+      const list = rareNames(t.store.realDb, 10, file);
+      expect(list.map((r) => [r.name, r.births, r.persons])).toEqual([["Zéphirolin", 0, 1], ["Cunégonde", 35, 1], ["Pancrace", 95, 4]]);
+      expect(list[1]!.bearers).toEqual([{ id: first, name: expect.stringContaining("EXEMPLE"), year: 1820 }]);
+      expect(list[2]!.bearers).toHaveLength(3);
+      expect(rareNames(t.store.realDb, 10, path.join(dir, "absent.db"))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    expect(oneLetterApart("jaen", "jean")).toBe(true);
+    expect(oneLetterApart("pierrre", "pierre")).toBe(true);
+    expect(oneLetterApart("jean", "jean")).toBe(false);
+    expect(oneLetterApart("jean", "anne")).toBe(false);
   });
 
   it("trouve la région d'un département", () => {
