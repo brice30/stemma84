@@ -9,6 +9,5 @@ medias
 *.ged
 *.gdz
 !tests/fixtures/*.ged
-**/catalogues/.cache
 sauvegardes
 backups

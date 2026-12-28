@@ -29,11 +29,68 @@ jobs:
       - run: npm test
       - run: npm run build --workspace @stemma84/web
 
-  docker:
-    name: Image Docker
+  # Fichiers publics de l'Insee et de La Poste, dont sont tirés les catalogues :
+  # téléchargés une seule fois, puis transmis aux constructions qui suivent, et
+  # gardés d'une version à l'autre. Un site public en panne ne bloque donc plus
+  # une publication : la dernière copie sert à la place.
+  catalogues:
+    name: Fichiers publics des catalogues
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Mois en cours
+        id: month
+        run: echo "value=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: fichiers-publics
+          key: fichiers-publics-${{ hashFiles('apps/server/src/catalogues/build.ts') }}-${{ steps.month.outputs.value }}
+          restore-keys: fichiers-publics-${{ hashFiles('apps/server/src/catalogues/build.ts') }}-
+      # Une fois par mois : l'ancienne copie n'est remplacée que par un fichier valable.
+      - name: Télécharger
+        id: download
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p fichiers-publics
+          complete=true
+          for url in $(sed -nE 's/^ *url: "(https:[^"]+)".*/\1/p' apps/server/src/catalogues/build.ts); do
+            file="fichiers-publics/$(basename "$url")"
+            if curl -fsSL --retry 6 --retry-all-errors --retry-delay 20 --max-time 180 -o nouveau "$url" \
+              && [ "$(stat -c %s nouveau)" -gt 1000000 ] \
+              && { [ "${url##*.}" != zip ] || unzip -tq nouveau; }; then
+              mv nouveau "$file"
+            elif [ -f "$file" ]; then
+              complete=false
+              echo "::warning::$url ne répond pas : la copie précédente est utilisée."
+            else
+              echo "::error::$url ne répond pas, et aucune copie précédente n'existe. Relancer la vérification plus tard."
+              exit 1
+            fi
+          done
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: steps.download.outputs.complete == 'true'
+        with:
+          path: fichiers-publics
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fichiers-publics
+          path: fichiers-publics
+          if-no-files-found: error
+          retention-days: 7
+
+  docker:
+    name: Image Docker
+    needs: [catalogues]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fichiers-publics
+          path: apps/server/catalogues/.cache
       # Classic builder, without BuildKit: the one some NAS use (Synology).
       # En cas d'échec, la fin du journal est recopiée en annotation : elle se lit
       # sur la page de la vérification, sans avoir à se connecter.
@@ -76,6 +133,10 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fichiers-publics
+          path: apps/server/catalogues/.cache
       - name: Version
         id: version
         run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
@@ -126,7 +187,7 @@ jobs:
   # (onglet « Releases »), créée au besoin. Voir docs/application-windows.md.
   windows:
     name: Application Windows
-    needs: [tests]
+    needs: [tests, catalogues]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     permissions:
@@ -142,6 +203,10 @@ jobs:
             desktop/package-lock.json
       - run: npm ci
       - run: npm run build --workspace @stemma84/web
+      - uses: actions/download-artifact@v4
+        with:
+          name: fichiers-publics
+          path: apps/server/catalogues/.cache
       - run: npm run catalogues --workspace @stemma84/server
       - name: Fabriquer l'installateur
         working-directory: desktop

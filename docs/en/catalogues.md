@@ -32,7 +32,7 @@ They come ready-made, read-only, in a separate file (`catalogues.db`, about 10 M
 
 > Source: Insee, Code officiel géographique as of 1 January 2026; Insee, Fichier des prénoms, 2026 edition; La Poste, Base officielle des codes postaux, November 2026.
 
-**Rebuilding the catalogues**: `npm run catalogues -w @stemma84/server` downloads the files (kept in `apps/server/catalogues/.cache`, outside the repository) then builds `catalogues.db`. The Docker image does it by itself. To be done again once a year, with `--refresh`, after updating the addresses in `apps/server/src/catalogues/build.ts`.
+**Rebuilding the catalogues**: `npm run catalogues -w @stemma84/server` downloads the files (kept in `apps/server/catalogues/.cache`, outside the repository) then builds `catalogues.db`. The Docker image does it by itself. On GitHub, these files are downloaded once a month and kept: if a public site is down, the last copy is used instead. To be done again once a year, with `--refresh`, after updating the addresses in `apps/server/src/catalogues/build.ts`.
 
 These catalogues contain only public reference data, nothing about individuals.
 

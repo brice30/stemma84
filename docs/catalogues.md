@@ -32,7 +32,7 @@ Ils sont fournis tout faits, en lecture seule, dans un fichier séparé (`catalo
 
 > Source : Insee, Code officiel géographique au 1er janvier 2026 ; Insee, Fichier des prénoms, édition 2026 ; La Poste, Base officielle des codes postaux, novembre 2026.
 
-**Reconstruire les catalogues** : `npm run catalogues -w @stemma84/server` télécharge les fichiers (gardés dans `apps/server/catalogues/.cache`, hors du dépôt) puis construit `catalogues.db`. L'image Docker le fait toute seule. À refaire une fois par an, avec `--refresh`, après avoir mis à jour les adresses dans `apps/server/src/catalogues/build.ts`.
+**Reconstruire les catalogues** : `npm run catalogues -w @stemma84/server` télécharge les fichiers (gardés dans `apps/server/catalogues/.cache`, hors du dépôt) puis construit `catalogues.db`. L'image Docker le fait toute seule. Sur GitHub, ces fichiers sont téléchargés une fois par mois et gardés : si un site public est en panne, la dernière copie sert à la place. À refaire une fois par an, avec `--refresh`, après avoir mis à jour les adresses dans `apps/server/src/catalogues/build.ts`.
 
 Ces catalogues ne contiennent que des données publiques de référence, aucune donnée sur des personnes.
 
