@@ -57,6 +57,60 @@ describe("rangement des images", () => {
   });
 });
 
+describe("retirer l'image d'un acte", () => {
+  const images = async (id: string) => (await b.request("GET", `/api/sources/${id}`)).json.images as { id: string; otherActs?: unknown[] }[];
+
+  it("ne touche ni l'exemplaire d'un autre acte, ni l'acte, ses citations et sa transcription, et s'annule", async () => {
+    const a = await act("BAPM", "Baptême (fictif)");
+    const c = await act("BURI", "Sépulture (fictive)", {}, JPEG);
+    const first = await post(`/api/sources/${c.source}/images`, { data: PNG, fileName: "page.png" });
+    await b.request("PATCH", `/api/sources/${c.source}`, { transcription: "L'an mil huit cent" });
+    const order = (await images(c.source)).map((i) => i.id);
+    expect((await images(a.source))[0]!.otherActs).toHaveLength(1);
+    const copyPath = (t.store.realDb.prepare("SELECT path FROM media WHERE id = ?").get(first.mediaId) as { path: string }).path;
+
+    const done = await b.request("POST", `/api/media/${first.mediaId}/remove`, {});
+    expect(done.json).toEqual({ ok: true, sourceId: c.source, revisionId: expect.any(String), erased: 0 });
+    expect((await images(c.source)).map((i) => i.id)).toEqual([c.mediaId]);
+    expect((await images(a.source)).map((i) => i.id)).toEqual([a.mediaId]);
+    expect(existsSync(file(a.path)) && existsSync(file(copyPath))).toBe(true);
+    const source = (await b.request("GET", `/api/sources/${c.source}`)).json;
+    expect(source.transcription).toBe("L'an mil huit cent");
+    expect(source.citations).toHaveLength(1);
+    expect((await b.request("POST", `/api/media/${first.mediaId}/remove`, {})).status).toBe(404);
+
+    expect((await b.request("POST", `/api/revisions/${done.json.revisionId}/undo`, {})).status).toBe(200);
+    expect((await images(c.source)).map((i) => i.id)).toEqual(order);
+    expect((await b.request("GET", `/api/media/${first.mediaId}/file`)).status).toBe(200);
+  });
+
+  it("retire la première image de l'acte puis la remet à sa place, fichiers compris", async () => {
+    const a = await act("BIRT", "Acte de naissance");
+    const second = await post(`/api/sources/${a.source}/images`, { data: JPEG, fileName: "verso.jpg" });
+    const done = await b.request("POST", `/api/media/${a.mediaId}/remove`, {});
+    expect((await b.request("POST", `/api/revisions/${done.json.revisionId}/undo`, {})).status).toBe(200);
+    expect((await images(a.source)).map((i) => i.id)).toEqual([a.mediaId, second.mediaId]);
+    for (const id of [a.mediaId, second.mediaId]) expect((await b.request("GET", `/api/media/${id}/file`)).status).toBe(200);
+  });
+
+  it("n'efface que le fichier de cet acte quand on le demande", async () => {
+    const a = await act("BAPM", "Baptême (fictif)");
+    const c = await act("BURI", "Sépulture (fictive)");
+    expect((await b.request("POST", `/api/media/${c.mediaId}/remove`, { eraseFile: true })).json.erased).toBe(1);
+    expect(existsSync(file(c.path))).toBe(false);
+    expect(existsSync(file(a.path))).toBe(true);
+  });
+
+  it("garde le portrait d'une personne quand l'image quitte l'acte", async () => {
+    const a = await act("BIRT", "Acte de naissance");
+    t.store.realDb.prepare("UPDATE persons SET portrait_media_id = ? WHERE id = ?").run(a.mediaId, a.person);
+    expect((await b.request("POST", `/api/media/${a.mediaId}/remove`, { eraseFile: true })).json.erased).toBe(0);
+    expect(await images(a.source)).toEqual([]);
+    expect(existsSync(file(a.path))).toBe(true);
+    expect((t.store.realDb.prepare("SELECT portrait_media_id AS p FROM persons WHERE id = ?").get(a.person) as { p: string }).p).toBe(a.mediaId);
+  });
+});
+
 describe("vue prise dans la cote (avant la 0.28.1)", () => {
   it("corrige la vue de l'image et de la source, et renomme ; ne touche pas une vue tapée à la main", async () => {
     const a = await act("DEAT", "Acte de décès");

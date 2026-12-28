@@ -5,12 +5,15 @@
  * citée ; s'il y en a plusieurs, on choisit laquelle ; s'il n'y en a aucune, la
  * source de l'acte est créée avec son titre standard, comme depuis le formulaire.
  *
+ * En mode Modifier, la corbeille d'une vignette retire l'image de son acte (useImageRemoval).
+ *
  * La visionneuse montre les images d'une source à la fois, avec sa transcription
  * à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
  */
 import { useRef, useState } from "react";
-import { IconFile, IconFileTypePdf, IconLibraryPhoto, IconPhotoPlus } from "@tabler/icons-react";
+import { IconFile, IconFileTypePdf, IconLibraryPhoto, IconPhotoPlus, IconTrash } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
+import { useImageRemoval } from "../media/DeleteMedia.tsx";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
@@ -62,6 +65,7 @@ export function ActMedia({
   /** Image ouverte : sa source et sa place parmi les images de cette source. */
   const [open, setOpen] = useState<{ sourceId: string; index: number } | null>(null);
   const [moving, setMoving] = useState<{ id: string; sourceId: string; mode: "move" | "share" } | null>(null);
+  const removal = useImageRemoval(onChanged);
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
   // En mode Modifier : glisser une image pour changer sa place, ou la poser sur une autre source de l'événement.
@@ -86,6 +90,7 @@ export function ActMedia({
   };
   /** Une image déjà dans l'arbre, rangée aussi dans l'acte. */
   const pick = async (mediaId: string) => {
+    removal.clear();
     setError("");
     setNotice("");
     try {
@@ -102,6 +107,7 @@ export function ActMedia({
 
   const send = async (files: File[]) => {
     if (files.length === 0) return;
+    removal.clear();
     setError("");
     setNotice("");
     const errors: string[] = [];
@@ -158,6 +164,17 @@ export function ActMedia({
                 </button>
               )}
               {canAdd && (
+                <button
+                  type="button"
+                  className="icon-button thumb-remove"
+                  onClick={() => removal.ask({ id: image.id, sourceId: image.sourceId, name: image.fileName })}
+                  title={t("sourceImages.remove")}
+                  aria-label={t("sourceImages.remove")}
+                >
+                  <IconTrash size={14} />
+                </button>
+              )}
+              {canAdd && (
                 <ThumbTools
                   {...drag.edges({ id: image.id, sourceId: image.sourceId })}
                   onEarlier={() => drag.step({ id: image.id, sourceId: image.sourceId }, -1)}
@@ -170,6 +187,7 @@ export function ActMedia({
           ))}
         </ul>
       )}
+      {removal.view}
       {moving && (
         <MoveImage
           mediaId={moving.id}

@@ -33,6 +33,7 @@ import { dateSortKey, EVIDENCE_KINDS, fold, imageOrderIssue, longDate, parseDate
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
+import { recentSince } from "../persons/tree-figures.ts";
 import { standardTitleOf } from "../sources/titles.ts";
 import { pageSuggestions, samePage, sourceImages } from "./media.ts";
 
@@ -180,7 +181,7 @@ export const sourceRoutes =
       (
         store.db
           .prepare(
-            `SELECT s.id, s.title, s.kind, s.call_number, s.is_private, r.name AS repository, r.kind AS repository_kind, r.department_code,
+            `SELECT s.id, s.title, s.kind, s.call_number, s.is_private, (s.created_at >= ?) AS recent, r.name AS repository, r.kind AS repository_kind, r.department_code,
                     (SELECT COUNT(*) FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL) AS citations,
                     (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images,
                     (s.transcription IS NOT NULL AND trim(s.transcription) <> '') AS has_transcription,
@@ -188,7 +189,7 @@ export const sourceRoutes =
              FROM sources s LEFT JOIN repositories r ON r.id = s.repository_id
              WHERE s.deleted_at IS NULL ORDER BY s.title COLLATE NOCASE`,
           )
-          .all() as Record<string, string | number | null>[]
+          .all(recentSince()) as Record<string, string | number | null>[]
       ).map((s) => ({
         id: String(s.id),
         title: String(s.title),
@@ -201,6 +202,7 @@ export const sourceRoutes =
         hasTranscription: s.has_transcription === 1,
         hasNotes: s.has_notes === 1,
         isPrivate: s.is_private === 1,
+        recent: s.recent === 1,
       })),
     );
 

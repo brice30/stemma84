@@ -6,6 +6,24 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.29.2
+
+**Tableau de bord**
+- Les chiffres et les noms mènent à ce qu'ils comptent. Un clic sur un prénom ouvre les personnes qui le portent ; de même pour les noms, les professions, les générations, les régions, les naissances et décès, les unions, les écarts d'âge et les jumeaux. Sous chaque nom, la liste dit pourquoi la personne y est.
+- Une commune ouvre sa fiche dans Lieux. Les sources récentes ou vides, les médias inutilisés et les recherches d'un département ouvrent leur écran déjà filtré.
+- **Couples apparentés** : un clic sur le lien déplie les deux lignées.
+
+**Individus**
+- Nouvelle liste **Génération** : n'afficher que les ancêtres d'une génération, dans l'ordre Sosa.
+
+**Images d'un acte**
+- La corbeille d'une image, dans la fiche d'une source ou dans un événement déplié de la fiche d'une personne (mode Modifier), la retire de cet acte seulement, après confirmation. L'acte, ses citations et sa transcription restent. Si la même page est aussi rangée dans un autre acte, la question le rappelle et cet exemplaire n'est pas touché.
+- **Retirer** garde le fichier et s'annule : aussitôt avec **Remettre l'image**, ou plus tard depuis l'historique. **Retirer et effacer le fichier** reste possible.
+- Claude peut proposer de retirer une image (`remove_image`). La proposition montre l'image visée, et **Voir l'acte** s'ouvre sur elle.
+
+**Notice**
+- L'aide explique comment corriger un enfant rattaché aux mauvais parents : on retire l'enfant du couple, depuis la fiche du père ou de la mère.
+
 ## 0.29.1
 
 **Arbre sur tablette**

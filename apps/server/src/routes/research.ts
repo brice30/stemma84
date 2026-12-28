@@ -47,7 +47,7 @@ import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
 import { reconcile } from "../research/auto.ts";
-import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { currentRevisionId, deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 
 export const TASK_STATUSES = ["todo", "in_progress", "found", "not_found"] as const;
@@ -266,8 +266,7 @@ const BULK_MAX = 5000;
 function deleteAll(db: DatabaseSync, table: "research_tasks" | "corrections", ids: string[]): { count: number; revisionId: string | null } {
   let count = 0;
   for (const id of ids) if (deleteRow(db, table, id)) count++;
-  const last = count ? (db.prepare("SELECT revision_id FROM change_log ORDER BY seq DESC LIMIT 1").get() as { revision_id: string | null }) : null;
-  return { count, revisionId: last?.revision_id ?? null };
+  return { count, revisionId: currentRevisionId() };
 }
 
 /**

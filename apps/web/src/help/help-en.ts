@@ -11,6 +11,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 ## Reading the dashboard
 - Each **tile** gives a key figure (people, ancestors, sources, places, media, research, corrections, backup). The **Details** link opens the matching screen.
 - The **charts** (births and deaths per quarter century, ancestors per generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
+- Anything with a **dotted underline**, the lines of the rankings and the bars of the chart can be clicked: a first name, a generation, twins… open the **list of the people concerned**, with the reason under each name. A place opens its page in Places. **Back** returns to the dashboard.
 - The **Ancestors** tile counts the ancestors of the **main person** (usually you), who can be changed from that tile.
 - **Most original first names**: the names in the tree least given in France since 1900, according to Insee, with the people who bear them. A typing mistake may slip in: correct it in **Settings → Dictionaries**.
 - **Ancestors per generation** gives the **pedigree collapse**: the share of ancestors already counted elsewhere, because two lines meet.
@@ -35,6 +36,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 - Type a surname or given name in the search box at the top: the list narrows as you type (accents do not matter).
 - The **A to Z bar** jumps to the surnames starting with that letter.
 - The coloured bars next to a name show how complete the record is; a green ✓ marks a record flagged **finished**, an orange badge the number of pending research tasks and corrections.
+- The **Generation** list keeps only the ancestors of one generation (1: the main person, 2: their parents…), in Sosa order: a missing number is an ancestor to look for.
 - The **Show** list keeps only **related spouses**, **children of related couples** or **multiple births**. The badges “Related” and “Twins” also mark them in the list.
 
 ## Opening and creating a record
@@ -79,8 +81,17 @@ Both notes show apart from the other notes, one field per line. A note already t
 2. Under **Unions**: add a spouse, then a child under the union.
 3. Choose **New person** (created on the spot) or **Person in the tree** (searched by name).
    For a new child, the **date and place of birth** are typed in the same form; for a married spouse, those of the **marriage**. **Add and add another child** chains a family of siblings.
-4. The crossed-out ⛓ icon removes a link without deleting the person.
+4. The crossed-out ⛓ icon removes a link without deleting the person. For a child with the wrong parents, see below.
 5. **Twins, triplets…**: Stemma84 recognises them when the dates of birth are complete and within one day. **Confirm** or **Dismiss** settles it; when a date is missing, **Multiple birth…** lets you tick the siblings born at the same time.
+
+## A child has the wrong parents
+A child belongs to a **couple**: so you remove **the child from the couple**, not the parents from the child.
+1. Open the record of the **father** or the **mother**, then **Edit**.
+2. Under **Unions**, find the child in the couple's **Children** list.
+3. Click the crossed-out ⛓ icon next to **the child's name**, then confirm. The child's record, the couple and the other children do not change.
+4. To attach the child to the right parents: on the record of one of them, under the right union, **Add a child**, then **Person from the tree**.
+
+**Careful**: on the child's record, the crossed-out ⛓ icon next to the father or mother removes that parent from the whole couple, so from **all the brothers and sisters** too. If you made a mistake, undo it in **Tools → History**.
 
 ## Citing a source
 1. On the line of an event without a source, **+ Source**; or, with the event expanded, **+ Cite a source**.
@@ -90,7 +101,7 @@ Both notes show apart from the other notes, one field per line. A note already t
 
 The pencil of a citation also edits the **repository, call number, view and record number** of its source, without leaving the record.
 
-The **record images** are part of the event: expanded, it shows their thumbnails (a click opens the viewer). In edit mode, **Add the image of the record** (or a file dropped on the event) stores it in the cited source, and creates the source of the record if there is none yet. The **Record images** field of a new event does the same when saving.
+The **record images** are part of the event: expanded, it shows their thumbnails (a click opens the viewer). In edit mode, the bin on a thumbnail removes the image from the record, and **Add the image of the record** (or a file dropped on the event) stores it in the cited source, and creates the source of the record if there is none yet. The **Record images** field of a new event does the same when saving.
 
 ## Merging a duplicate
 In edit mode, **Merge…** merges another record (the same person entered twice) into this one. Choose the duplicate: a table sets **person 1** (this record, which stays) against **person 2** (which disappears). For **each detail that differs** (given names, surname, sex, title, labels, birth, baptism, death, burial…), tick the one to keep; for an event, both can also be kept. Nothing is ticked in advance. **Swap 1 and 2** keeps the other record instead.
@@ -162,6 +173,11 @@ If a source is cited by two events of the same type for different people (two ma
 3. The files are copied, renamed and stored automatically in the media folder.
 
 Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, the arrows change image, Esc closes.
+
+## Removing an image
+The bin on a thumbnail, in the source or in the expanded event of a person's record (Edit mode), removes the image from this record only, after a confirmation. The record, its citations and its transcription stay; so does the same page stored in another record.
+- **Remove** keeps the file. **Put the image back** undoes it at once; later, use the change history.
+- **Remove and erase the file**: only a backup could bring the file back.
 
 ## Transcribing the record
 1. Click **Transcribe**: the image is shown large, the text box next to it.

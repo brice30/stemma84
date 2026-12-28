@@ -14,6 +14,7 @@ export const helpFr = {
 ## Lire le tableau de bord
 - Chaque **tuile** donne un chiffre clé (individus, ancêtres, sources, lieux, médias, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
 - Les **tableaux** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
+- Ce qui est **souligné en pointillés**, les lignes des classements et les barres du graphique se cliquent : un prénom, une génération, des jumeaux… ouvrent la **liste des personnes concernées**, avec sous chaque nom ce qui l'a fait retenir. Une commune ouvre sa fiche dans Lieux. **Précédent** revient au tableau de bord.
 - La tuile **Ancêtres** compte les ancêtres de l'**individu principal** (vous, en général). Le bouton **Changer d'individu principal…** permet de le choisir.
 - **Prénoms les plus originaux** : ceux de l'arbre que la France a le moins donnés depuis 1900, d'après l'Insee, avec les personnes qui les portent. Une faute de frappe peut s'y glisser : corrigez-la dans **Réglages → Dictionnaires**.
 - **Ascendants par génération** donne l'**implexe** : la part des ancêtres déjà comptés ailleurs, parce que deux lignées se rejoignent.
@@ -39,6 +40,7 @@ export const helpFr = {
 - Tapez un nom ou un prénom dans la zone de recherche, en haut : la liste se réduit pendant la frappe (les accents ne comptent pas).
 - La **barre A à Z** saute directement aux noms qui commencent par cette lettre.
 - Les barres colorées à droite d'un nom montrent si la fiche est complète ; une pastille verte ✓ signale une fiche marquée **terminée**, une pastille orange le nombre de recherches et de corrections en attente.
+- La liste **Génération** ne garde que les ancêtres d'une génération (1 : l'individu principal, 2 : ses parents…), dans l'ordre Sosa : un numéro qui manque est un ancêtre à chercher.
 - La liste **Montrer** ne garde que les **conjoints apparentés**, les personnes **issues d'un couple apparenté** ou les **naissances multiples**. Les badges « Apparenté » et « Jumeaux » les signalent aussi dans la liste.
 
 ## Ouvrir et créer une fiche
@@ -84,8 +86,17 @@ Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une
 2. Dans **Unions** : **Ajouter un conjoint**, puis sous l'union **Ajouter un enfant**.
 3. Choisissez **Nouvelle personne** (on la crée) ou **Personne de l'arbre** (on la cherche par son nom).
    Pour un nouvel enfant, sa **date et son lieu de naissance** se saisissent dans le même formulaire ; pour un conjoint marié, ceux du **mariage**. **Ajouter et ajouter un autre enfant** enchaîne une fratrie.
-4. L'icône ⛓ barrée retire un lien sans supprimer la personne.
+4. L'icône ⛓ barrée retire un lien sans supprimer la personne. Pour un enfant qui n'a pas les bons parents, voir ci-dessous.
 5. **Jumeaux, triplés…** : Stemma84 les reconnaît quand les dates de naissance sont complètes et à un jour près. **Confirmer** ou **Écarter** le dit pour de bon ; si une date manque, **Naissance multiple…** permet de cocher les frères et sœurs nés en même temps.
+
+## Un enfant n'a pas les bons parents
+Un enfant appartient à un **couple** : on retire donc **l'enfant du couple**, et non les parents de l'enfant.
+1. Ouvrez la fiche du **père** ou de la **mère**, puis **Modifier**.
+2. Dans **Unions**, repérez l'enfant dans la liste **Enfants** du couple.
+3. Cliquez sur l'icône ⛓ barrée à côté de **son nom**, puis confirmez. Sa fiche, le couple et les autres enfants ne changent pas.
+4. Pour le rattacher aux bons parents : sur la fiche de l'un d'eux, sous la bonne union, **Ajouter un enfant**, puis **Personne de l'arbre**.
+
+**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent du couple entier, donc aussi à **tous les frères et sœurs**. En cas d'erreur, annulez dans **Outils → Historique**.
 
 ## Citer une source
 1. Sur la ligne d'un événement sans source, **+ Source** ; ou, l'événement déplié, **+ Citer une source**.
@@ -95,7 +106,7 @@ Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une
 
 Le crayon d'une citation modifie aussi le **dépôt, la cote, la vue et le n° d'acte** de sa source, sans quitter la fiche.
 
-Les **images de l'acte** font partie de l'événement : déplié, il montre leurs vignettes (un clic ouvre la visionneuse). En mode Modifier, **Ajouter l'image de l'acte** (ou un fichier déposé sur l'événement) la range dans la source citée, et crée la source de l'acte s'il n'y en a pas encore. Le champ **Images de l'acte** d'un nouvel événement fait de même à l'enregistrement.
+Les **images de l'acte** font partie de l'événement : déplié, il montre leurs vignettes (un clic ouvre la visionneuse). En mode Modifier, la corbeille d'une vignette retire l'image de l'acte, et **Ajouter l'image de l'acte** (ou un fichier déposé sur l'événement) la range dans la source citée, et crée la source de l'acte s'il n'y en a pas encore. Le champ **Images de l'acte** d'un nouvel événement fait de même à l'enregistrement.
 
 ## Fusionner un doublon
 En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne saisie deux fois) dans celle-ci. Choisissez le doublon : un tableau met face à face la **personne 1** (cette fiche, qui reste) et la **personne 2** (qui disparaît). Pour **chaque détail qui diffère** (prénoms, nom, sexe, qualité, étiquettes, naissance, baptême, décès, inhumation…), cochez celui qu'on garde ; pour un événement, on peut aussi garder les deux. Rien n'est coché d'avance. **Inverser 1 et 2** garde plutôt l'autre fiche.
@@ -170,6 +181,11 @@ Si une source est citée par deux événements du même type pour des personnes 
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
 Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.
+
+## Retirer une image
+La corbeille d'une vignette, dans la source ou dans l'événement déplié de la fiche d'une personne (mode Modifier), retire l'image de cet acte seulement, après confirmation. L'acte, ses citations et sa transcription restent ; la même page rangée dans un autre acte aussi.
+- **Retirer** garde le fichier. **Remettre l'image** annule aussitôt ; plus tard, passez par l'historique des modifications.
+- **Retirer et effacer le fichier** : seule une sauvegarde pourrait rendre le fichier.
 
 ## Transcrire l'acte
 1. Cliquez sur **Transcrire** : l'image s'affiche en grand, la zone de texte à côté.

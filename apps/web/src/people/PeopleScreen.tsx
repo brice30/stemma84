@@ -3,7 +3,7 @@
  * selected person on the right (PersonRecord.tsx).
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconPlus, IconSearch, IconUsers, IconUpload } from "@tabler/icons-react";
+import { IconPlus, IconSearch, IconUsers, IconUpload, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { CompleteMark, Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
@@ -13,6 +13,8 @@ import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { PersonMarks } from "../related/Badges.tsx";
 import { NO_MARKS, showsMarks, useAllMarks, type Marks } from "../related/marks.ts";
+
+import { listNote, listTitle, listUrl, type ListedPerson, type ListQuery, type PeopleList } from "./peopleLists.ts";
 
 /** Filtres de la liste d'après les liens de sang et les naissances multiples. */
 const FILTERS = ["all", "relatedSpouses", "fromRelated", "multiple"] as const;
@@ -57,9 +59,12 @@ interface Props {
   onOpenChronology?: (id: string) => void;
   /** Une fiche est ouverte (clic dans la liste ou lien vers un proche) : elle entre dans l'historique. */
   onSelect?: (id: string) => void;
+  /** Liste ciblée : une génération, ou les personnes d'un chiffre du tableau de bord. */
+  list?: ListQuery;
+  onList?: (list: ListQuery | undefined) => void;
 }
 
-export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpenSource, onOpenTree, onOpenChronology, onSelect }: Props) {
+export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpenSource, onOpenTree, onOpenChronology, onSelect, list, onList }: Props) {
   const [people, setPeople] = useState<PersonListItem[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -88,17 +93,53 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
       .then(setPeople)
       .catch((e) => setError(errorText(e)));
   }, [listVersion]);
+  // La liste ciblée, relue après une modification.
+  const listKey = list ? listUrl(list) : "";
+  const [listed, setListed] = useState<{ key: string; data: PeopleList } | null>(null);
+  useEffect(() => {
+    if (!listKey) return;
+    let current = true;
+    api<PeopleList>("GET", listKey)
+      .then((data) => current && setListed({ key: listKey, data }))
+      .catch((e) => current && setError(errorText(e)));
+    return () => {
+      current = false;
+    };
+  }, [listKey, listVersion]);
+  const target = listKey && listed?.key === listKey ? listed.data : null;
+  // Générations connues de l'individu principal, pour le choix « Génération ».
+  const [generations, setGenerations] = useState<number[]>([]);
+  useEffect(() => {
+    api<{ generation: number }[]>("GET", "/api/dashboard/generations").then((l) => setGenerations(l.map((g) => g.generation)), () => setGenerations([]));
+  }, [listVersion]);
   useEffect(() => {
     if (initialId && people) requestAnimationFrame(() => document.getElementById(`person-${initialId}`)?.scrollIntoView({ block: "nearest" }));
   }, [initialId, people !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = useMemo(() => {
-    if (!people) return [];
+    if (!people || (listKey && !target)) return [];
     const q = fold(query.trim());
-    const list = filter === "all" ? people : people.filter((p) => kept(filter, allMarks, p.id));
-    if (!q) return list;
-    return list.filter((p) => fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q));
-  }, [people, query, filter, allMarks]);
+    let rows: { p: PersonListItem; note: string }[];
+    if (target) {
+      const byId = new Map(people.map((p) => [p.id, p]));
+      const nameOf = (id: string) => {
+        const p = byId.get(id);
+        return p ? `${p.given} ${p.surname}`.trim() : "";
+      };
+      const row = (p: PersonListItem, item: ListedPerson) => ({ p, note: listNote(item, nameOf) });
+      if (target.order === "list") rows = target.people.flatMap((item) => (byId.has(item.id) ? [row(byId.get(item.id)!, item)] : []));
+      else {
+        const items = new Map(target.people.map((item) => [item.id, item]));
+        rows = people.flatMap((p) => (items.has(p.id) ? [row(p, items.get(p.id)!)] : []));
+      }
+    } else rows = people.map((p) => ({ p, note: "" }));
+    return rows.filter(({ p }) => kept(filter, allMarks, p.id) && (!q || fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q)));
+  }, [people, query, filter, allMarks, listKey, target]);
+  /** Personnes différentes (quelqu'un qui s'est uni deux fois est écrit deux fois). */
+  const shownCount = useMemo(() => new Set(shown.map(({ p }) => p.id)).size, [shown]);
+
+  /** Fiche montrée : celle choisie, ou la seule d'une liste ciblée. */
+  const openId = selectedId ?? (target && shownCount === 1 ? shown[0]!.p.id : null);
 
   if (error) return <p className="error">{error}</p>;
   if (!people) return <p className="hint">{t("common.loading")}</p>;
@@ -107,6 +148,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
     setCreating(false);
     setQuery("");
     setFilter("all");
+    if (list) onList?.(undefined);
     refresh();
     setSelectedId(id);
     requestAnimationFrame(() => document.getElementById(`person-${id}`)?.scrollIntoView({ block: "nearest" }));
@@ -148,9 +190,9 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("people.search")} aria-label={t("people.search")} />
           <HelpButton topic="people" />
         </label>
-        <nav className="alphabet" aria-label={t("people.alphabet")}>
+        {target?.order !== "list" && <nav className="alphabet" aria-label={t("people.alphabet")}>
           {LETTERS.map((letter) => {
-            const first = shown.find((p) => letterOf(p) === letter);
+            const first = shown.find(({ p }) => letterOf(p) === letter)?.p;
             return (
               <button
                 key={letter}
@@ -162,9 +204,9 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
               </button>
             );
           })}
-        </nav>
+        </nav>}
         <div className="people-count">
-          {t("people.count", { shown: shown.length, total: people.length })}
+          {t("people.count", { shown: shownCount, total: people.length })}
           {canEdit && (
             <button className="link" onClick={() => setCreating(true)}>
               <IconPlus size={14} /> {t("edit.newPerson")}
@@ -181,12 +223,38 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
             ))}
           </select>
         </label>
+        {generations.length > 0 && (
+          <label className="people-filter">
+            {t("people.generation")}
+            <select value={list?.kind === "generation" ? list.value : ""} onChange={(e) => onList?.(e.target.value ? { kind: "generation", value: e.target.value } : undefined)}>
+              <option value="">{t("people.generation.none")}</option>
+              <option value="all">{t("list.ancestors")}</option>
+              {[1, ...generations].map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+            {target?.places && <span>{t("people.generation.places", { found: target.places.found, possible: target.places.possible })}</span>}
+          </label>
+        )}
+        {list && list.kind !== "generation" && (
+          <p className="people-target">
+            <strong>{listTitle(list)}</strong>
+            <button type="button" className="icon-button" onClick={() => onList?.(undefined)} title={t("people.showAll")} aria-label={t("people.showAll")}>
+              <IconX size={16} />
+            </button>
+          </p>
+        )}
         <div className="people-rows">
-          {shown.map((p) => (
-            <button key={p.id} id={`person-${p.id}`} data-person-id={p.id} className={`person-row ${p.id === selectedId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
+          {listKey && !target && <p className="hint">{t("common.loading")}</p>}
+          {target && shown.length === 0 && <p className="hint people-none">{t("people.noneListed")}</p>}
+          {shown.map(({ p, note }, i) => (
+            <button key={target ? `${p.id}-${i}` : p.id} id={`person-${p.id}`} data-person-id={p.id} className={`person-row ${p.id === openId ? "selected" : ""}`} onClick={() => setSelectedId(p.id)}>
               <span>
                 <span className="surname">{p.surname || t("people.unknownName")}</span> {p.given}
                 <span className="years">{years(p)}</span>
+                {note && <span className="years">{note}</span>}
               </span>
               <span className="row-end">
                 <PersonMarks id={p.id} marks={marks} short />
@@ -202,11 +270,11 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
       </div>
       {newPerson || (
         <div className="card">
-          {selectedId ? (
+          {openId ? (
             <PersonRecord
-              key={selectedId}
-              id={selectedId}
-              startEditing={Boolean(initialEdit) && selectedId === initialId}
+              key={openId}
+              id={openId}
+              startEditing={Boolean(initialEdit) && openId === initialId}
               onOpen={open}
               onOpenSource={onOpenSource}
               onOpenTree={onOpenTree}

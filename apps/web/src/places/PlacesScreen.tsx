@@ -68,7 +68,7 @@ const BASE_KEY = "stemma84.places.base";
 const TAB_KEY = "stemma84.places.tab";
 
 
-export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenChronology?: (placeId: string) => void }) {
+export function PlacesScreen({ initialPlaceId, initialUnplaced, canEdit, onOpenPerson, onOpenChronology }: { initialPlaceId?: string; initialUnplaced?: boolean; canEdit: boolean; onOpenPerson: (id: string) => void; onOpenChronology?: (placeId: string) => void }) {
   const [data, setData] = useState<MapData | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -83,8 +83,8 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
   /** OpenStreetMap a refusé sa carte : Plan IGN à la place, sans changer le choix retenu. */
   const [osmRefused, setOsmRefused] = useState(false);
   const [query, setQuery] = useState("");
-  const [onlyUnplaced, setOnlyUnplaced] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [onlyUnplaced, setOnlyUnplaced] = useState(Boolean(initialUnplaced));
+  const [selected, setSelected] = useState<string | null>(initialPlaceId ?? null);
   const [detail, setDetail] = useState<PlaceDetail | null>(null);
   const [focus, setFocus] = useState<{ latitude: number; longitude: number; zoom?: number } | null>(null);
   /** Formulaire ouvert : un nouveau lieu (null) ou un lieu à modifier. */
@@ -92,7 +92,7 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<{ latitude: number; longitude: number } | null>(null);
   const [completing, setCompleting] = useState(false);
-  const [tab, setTab] = useState<"map" | "index">(localStorage.getItem(TAB_KEY) === "index" ? "index" : "map");
+  const [tab, setTab] = useState<"map" | "index">(!initialPlaceId && !initialUnplaced && localStorage.getItem(TAB_KEY) === "index" ? "index" : "map");
   const changeTab = (next: "map" | "index") => {
     setTab(next);
     localStorage.setItem(TAB_KEY, next);
@@ -233,6 +233,10 @@ export function PlacesScreen({ canEdit, onOpenPerson, onOpenChronology }: { canE
     const p = placesById.get(id);
     if (p && p.latitude !== null && p.longitude !== null) setFocus({ latitude: p.latitude, longitude: p.longitude });
   };
+  // Lieu demandé par le tableau de bord : la carte se centre dessus une fois les lieux lus.
+  useEffect(() => {
+    if (initialPlaceId && placesById.has(initialPlaceId)) choose(initialPlaceId);
+  }, [initialPlaceId, data !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleCategory = (c: Category) =>
     setCategories((old) => {
       const next = new Set(old);

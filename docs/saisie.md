@@ -191,6 +191,18 @@ Le type d'union se change directement dans la liste en tête de chaque union.
 
 L'icône ⛓ barrée à côté d'un parent, d'un conjoint, d'un enfant ou d'un frère **retire le lien** (après confirmation) ; la fiche de la personne n'est pas supprimée. Une union qui ne contient plus personne disparaît ; une union qui garde une seule personne est conservée si elle a encore des événements ou des notes (un mariage dont on a retiré le conjoint garde sa date et son lieu).
 
+#### Un enfant rattaché aux mauvais parents
+
+Les parents ne sont pas enregistrés sur la fiche de l'enfant : l'enfant appartient à un **couple**. Pour lui retirer ses parents, on retire donc **l'enfant du couple**, et non les parents de l'enfant :
+
+1. Ouvrez la fiche du **père** ou de la **mère**, puis **Modifier**.
+2. Dans **Unions**, sous le couple, repérez l'enfant dans la liste **Enfants**.
+3. Cliquez sur l'icône ⛓ barrée à côté de **son nom**, puis confirmez.
+
+L'enfant n'a plus de parents ; sa fiche, le couple et ses autres enfants ne changent pas. Pour le rattacher aux bons parents, ouvrez la fiche de l'un d'eux et, sous la bonne union, **Ajouter un enfant** → **Personne de l'arbre**.
+
+**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent **du couple entier**. Tous les frères et sœurs le perdent aussi, et le couple n'a plus ce conjoint. Ne l'utilisez que si ce parent est faux pour toute la fratrie. En cas d'erreur, la modification s'annule dans **Outils → Historique**.
+
 Stemma84 refuse :
 
 - les boucles : une personne ne peut pas devenir son propre ancêtre (choisir son petit-fils comme père, par exemple) ;
@@ -212,6 +224,8 @@ Seuls les liens du sang connus dans l'arbre comptent : ni l'adoption, ni un mêm
 Un **croisement** est l'inverse : deux personnes toutes deux parentes de l'**individu principal**, mais pas entre elles. Exemple : l'oncle paternel de Jean DUPONT épouse une cousine germaine de sa grand-mère maternelle. L'union porte le badge **« Croisement »** ; un clic dit le lien de chacun.
 
 La liste des individus se filtre sur les **conjoints apparentés** et les personnes **issues d'un couple apparenté** (liste **Montrer**).
+
+**N'afficher qu'une génération** : sous **Montrer**, la liste **Génération** ne garde que les ancêtres directs de l'individu principal à cette génération (1 : lui-même, 2 : ses parents, 5 : ses 16 arrière-arrière-grands-parents), dans l'ordre des numéros Sosa, avec le nombre de places trouvées. Un numéro qui manque dans la suite est un ancêtre à chercher. **Tous les ancêtres** les donne tous.
 
 ### Jumeaux, triplés…
 
@@ -310,7 +324,11 @@ Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcr
 
 On peut aussi **déposer des fichiers** n'importe où dans le cadre des images de la source, ou sur l'acte dans la fiche d'une personne, même hors du mode Modifier.
 
-**Supprimer.** La corbeille d'une vignette demande **Supprimer aussi le fichier sur le serveur ?** « Non » retire l'image de l'arbre et laisse son fichier dans le dossier des médias ; « Oui » efface le fichier. L'historique remet la fiche de l'image, mais pas un fichier effacé : seule une sauvegarde le garde. Dans l'application Windows, le fichier concerné est la copie du PC.
+**Retirer une image de l'acte.** Dans la fiche d'une personne (événement déplié, en mode Modifier) comme dans la fiche de la source, la corbeille d'une vignette, **Retirer cette image**, demande confirmation puis retire l'image de cet acte seulement. L'acte, ses citations et sa transcription restent. Si la même page est aussi rangée dans un autre acte, la question le rappelle, et l'exemplaire de l'autre acte n'est pas touché. **Retirer** garde le fichier dans le dossier des médias : **Remettre l'image** s'affiche aussitôt, et l'**Historique des modifications** permet de l'annuler plus tard. **Retirer et effacer le fichier** ne s'annule pas entièrement : seule une sauvegarde garde le fichier. Une image qui sert aussi de portrait quitte l'acte, mais reste sur la fiche de la personne.
+
+Le fichier gardé apparaît dans **Outils → Ménage**, parmi les fichiers inconnus de l'arbre : l'y supprimer empêche de remettre l'image.
+
+**Supprimer depuis l'écran Médias.** La corbeille d'une vignette demande **Supprimer aussi le fichier sur le serveur ?** « Non » retire l'image de l'arbre et laisse son fichier dans le dossier des médias ; « Oui » efface le fichier. L'historique remet la fiche de l'image, mais pas un fichier effacé : seule une sauvegarde le garde. Dans l'application Windows, le fichier concerné est la copie du PC.
 
 #### L'ordre des images et leur place
 
@@ -444,6 +462,16 @@ L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 - **recherches à faire par département**, **noms**, **prénoms**, **professions** et **communes** les plus fréquents ;
 - **prénoms les plus originaux** : les dix prénoms de l'arbre les moins donnés en France depuis 1900, d'après le fichier des prénoms de l'Insee livré avec Stemma84, avec les personnes qui les portent (un clic ouvre la fiche). Tous les prénoms d'une personne comptent, et un prénom composé est lu morceau par morceau. Au-delà de 5 000 naissances, un prénom n'est plus retenu. « Absent du fichier de l'Insee » : prénom jamais ou presque jamais donné depuis 1900 ; s'il ne diffère que d'une lettre d'un prénom courant, il est écarté comme faute de frappe probable. La période choisie ne s'y applique pas ;
 - les **anniversaires** des 30 prochains jours (personnes tenues pour vivantes ; montrés au propriétaire, aux éditeurs, et aux lecteurs à qui l'on montre les personnes vivantes) et l'**éphéméride** : ce qui s'est passé dans l'arbre un jour comme aujourd'hui.
+
+**Tout ce qui est souligné en pointillés mène à ce qu'il compte**, ainsi que les lignes des listes classées et les barres du graphique :
+
+- un prénom, un nom, une profession, une génération, une région d'origine, un nombre de naissances, d'unions ou de jumeaux ouvre l'écran **Individus** réduit aux personnes concernées. Sous chaque nom, la raison : numéro Sosa, événement avec son année et son lieu, âge à l'union, écart d'âge, conjoint ou jumeau. Les conjoints et les jumeaux se suivent. Un couple compte pour un au tableau de bord et donne deux personnes ;
+- **Sans source**, par génération : les ancêtres dont un acte n'a pas de source, avec les actes en question ;
+- une **commune** ouvre sa fiche dans Lieux ; la part placée sur la carte, les lieux à placer ;
+- les sources récentes ou vides, les médias inutilisés et les recherches d'un département ouvrent leur écran déjà filtré ;
+- dans **Couples apparentés**, un clic sur le lien (« cousins germains ») déplie les deux lignées sur place.
+
+La croix à côté du titre de la liste revient à tous les individus ; le bouton **Précédent** revient au tableau de bord.
 
 **Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année de l'union), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
 

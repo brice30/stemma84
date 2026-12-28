@@ -64,7 +64,10 @@ interface MediaItem {
   otherActs?: { sourceId: string; title: string }[];
 }
 
-type Filter = "all" | "act" | "portrait";
+type Filter = "all" | "act" | "portrait" | "unused";
+/** Rattaché à rien : ni acte, ni personne. */
+const isUnused = (m: MediaItem) => !m.source && m.people.length === 0;
+const inFilter = (m: MediaItem, f: Filter) => f === "all" || (f === "unused" ? isUnused(m) : m.kind === f);
 /** « Sans acte » : aucun acte reconnu (portrait, source sans événement…). */
 const NO_ACT = "none";
 const TYPE_ORDER = ["BIRT", "BAPM", "MARB", "MARC", "MARR", "DIV", "DEAT", "BURI"];
@@ -84,10 +87,10 @@ const FileIcon = ({ m, size }: { m: MediaItem; size: number }) => (isPdf(m) ? <I
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName");
 
-export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { canEdit: boolean; isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
+export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onOpenSource }: { initialUnused?: boolean; canEdit: boolean; isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(initialUnused ? "unused" : "all");
   const [type, setType] = useState("");
   const [sort, setSort] = useState<Sort>("added");
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -107,7 +110,7 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
   const shown = useMemo(() => {
     const q = fold(query.trim());
     const list = (items ?? []).filter(
-      (m) => (filter === "all" || m.kind === filter) && (!type || typesOf(m).includes(type)) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")}`).includes(q)),
+      (m) => inFilter(m, filter) && (!type || typesOf(m).includes(type)) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")}`).includes(q)),
     );
     if (sort === "added") return list;
     const name = (m: MediaItem) => m.source?.title ?? (m.people[0] ? nameOf(m.people[0]) : m.fileName);
@@ -121,7 +124,7 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
     return [...n.entries()].sort(([a], [b]) => typeRank(a) - typeRank(b) || typeLabel(a).localeCompare(typeLabel(b)));
   }, [items]);
   const list = useRowsOnScroll(shown.length);
-  const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0 }), [items]);
+  const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0, unused: items?.filter(isUnused).length ?? 0 }), [items]);
 
   // Visionneuse : flèches du clavier et Échap.
   useEffect(() => {
@@ -160,7 +163,7 @@ export function MediaScreen({ canEdit, isOwner, onOpenPerson, onOpenSource }: { 
       {checks.length > 0 && <OrderChecks checks={checks} canEdit={canEdit} onOpenSource={onOpenSource} onChanged={() => setVersion((v) => v + 1)} />}
       <div className="media-toolbar">
         <div className="segmented" role="group" aria-label={t("media.filter")}>
-          {(["all", "act", "portrait"] as const).map((f) => (
+          {(["all", "act", "portrait", "unused"] as const).filter((f) => f !== "unused" || counts.unused > 0 || filter === f).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => (setFilter(f), list.reset())}>
               {t(`media.filter.${f}`)} <span className="count">{counts[f]}</span>
             </button>

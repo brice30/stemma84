@@ -49,7 +49,7 @@ export function oneLetterApart(a: string, b: string): boolean {
 }
 
 /** Les prénoms d'un champ « prénoms », sans guillemets, initiales, surnom (« dit … ») ni mention « inconnu ». */
-function words(given: string): string[] {
+export function words(given: string): string[] {
   return given
     .replace(/\s(dit|dite)\s.*$/i, "")
     .split(/[\s,;/-]+/)

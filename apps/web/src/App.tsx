@@ -54,6 +54,7 @@ import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
 import { api } from "./api.ts";
 import { HoverCard } from "./people/HoverCard.tsx";
+import type { ListQuery } from "./people/peopleLists.ts";
 import { readDesktopSync } from "./settings/SyncSettings.tsx";
 
 type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
@@ -104,6 +105,11 @@ interface View {
   chronoPersonId?: string;
   chronoPlaceId?: string;
   settingsTab?: SettingsTab;
+  /** Individus : liste ciblée (une génération, un prénom…). */
+  list?: ListQuery;
+  /** Médias, recherches, lieux : filtre à l'ouverture ; lieu à montrer. */
+  filter?: string;
+  placeId?: string;
 }
 
 type ServerState = "checking" | "online" | "offline";
@@ -193,7 +199,9 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return (
           <PeopleScreen
             key={treeVersion}
-            onSelect={(id) => id !== openPersonId && go({ screen: "nav.people", personId: id })}
+            onSelect={(id) => id !== openPersonId && go({ screen: "nav.people", personId: id, list: view.list })}
+            list={view.list}
+            onList={(list) => go({ screen: "nav.people", personId: openPersonId, list })}
             onImport={() => openScreen("nav.gedcom")}
             canEdit={canEdit}
             initialId={openPersonId}
@@ -221,7 +229,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.cleanup":
         return <CleanupScreen isOwner={user.role === "owner"} onOpenSource={openSource} />;
       case "nav.home":
-        return <DashboardScreen key={treeVersion} role={user.role} onNavigate={openScreen} onOpenPerson={openPerson} />;
+        return <DashboardScreen key={treeVersion} role={user.role} onNavigate={(screen, options) => go({ screen, ...options })} onOpenPerson={openPerson} />;
       case "nav.tree":
         return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id, edit) => openPerson(id, edit)} />;
       case "nav.chronology":
@@ -229,13 +237,13 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           <ChronologyScreen key={`${treeVersion}-${view.chronoPersonId ?? ""}-${view.chronoPlaceId ?? ""}`} initialPersonId={view.chronoPersonId} initialPlaceId={view.chronoPlaceId} onOpenPerson={openPerson} onOpenSource={openSource} />
         );
       case "nav.research":
-        return <ResearchScreen canEdit={canEdit} onOpenPerson={openPerson} />;
+        return <ResearchScreen key={view.filter ?? ""} initialDepartment={view.filter} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.media":
-        return <MediaScreen canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
+        return <MediaScreen key={view.filter ?? ""} initialUnused={view.filter === "unused"} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.places":
         return (
           <Suspense fallback={<p className="hint">{t("common.loading")}</p>}>
-            <PlacesScreen key={treeVersion} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
+            <PlacesScreen key={`${treeVersion}-${view.placeId ?? ""}-${view.filter ?? ""}`} initialPlaceId={view.placeId} initialUnplaced={view.filter === "unplaced"} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
           </Suspense>
         );
       case "nav.proposals":

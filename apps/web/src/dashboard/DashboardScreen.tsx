@@ -8,6 +8,10 @@
  * prénoms, professions et communes les plus fréquents, prénoms les plus originaux, anniversaires à venir et
  * éphéméride du jour.
  *
+ * Chaque chiffre ou nom mène à ce qu'il compte (Go.tsx) : la liste des personnes
+ * concernées (people/peopleLists.ts), un lieu, ou les sources, médias et
+ * recherches déjà filtrés.
+ *
  * Les ancêtres partent de la personne de référence (Sosa 1), que le
  * propriétaire choisit ici.
  *
@@ -16,7 +20,7 @@
  * est gardée dans ce navigateur. Le filtre « Période » limite aux années choisies
  * ce qui est daté (voir routes/dashboard.ts).
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   IconAlertTriangle,
   IconBooks,
@@ -41,6 +45,10 @@ import { api } from "../api.ts";
 import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
+import { NO_DEPARTMENT } from "../research/ResearchScreen.tsx";
+import { presetFilters } from "../sources/sourceFilters.ts";
+import type { ListQuery } from "../people/peopleLists.ts";
+import { Go } from "./Go.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { Crossings, MultipleBirths, percent, RelatedCouples } from "../related/DashboardPanels.tsx";
 
@@ -61,7 +69,7 @@ interface Dashboard {
   events: { birth: number; baptism: number; union: number; death: number; burial: number };
   /** Couples, une fois chacun, d'après ce qui les unit. */
   unions: { total: number; married: number; pacs: number; free: number; other: number };
-  places: { total: number; mapped: number; top: Ranked[] };
+  places: { total: number; mapped: number; top: (Ranked & { id: string })[] };
   sources: { total: number; recent: number; bare: number };
   names: { surnames: number; topSurnames: Ranked[]; given: number; topGiven: Ranked[]; rareGiven: RareName[]; occupations: number; topOccupations: Ranked[] };
   media: { total: number; used: number };
@@ -123,7 +131,7 @@ const eventLabel = (type: string) => {
   return hasText(key) ? t(key) : type;
 };
 
-export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role; onNavigate: (target: DashboardTarget) => void; onOpenPerson: (id: string) => void }) {
+export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: openPerson }: { role: Role; onNavigate: (target: DashboardTarget, options?: { list?: ListQuery; filter?: string; placeId?: string }) => void; onOpenPerson: (id: string) => void }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -154,6 +162,26 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
     }, 300);
     return () => clearTimeout(timer);
   }, [version, query]);
+
+  // En partant vers un détail, on note la hauteur de la page dans l'historique :
+  // Précédent ramène au même endroit, pas en haut du tableau de bord.
+  const leaving = <A extends unknown[]>(leave: (...args: A) => void) => (...args: A) => {
+    history.replaceState({ ...history.state, scroll: window.scrollY }, "");
+    leave(...args);
+    window.scrollTo(0, 0);
+  };
+  const onNavigate = leaving(navigate);
+  const onOpenPerson = leaving(openPerson);
+  const loaded = data !== null;
+  useEffect(() => {
+    const y = Number(history.state?.scroll ?? 0);
+    if (!loaded || !y) return;
+    window.scrollTo(0, y);
+    const reached = window.scrollY;
+    // Certains blocs arrivent un peu après : on se recale, sauf si l'utilisateur a déjà fait défiler.
+    const timer = setTimeout(() => window.scrollY === reached && window.scrollTo(0, y), 500);
+    return () => clearTimeout(timer);
+  }, [loaded]);
 
   const saveLayout = (next: Layout) => {
     setLayout(next);
@@ -199,6 +227,19 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
   }
 
   const a = data.ancestors;
+  /** Ouvre la liste des personnes derrière un chiffre. */
+  const people = (kind: string, value: string | number, from?: number | null, to?: number | null) => () => onNavigate("nav.people", { list: { kind, value: String(value), from, to } });
+  /** La même, dans la période choisie en haut de la page. */
+  const inPeriod = (kind: string, value: string) => people(kind, value, data.period.from, data.period.to);
+  /** Une tranche d'années d'un tableau, réduite à la période choisie. */
+  const slice = (kind: string, value: string, s: { from: number; to: number }) =>
+    people(kind, value, Math.max(s.from, data.period.from ?? s.from), Math.min(s.to, data.period.to ?? s.to));
+  const sources = (filters: Parameters<typeof presetFilters>[0]) => () => {
+    presetFilters(filters);
+    onNavigate("nav.sources");
+  };
+  /** Un nombre cliquable, sauf zéro : il n'y aurait rien à montrer. */
+  const count = (n: number, onClick: () => void, text: string = nf.format(n)) => (n > 0 ? <Go onClick={onClick}>{text}</Go> : text);
   const rootChooser =
     role === "owner" ? (
       choosingRoot ? (
@@ -295,9 +336,16 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
         return (
           <Tile icon={<IconUsers size={18} />} title={t("nav.people")} onDetail={() => onNavigate("nav.people")}>
           <Big value={data.people.total} />
-          <p className="tile-line">{t("dashboard.recentPeople", { n: nf.format(data.people.recent) })}</p>
-          <p className="tile-line">{t("dashboard.sexes", { m: nf.format(data.people.male), f: nf.format(data.people.female), u: nf.format(data.people.unknown) })}</p>
-          {data.people.living !== null && <p className="tile-line">{t("dashboard.living", { n: nf.format(data.people.living) })}</p>}
+          <p className="tile-line">{count(data.people.recent, people("recent", ""), t("dashboard.recentPeople", { n: nf.format(data.people.recent) }))}</p>
+          <p className="tile-line">
+            {([["M", data.people.male], ["F", data.people.female], ["U", data.people.unknown]] as const).map(([sex, n], i) => (
+              <Fragment key={sex}>
+                {i > 0 && " · "}
+                {count(n, people("sex", sex), t(`dashboard.sex.${sex}`, { n: nf.format(n) }))}
+              </Fragment>
+            ))}
+          </p>
+          {data.people.living !== null && <p className="tile-line">{count(data.people.living, people("living", ""), t("dashboard.living", { n: nf.format(data.people.living) }))}</p>}
         </Tile>
         );
       case "ancestors":
@@ -305,7 +353,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
           <Tile icon={<IconBinaryTree size={18} />} title={t("dashboard.ancestors")} onDetail={a ? () => onNavigate("nav.tree") : undefined}>
           {a ? (
             <>
-              <Big value={a.total} />
+              <Big value={a.total} onClick={people("generation", "all")} />
               <p className="tile-line">{t("dashboard.ofRoot", { name: a.rootName })}</p>
               <p className="tile-line">{t("dashboard.monthAgo", { n: nf.format(a.monthAgo) })}</p>
             </>
@@ -318,29 +366,35 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "events":
         return (
           <Tile icon={<IconCalendarEvent size={18} />} title={t("dashboard.events")}>
-          <dl className="tile-counts">
+          <div className="tile-counts">
             {(
               [
-                ["event.BIRT", data.events.birth],
-                ["event.BAPM", data.events.baptism],
-                ["dashboard.unions", data.unions.total],
-                ["event.DEAT", data.events.death],
-                ["event.BURI", data.events.burial],
-              ] as [TextKey, number][]
-            ).map(([key, n]) => (
-              <div key={key}>
-                <dt>{t(key)}</dt>
-                <dd>{nf.format(n)}</dd>
-              </div>
+                ["event.BIRT", data.events.birth, inPeriod("event", "BIRT")],
+                ["event.BAPM", data.events.baptism, inPeriod("event", "BAPM")],
+                ["dashboard.unions", data.unions.total, inPeriod("union", "all")],
+                ["event.DEAT", data.events.death, inPeriod("event", "DEAT")],
+                ["event.BURI", data.events.burial, inPeriod("event", "BURI")],
+              ] as [TextKey, number, () => void][]
+            ).map(([key, n, open]) => (
+              <button key={key} type="button" disabled={n === 0} onClick={open} title={t("dashboard.seePeople")}>
+                <span>{t(key)}</span>
+                <strong>{nf.format(n)}</strong>
+              </button>
             ))}
-          </dl>
+          </div>
           {data.unions.total > data.unions.married && (
             <p className="tile-line" title={t("dashboard.unionsHint")}>
               {t("dashboard.unionsDetail")}{" "}
               {(["married", "pacs", "free", "other"] as const)
                 .filter((k) => data.unions[k] > 0)
-                .map((k) => `${t(`dashboard.unions.${k}`)} ${nf.format(data.unions[k])}`)
-                .join(" · ")}
+                .map((k, i) => (
+                  <Fragment key={k}>
+                    {i > 0 && " · "}
+                    <Go onClick={inPeriod("union", k)}>
+                      {t(`dashboard.unions.${k}`)} {nf.format(data.unions[k])}
+                    </Go>
+                  </Fragment>
+                ))}
             </p>
           )}
         </Tile>
@@ -349,22 +403,25 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
         return (
           <Tile icon={<IconBooks size={18} />} title={t("nav.sources")} onDetail={() => onNavigate("nav.sources")}>
           <Big value={data.sources.total} />
-          <p className="tile-line">{t("dashboard.recentSources", { n: nf.format(data.sources.recent) })}</p>
-          <p className="tile-line">{t("dashboard.bareSources", { n: nf.format(data.sources.bare) })}</p>
+          <p className="tile-line">{count(data.sources.recent, sources({ recent: true }), t("dashboard.recentSources", { n: nf.format(data.sources.recent) }))}</p>
+          <p className="tile-line">{count(data.sources.bare, sources({ image: false, transcription: false, notes: false }), t("dashboard.bareSources", { n: nf.format(data.sources.bare) }))}</p>
         </Tile>
         );
       case "places":
         return (
           <Tile icon={<IconMapPin size={18} />} title={t("nav.places")} onDetail={() => onNavigate("nav.places")}>
           <Big value={data.places.total} />
-          <p className="tile-line">{t("dashboard.mapped", { p: pct(data.places.mapped, data.places.total) })}</p>
+          <p className="tile-line">{count(data.places.total - data.places.mapped, () => onNavigate("nav.places", { filter: "unplaced" }), t("dashboard.mapped", { p: pct(data.places.mapped, data.places.total) }))}</p>
         </Tile>
         );
       case "media":
         return (
           <Tile icon={<IconPhoto size={18} />} title={t("nav.media")} onDetail={() => onNavigate("nav.media")}>
           <Big value={data.media.total} />
-          <p className="tile-line">{t("dashboard.mediaUse", { used: nf.format(data.media.used), unused: nf.format(data.media.total - data.media.used) })}</p>
+          <p className="tile-line">
+            {t("dashboard.mediaUsed", { n: nf.format(data.media.used) })} ·{" "}
+            {count(data.media.total - data.media.used, () => onNavigate("nav.media", { filter: "unused" }), t("dashboard.mediaUnused", { n: nf.format(data.media.total - data.media.used) }))}
+          </p>
         </Tile>
         );
       case "research":
@@ -400,7 +457,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "periods":
         return data.periods.length > 0 ? (
           <Panel title={t("dashboard.periods")} wide>
-            <PeriodChart periods={data.periods} />
+            <PeriodChart periods={data.periods} onOpen={(type, p) => slice("event", type, p)()} />
           </Panel>
         ) : null;
       case "generations":
@@ -420,10 +477,14 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
               <tbody>
                 {a.generations.map((g) => (
                   <tr key={g.generation}>
-                    <td>{g.generation}</td>
+                    <td>
+                      <Go onClick={people("generation", g.generation)}>{g.generation}</Go>
+                    </td>
                     <td className="num">{nf.format(g.theoretical)}</td>
                     <td className="num">{nf.format(g.found)}</td>
-                    <td className="num">{nf.format(g.distinct)}</td>
+                    <td className="num">
+                      <Go onClick={people("generation", g.generation)}>{nf.format(g.distinct)}</Go>
+                    </td>
                     <td className="num">{g.implex > 0 ? percent(g.implex) : "—"}</td>
                     <td className="num" title={t("dashboard.completeness")}>
                       {pct(g.found, g.theoretical)} %
@@ -460,7 +521,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "multipleBirths":
         return (
           <Panel title={t("dashboard.multipleBirths", { n: nf.format(data.related.multipleBirths.births) })}>
-            <MultipleBirths version={data} onOpen={onOpenPerson} />
+            <MultipleBirths version={data} onOpen={onOpenPerson} onList={(value) => people("births", value)()} />
           </Panel>
         );
       case "unsourced":
@@ -482,7 +543,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
                     <tr key={g.generation}>
                       <td>{g.generation}</td>
                       <td className="num">{nf.format(g.acts)}</td>
-                      <td className="num">{nf.format(g.unsourced)}</td>
+                      <td className="num">{count(g.unsourced, people("unsourced", g.generation))}</td>
                       <td>
                         <Meter value={pct(g.acts - g.unsourced, g.acts)} />
                       </td>
@@ -509,8 +570,8 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
                     <td>
                       {u.from}–{u.to}
                     </td>
-                    <td className="num">{u.men === null ? "—" : t("dashboard.ageOf", { age: String(u.men).replace(".", ","), n: u.menCount })}</td>
-                    <td className="num">{u.women === null ? "—" : t("dashboard.ageOf", { age: String(u.women).replace(".", ","), n: u.womenCount })}</td>
+                    <td className="num">{u.men === null ? "—" : <Go onClick={slice("unionAge", "M", u)}>{t("dashboard.ageOf", { age: String(u.men).replace(".", ","), n: u.menCount })}</Go>}</td>
+                    <td className="num">{u.women === null ? "—" : <Go onClick={slice("unionAge", "F", u)}>{t("dashboard.ageOf", { age: String(u.women).replace(".", ","), n: u.womenCount })}</Go>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -520,19 +581,19 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "researchByDepartment":
         return data.research.byDepartment.length > 0 ? (
           <Panel title={t("dashboard.researchByDepartment")}>
-            <RankedList items={data.research.byDepartment.map((d) => ({ name: d.code ?? t("dashboard.noDepartment"), count: d.count }))} />
+            <RankedList items={data.research.byDepartment.map((d) => ({ name: d.code ?? t("dashboard.noDepartment"), count: d.count, open: () => onNavigate("nav.research", { filter: d.code ?? NO_DEPARTMENT }) }))} />
           </Panel>
         ) : null;
       case "surnames":
         return data.names.topSurnames.length > 0 ? (
           <Panel title={t("dashboard.surnames", { n: nf.format(data.names.surnames) })}>
-            <RankedList items={data.names.topSurnames} />
+            <RankedList items={data.names.topSurnames.map((r) => ({ ...r, open: people("surname", r.name) }))} />
           </Panel>
         ) : null;
       case "given":
         return data.names.topGiven.length > 0 ? (
           <Panel title={t("dashboard.given", { n: nf.format(data.names.given) })}>
-            <RankedList items={data.names.topGiven} />
+            <RankedList items={data.names.topGiven.map((r) => ({ ...r, open: people("given", r.name) }))} />
           </Panel>
         ) : null;
       case "rareGiven":
@@ -541,7 +602,9 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
             <ul className="plain-list dash-list">
               {data.names.rareGiven.map((r) => (
                 <li key={r.name}>
-                  <strong>{r.name}</strong>{" "}
+                  <strong>
+                    <Go onClick={people("anyGiven", r.name)}>{r.name}</Go>
+                  </strong>{" "}
                   <span className="hint">{r.births === 0 ? t("dashboard.rareAbsent") : t("dashboard.rareBirths", { n: nf.format(r.births) })}</span>
                   <br />
                   {r.bearers.map((p, i) => (
@@ -553,7 +616,12 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
                       {p.year !== null && ` (${p.year})`}
                     </span>
                   ))}
-                  {r.persons > r.bearers.length && <span className="hint"> {t("dashboard.rareMore", { n: nf.format(r.persons - r.bearers.length) })}</span>}
+                  {r.persons > r.bearers.length && (
+                    <span className="hint">
+                      {" "}
+                      <Go onClick={people("anyGiven", r.name)}>{t("dashboard.rareMore", { n: nf.format(r.persons - r.bearers.length) })}</Go>
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -562,13 +630,13 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "occupations":
         return data.names.topOccupations.length > 0 ? (
           <Panel title={t("dashboard.occupations", { n: nf.format(data.names.occupations) })}>
-            <RankedList items={data.names.topOccupations} />
+            <RankedList items={data.names.topOccupations.map((r) => ({ ...r, open: people("occupation", r.name) }))} />
           </Panel>
         ) : null;
       case "topPlaces":
         return data.places.top.length > 0 ? (
           <Panel title={t("dashboard.topPlaces")}>
-            <RankedList items={data.places.top} />
+            <RankedList items={data.places.top.map((r) => ({ ...r, open: () => onNavigate("nav.places", { placeId: r.id }) }))} />
           </Panel>
         ) : null;
       case "birthdays":
@@ -619,7 +687,7 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
       case "origins":
         return a && a.origins.length > 0 ? (
           <Panel title={t("dashboard.origins")} hint={t("dashboard.originsHint", { n: nf.format(a.originsUnknown) })}>
-            <RankedList items={a.origins} />
+            <RankedList items={a.origins.map((r) => ({ ...r, open: inPeriod("origin", r.name) }))} />
           </Panel>
         ) : null;
       case "spouseGap":
@@ -642,9 +710,9 @@ export function DashboardScreen({ role, onNavigate, onOpenPerson }: { role: Role
                       {g.from}–{g.to}
                     </td>
                     <td className="num">{g.average === null ? "—" : t(Math.abs(g.average) < 2 ? "dashboard.year" : "dashboard.years", { n: String(g.average).replace(".", ",") })}</td>
-                    <td className="num">{pct(g.manOlder, g.count)} %</td>
-                    <td className="num">{pct(g.womanOlder, g.count)} %</td>
-                    <td className="num">{nf.format(g.count)}</td>
+                    <td className="num">{count(g.manOlder, slice("spouseGap", "man", g), `${pct(g.manOlder, g.count)} %`)}</td>
+                    <td className="num">{count(g.womanOlder, slice("spouseGap", "woman", g), `${pct(g.womanOlder, g.count)} %`)}</td>
+                    <td className="num">{count(g.count, slice("spouseGap", "all", g))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -694,8 +762,8 @@ function Tile({ icon, title, onDetail, children }: { icon: ReactNode; title: str
   );
 }
 
-function Big({ value }: { value: number }) {
-  return <p className="tile-big">{nf.format(value)}</p>;
+function Big({ value, onClick }: { value: number; onClick?: () => void }) {
+  return <p className="tile-big">{onClick && value > 0 ? <Go onClick={onClick}>{nf.format(value)}</Go> : nf.format(value)}</p>;
 }
 
 function Panel({ title, hint, icon, wide, children }: { title: string; hint?: string; icon?: ReactNode; wide?: boolean; children: ReactNode }) {
@@ -722,18 +790,20 @@ function Meter({ value }: { value: number }) {
   );
 }
 
-/** Liste classée : nom, barre proportionnelle au plus grand, nombre. */
-function RankedList({ items }: { items: Ranked[] }) {
+/** Liste classée : nom, barre proportionnelle au plus grand, nombre ; toute la ligne mène au détail. */
+function RankedList({ items }: { items: (Ranked & { open: () => void })[] }) {
   const max = Math.max(...items.map((i) => i.count), 1);
   return (
     <ol className="ranked">
       {items.map((i) => (
         <li key={i.name}>
-          <span className="ranked-name">{i.name}</span>
-          <span className="ranked-bar">
-            <span style={{ width: `${(i.count / max) * 100}%` }} />
-          </span>
-          <span className="ranked-count">{nf.format(i.count)}</span>
+          <button type="button" onClick={i.open} title={i.name}>
+            <span className="ranked-name">{i.name}</span>
+            <span className="ranked-bar">
+              <span style={{ width: `${(i.count / max) * 100}%` }} />
+            </span>
+            <span className="ranked-count">{nf.format(i.count)}</span>
+          </button>
         </li>
       ))}
     </ol>
@@ -742,9 +812,11 @@ function RankedList({ items }: { items: Ranked[] }) {
 
 /**
  * Naissances et décès par quart de siècle : barres groupées, une seule échelle,
- * légende, valeur exacte au survol (et dans le tableau dépliable dessous).
+ * légende, valeur exacte au survol (et dans le tableau dépliable dessous). Un
+ * clic sur une barre ouvre les personnes ; la moitié gauche de chaque période vaut
+ * pour les naissances, la droite pour les décès, pour viser une petite barre.
  */
-function PeriodChart({ periods }: { periods: Dashboard["periods"] }) {
+function PeriodChart({ periods, onOpen }: { periods: Dashboard["periods"]; onOpen: (type: "BIRT" | "DEAT", period: { from: number; to: number }) => void }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(...periods.flatMap((p) => [p.births, p.deaths]), 1);
   const step = niceStep(max);
@@ -784,9 +856,11 @@ function PeriodChart({ periods }: { periods: Dashboard["periods"] }) {
             const x = left + i * groupW + (groupW - 2 * bar - 2) / 2;
             return (
               <g key={p.from} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} className={hover === i ? "active" : undefined}>
-                <rect className="hit" x={left + i * groupW} y={0} width={groupW} height={H + 30} />
+                <rect className="hover" x={left + i * groupW} y={0} width={groupW} height={H + 30} />
                 <BarRect x={x} y={y(p.births) + 4} h={H - y(p.births)} w={bar} className="series-1" />
                 <BarRect x={x + bar + 2} y={y(p.deaths) + 4} h={H - y(p.deaths)} w={bar} className="series-2" />
+                {p.births > 0 && <rect className="hit" x={left + i * groupW} y={0} width={groupW / 2} height={H + 4} onClick={() => onOpen("BIRT", p)} />}
+                {p.deaths > 0 && <rect className="hit" x={left + i * groupW + groupW / 2} y={0} width={groupW / 2} height={H + 4} onClick={() => onOpen("DEAT", p)} />}
                 {i % Math.max(1, Math.ceil(periods.length / 12)) === 0 && (
                   <text className="axis" x={left + i * groupW + groupW / 2} y={H + 22} textAnchor="middle">
                     {p.from}
@@ -813,8 +887,8 @@ function PeriodChart({ periods }: { periods: Dashboard["periods"] }) {
                 <td>
                   {p.from}–{p.to}
                 </td>
-                <td className="num">{p.births}</td>
-                <td className="num">{p.deaths}</td>
+                <td className="num">{p.births > 0 ? <Go onClick={() => onOpen("BIRT", p)}>{p.births}</Go> : 0}</td>
+                <td className="num">{p.deaths > 0 ? <Go onClick={() => onOpen("DEAT", p)}>{p.deaths}</Go> : 0}</td>
               </tr>
             ))}
           </tbody>

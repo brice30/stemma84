@@ -141,13 +141,32 @@ function birthYears(db: DatabaseSync): Map<string, number> {
 
 export type BirthBranch = "father" | "mother" | "own" | "other";
 
+export type BirthSexes = "boys" | "girls" | "mixed" | "unknown";
+const half = (y: number | null) => (y === null ? null : Math.floor(y / 50) * 50);
+
+/** Chaque naissance multiple (sauf écartée) avec son demi-siècle, ses sexes et sa branche. */
+export function describeBirths(db: DatabaseSync, births: MultipleBirth[], rootId: string | null, years = birthYears(db)) {
+  const { graph } = relations(db);
+  const rootUp = rootId && graph.persons.has(rootId) ? ancestorDistances(graph, rootId) : null;
+  return births
+    .filter((b) => b.status !== "dismissed")
+    .map((birth) => {
+      const s = birth.members.map((id) => graph.persons.get(id)!.sex);
+      const sexes: BirthSexes = s.includes("M") && s.includes("F") ? "mixed" : s.every((x) => x === "M") ? "boys" : s.every((x) => x === "F") ? "girls" : "unknown";
+      // Un ancêtre de l'individu principal parmi eux donne le lien le plus proche.
+      const kins = rootUp ? birth.members.map((id) => rootKinship(graph, rootUp, rootId!, id)).filter((k) => k !== null) : [];
+      const near = kins.sort((x, y) => x.up + x.down - y.up - y.down)[0];
+      const branch: BirthBranch = near?.branch ?? "other";
+      return { birth, sexes, branch, from: half(birth.members.map((id) => years.get(id)).find((y) => y !== undefined) ?? null), couple: coupleKey(graph, birth.familyId) };
+    });
+}
+
 /** Statistiques des naissances multiples (les écartées ne comptent pas). */
 export function birthStats(db: DatabaseSync, births: MultipleBirth[], rootId: string | null) {
   const { graph } = relations(db);
-  const kept = births.filter((b) => b.status !== "dismissed");
   const years = birthYears(db);
-  const yearOf = (members: string[]) => members.map((id) => years.get(id)).find((y) => y !== undefined) ?? null;
-  const half = (y: number | null) => (y === null ? null : Math.floor(y / 50) * 50);
+  const described = describeBirths(db, births, rootId, years);
+  const kept = described.map((d) => d.birth);
 
   // Un accouchement par enfant, moins ceux nés ensemble.
   const inBirth = new Set(kept.flatMap((b) => b.members));
@@ -155,30 +174,22 @@ export function birthStats(db: DatabaseSync, births: MultipleBirth[], rootId: st
   const deliveries = single.length + kept.length;
 
   const periods = new Map<number | null, { multiple: number; deliveries: number }>();
-  const count = (y: number | null, multiple: boolean) => {
-    const p = periods.get(half(y)) ?? { multiple: 0, deliveries: 0 };
+  const count = (from: number | null, multiple: boolean) => {
+    const p = periods.get(from) ?? { multiple: 0, deliveries: 0 };
     p.deliveries++;
     if (multiple) p.multiple++;
-    periods.set(half(y), p);
+    periods.set(from, p);
   };
-  for (const id of single) count(years.get(id) ?? null, false);
-  for (const b of kept) count(yearOf(b.members), true);
+  for (const id of single) count(half(years.get(id) ?? null), false);
+  for (const d of described) count(d.from, true);
 
   const sexes = { boys: 0, girls: 0, mixed: 0, unknown: 0 };
   const sizes: Record<string, number> = {};
   const branches: Record<BirthBranch, number> = { father: 0, mother: 0, own: 0, other: 0 };
-  const rootUp = rootId && graph.persons.has(rootId) ? ancestorDistances(graph, rootId) : null;
-  for (const b of kept) {
-    sizes[b.members.length] = (sizes[b.members.length] ?? 0) + 1;
-    const s = b.members.map((id) => graph.persons.get(id)!.sex);
-    if (s.includes("M") && s.includes("F")) sexes.mixed++;
-    else if (s.every((x) => x === "M")) sexes.boys++;
-    else if (s.every((x) => x === "F")) sexes.girls++;
-    else sexes.unknown++;
-    // Un ancêtre de l'individu principal parmi eux donne le lien le plus proche.
-    const kins = rootUp ? b.members.map((id) => rootKinship(graph, rootUp, rootId!, id)).filter((k) => k !== null) : [];
-    const near = kins.sort((x, y) => x.up + x.down - y.up - y.down)[0];
-    branches[near?.branch ?? "other"]++;
+  for (const { birth, sexes: s, branch } of described) {
+    sizes[birth.members.length] = (sizes[birth.members.length] ?? 0) + 1;
+    sexes[s]++;
+    branches[branch]++;
   }
 
   // Survie à un an : seulement quand la naissance et le décès sont connus assez précisément.
@@ -204,7 +215,7 @@ export function birthStats(db: DatabaseSync, births: MultipleBirth[], rootId: st
     sizes,
     sexes,
     periods: [...periods].map(([from, p]) => ({ from, ...p })).sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999)),
-    branches: rootUp ? branches : null,
+    branches: rootId && graph.persons.has(rootId) ? branches : null,
     survival,
     families: [...families.values()].filter((l) => l.length > 1).map((l) => ({ familyId: l[0]!.familyId, parents: [graph.families.get(l[0]!.familyId)!.p1, graph.families.get(l[0]!.familyId)!.p2].filter((x): x is string => x !== null), count: l.length })),
   };

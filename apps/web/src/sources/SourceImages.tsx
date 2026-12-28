@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
-import { DeleteMedia } from "../media/DeleteMedia.tsx";
+import { useImageRemoval } from "../media/DeleteMedia.tsx";
 import { useFileDrop } from "./fileDrop.ts";
 import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
 import { api } from "../api.ts";
@@ -106,9 +106,10 @@ export function SourceImages({
   const [moving, setMoving] = useState<{ id: string; mode: "move" | "share" } | null>(null);
   const [reusing, setReusing] = useState("");
   const [picking, setPicking] = useState(false);
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const removal = useImageRemoval(onChanged);
   const reuse = async (mediaId: string) => {
     setReusing(mediaId);
+    removal.clear();
     setError("");
     try {
       await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
@@ -139,6 +140,7 @@ export function SourceImages({
     if (!files || files.length === 0) return;
     setError("");
     setNotice("");
+    removal.clear();
     const errors: string[] = [];
     const sent: { name: string; notice?: string }[] = [];
     const list = [...files];
@@ -179,7 +181,7 @@ export function SourceImages({
               </button>
             )}
             {canEdit && (
-              <button type="button" className="icon-button thumb-remove" onClick={() => setDeleting(image.id)} title={t("sourceImages.remove")} aria-label={t("sourceImages.remove")}>
+              <button type="button" className="icon-button thumb-remove" onClick={() => removal.ask({ id: image.id, sourceId, name: image.originalName || image.fileName })} title={t("sourceImages.remove")} aria-label={t("sourceImages.remove")}>
                 <IconTrash size={14} />
               </button>
             )}
@@ -240,16 +242,7 @@ export function SourceImages({
           </ul>
         </div>
       )}
-      {deleting && (
-        <DeleteMedia
-          ids={[deleting]}
-          onCancel={() => setDeleting(null)}
-          onDone={() => {
-            setDeleting(null);
-            onChanged();
-          }}
-        />
-      )}
+      {removal.view}
       {moving && (
         <MoveImage
           mediaId={moving.id}

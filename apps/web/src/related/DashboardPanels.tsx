@@ -2,11 +2,12 @@
  * Tableau de bord : couples apparentés (liste triable), croisements entre les
  * branches de l'individu principal, et naissances multiples avec leurs statistiques.
  */
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../api.ts";
 import { errorText, localeTag, t, type TextKey } from "../i18n.ts";
 import { coupleKinshipName, multipleBirthName } from "../tree/kinshipName.ts";
-import { briefName, canonicalText, rootKinText, type Brief, type Couple, type Crossing } from "./UnionKinship.tsx";
+import { Go } from "../dashboard/Go.tsx";
+import { briefName, canonicalText, CoupleDetail, rootKinText, type Brief, type Couple, type Crossing } from "./UnionKinship.tsx";
 
 const nf = new Intl.NumberFormat(localeTag());
 export const percent = (value: number) => new Intl.NumberFormat(localeTag(), { style: "percent", maximumFractionDigits: 1 }).format(value);
@@ -37,6 +38,8 @@ type Sort = (typeof SORTS)[number];
 export function RelatedCouples({ version, onOpen }: { version: unknown; onOpen: (id: string) => void }) {
   const { data, error } = useGet<{ couples: Couple[]; people: Record<string, Brief> }>("/api/related/couples", version);
   const [sort, setSort] = useState<Sort>("degree");
+  /** Couple dont les deux lignées sont dépliées. */
+  const [detail, setDetail] = useState<string | null>(null);
   const couples = useMemo(() => {
     const byYear = (a: Couple, b: Couple) => (a.year ?? 9999) - (b.year ?? 9999);
     // Sans lieu connu : à la fin.
@@ -64,12 +67,16 @@ export function RelatedCouples({ version, onOpen }: { version: unknown; onOpen: 
             <Name id={c.a} people={data.people} onOpen={onOpen} /> × <Name id={c.b} people={data.people} onOpen={onOpen} />{" "}
             <span className="hint">{[c.year, c.place].filter(Boolean).join(" · ")}</span>
             <br />
-            {coupleKinshipName(c.up, c.down, c.half, c.seniorSex)} · {t("related.civil", { n: c.civil })} · {canonicalText(c)}
+            <Go onClick={() => setDetail(detail === c.familyId ? null : c.familyId)} title={t("related.coupleHint")} expanded={detail === c.familyId}>
+              {coupleKinshipName(c.up, c.down, c.half, c.seniorSex)}
+            </Go>{" "}
+            · {t("related.civil", { n: c.civil })} · {canonicalText(c)}
             <br />
             <span className="hint">
               {t("related.commonAncestors")} : {[...new Set(c.links.flatMap((l) => l.ancestors))].slice(0, 6).map((id) => briefName(data.people[id])).join(", ")} · {t("related.coefficientShort", { value: c.coefficientText })}
               {c.links.length > 1 && ` · ${t("related.links", { n: c.links.length })}`}
             </span>
+            {detail === c.familyId && <CoupleDetail familyId={c.familyId} onOpen={onOpen} />}
           </li>
         ))}
       </ul>
@@ -113,7 +120,8 @@ interface Births {
   people: Record<string, Brief>;
 }
 
-export function MultipleBirths({ version, onOpen }: { version: unknown; onOpen: (id: string) => void }) {
+/** `onList` : ouvre la liste des enfants concernés (kind « births » de people-lists.ts). */
+export function MultipleBirths({ version, onOpen, onList }: { version: unknown; onOpen: (id: string) => void; onList: (value: string) => void }) {
   const { data, error } = useGet<Births>("/api/related/births", version);
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="hint">{t("common.loading")}</p>;
@@ -123,13 +131,21 @@ export function MultipleBirths({ version, onOpen }: { version: unknown; onOpen: 
   const counts = <K extends string>(values: Record<K, number>, prefix: string) =>
     (Object.entries(values) as [K, number][])
       .filter(([, n]) => n > 0)
-      .map(([k, n]) => `${t(`${prefix}.${k}` as TextKey)} ${nf.format(n)}`)
-      .join(" · ");
+      .map(([k, n], i) => (
+        <Fragment key={k}>
+          {i > 0 && " · "}
+          <Go onClick={() => onList(k)}>
+            {t(`${prefix}.${k}` as TextKey)} {nf.format(n)}
+          </Go>
+        </Fragment>
+      ));
   return (
     <>
       <dl className="birth-stats">
         <dt>{t("related.birthCount")}</dt>
-        <dd>{t("related.birthShare", { n: nf.format(s.births), total: nf.format(s.deliveries), share: percent(s.share) })}</dd>
+        <dd>
+          <Go onClick={() => onList("all")}>{t("related.birthShare", { n: nf.format(s.births), total: nf.format(s.deliveries), share: percent(s.share) })}</Go>
+        </dd>
         <dt>{t("related.sexes")}</dt>
         <dd>{counts(s.sexes, "related.sexes")}</dd>
         {s.branches && (
@@ -142,9 +158,11 @@ export function MultipleBirths({ version, onOpen }: { version: unknown; onOpen: 
         <dd>{s.survival.known > 0 ? t("related.survivalOf", { n: s.survival.survived, known: s.survival.known, share: percent(s.survival.survived / s.survival.known) }) : t("related.survivalUnknown")}</dd>
         <dt>{t("related.families")}</dt>
         <dd>
-          {s.families.length === 0
-            ? t("related.familiesNone")
-            : s.families.map((f) => `${f.parents.map((id) => briefName(people[id])).join(" × ")} (${f.count})`).join(", ")}
+          {s.families.length === 0 ? (
+            t("related.familiesNone")
+          ) : (
+            <Go onClick={() => onList("repeated")}>{s.families.map((f) => `${f.parents.map((id) => briefName(people[id])).join(" × ")} (${f.count})`).join(", ")}</Go>
+          )}
         </dd>
       </dl>
       <details className="chart-table">
@@ -162,7 +180,7 @@ export function MultipleBirths({ version, onOpen }: { version: unknown; onOpen: 
             {s.periods.map((p) => (
               <tr key={p.from ?? "?"}>
                 <td>{p.from === null ? t("related.noDate") : `${p.from}–${p.from + 49}`}</td>
-                <td className="num">{nf.format(p.multiple)}</td>
+                <td className="num">{p.multiple > 0 ? <Go onClick={() => onList(p.from === null ? "undated" : String(p.from))}>{nf.format(p.multiple)}</Go> : 0}</td>
                 <td className="num">{nf.format(p.deliveries)}</td>
                 <td className="num">{percent(p.multiple / p.deliveries)}</td>
               </tr>

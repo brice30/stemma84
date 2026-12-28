@@ -59,6 +59,9 @@ export interface RevisionInfo {
 /** La révision en cours : ses informations, et son identifiant une fois créée. */
 let revision: { info: RevisionInfo; id: string | null } | null = null;
 
+/** La révision en cours, si elle a déjà changé quelque chose : pour proposer « Annuler » aussitôt. */
+export const currentRevisionId = (): string | null => revision?.id ?? null;
+
 /** Les changements qui suivent appartiennent à une même révision (créée au premier). */
 export function beginRevision(info: RevisionInfo): void {
   revision = { info, id: null };

@@ -32,6 +32,8 @@ export interface SourceSummary {
   hasTranscription: boolean;
   hasNotes: boolean;
   isPrivate: boolean;
+  /** Ajoutée depuis moins de 30 jours. */
+  recent: boolean;
 }
 
 export const SOURCE_KINDS = ["civil", "parish", "military", "notarial", "census", "press", "other"] as const;

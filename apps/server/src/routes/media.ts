@@ -15,6 +15,11 @@
  *   DELETE /api/sources/:id/images/:mediaId
  *                                     retire l'image de la source (le fichier reste ; pour l'effacer
  *                                     aussi : POST /api/media/delete)
+ *   POST   /api/media/:id/remove       {eraseFile?} retire l'image de son acte, et de lui seul : la même
+ *                                     page rangée dans un autre acte y reste, comme l'acte, ses
+ *                                     citations et sa transcription -> {ok, sourceId, revisionId, erased}.
+ *                                     revisionId s'annule (POST /api/revisions/:id/undo), sauf un
+ *                                     fichier effacé (éditeurs ; opération MCP remove_image)
  *   POST   /api/sources/:id/images/order {mediaIds}
  *                                     range les images de la source dans cet ordre (toutes,
  *                                     chacune une fois ; propriétaire et éditeurs)
@@ -58,7 +63,7 @@ import { eraseFiles, removeMedia } from "../media/remove.ts";
 import type { Thumbnails } from "../media/thumbnails.ts";
 import { sourceSubject } from "../sources/titles.ts";
 import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
-import { deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
+import { currentRevisionId, deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
 import { MAX_PASSTHROUGH_BYTES, parseRegion, PreviewError } from "../media/preview.ts";
 import { CONVERTED_TYPES, ImageReadError, toStorable } from "../media/decode.ts";
 import { ImageJobError, ServerBusy, type ImageJobs, type StorablePage } from "../media/image-jobs.ts";
@@ -429,6 +434,26 @@ export function setImageOrder(db: DatabaseSync, sourceId: string, ids: string[])
 }
 
 /**
+ * Retire l'image de son acte ; renvoie cet acte et le fichier qui ne sert plus.
+ * Une page qui porte plusieurs actes a une fiche et un fichier par acte : seule
+ * celle-ci est touchée. Une image qui sert aussi de portrait, ou reliée à une
+ * personne ou à un événement, quitte l'acte mais reste dans l'arbre (file null).
+ * Renvoie false si l'image n'existe pas ou n'est dans aucun acte.
+ */
+export function removeFromAct(db: DatabaseSync, mediaId: string): { sourceId: string; file: string | null } | false {
+  const row = db.prepare("SELECT source_id, path FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(mediaId);
+  if (!row) return false;
+  const elsewhere = db
+    .prepare("SELECT 1 FROM persons WHERE portrait_media_id = ? AND deleted_at IS NULL UNION SELECT 1 FROM media_links WHERE media_id = ? AND deleted_at IS NULL")
+    .get(mediaId, mediaId);
+  if (elsewhere) updateRow(db, "media", mediaId, { source_id: null });
+  else deleteRow(db, "media", mediaId);
+  const sourceId = String(row.source_id);
+  setImageOrder(db, sourceId, sourceImages(db, sourceId).map((i) => i.id));
+  return { sourceId, file: elsewhere ? null : String(row.path) };
+}
+
+/**
  * Déplace l'image d'un acte : dans la source `targetId` (la sienne si absente),
  * avant l'image `before` (à la fin si absente). Renvoie la source d'où elle
  * vient, ou false si l'image n'existe pas. Invalid quand la source visée
@@ -746,8 +771,7 @@ export const sourceImageRoutes =
         const { id, mediaId } = request.params;
         if (!db.prepare("SELECT 1 FROM media WHERE id = ? AND source_id = ? AND deleted_at IS NULL").get(mediaId, id)) return false;
         // Le fichier reste dans le dossier des médias ; seule la fiche de l'image disparaît.
-        deleteRow(db, "media", mediaId);
-        setImageOrder(db, id, sourceImages(db, id).map((i) => i.id));
+        removeFromAct(db, mediaId);
         return { ok: true };
       }),
     );
@@ -1003,6 +1027,23 @@ export const mediaRoutes =
       // Un nom libéré par un fichier effacé revient à l'image suivante de l'acte.
       if (erased && touched.size) store.onSourcesChanged?.(touched);
       return { media: (paths as string[]).length, erased };
+    });
+    app.post<WithId>("/:id/remove", async (request, reply) => {
+      let removed: { sourceId: string; file: string | null } | null = null;
+      let erase = false;
+      const answer = await edit(store, request, reply, (db, body) => {
+        const result = removeFromAct(db, request.params.id);
+        if (!result) return false;
+        removed = result;
+        erase = body.eraseFile === true;
+        return { ok: true, sourceId: result.sourceId, revisionId: currentRevisionId() };
+      });
+      if (!removed) return answer;
+      const { sourceId, file } = removed as { sourceId: string; file: string | null };
+      // eraseFiles laisse un fichier dont une autre image se sert.
+      const erased = erase && file ? eraseFiles(store.realDb, mediaDir, [file]) : 0;
+      if (erased) store.onSourcesChanged?.(new Set([sourceId]));
+      return { ...(answer as object), erased };
     });
     app.get("/", async () => listMedia(store.db));
     app.get("/refile", async (request, reply) => {

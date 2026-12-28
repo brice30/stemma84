@@ -134,7 +134,10 @@ export function StatusFilter({
   );
 }
 
-export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; onOpenPerson: (id: string) => void }) {
+/** Choix « sans département » du filtre. */
+export const NO_DEPARTMENT = "-";
+
+export function ResearchScreen({ initialDepartment, canEdit, onOpenPerson }: { initialDepartment?: string; canEdit: boolean; onOpenPerson: (id: string) => void }) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -143,7 +146,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
   // Ce qui reste à faire ; « Terminées » ajoute les autres.
   const [statuses, setStatuses] = useState<string[]>(["todo", "in_progress"]);
   const [prefs, setPrefs] = useTaskPrefs("research");
-  const [department, setDepartment] = useState("");
+  const [department, setDepartment] = useState(initialDepartment ?? "");
   const [eventType, setEventType] = useState("");
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -175,7 +178,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
     return (tasks ?? []).filter(
       (r) =>
         statuses.includes(r.status) &&
-        (!department || r.departmentCode === department) &&
+        (!department || (r.departmentCode ?? NO_DEPARTMENT) === department) &&
         (!eventType || r.eventType === eventType) &&
         (focus === "" ||
           (focus === "noDateNoPlace" && withoutDateOrPlace(r)) ||
@@ -388,6 +391,7 @@ export function ResearchScreen({ canEdit, onOpenPerson }: { canEdit: boolean; on
         </select>
         <select value={department} onChange={(e) => setDepartment(e.target.value)} aria-label={t("research.department")}>
           <option value="">{t("research.allDepartments")}</option>
+          {(tasks.some((r) => !r.departmentCode) || department === NO_DEPARTMENT) && <option value={NO_DEPARTMENT}>{t("dashboard.noDepartment")}</option>}
           {departments.map((d) => (
             <option key={d} value={d}>
               {d}

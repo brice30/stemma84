@@ -40,7 +40,9 @@ export function ProposalAct({ act, doubt, open }: { act: ProposalActInfo | null;
     setError("");
     try {
       const s = await api<{ images: SourceImage[]; transcription: string | null }>("GET", `/api/sources/${act!.id}`);
-      setViewer({ images: s.images.filter((i) => !opensAsFile(i.mimeType)), transcription: s.transcription, index: 0 });
+      const images = s.images.filter((i) => !opensAsFile(i.mimeType));
+      // Ouverte sur l'image de la carte : celle que la proposition vise, quand elle en vise une.
+      setViewer({ images, transcription: s.transcription, index: Math.max(0, images.findIndex((i) => i.id === act!.firstImageId)) });
     } catch (e) {
       setError(errorText(e));
     }

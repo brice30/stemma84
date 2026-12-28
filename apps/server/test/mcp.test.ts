@@ -486,6 +486,22 @@ describe("serveur MCP", () => {
     const after = JSON.parse(textOf(await client.callTool({ name: "get_source", arguments: { id: burial } })));
     expect(after.images[0].otherActs).toEqual([{ sourceId: baptism, title: "Baptême (fictif)" }]);
     expect(after.pageSuggestions).toEqual([]);
+
+    // Puis la retire de la sépulture : le baptême garde la sienne.
+    const copy = after.images[0].id as string;
+    const remove = (targetId: string, fields = {}) =>
+      client.callTool({ name: "propose_change", arguments: { operation: "remove_image", targetId, fields, summary: "Retirer la page", reason: "Essai" } });
+    expect(textOf(await remove("inconnue"))).toContain("image_not_found");
+    expect(textOf(await remove(copy, { eraseFile: true }))).toContain("champ(s) inconnu(s)");
+    expect((await remove(copy)).isError).toBeFalsy();
+    const [removal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; act: unknown }[];
+    expect(removal!.act).toMatchObject({ id: burial, firstImageId: copy });
+    const preview = (await owner.request("POST", `/api/proposals/${removal!.id}/preview`, {})).json;
+    expect(preview.changes).toEqual([expect.objectContaining({ table: "media", id: copy, kind: "delete" })]);
+    expect((await owner.request("GET", `/api/sources/${burial}`)).json.images).toHaveLength(1);
+    expect((await owner.request("POST", `/api/proposals/${removal!.id}/accept`, {})).status).toBe(200);
+    expect((await owner.request("GET", `/api/sources/${burial}`)).json.images).toEqual([]);
+    expect((await owner.request("GET", `/api/sources/${baptism}`)).json.images.map((i: { id: string }) => i.id)).toEqual([page.mediaId]);
     await client.close();
   });
 

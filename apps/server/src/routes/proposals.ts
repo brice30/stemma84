@@ -21,8 +21,8 @@
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
- * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ; deux
- * suppressions seulement : une citation erronée, des recherches). L'acceptation rejoue
+ * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ; trois
+ * suppressions seulement : une citation erronée, des recherches, l'image d'un acte). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la
  * modification est versionnée et inscrite au journal comme les autres.
@@ -82,12 +82,17 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
     const event = /^\/api\/events\/([^/]+)/.exec(path)?.[1] ?? (typeof body.eventId === "string" ? body.eventId : undefined);
     if (event) id = sourcesOfEvent(db, decodeURIComponent(event))[0]?.id ?? null;
   }
+  // Opération sur une image (remove_image, move_image) : son acte, et cette image-là plutôt que la première.
+  // Pour un retrait, toujours l'acte de l'image, même si l'IA en a nommé un autre.
+  const mediaId = /^\/api\/media\/([^/]+)\/(?:remove|place)$/.exec(path)?.[1] ?? null;
+  if (mediaId && (!id || path.endsWith("/remove"))) id = (db.prepare("SELECT source_id FROM media WHERE id = ?").get(mediaId)?.source_id as string | undefined) ?? null;
   if (!id) return null;
   const s = db.prepare("SELECT id, title, call_number, view, url, transcription, repository_id FROM sources WHERE id = ? AND deleted_at IS NULL").get(decodeURIComponent(id));
   if (!s) return null;
   const images = db
     .prepare("SELECT id, mime_type FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid")
     .all(String(s.id)) as { id: string; mime_type: string }[];
+  const shown = images.some((m) => m.id === mediaId) ? images.filter((m) => m.id === mediaId) : images;
   const repository = s.repository_id ? (db.prepare("SELECT name FROM repositories WHERE id = ?").get(String(s.repository_id))?.name as string | undefined) : undefined;
   return {
     id: String(s.id),
@@ -98,8 +103,8 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
     url: (s.url as string | null) ?? null,
     hasTranscription: Boolean(s.transcription),
     images: images.length,
-    // Première image affichable (pas un PDF ni un TIFF), pour la vignette.
-    firstImageId: images.find((m) => m.mime_type !== "application/pdf" && m.mime_type !== "image/tiff")?.id ?? null,
+    // Première image affichable (pas un PDF ni un TIFF), pour la vignette ; l'image visée s'il y en a une.
+    firstImageId: shown.find((m) => m.mime_type !== "application/pdf" && m.mime_type !== "image/tiff")?.id ?? null,
   };
 }
 
@@ -154,6 +159,9 @@ export const proposalRoutes =
         const missing = (ids as string[]).filter((x) => !alive.get(x));
         if (missing.length) return reply.code(400).send({ error: "research_not_found", ids: missing });
       }
+      // Retirer une image : elle doit être dans un acte.
+      if (operation === "remove_image" && !db().prepare("SELECT 1 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(/^\/api\/media\/([^/]+)/.exec(path)?.[1] ?? ""))
+        return reply.code(400).send({ error: "image_not_found" });
       // Rattacher une image : on vérifie dès maintenant ce qui ferait échouer l'acceptation,
       // pour que l'assistant corrige sa proposition au lieu de la laisser « à revoir ».
       if (operation === "attach_media") {
