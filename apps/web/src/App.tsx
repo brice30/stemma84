@@ -11,6 +11,7 @@ import {
   IconEraser,
   IconCalendarEvent,
   IconListCheck,
+  IconSignature,
   IconShieldCheck,
   IconBooks,
   IconHome,
@@ -47,6 +48,7 @@ import { TreeScreen } from "./tree/TreeScreen.tsx";
 import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
+import { GivenNamesScreen } from "./tools/GivenNamesScreen.tsx";
 import { CleanupScreen } from "./tools/CleanupScreen.tsx";
 import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { HistoryScreen } from "./research/HistoryScreen.tsx";
@@ -86,6 +88,7 @@ const NAV: NavEntry[] = [
       { key: "nav.checks", icon: IconShieldCheck },
       { key: "nav.cleanup", icon: IconEraser },
       { key: "nav.gedcom", icon: IconFileImport },
+      { key: "nav.givenNames", icon: IconSignature },
       { key: "nav.calendar", icon: IconCalendarEvent },
     ],
   },
@@ -224,6 +227,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.calendar":
         return <CalendarTool />;
+      case "nav.givenNames":
+        return <GivenNamesScreen key={treeVersion} onList={(list) => go({ screen: "nav.people", list })} />;
       case "nav.checks":
         return <ChecksScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCorrections={() => openScreen("nav.corrections")} />;
       case "nav.cleanup":

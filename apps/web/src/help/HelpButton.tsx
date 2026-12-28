@@ -16,6 +16,7 @@ import { t, type TextKey } from "../i18n.ts";
 
 export type HelpTopic =
   | "dashboard"
+  | "givenNames"
   | "people"
   | "person"
   | "tree"

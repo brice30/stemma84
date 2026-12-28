@@ -16,7 +16,7 @@ export const helpFr = {
 - Les **tableaux** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
 - Ce qui est **souligné en pointillés**, les lignes des classements et les barres du graphique se cliquent : un prénom, une génération, des jumeaux… ouvrent la **liste des personnes concernées**, avec sous chaque nom ce qui l'a fait retenir. Une commune ouvre sa fiche dans Lieux. **Précédent** revient au tableau de bord.
 - La tuile **Ancêtres** compte les ancêtres de l'**individu principal** (vous, en général). Le bouton **Changer d'individu principal…** permet de le choisir.
-- **Prénoms les plus originaux** : ceux de l'arbre que la France a le moins donnés depuis 1900, d'après l'Insee, avec les personnes qui les portent. Une faute de frappe peut s'y glisser : corrigez-la dans **Réglages → Dictionnaires**.
+- **Prénoms les plus originaux** : ceux de l'arbre que la France a le moins donnés depuis 1900, d'après l'Insee, avec les personnes qui les portent. Une faute de frappe peut s'y glisser : corrigez-la dans **Réglages → Dictionnaires**. **Voir tous les prénoms** ouvre la liste complète, avec les fêtes.
 - **Ascendants par génération** donne l'**implexe** : la part des ancêtres déjà comptés ailleurs, parce que deux lignées se rejoignent.
 - **Couples apparentés** : les conjoints qui ont un ancêtre commun, à trier par degré, période ou lieu. **Croisements entre branches** : deux de vos parents par le sang qui se sont unis sans être parents entre eux, par exemple un oncle paternel et une cousine maternelle.
 - **Naissances multiples** : jumeaux, triplés…, leur part dans les accouchements, les sexes, les périodes, les branches et la survie à un an.
@@ -400,6 +400,21 @@ Chaque point est une **erreur** (impossible), **à vérifier** (improbable) ou u
 4. Dans l'onglet **Ignorés**, **Ne plus ignorer** remet un problème dans la liste.`,
 
   // ---------------------------------------------------------------------------
+  "help.givenNames.title": "Les prénoms",
+  "help.givenNames.body": `Cette page liste tous les prénoms de l'arbre, avec leur fête et ce que la France en a donné depuis 1900. On l'ouvre par **Outils → Prénoms**, ou depuis le tableau de bord par **Voir tous les prénoms**.
+
+## Trier et filtrer
+- **Plus rares d'abord** ou **Plus donnés d'abord** : d'après le nombre de naissances en France depuis 1900 (fichier de l'Insee).
+- Un clic sur le titre d'une colonne trie par cette colonne ; un second clic inverse l'ordre.
+- **Hommes** ou **Femmes** ne garde que leurs prénoms, et tous les chiffres sont alors les leurs.
+- Un clic sur un prénom ouvre la liste des personnes qui le portent.
+
+## Bon à savoir
+- Tous les prénoms d'une personne comptent, et un prénom composé est lu morceau par morceau : « Jean-Baptiste » compte pour Jean et pour Baptiste.
+- **Absent** : prénom jamais ou presque jamais donné depuis 1900.
+- **Faute de frappe ?** : prénom absent du fichier, à une lettre d'un prénom courant. C'est parfois une ancienne orthographe. Pour corriger : **Réglages → Dictionnaires**.
+- **Fête** : d'après le calendrier français usuel. Un prénom peut avoir d'autres fêtes selon les régions et les époques ; la case reste vide quand la fête n'est pas connue de Stemma84.`,
+
   "help.cleanup.title": "Le ménage",
   "help.cleanup.body": `Cet écran montre ce qui ne sert à rien dans l'arbre. **Rien n'est supprimé tout seul.**
 

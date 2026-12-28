@@ -10,6 +10,7 @@
  *   generation   value : 1, 2, 3… ou « all » (tous les ancêtres)
  *   surname, given, occupation   value : le nom, le premier prénom, la profession
  *   anyGiven     value : un prénom, à n'importe quelle place
+ *   maleGiven, femaleGiven   le même, chez les hommes ou chez les femmes
  *   sex          value : M, F, U
  *   recent, living
  *   event        value : BIRT, BAPM, DEAT, BURI
@@ -115,8 +116,11 @@ export function peopleList(db: DatabaseSync, { kind, value, period, rootId, livi
       return ids(`SELECT p.id ${NAMES} AND UPPER(n.surname) = ?`, value);
     case "given":
       return ids(`SELECT p.id ${NAMES} AND ${FIRST_GIVEN} = ?`, value);
-    case "anyGiven": {
-      const rows = db.prepare(`SELECT p.id, n.given ${NAMES} AND n.given <> ''`).all() as Row[];
+    case "anyGiven":
+    case "maleGiven":
+    case "femaleGiven": {
+      const sex = kind === "maleGiven" ? " AND p.sex = 'M'" : kind === "femaleGiven" ? " AND p.sex = 'F'" : "";
+      const rows = db.prepare(`SELECT p.id, n.given ${NAMES} AND n.given <> ''${sex}`).all() as Row[];
       return { order: "name", people: rows.filter((r) => words(String(r.given)).some((w) => fold(w) === fold(value))).map((r) => ({ id: String(r.id) })) };
     }
     case "sex":

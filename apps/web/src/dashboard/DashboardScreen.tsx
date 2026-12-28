@@ -121,7 +121,7 @@ function arrange<T extends string>(all: readonly T[], layout: Layout): T[] {
   return [...known, ...all.filter((id) => !known.includes(id))].filter((id) => !layout.hidden.includes(id));
 }
 
-export type DashboardTarget = "nav.people" | "nav.tree" | "nav.sources" | "nav.media" | "nav.places" | "nav.research" | "nav.corrections" | "nav.settings";
+export type DashboardTarget = "nav.people" | "nav.tree" | "nav.sources" | "nav.media" | "nav.places" | "nav.research" | "nav.corrections" | "nav.givenNames" | "nav.settings";
 
 const nf = new Intl.NumberFormat(localeTag());
 const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
@@ -229,6 +229,13 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
   const a = data.ancestors;
   /** Ouvre la liste des personnes derrière un chiffre. */
   const people = (kind: string, value: string | number, from?: number | null, to?: number | null) => () => onNavigate("nav.people", { list: { kind, value: String(value), from, to } });
+  const allGiven = (
+    <p className="panel-more">
+      <button type="button" className="link" onClick={() => onNavigate("nav.givenNames")}>
+        {t("dashboard.allGiven")}
+      </button>
+    </p>
+  );
   /** La même, dans la période choisie en haut de la page. */
   const inPeriod = (kind: string, value: string) => people(kind, value, data.period.from, data.period.to);
   /** Une tranche d'années d'un tableau, réduite à la période choisie. */
@@ -594,6 +601,7 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
         return data.names.topGiven.length > 0 ? (
           <Panel title={t("dashboard.given", { n: nf.format(data.names.given) })}>
             <RankedList items={data.names.topGiven.map((r) => ({ ...r, open: people("given", r.name) }))} />
+            {allGiven}
           </Panel>
         ) : null;
       case "rareGiven":
@@ -625,6 +633,7 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
                 </li>
               ))}
             </ul>
+            {allGiven}
           </Panel>
         ) : null;
       case "occupations":

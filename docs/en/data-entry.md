@@ -463,7 +463,7 @@ The **Home** screen, opened when you sign in, sums up the tree:
 - **age gap between spouses**, by half-century of the union (the couple's earliest): by how many years the man is older on average (negative: the woman), and the share of couples where one or the other is the elder. **Unions**: each couple counts once. A marriage, a civil partnership (PACS) or an unmarried couple counts even without a source; any other couple event counts if it is **dated and sourced**, whatever its type or label, except a divorce, a separation or an annulment;
 - **ancestors' origins by region**: the current region of the place of birth (or baptism) of each ancestor of the main person; a place outside France counts for its country;
 - **research to do by department**, and the most frequent **surnames**, **given names**, **occupations** and **towns**;
-- **most original first names**: the ten given names in the tree least given in France since 1900, according to the Insee file supplied with Stemma84, with the people who bear them. All of a person's given names count, and a compound name is read piece by piece. Above 5,000 births, a name is no longer listed. "Not in the Insee file": a name never or almost never given since 1900; if it differs by only one letter from a common name, it is set aside as a likely typing error. The period chosen does not apply to it;
+- **most original first names**: the ten given names in the tree least given in France since 1900, according to the Insee file supplied with Stemma84, with the people who bear them. All of a person's given names count, and a compound name is read piece by piece. Above 5,000 births, a name is no longer listed. "Not in the Insee file": a name never or almost never given since 1900; if it differs by only one letter from a common name, it is set aside as a likely typing error. The period chosen does not apply to it. **See all given names** opens the **Tools → Given names** page: the full list, rarest first or most given first, for everyone, men or women, with the number of births in France since 1900, the number of people in the tree, their years of birth and the **feast day** (usual French calendar; empty when unknown). Likely typing errors are included, and marked;
 - the **birthdays** of the next 30 days (people deemed living; shown to the owner, the editors, and readers allowed to see living people) and **on this day**: what happened in the tree on a day like today.
 
 **Everything underlined with dots leads to what it counts**, as do the lines of the rankings and the bars of the chart:
@@ -542,7 +542,7 @@ When an assistant such as Claude is connected to Stemma84 (see [ai-mcp.md](ai-mc
 
 ## Menus and navigation
 
-The left menu groups the screens: **Follow-up** (Research, Corrections, AI proposals, Change history) and **Tools** (Data check, Clean-up, GEDCOM import / export, Republican calendar). The **Back** and **Forward** arrows, to the left of the application's name, return to the previous screen or record, as in a browser; Alt+← and Alt+→, as well as the mouse's side buttons, do the same.
+The left menu groups the screens: **Follow-up** (Research, Corrections, AI proposals, Change history) and **Tools** (Data check, Clean-up, GEDCOM import / export, Given names, Republican calendar). The **Back** and **Forward** arrows, to the left of the application's name, return to the previous screen or record, as in a browser; Alt+← and Alt+→, as well as the mouse's side buttons, do the same.
 
 ## The media library
 

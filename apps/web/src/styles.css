@@ -1518,3 +1518,16 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .tree-card.same-person, .compact-box.same-person { outline: 3px solid var(--warn); outline-offset: 1px; }
 .fan-sector.same-person > path { fill: color-mix(in oklab, var(--warn) 45%, var(--surface)); stroke: var(--warn); stroke-width: 2.5; }
 .compact-box .compact-relation ~ .kin-badges { bottom: 17px; }
+
+/* Page des prénoms (Outils → Prénoms) et lien qui y mène depuis le tableau de bord. */
+.panel-more { margin: 10px 0 0; }
+.given-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.given-toolbar input[type="search"] { flex: 1 1 180px; max-width: 320px; }
+.given-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.given-table td { white-space: nowrap; }
+.given-table td:first-child { white-space: normal; min-width: 130px; }
+.given-page > * { min-width: 0; }
+.given-page .table-scroll { min-width: 0; }
+.given-table th button { white-space: normal; text-align: inherit; }
+.given-table th { white-space: normal; vertical-align: bottom; }
+.given-table th:nth-child(2) { max-width: 150px; }

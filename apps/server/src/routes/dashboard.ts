@@ -4,6 +4,8 @@
  *   GET /api/dashboard?from=1601&to=2026
  *   GET /api/dashboard/people?kind=given&value=Claude  les personnes derrière un
  *         chiffre (persons/people-lists.ts), pour l'ouvrir d'un clic
+ *   GET /api/dashboard/given-names  tous les prénoms de l'arbre, du plus rare au
+ *         plus donné en France, avec leur fête (persons/rare-names.ts)
  *   GET /api/dashboard/generations  ancêtres trouvés à chaque génération
  *
  * `from` et `to` (années, facultatives) limitent à une période ce qui est daté :
@@ -29,7 +31,7 @@ import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { readPreferences } from "./preferences.ts";
 import { livingPersonIds } from "../privacy/living.ts";
-import { rareNames } from "../persons/rare-names.ts";
+import { allGivenNames, rareNames } from "../persons/rare-names.ts";
 import { ancestorActs, ancestorOrigins, ancestry, firstUnionAges, FIRST_GIVEN, FREE_UNION, inList, PACS, periodSql, readPeriod, recentSince, spouseGaps, UNION_EVENT, within as inPeriod, yearOf, type Period } from "../persons/tree-figures.ts";
 import { peopleList } from "../persons/people-lists.ts";
 import { relatedSummary } from "./related.ts";
@@ -61,6 +63,8 @@ export const dashboardRoutes =
       const root = rootOf(store.db);
       return root ? ancestry(store.db, root).map(({ ancestors: _a, ids: _ids, ...g }) => g) : [];
     });
+
+    app.get("/given-names", async () => allGivenNames(store.db));
 
     app.get<{ Querystring: { kind?: string; value?: string; from?: string; to?: string } }>("/people", async (request, reply) => {
       const db = store.db;

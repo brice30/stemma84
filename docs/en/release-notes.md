@@ -6,6 +6,10 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.29.6
+
+- **Every given name in the tree**: the new **Tools → Given names** page, also opened from the dashboard with **See all given names**, lists them from the rarest to the most given in France, or the reverse. For each one: its feast day, births in France since 1900, how many people bear it in the tree and their years of birth. You can show only men or only women, and clicking a name opens the list of its bearers.
+
 ## 0.29.5
 
 - **Dates**: a date typed in one block, such as `14051989`, is accepted and converted to 14 May 1989. Those saved as they were before version 0.29.4 are still reported in the data checks: open the event and save it to convert them.

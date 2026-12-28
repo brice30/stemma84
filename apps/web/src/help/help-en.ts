@@ -13,7 +13,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 - The **charts** (births and deaths per quarter century, ancestors per generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
 - Anything with a **dotted underline**, the lines of the rankings and the bars of the chart can be clicked: a first name, a generation, twins… open the **list of the people concerned**, with the reason under each name. A place opens its page in Places. **Back** returns to the dashboard.
 - The **Ancestors** tile counts the ancestors of the **main person** (usually you), who can be changed from that tile.
-- **Most original first names**: the names in the tree least given in France since 1900, according to Insee, with the people who bear them. A typing mistake may slip in: correct it in **Settings → Dictionaries**.
+- **Most original first names**: the names in the tree least given in France since 1900, according to Insee, with the people who bear them. A typing mistake may slip in: correct it in **Settings → Dictionaries**. **See all given names** opens the full list, with feast days.
 - **Ancestors per generation** gives the **pedigree collapse**: the share of ancestors already counted elsewhere, because two lines meet.
 - **Related couples**: spouses who share an ancestor, sorted by degree, period or place. **Crossings between branches**: two of your blood relatives who formed a couple without being related to each other, for instance an uncle on the father's side and a cousin on the mother's side.
 - **Multiple births**: twins, triplets…, their share of all deliveries, sexes, periods, branches and survival at one year.
@@ -384,6 +384,21 @@ Each item is an **error** (impossible), **to check** (unlikely) or a **remark** 
 2. Or **Note in corrections**, to deal with it later.
 3. Or **It's normal, ignore** (a real remarriage, a posthumous child…): you are asked to confirm, and **Undo** puts it back at once if you made a mistake.
 4. In the **Ignored** tab, **Stop ignoring** puts a problem back in the list.`,
+
+  "help.givenNames.title": "Given names",
+  "help.givenNames.body": `This page lists every given name in the tree, with its feast day and how often it has been given in France since 1900. Open it with **Tools → Given names**, or from the dashboard with **See all given names**.
+
+## Sorting and filtering
+- **Rarest first** or **Most given first**: by number of births in France since 1900 (Insee file).
+- Clicking a column title sorts by that column; a second click reverses the order.
+- **Men** or **Women** keeps only their names, and all the figures are then theirs.
+- Clicking a name opens the list of the people who bear it.
+
+## Good to know
+- All of a person's names count, and a compound name is read piece by piece: "Jean-Baptiste" counts for Jean and for Baptiste.
+- **Not listed**: a name never or almost never given since 1900.
+- **Typing mistake?**: a name missing from the file, one letter away from a common name. It is sometimes an old spelling. To correct it: **Settings → Dictionaries**.
+- **Feast day**: according to the usual French calendar. A name may have other feast days depending on the region and period; the cell stays empty when Stemma84 does not know it.`,
 
   "help.cleanup.title": "Clean-up",
   "help.cleanup.body": `This screen shows what is of no use in the tree. **Nothing is deleted by itself.**
