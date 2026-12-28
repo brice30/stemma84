@@ -91,7 +91,7 @@ A child belongs to a **couple**: so you remove **the child from the couple**, no
 3. Click the crossed-out ⛓ icon next to **the child's name**, then confirm. The child's record, the couple and the other children do not change.
 4. To attach the child to the right parents: on the record of one of them, under the right union, **Add a child**, then **Person from the tree**.
 
-**Careful**: on the child's record, the crossed-out ⛓ icon next to the father or mother removes that parent from the whole couple, so from **all the brothers and sisters** too. If you made a mistake, undo it in **Tools → History**.
+**Careful**: on the child's record, the crossed-out ⛓ icon next to the father or mother removes that parent from the whole couple, so from **all the brothers and sisters** too. If you made a mistake, undo it in **Follow-up → Change history**.
 
 ## Citing a source
 1. On the line of an event without a source, **+ Source**; or, with the event expanded, **+ Cite a source**.
@@ -106,7 +106,7 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 ## Merging a duplicate
 In edit mode, **Merge…** merges another record (the same person entered twice) into this one. Choose the duplicate: a table sets **person 1** (this record, which stays) against **person 2** (which disappears). For **each detail that differs** (given names, surname, sex, title, labels, birth, baptism, death, burial…), tick the one to keep; for an event, both can also be kept. Nothing is ticked in advance. **Swap 1 and 2** keeps the other record instead.
 
-Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name. Two confirmations are asked before applying; the merge can then be undone from **Tools → History**. A person is not merged with their partner, parent or child.`,
+Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name. Two confirmations are asked before applying; the merge can then be undone from **Follow-up → Change history**. A person is not merged with their partner, parent or child.`,
 
   "help.tree.title": "The tree",
   "help.tree.body": `The tree shows the family around the person in the centre. The view bar at the top changes how it is drawn; the choice is remembered.
@@ -266,6 +266,8 @@ Base maps come from the Internet: those services see the area shown, never the n
 - By default, the order follows the work: status, then priority. Click a **column title** to sort otherwise (click again to reverse).
 - At first, only the research to do and in progress is shown. **Finished** adds the “Found” and “Not found” ones.
 - The **status badges** (To do, In progress, Found, Not found) filter and show the number of each; the lists filter by record type and département.
+- **Where to look**: **To look for online**, **Without date or place** (nothing says where to look), or **Too recent to be online** (birth less than 100 years ago, marriage less than 75, death less than 25: archives do not publish these registers yet). The thresholds are changed next to the list and remembered by your browser.
+- The total at the top leaves out research **without date or place**: its number is given separately.
 - The **status is changed right in the table**; the pencil opens the whole line, the bin deletes it.
 - The person's name opens their record.
 
@@ -284,7 +286,6 @@ Base maps come from the Internet: those services see the area shown, never the n
 - The task is matched to the record of the same person (or couple) and the same type. If the person has several (two marriages), the **expected date** decides; when in any doubt, nothing is closed.
 - If the citation is removed and the record has no source left, the task goes back to "To do".
 - **Catch up** does the same, once, for older tasks: the list of what will be closed is shown first, and nothing changes before **Close these research tasks**; a backup is made just before.
-- **Where to look** filters: **To look for online**, **Without date or place**, or **Too recent to be online** (birth under 100 years, marriage under 75, death under 25; thresholds adjustable). The total at the top leaves out tasks without date or place.
 
 A research task is never deleted by itself: only **Delete the research found**, **Delete** and the bin do that, when you ask.`,
 

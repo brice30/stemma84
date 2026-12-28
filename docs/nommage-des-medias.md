@@ -1,5 +1,7 @@
 # Nommage et classement des médias
 
+*[English version](en/media-naming.md)*
+
 Quand on ajoute un fichier (image d'acte, PDF, article de presse), Stemma84 le **copie** dans son dossier de médias et le **renomme** d'après ce qu'il montre. Le dossier reste ainsi lisible sans l'application. Le fichier d'origine n'est pas modifié, et son ancien nom est conservé dans la base.
 
 La règle est codée dans `packages/core/src/media-naming.ts` ; `apps/server/src/routes/media.ts` l'applique aux images des actes (d'après la source et l'événement qui correspond à son titre) et nomme les photos des personnes. Le code et cette page doivent rester d'accord.

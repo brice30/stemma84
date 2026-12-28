@@ -1380,7 +1380,7 @@ const fr = {
   "merge.confirm1Button": "Confirmer ces choix",
   "merge.back": "Revenir aux choix",
   "merge.confirm2Title": "Seconde confirmation",
-  "merge.confirm2": "Fusionner maintenant ? La fiche de « {b} » sera supprimée et tout ira à « {a} ». La fusion peut être annulée depuis Outils → Historique.",
+  "merge.confirm2": "Fusionner maintenant ? La fiche de « {b} » sera supprimée et tout ira à « {a} ». La fusion peut être annulée depuis Suivi → Historique des modifications.",
   "merge.confirm2Button": "Oui, fusionner",
   "merge.merging": "Fusion…",
   "merge.eventEmpty": "sans date ni lieu",

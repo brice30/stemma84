@@ -29,6 +29,10 @@ let window = null;
 let origin = "";
 let quitting = false;
 
+/** Langue des menus et des messages : celle de Windows, puis celle choisie dans l'application. */
+let language = null;
+const tr = (fr, en) => ((language ??= app.getLocale().startsWith("fr") ? "fr" : "en") === "fr" ? fr : en);
+
 /** Un port libre de 127.0.0.1, choisi par le système. */
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -49,10 +53,10 @@ async function waitForServer(url, seconds = 60) {
     } catch {
       // Pas encore prêt.
     }
-    if (!server) throw new Error("Le serveur s'est arrêté au démarrage.");
+    if (!server) throw new Error(tr("Le serveur s'est arrêté au démarrage.", "The server stopped while starting."));
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error("Le serveur ne répond pas.");
+  throw new Error(tr("Le serveur ne répond pas.", "The server does not answer."));
 }
 
 async function startServer() {
@@ -81,7 +85,10 @@ async function startServer() {
   server.on("exit", (code) => {
     server = null;
     if (!quitting) {
-      dialog.showErrorBox("Stemma84", `Le serveur de l'application s'est arrêté (code ${code}).\n\nJournal : ${logFile}`);
+      dialog.showErrorBox(
+        "Stemma84",
+        tr(`Le serveur de l'application s'est arrêté (code ${code}).\n\nJournal : ${logFile}`, `The application's server stopped (code ${code}).\n\nLog: ${logFile}`),
+      );
       app.quit();
     }
   });
@@ -113,56 +120,65 @@ function createWindow() {
       if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
     }
   });
-  window.loadFile(path.join(__dirname, "loading.html"));
+  // La langue se choisit dans l'application (Réglages → Affichage) : les menus la suivent.
+  window.webContents.on("did-finish-load", async () => {
+    if (!window?.webContents.getURL().startsWith(`${origin}/`) || !origin) return;
+    const chosen = await window.webContents.executeJavaScript("document.documentElement.lang").catch(() => "");
+    if ((chosen === "fr" || chosen === "en") && chosen !== language) {
+      language = chosen;
+      buildMenu();
+    }
+  });
+  window.loadFile(path.join(__dirname, "loading.html"), { hash: tr("fr", "en") });
 }
 
 function buildMenu() {
   const template = [
     {
-      label: "Fichier",
+      label: tr("Fichier", "File"),
       submenu: [
-        { label: "Ouvrir le dossier des données", click: () => void shell.openPath(dataDir) },
-        { label: "Ouvrir le journal", click: () => void shell.openPath(logFile) },
+        { label: tr("Ouvrir le dossier des données", "Open the data folder"), click: () => void shell.openPath(dataDir) },
+        { label: tr("Ouvrir le journal", "Open the log"), click: () => void shell.openPath(logFile) },
         { type: "separator" },
-        { label: "Quitter", role: "quit" },
+        { label: tr("Quitter", "Quit"), role: "quit" },
       ],
     },
     {
-      label: "Édition",
+      label: tr("Édition", "Edit"),
       submenu: [
-        { label: "Annuler", role: "undo" },
-        { label: "Rétablir", role: "redo" },
+        { label: tr("Annuler", "Undo"), role: "undo" },
+        { label: tr("Rétablir", "Redo"), role: "redo" },
         { type: "separator" },
-        { label: "Couper", role: "cut" },
-        { label: "Copier", role: "copy" },
-        { label: "Coller", role: "paste" },
-        { label: "Tout sélectionner", role: "selectAll" },
+        { label: tr("Couper", "Cut"), role: "cut" },
+        { label: tr("Copier", "Copy"), role: "copy" },
+        { label: tr("Coller", "Paste"), role: "paste" },
+        { label: tr("Tout sélectionner", "Select all"), role: "selectAll" },
       ],
     },
     {
-      label: "Affichage",
+      label: tr("Affichage", "View"),
       submenu: [
-        { label: "Recharger", role: "reload" },
+        { label: tr("Recharger", "Reload"), role: "reload" },
         { type: "separator" },
-        { label: "Taille réelle", role: "resetZoom" },
-        { label: "Zoom avant", role: "zoomIn" },
-        { label: "Zoom arrière", role: "zoomOut" },
+        { label: tr("Taille réelle", "Actual size"), role: "resetZoom" },
+        { label: tr("Zoom avant", "Zoom in"), role: "zoomIn" },
+        { label: tr("Zoom arrière", "Zoom out"), role: "zoomOut" },
         { type: "separator" },
-        { label: "Plein écran", role: "togglefullscreen" },
+        { label: tr("Plein écran", "Full screen"), role: "togglefullscreen" },
       ],
     },
     {
-      label: "Aide",
+      label: tr("Aide", "Help"),
       submenu: [
-        { label: "Documentation en ligne", click: () => void shell.openExternal("https://github.com/brice30/stemma84/tree/main/docs") },
+        { label: tr("Documentation en ligne", "Online documentation"), click: () => void shell.openExternal(tr("https://github.com/brice30/stemma84/wiki", "https://github.com/brice30/stemma84/wiki/English")) },
         {
-          label: "À propos de Stemma84",
+          label: tr("À propos de Stemma84", "About Stemma84"),
           click: () =>
             void dialog.showMessageBox(window, {
               type: "info",
               title: "Stemma84",
               message: `Stemma84 ${app.getVersion()}`,
-              detail: `Logiciel de généalogie libre (licence AGPL-3.0).\n\nDonnées : ${dataDir}`,
+              detail: tr(`Logiciel de généalogie libre (licence AGPL-3.0).\n\nDonnées : ${dataDir}`, `Free genealogy software (AGPL-3.0 licence).\n\nData: ${dataDir}`),
             }),
         },
       ],
@@ -185,7 +201,7 @@ app.whenReady().then(async () => {
     await startServer();
     await window.loadURL(origin);
   } catch (error) {
-    dialog.showErrorBox("Stemma84", `L'application n'a pas pu démarrer : ${error.message}\n\nJournal : ${logFile}`);
+    dialog.showErrorBox("Stemma84", tr(`L'application n'a pas pu démarrer : ${error.message}\n\nJournal : ${logFile}`, `The application could not start: ${error.message}\n\nLog: ${logFile}`));
     quitting = true;
     server?.kill();
     app.quit();

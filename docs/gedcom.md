@@ -1,5 +1,7 @@
 # GEDCOM : ce que Stemma84 lit et écrit
 
+*[English version](en/gedcom.md)*
+
 Le GEDCOM est le format d'échange des logiciels de généalogie. Stemma84 lit et écrit deux versions :
 
 | Version | Fichier | À choisir |

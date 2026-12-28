@@ -10,8 +10,8 @@ Le dépôt est public. **Aucun arbre réel, aucun nom de personne réelle, aucun
 
 ## Langues
 
-- **Code, commentaires, noms de variables, messages de commit : en anglais**, pour que tout développeur puisse reprendre le projet.
-- **Documentation utilisateur : en français** pour l'instant, une traduction anglaise viendra.
+- **Noms de variables, de fonctions et de fichiers de code : en anglais. Commentaires : en français.**
+- **Documentation utilisateur : en français (`docs/`) et en anglais (`docs/en/`, `README.en.md`)**. Une modification se fait dans les deux ; `node scripts/wiki.mjs` signale une section présente dans une seule langue. Restent en français seulement : ce fichier, `docs/interface.md`, `docs/feuille-de-route.md`, `docs/decisions/` et les notes de version antérieures à 0.29.2.
 - **Textes de l'interface** : jamais écrits en dur, toujours via `t("clé")` (voir `apps/web/src/i18n.ts`).
 
 ## Commentaires
@@ -28,6 +28,16 @@ docker/         image Docker
 docs/           documentation
 tests/fixtures  données de test fictives
 ```
+
+## Le wiki
+
+Ses pages sont fabriquées par `scripts/wiki.mjs` : l'aide de l'application, les documents utiles de `docs/`, et `docs/wiki/` pour l'accueil, les premiers pas, les questions fréquentes (dans les deux langues) et les captures (toujours sur un arbre fictif). On corrige donc ici, jamais dans le wiki.
+
+- **Correctif** (0.30.0 → 0.30.1) : le wiki ne change pas.
+- **Nouvelle version 0.x** (0.29 → 0.30) : il est réécrit tout seul par `.github/workflows/wiki.yml`.
+- **Version majeure** (0.x → 1.0) : avant de publier, tout relire et vérifier dans l'application, en français et en anglais : aide, documents, pages de `docs/wiki/`, et refaire les captures.
+
+`node scripts/wiki.mjs <dossier>` fabrique les pages chez soi et signale les liens cassés.
 
 ## Commandes
 

@@ -4,7 +4,7 @@
 
 Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les sources : chaque acte est sourcé, transcrit, rattaché à ses images, et les recherches restant à faire sont suivies comme dans un tableur.
 
-*English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. The interface is available in French and English. See [English summary](#english-summary).*
+*English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. See [README.en.md](README.en.md).*
 
 > **État du projet : utilisable, en développement actif (versions 0.x).** Saisie, sources et images, arbre, recherches, partage, sauvegardes, IA et application Windows sont en place. Des changements arrivent à chaque version : gardez les sauvegardes automatiques activées. Ce qui change : [docs/notes-de-version.md](docs/notes-de-version.md).
 
@@ -38,6 +38,8 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 Voir [docs/installation.md](docs/installation.md) : Docker (Synology, Proxmox, serveur loué), ou en local pour le développement.
 
 ## Documentation
+
+Pour l'utilisation au quotidien, le [**wiki**](https://github.com/brice30/stemma84/wiki) : premiers pas, une page par écran, questions fréquentes. Les documents ci-dessous sont plus détaillés. La plupart existent aussi [en anglais](README.en.md#documentation).
 
 | Document | Contenu |
 |---|---|
@@ -77,9 +79,3 @@ Les catalogues de communes, pays et prénoms proviennent de l'Insee et de La Pos
 [GNU AGPL v3 ou ultérieure](LICENSE). Vous pouvez utiliser, modifier et redistribuer Stemma84 ; si vous mettez une version modifiée à disposition d'autres personnes, y compris par un serveur web, vous devez publier vos modifications sous la même licence.
 
 Copyright (C) 2026 les contributeurs de Stemma84. SPDX-License-Identifier: `AGPL-3.0-or-later`. Le fichier [LICENSE](LICENSE) contient le texte officiel de la licence, tel que publié par la Free Software Foundation.
-
-## English summary
-
-Stemma84 is a free (AGPL-3.0-or-later), self-hosted genealogy application, usable and under active development (0.x versions): GEDCOM import/export, source-centred records with transcriptions and media, automatic media renaming, a spreadsheet-like research to-do list, read-only family sharing, offline work with sync, and an MCP server to work on the tree with an AI assistant. It runs as a Docker container (Node.js 24, SQLite) and as a Windows desktop app. Identifiers are in English, code comments and user documentation in French.
-
-Stemma84 is a hobby project, built with the help of Claude (Anthropic's AI assistant). Bug reports, feature requests and improvement ideas are welcome as GitHub issues (please use made-up examples, never real personal data). Donations are welcome too: they pay for the Claude subscription that keeps the project moving.

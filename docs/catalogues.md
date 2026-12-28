@@ -1,5 +1,7 @@
 # Dictionnaires et catalogues
 
+*[English version](en/catalogues.md)*
+
 Stemma84 distingue deux choses.
 
 ## Les dictionnaires de l'arbre

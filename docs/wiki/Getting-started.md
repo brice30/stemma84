@@ -1,0 +1,40 @@
+# Getting started
+
+From installation to a usable tree, in order.
+
+*[Version française](Premiers-pas)*
+
+## 1. Install
+
+- **On a Windows PC**: [The Windows application](The-Windows-application). It is the easiest way to try, and everything works without the Internet, except the base maps and the AI.
+- **On a NAS or a server**: [Installing the server](Installing-the-server). The tree can then be reached from a computer, a tablet or a phone.
+
+You can start on the PC and [link it to a server](Syncing-a-laptop) later. Careful: the server's tree then replaces the PC's.
+
+## 2. Create the owner account
+
+When first opened, Stemma84 asks for a username and a password. There is no default password. If the server is to be opened to the Internet, first read [Backups and security](Backups-and-security).
+
+## 3. Bring your tree in
+
+- **You already have a tree**: export it as GEDCOM from your program, then **Tools → GEDCOM import / export**. See [GEDCOM import and export](GEDCOM-import-and-export).
+- **You start from scratch**: **People → New person**, then add the parents, spouses and children from their record.
+
+## 4. Choose the main person
+
+This is the person whose ancestors are counted, usually you. On the **Home** screen, in the **Ancestors** tile, choose the main person. The Sosa (Ahnentafel) numbers, the generations and the dashboard depend on it.
+
+## 5. Go over what was imported
+
+1. The **Home** screen shows the figures; a click on one of them opens the people concerned.
+2. **Tools → Data check** reports impossible dates and duplicates. See [Data checks](Data-checks).
+3. **Places** puts the towns on the map. See [Places and the map](Places-and-the-map).
+
+## 6. Work on your sources
+
+1. On a person's record, click **Edit**, then add a source to an event and drop the image of the record there.
+2. Note what remains to be found in **Follow-up → Research**. See [Research to do](Research-to-do).
+
+## 7. Check the backups
+
+They are made by themselves every day. Keep a copy on another disk, and look at the backup tile of the home screen from time to time. See [Backups](Backups).

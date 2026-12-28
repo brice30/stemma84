@@ -96,7 +96,7 @@ Un enfant appartient à un **couple** : on retire donc **l'enfant du couple**, e
 3. Cliquez sur l'icône ⛓ barrée à côté de **son nom**, puis confirmez. Sa fiche, le couple et les autres enfants ne changent pas.
 4. Pour le rattacher aux bons parents : sur la fiche de l'un d'eux, sous la bonne union, **Ajouter un enfant**, puis **Personne de l'arbre**.
 
-**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent du couple entier, donc aussi à **tous les frères et sœurs**. En cas d'erreur, annulez dans **Outils → Historique**.
+**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent du couple entier, donc aussi à **tous les frères et sœurs**. En cas d'erreur, annulez dans **Suivi → Historique des modifications**.
 
 ## Citer une source
 1. Sur la ligne d'un événement sans source, **+ Source** ; ou, l'événement déplié, **+ Citer une source**.
@@ -111,7 +111,7 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 ## Fusionner un doublon
 En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne saisie deux fois) dans celle-ci. Choisissez le doublon : un tableau met face à face la **personne 1** (cette fiche, qui reste) et la **personne 2** (qui disparaît). Pour **chaque détail qui diffère** (prénoms, nom, sexe, qualité, étiquettes, naissance, baptême, décès, inhumation…), cochez celui qu'on garde ; pour un événement, on peut aussi garder les deux. Rien n'est coché d'avance. **Inverser 1 et 2** garde plutôt l'autre fiche.
 
-Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Outils → Historique**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.`,
+Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Suivi → Historique des modifications**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.`,
 
   // ---------------------------------------------------------------------------
   "help.tree.title": "L'arbre",

@@ -1366,7 +1366,7 @@ export const en: Record<TextKey, string> = {
   "merge.confirm1Button": "Confirm these choices",
   "merge.back": "Back to the choices",
   "merge.confirm2Title": "Second confirmation",
-  "merge.confirm2": "Merge now? The record of \"{b}\" will be deleted and everything will go to \"{a}\". The merge can be undone from Tools → History.",
+  "merge.confirm2": "Merge now? The record of \"{b}\" will be deleted and everything will go to \"{a}\". The merge can be undone from Follow-up → Change history.",
   "merge.confirm2Button": "Yes, merge",
   "merge.merging": "Merging…",
   "merge.eventEmpty": "no date nor place",

@@ -1,5 +1,7 @@
 # Historique des modifications
 
+*[English version](en/history.md)*
+
 Stemma84 garde la trace de chaque enregistrement fait dans l'arbre, depuis la version 0.22.0. On peut voir ce qui a changé, qui l'a fait, quand, et revenir en arrière.
 
 ## Où le trouver

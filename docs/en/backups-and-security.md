@@ -1,0 +1,95 @@
+# Backups and access security
+
+*[Version française](../sauvegarde-et-securite.md)*
+
+A tree represents years of research: it must never be lost. It also holds data about living people, which only those you choose should see.
+
+> Before opening the server to the Internet, declare the reverse proxy (`STEMMA_TRUST_PROXY`): two-factor authentication then becomes mandatory for the owner.
+
+## Backups
+
+### Automatic
+
+- **Every day**, at a time you can set (3 a.m. by default), the server makes a full, consistent copy of the database, even while it is in use (SQLite's `VACUUM INTO` command, which does not block work).
+- **Media** are backed up at the same time, incrementally: only new or changed files are copied, recognised by their SHA-256 fingerprint.
+- **Before each risky operation**, a copy is made automatically: GEDCOM import, merging people or sources, replacing in a dictionary, bulk deletion, restore, application update.
+- **Retention**: 7 daily, 4 weekly and 12 monthly backups (can be changed). The oldest are erased automatically.
+- **The destination folder can be set** (`STEMMA_BACKUP_DIR`), preferably on another disk than the data. On a Synology, Hyper Backup can then send this folder out of the house: a backup that stays in the same device protects neither against theft nor against fire.
+- **Checking**: each backup is read back and verified after being written. A failure is shown in the application (alert banner), not only in a log; if no backup has succeeded for more than 48 hours, the alert stays visible.
+
+### On request
+
+- **Back up now**, in the settings.
+- **Download a full backup**: a `.tar` archive (readable by 7-Zip, Windows, macOS and Linux, with no size limit) containing the database, the media under their usual names, a manifest with the fingerprint of each file and instructions. It can be **encrypted with a password** (AES-256-GCM, `.tar.chiffre` file), useful for keeping it on a USB stick or a cloud; it is decrypted with `npm run decrypt-backup -w @stemma84/server -- <file>`.
+- **GEDCOM export** at any time: it is not a full backup (it does not hold everything Stemma84 knows), but it is a copy that all genealogy programs can read.
+
+### Restoring
+
+- From the application (owner only): list of backups with date, size and number of people, then **Restore**.
+- Before restoring, the current state is itself backed up: a restore can always be undone.
+- **A downloaded archive** (from this server or another one: new NAS, move to a rented server) is restored from the application: **Settings → Backups → Import an archive**. The file is sent (progress bar, no size limit on Stemma84's side), decrypted with its password if needed, then **checked**: each file must match the fingerprint noted in the archive, and the database must be fully readable and not come from a later version of Stemma84. The archive then appears in the list ("imported archive") **without changing anything in the tree**; you then use **Restore**, as for the others, which backs up the current state first. Imported archives are kept like backups made on request.
+- **Mind the accounts**: an archive also contains the accounts and passwords of the time it was made. After restoring, you sign in with those (the application reminds you before restoring).
+- Behind a reverse proxy, a large archive may exceed the upload size it allows (`client_max_body_size` in Nginx, for example): increase it, or restore by hand: with the server stopped, replace `stemma84.db` and the `media` folder with those of the archive (instructions in the archive).
+- Uploads not imported are erased after two hours (`incoming` folder of the backups).
+- Media missing from the restored backup are never erased: they are moved to a `media-retires-<date>` folder.
+- **Restore test**: the **Check** button verifies that a backup can be fully read, without replacing anything.
+
+### Offline Windows application
+
+The laptop's local copy is itself backed up on the laptop, and the server keeps the history of the synchronised changes: losing a laptop only loses what was never synchronised.
+
+## Access security
+
+### Accounts
+
+- **At first launch**, the application asks you to create the owner account. There is **no default password**.
+- **Roles**: owner (everything, including settings, accounts and backups), editor (data entry), reader (viewing).
+- **Passwords**: 12 characters minimum, never stored in plain text (salted `scrypt` hash), compared in constant time.
+- **Two-factor authentication (TOTP)** with an app such as Google Authenticator or the one built into your password manager; strongly recommended, and required for the owner once a reverse proxy is declared. Recovery codes are given when you turn it on.
+- **Other people's accounts**: the owner creates them in **Settings → Accounts and sharing**, with the editor or reader role. The server gives a **temporary password**, shown only once, which the person must change at their first sign-in. The owner can change the role, disable the account (its devices are signed out at once), enable it again or delete it. There is only one owner, who cannot be changed from this screen.
+- **Forgotten password**: nothing is sent by email (there is no mail server to set up); the owner gives the member a new temporary password (**New password** button), and the owner does it for themself with a command on the server (see [installation.md](installation.md#lost-password)).
+- **Changing your password** signs out the other devices.
+
+### Signing in
+
+- **Sessions** use `HttpOnly`, `Secure`, `SameSite=Strict` cookies, which expire after a period without activity (can be set, 30 days by default with "stay signed in"). The list of signed-in devices is visible and each session can be closed remotely.
+- **Against password guessing**: after 5 failures, a growing wait for that account and that IP address; failures are logged.
+- **CSRF protection** on all requests that change data.
+
+### Sharing with the family
+
+- With a **reader account**, or a read-only **share link**: an address to send, without an account or a password, valid for 7 days, 30 days, a year or until you remove it; you can suspend or delete it at any time. The link contains a random 256-bit token, placed after the `#` of the address: it is never sent to the logs of web servers or proxies, and the application removes it from the address bar as soon as it has read it. The server keeps only its fingerprint: a lost link cannot be recovered, you create another one. Each link is a reader account without a password: its openings are in the activity log, with its last visit.
+- A reader can **change nothing**, cannot export the tree as GEDCOM, and cannot see the backups.
+- **Living people** and **private records, sources, media, events and notes** are removed **by the server** before anything is sent to the reader, except what the owner chooses to show for that account or link (three separate choices, all hidden at first: living people; private records; private events, sources, media and notes). They are not merely hidden by the display. A person is deemed living when there is **no sign of death**: no death, burial or cremation (even undated), no birth or baptism 100 or more years ago, no marriage (or other couple event) 80 or more years ago, no child born 80 or more years ago. So a person without any date is deemed living: when in doubt, hide. These two durations and the case of people without any date are set in **Settings → Accounts and sharing** (tree preferences); any change is in the activity log.
+- **How**: for a reader, the server answers from an **in-memory copy of the database** from which all of this has been erased ([privacy/reader-view.ts](../../apps/server/src/privacy/reader-view.ts)): hidden people with their names, events, notes, photos, citations, research and corrections; the date and place of unions where one spouse is hidden (the other spouse and the visible children stay); sources used only for hidden people (their title carries the person's name) and their images; places no longer used by anything visible; the entry dictionaries; everything that was deleted; the change history, the accounts and the sessions. All reading routes go through this copy, images included: a screen added later cannot, by oversight, show what must stay hidden. There is one copy per combination of choices in use. The copy is rebuilt as soon as the tree changes (and on 1 January, when people reach 100 years).
+
+### AI access (MCP)
+
+- With a **personal token**, created by the owner in **Settings → AI access**, which can be removed at any time; the list shows when each one was last used.
+- The token is sent in the `Authorization: Bearer stemma84_…` header to the MCP server (`/api/mcp`). It acts on behalf of the owner, but **on the tree only**: it can reach neither accounts, nor backups, nor other tokens, nor security settings (`token_not_allowed` refusal), even if stolen.
+- **Two scopes**: "read only", or "read and propose". No token changes the tree directly (`read_only_token` refusal): a proposal waits in **Follow-up → AI proposals** until the owner or an editor accepts it; it is then applied with their account and the usual checks. Proposals cannot touch anything beyond everyday work on the tree, and can delete only a citation, a record's image or research (see [ai-mcp.md](ai-mcp.md)).
+- What the assistant reads goes into the conversation, to its provider (Anthropic for Claude), living people included: see [ai-mcp.md](ai-mcp.md).
+- Tokens are stored as fingerprints and shown only once, when created. Their creation and removal are in the activity log.
+- With the **connector** (OAuth 2.1): an assistant such as claude.ai registers by itself (`/oauth/register`), which gives it no access; only the **owner**, signed in (two-factor authentication included), can authorise it on the "Allow access to your tree" page, which shows in bold the site the browser will go back to. Return addresses are fixed at registration (https, or http to the computer itself); PKCE proof (S256) is mandatory; a code works only once and lasts 10 minutes. The connector receives one-hour tokens, with exactly the limits of a personal token, and a 90-day refresh token replaced at each use. **Remove** in Settings → AI access cuts everything at once. Authorisations and removals are in the activity log.
+
+### The server
+
+- **HTTPS**: provided by the reverse proxy (the Synology's, Nginx Proxy Manager, Caddy, Traefik…). The application only trusts the proxy's headers (`X-Forwarded-For`, `X-Forwarded-Proto`) if told to (`STEMMA_TRUST_PROXY`); otherwise an attacker could pass for another address.
+- **Listening** on `127.0.0.1` by default outside Docker: nothing is exposed unless you decide so.
+- **Security headers**: content policy (CSP), no display inside a frame, HSTS behind HTTPS. The only exceptions are the base map images, loaded from `tile.openstreetmap.org` and `data.geopf.fr` (IGN); these services see the map area shown, never the tree's data.
+- **File uploads**: limited size, type checked on the content and not only on the extension, cleaned names; no path supplied by the browser is used as it is (no way out of the media folder).
+- **Activity log**: sign-ins (share links included), failures, creation, change and deletion of accounts, links and tokens, backups and restores. The owner can read it.
+- **Dependencies**: `npm audit` at each version; no version is announced as ready while a known flaw remains open.
+- **The container** runs as an unprivileged user.
+
+## Settings
+
+| Variable | Role | Default |
+|---|---|---|
+| `STEMMA_BACKUP_DIR` | backup folder | `/backups` if mounted, otherwise `<data>/backups` |
+| `STEMMA_BACKUP_TIME` | time of the daily backup | `03:00` |
+| `STEMMA_BACKUP_KEEP` | daily / weekly / monthly retention | `7/4/12` |
+| `STEMMA_TRUST_PROXY` | address of the trusted reverse proxy | none |
+| `STEMMA_SESSION_DAYS` | duration of "stay signed in" | `30` |
+| `STEMMA_PUBLIC_URL` | public address (https), for the Claude connector | worked out from the request |
+| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy is declared |

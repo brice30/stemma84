@@ -1,0 +1,54 @@
+# Wiki GitHub : ses pages sont fabriquées par scripts/wiki.mjs à partir de l'aide de
+# l'application et de docs/. À chaque envoi sur main, on vérifie qu'elles se fabriquent
+# (liens compris) ; le wiki n'est réécrit que lorsque la version passe de 0.29 à 0.30,
+# de 0.x à 1.0… et pas sur un correctif (0.30.0 à 0.30.1).
+# Pour le mettre à jour sans attendre : onglet « Actions » → Wiki → « Run workflow ».
+#
+# GitHub ne crée le wiki qu'à sa première page, écrite sur le site (onglet « Wiki »).
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+
+jobs:
+  wiki:
+    name: Pages du wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fabriquer les pages et vérifier leurs liens
+        run: node scripts/wiki.mjs "$RUNNER_TEMP/pages"
+      - name: Mettre le wiki à jour
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          wiki="$RUNNER_TEMP/wiki"
+          if ! git clone --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki"; then
+            echo "::warning title=Wiki pas encore créé::Écrire une première page dans l'onglet Wiki du dépôt, puis relancer : Actions, Wiki, Run workflow."
+            exit 0
+          fi
+          # Le pied de page porte la version du wiki (« Version 0.29 »).
+          version=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          if [ "$GITHUB_EVENT_NAME" = push ] && grep -qsF "Version $version ·" "$wiki/_Footer.md"; then
+            echo "Le wiki est déjà celui de la version $version : rien à faire pour un correctif."
+            exit 0
+          fi
+          node scripts/wiki.mjs "$wiki"
+          cd "$wiki"
+          git add --all
+          if git diff --cached --quiet; then echo "Aucun changement."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Version $version"
+          git push

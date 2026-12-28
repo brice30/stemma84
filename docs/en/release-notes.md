@@ -1,0 +1,31 @@
+# Release notes
+
+*[Version française](../notes-de-version.md)*
+
+What changes from one version to the next, from the user's point of view. The most recent is at the top. This page starts with version 0.29.2; earlier versions are described [in French](../notes-de-version.md).
+
+To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
+
+## 0.29.3
+
+- **Wiki**: the [project's wiki](https://github.com/brice30/stemma84/wiki/English) gathers the first steps, a page per screen, installation and common questions, in French and English. It follows the 0.x versions.
+- **English**: the guides are translated, and the menus, messages and installer of the Windows application are in English when Windows or the application is.
+- **Help**: the change history is correctly described as being in the **Follow-up** menu, and no longer in **Tools**.
+
+## 0.29.2
+
+**Dashboard**
+- Figures and names lead to what they count. A click on a given name opens the people who bear it; the same goes for surnames, occupations, generations, regions, births and deaths, unions, age gaps and twins. Below each name, the list says why the person is there.
+- A town opens its record in Places. Recent or empty sources, unused media and a department's research open their screen already filtered.
+- **Related couples**: a click on the relationship unfolds the two lines.
+
+**People**
+- New **Generation** list: show only the ancestors of one generation, in Sosa order.
+
+**Record images**
+- The bin on an image, in a source's record or in an unfolded event of a person's record (Edit mode), removes it from that record only, after confirmation. The record, its citations and its transcription stay. If the same page is also stored in another record, the question says so and that copy is not touched.
+- **Remove** keeps the file and can be undone: at once with **Put the image back**, or later from the history. **Remove and erase the file** remains possible.
+- Claude can propose to remove an image (`remove_image`). The proposal shows the image concerned, and **Show the record** opens on it.
+
+**Help**
+- The help explains how to correct a child attached to the wrong parents: remove the child from the couple, from the father's or the mother's record.

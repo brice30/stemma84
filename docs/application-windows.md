@@ -1,10 +1,12 @@
 # Application Windows
 
+*[English version](en/windows-app.md)*
+
 L'application Windows met Stemma84 sur un PC. Elle s'emploie de deux façons :
 - **seule** (autonome) : la base de données est sur le PC, sans serveur ;
 - **reliée** à un serveur (NAS) : on travaille **sans connexion** puis on [synchronise](synchronisation.md).
 
-C'est la même interface et le même serveur que sur le NAS : rien à réapprendre.
+C'est la même interface et le même serveur que sur le NAS : rien à réapprendre. Les menus suivent la langue de Windows, puis celle choisie dans **Réglages → Affichage** (français ou anglais).
 
 ## Installer
 
@@ -70,7 +72,7 @@ Tout le reste marche sans connexion. Seuls ces points en ont besoin :
 
 Dans `%APPDATA%\Stemma84\donnees` :
 - `stemma84.db` : la base ;
-- `medias\` : les images ;
+- `media\` : les images ;
 - les sauvegardes automatiques ;
 - `stemma84.log` : le journal.
 

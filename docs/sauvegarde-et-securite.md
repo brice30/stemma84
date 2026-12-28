@@ -1,5 +1,7 @@
 # Sauvegardes et sécurité des accès
 
+*[English version](en/backups-and-security.md)*
+
 Un arbre représente des années de recherches : il ne doit jamais pouvoir être perdu, et il contient des données sur des personnes vivantes, qui ne doivent être vues que par ceux à qui on les montre.
 
 > **État** : sauvegardes et connexion sont en place (version 0.1.0). Avant d'ouvrir le serveur sur Internet, déclarer le reverse proxy (`STEMMA_TRUST_PROXY`) : la double authentification devient alors obligatoire pour le propriétaire. Comptes éditeur et lecteur et liens de partage, avec le retrait des personnes vivantes par le serveur, sont en place depuis la phase 3. La restauration d'une archive depuis l'interface et l'écran des jetons pour l'IA ont suivi. Le serveur MCP qui utilise ces jetons est en place (voir [ia-mcp.md](ia-mcp.md)).

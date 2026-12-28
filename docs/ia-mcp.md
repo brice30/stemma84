@@ -1,5 +1,7 @@
 # Travailler avec Claude (serveur MCP)
 
+*[English version](en/ai-mcp.md)*
+
 Stemma84 n'embarque aucune intelligence artificielle et ne demande aucune clé d'API. Il publie un **serveur MCP** (Model Context Protocol, le protocole ouvert qui relie un assistant à des outils). Un assistant comme Claude s'y branche pour :
 
 - lire l'arbre : chercher une personne, lire sa fiche, son ascendance et sa descendance, un lien de parenté, les couples apparentés et les croisements entre branches (`list_related_couples`), les jumeaux et triplés (`list_multiple_births`), une chronologie, les sources et leurs transcriptions, les lieux, les recherches à faire, les corrections, le contrôle des données, le tableau de bord ;

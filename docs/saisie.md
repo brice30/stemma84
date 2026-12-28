@@ -1,5 +1,7 @@
 # Saisie des fiches
 
+*[English version](en/data-entry.md)*
+
 Les propriétaires et les éditeurs modifient l'arbre ; les lecteurs consultent seulement.
 
 ## Créer une personne
@@ -154,7 +156,7 @@ Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui
 
 Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union, comme **+ Ajouter une source** pour une union : quand le couple n'a qu'un événement (mariage, PACS…), la source est citée pour cet événement ; sinon, pour le couple.
 
-Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on revient en arrière en restaurant la sauvegarde de la nuit (Réglages → Sauvegardes).
+Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on annule dans **Suivi → Historique des modifications**.
 
 ### Fusionner deux personnes (doublon)
 
@@ -172,7 +174,7 @@ Ce que fait la fusion :
 - deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants, événements et notes ; un enfant compté deux fois dans une famille ne l'est plus qu'une fois ;
 - si la personne 2 était l'individu principal, la personne 1 le devient.
 
-La fusion est une seule modification de l'**Historique** (Outils → Historique) : elle s'y annule comme les autres, et la personne 2 revient. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant. Pour fusionner deux parents en double, fusionnez d'abord les parents : leurs unions identiques se réunissent alors d'elles-mêmes.
+La fusion est une seule modification de l'**Historique** (Suivi → Historique des modifications) : elle s'y annule comme les autres, et la personne 2 revient. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant. Pour fusionner deux parents en double, fusionnez d'abord les parents : leurs unions identiques se réunissent alors d'elles-mêmes.
 
 ## Les liens familiaux
 
@@ -201,7 +203,7 @@ Les parents ne sont pas enregistrés sur la fiche de l'enfant : l'enfant apparti
 
 L'enfant n'a plus de parents ; sa fiche, le couple et ses autres enfants ne changent pas. Pour le rattacher aux bons parents, ouvrez la fiche de l'un d'eux et, sous la bonne union, **Ajouter un enfant** → **Personne de l'arbre**.
 
-**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent **du couple entier**. Tous les frères et sœurs le perdent aussi, et le couple n'a plus ce conjoint. Ne l'utilisez que si ce parent est faux pour toute la fratrie. En cas d'erreur, la modification s'annule dans **Outils → Historique**.
+**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent **du couple entier**. Tous les frères et sœurs le perdent aussi, et le couple n'a plus ce conjoint. Ne l'utilisez que si ce parent est faux pour toute la fratrie. En cas d'erreur, la modification s'annule dans **Suivi → Historique des modifications**.
 
 Stemma84 refuse :
 
@@ -312,7 +314,7 @@ Pour écrire un titre à soi, décochez **Titre automatique** dans le formulaire
 
 ### Les images de l'acte
 
-Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de l'acte : JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au maximum par fichier, plusieurs à la fois si besoin (recto et verso, plusieurs vues). Chaque fichier est copié dans le dossier des médias, rangé et renommé automatiquement d'après la source : dépôt, cote, vue, type d'acte et personnes de l'événement qui correspond au titre (`naissances/AD30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg`, voir [nommage-des-medias.md](nommage-des-medias.md)). Il vaut donc mieux citer la source et remplir le dépôt, la cote et la vue **avant** d'ajouter l'image. Le nom d'origine du fichier est conservé dans la base. Une même image n'est pas ajoutée deux fois à une source.
+Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de l'acte : JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au maximum par fichier, plusieurs à la fois si besoin (recto et verso, plusieurs vues). Chaque fichier est copié dans le dossier des médias, rangé et renommé automatiquement d'après la source : dépôt, cote, vue, type d'acte et personnes de l'événement qui correspond au titre (`naissances/30/AD30_5E1234_0071_naissance_DUPONT_Jean-Pierre.jpg`, voir [nommage-des-medias.md](nommage-des-medias.md)). Il vaut donc mieux citer la source et remplir le dépôt, la cote et la vue **avant** d'ajouter l'image. Le nom d'origine du fichier est conservé dans la base. Une même image n'est pas ajoutée deux fois à une source.
 
 **Une image déjà dans l'arbre.** **Choisir dans les médias** ouvre la médiathèque en vignettes, avec une recherche dans le nom du fichier, le titre de l'acte, les personnes et la vue. **Choisir** range l'image dans l'acte : elle reste dans le sien, et une copie est rangée dans celui-ci sous son nom, comme pour une page qui porte plusieurs actes. Les images de l'acte lui-même ne sont pas proposées.
 
@@ -538,7 +540,7 @@ Quand un assistant comme Claude est branché sur Stemma84 (voir [ia-mcp.md](ia-m
 
 ## Les menus et la navigation
 
-Le menu de gauche regroupe les écrans : **Suivi** (Recherches, Corrections) et **Outils** (Contrôle des données, Import / export GEDCOM, Calendrier républicain). Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
+Le menu de gauche regroupe les écrans : **Suivi** (Recherches, Corrections, Propositions de l'IA, Historique des modifications) et **Outils** (Contrôle des données, Ménage, Import / export GEDCOM, Calendrier républicain). Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
 
 ## La médiathèque
 

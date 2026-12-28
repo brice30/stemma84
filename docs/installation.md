@@ -1,5 +1,7 @@
 # Installation
 
+*[English version](en/installation.md)*
+
 > **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et déclarez votre reverse proxy (`STEMMA_TRUST_PROXY`). Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
 
 Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par GitHub à chaque nouvelle version : `ghcr.io/brice30/stemma84`, pour les processeurs Intel/AMD et ARM. Le code n'a pas besoin d'être copié : sur Synology, tout se fait dans Container Manager ; ailleurs, il suffit du fichier `docker-compose.yml`.

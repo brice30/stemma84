@@ -1,5 +1,7 @@
 # Architecture
 
+*[English version](en/architecture.md)*
+
 ## Vue d'ensemble
 
 ```
@@ -40,7 +42,7 @@ Tout ce qui appartient à l'utilisateur est dans **un seul dossier** (`/data` da
 ```
 data/
   stemma84.db        base SQLite
-  medias/            fichiers, classés par type puis par dépôt (voir nommage-des-medias.md)
+  media/             fichiers, classés par type puis par département (voir nommage-des-medias.md)
 ```
 
 Sauvegarder ce dossier suffit à tout sauvegarder.

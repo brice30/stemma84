@@ -1,10 +1,18 @@
 # Notes de version
 
+*[English version](en/release-notes.md)*
+
 Ce qui change d'une version à l'autre, du point de vue de l'utilisateur. La plus récente est en haut.
 
 Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, dans l'onglet **Releases** du dépôt GitHub : la vérification automatique la lit au moment de publier (`.github/workflows/verification.yml`, tâche « Application Windows »). Avant de changer de numéro de version, ajoutez donc ici sa section.
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
+
+## 0.29.3
+
+- **Wiki** : le [wiki du projet](https://github.com/brice30/stemma84/wiki) rassemble les premiers pas, une page par écran, l'installation et les questions fréquentes, en français et en anglais. Il suit les versions 0.x.
+- **Anglais** : les guides sont traduits, et les menus, les messages et l'installateur de l'application Windows sont en anglais quand Windows ou l'application l'est.
+- **Aide** : l'historique des modifications est bien indiqué dans le menu **Suivi**, et non plus dans **Outils**.
 
 ## 0.29.2
 

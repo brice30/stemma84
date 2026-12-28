@@ -1,5 +1,7 @@
 # Synchronisation (travail hors ligne)
 
+*[English version](en/synchronisation.md)*
+
 Le but : emporter l'arbre sur un portable Windows, y travailler sans connexion (en salle d'archives, par exemple), puis renvoyer les modifications au serveur et recevoir celles faites entre-temps sur le serveur.
 
 - Le **serveur** (le NAS, ou l'instance en ligne) est la référence.

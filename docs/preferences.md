@@ -1,8 +1,10 @@
 # Préférences de l'arbre
 
+*[English version](en/preferences.md)*
+
 Reprises des préférences de Heredis. Elles sont enregistrées **avec l'arbre**, sur le serveur : le PC, le portable et l'iPad se comportent de la même façon. Seul le propriétaire les modifie. Code : [packages/core/src/preferences.ts](../packages/core/src/preferences.ts), qui donne aussi les valeurs par défaut.
 
-L'écran de réglage viendra avec les écrans de saisie ; les préférences sont déjà lues et enregistrées par le serveur (`GET` / `PUT /api/preferences`).
+Les préférences sont lues et enregistrées par le serveur (`GET` / `PUT /api/preferences`). Il n'y a pas encore d'écran général pour les changer ; les règles de confidentialité se règlent dans **Réglages → Comptes et partage**.
 
 ## Générales
 

@@ -1,5 +1,7 @@
 # Modèle de données
 
+*[English version](en/data-model.md)*
+
 Les types sont définis dans `packages/core/src/model.ts` et les tables dans `apps/server/src/db/migrations/`. Ce document explique l'organisation et ses raisons.
 
 ## Principe : tout part des sources

@@ -1,0 +1,39 @@
+# Common questions
+
+*[Version française](Questions-fréquentes)*
+
+## Installation
+
+**Is Stemma84 free?** Yes, and open source (AGPL licence). So are the updates.
+
+**Do I need a server?** No: [the Windows application](The-Windows-application) works on its own, without the Internet.
+
+**Windows shows "Windows protected your PC".** The installer is not signed. Check that it does come from the [releases page](https://github.com/brice30/stemma84/releases), then **More info** and **Run anyway**.
+
+**How do I update?** On a NAS or a server: [Updating](Installing-the-server#updating). On Windows: run the installer of the new version, your data stays in place.
+
+**I lost my password.** See [Lost password](Installing-the-server#lost-password).
+
+**How do I switch to English?** **Réglages → Affichage** (Settings → Display), or the "English" link below the sign-in screen.
+
+## My data
+
+**Who sees my tree?** Nobody but the accounts you create. At first, a share link or a reader account shows neither living people nor what is private. See [Accounts and sharing](Accounts-and-sharing).
+
+**Can I move to another program?** Yes, with a GEDCOM 5.5.1 or 7.0 export, with the images if you wish. See [GEDCOM import and export](GEDCOM-import-and-export).
+
+**I made a mistake.** Almost everything can be undone in **Follow-up → Change history**. See [Change history](Change-history).
+
+**Is the AI mandatory?** No. Nothing goes to Anthropic until you connect Claude yourself. After that, Claude proposes and you decide. See [What goes to Anthropic](Working-with-Claude#what-goes-to-anthropic).
+
+## In the tree
+
+**How do I remove a child attached to the wrong parents?** Remove the child from the couple, from the father's or the mother's record, and not the parents from the child's record. See [A child attached to the wrong parents](Complete-guide#a-child-attached-to-the-wrong-parents).
+
+**The same person is there twice.** See [Merging two people](Complete-guide#merging-two-people-duplicate).
+
+**How do I show a single generation?** In **People**, the **Generation** list. See [People](People).
+
+**A place is in the wrong spot, or in the wrong country.** Open it in **Places**, then **Edit**. See [Places and the map](Places-and-the-map).
+
+**The map stays empty.** Base maps need the Internet. If they stay empty with a connection, choose another **Base map**, for example the IGN map.
