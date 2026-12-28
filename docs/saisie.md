@@ -361,6 +361,19 @@ Sans image, la zone de texte s'ouvre seule. La visionneuse ouverte depuis une vi
 
 La même visionneuse s'ouvre depuis l'image de l'acte **dans un événement déplié** de la fiche : elle montre les images de cette source et sa transcription à côté, et qui peut modifier y transcrit sans passer par l'écran Sources. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte, et l'iPad convertit l'écriture en texte (fonction Griffonner d'iPadOS, sans réglage dans Stemma84).
 
+### Relier les personnes nommées dans un acte
+
+Un acte nomme souvent d'autres personnes que son sujet : témoins, parrain, marraine, déclarant, officiant, parent cité. Celles qui sont dans l'arbre peuvent y être reliées :
+
+- **depuis l'acte** (écran Sources), section **Personnes nommées dans l'acte** : **Relier une personne nommée**, puis choisir la personne, son **rôle** et une **précision** facultative, comme l'acte la donne (« oncle de l'époux, 45 ans, cultivateur ») ;
+- **depuis la fiche**, en mode Modifier, dans l'événement déplié : le même bouton.
+
+Si l'acte prouve plusieurs événements, on choisit celui où la personne est nommée. Un acte qui n'est cité sur aucun événement ne peut pas recevoir de personne : citez-le d'abord.
+
+**Propositions d'après la transcription.** Quand l'acte est transcrit, Stemma84 propose les personnes de l'arbre dont le nom et au moins un prénom s'y trouvent, à quelques mots l'un de l'autre. Sont écartés les sujets de l'acte, leurs parents, les personnes déjà reliées, celles nées après l'acte ou plus de cent ans avant. Ce sont des pistes : un homonyme peut s'y trouver, rien n'est relié sans votre clic.
+
+La personne reliée voit l'acte sur sa propre fiche, sous **Nommé dans d'autres actes**, avec un lien vers la personne concernée et vers l'acte. Le crayon change le rôle, la corbeille retire le lien (la personne et l'acte restent), et l'historique permet d'annuler. Le lien part à l'export GEDCOM (`ASSO`). Pour un article de presse, voir [Les articles de presse](#les-articles-de-presse).
+
 ### Annoter l'image d'un acte
 
 Dans la visionneuse, **Annoter** (propriétaire et éditeurs) pose un calque de dessin sur l'image : on entoure un nom, on souligne une mention marginale, on surligne un passage. Le **fichier de l'image n'est jamais modifié** : les traits sont enregistrés à part et posés par-dessus à l'affichage.
@@ -698,7 +711,7 @@ Tout cela est réécrit à l'export, sous les balises de Heredis.
 
 Avec une archive, les images sont rangées après l'arbre, avec leur avancement à l'écran : l'image d'un acte dans sa source, le portrait sur la fiche. Gardez la page ouverte jusqu'à la fin. Un fichier déjà présent dans le dossier des médias est repris, pas copié.
 
-Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent dans l'événement déplié ; un clic ouvre leur fiche.
+Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent dans l'événement déplié et sur la page de l'acte ; un clic ouvre leur fiche. On peut en relier d'autres : voir [Relier les personnes nommées dans un acte](#relier-les-personnes-nommées-dans-un-acte).
 
 ## Exporter en GEDCOM
 

@@ -4,6 +4,7 @@
  *   GET    /api/sources                list, with repository, number of citations and of images,
  *                                      and whether it has a transcription or notes
  *   GET    /api/sources/:id            one source, with what cites it
+ *   GET    /api/sources/:id/named      personnes de l'arbre que la transcription semble nommer
  *   POST   /api/sources                new source -> {id}            (editors)
  *   PATCH  /api/sources/:id                                          (editors)
  *   DELETE /api/sources/:id            with its citations           (editors)
@@ -34,6 +35,7 @@ import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { recentSince } from "../persons/tree-figures.ts";
+import { mentionsOfSource, namedInTranscription } from "../persons/mentions.ts";
 import { standardTitleOf } from "../sources/titles.ts";
 import { pageSuggestions, samePage, sourceImages } from "./media.ts";
 
@@ -223,6 +225,7 @@ export const sourceRoutes =
           quality: Number(c.quality),
           evidence: String(c.evidence),
           note: str(c.note),
+          eventId: str(c.event_id),
           eventType: str(event?.type),
           eventLabel: str(event?.label),
           eventDate: longDate(str(event?.date_gedcom)),
@@ -258,6 +261,8 @@ export const sourceRoutes =
         isPrivate: s.is_private === 1,
         notes: str(s.notes),
         citations,
+        // Personnes reliées à l'acte sans en être le sujet : témoins, parrains, déclarants…
+        mentions: mentionsOfSource(db, request.params.id),
         // Images (ou PDF) de l'acte, dans leur ordre (recto puis verso, vues successives).
         images: (() => {
           const others = samePage(db, request.params.id);
@@ -277,6 +282,10 @@ export const sourceRoutes =
         imageOrder: imageOrderIssue(sourceImages(db, request.params.id)),
       };
     });
+
+    app.get<WithId>("/:id/named", async (request, reply) =>
+      exists(store.db, "sources", request.params.id) ? namedInTranscription(store.db, request.params.id) : reply.code(404).send({ error: "not_found" }),
+    );
 
     app.post("/", async (request, reply) => edit(store, request, reply, (db, body, prefs) => ({ id: createSource(db, body, prefs) })));
     app.patch<WithId>("/:id", async (request, reply) =>

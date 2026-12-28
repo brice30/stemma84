@@ -17,6 +17,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **Related couples and twins**: common ancestors, civil and canonical degrees, consanguinity, pedigree collapse, crossings between branches, multiple births.
 - **Timeline**, **change history** with undo, **dictionaries** of given names, occupations and archive repositories.
 - **Sources of every kind** (civil registration, parish registers, military, notarial, censuses, press…) with call number, view, permalink, images and transcription. The call number and view are suggested from the permalink.
+- **People named in a record** (witnesses, godparents, informants…) linked to their own page, with suggestions from the transcription.
 - **Media renamed and filed automatically** after what they show ([details](docs/en/media-naming.md)).
 - **Places and map**: places index, French towns catalogue and countries to download, OpenStreetMap and IGN, old maps.
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.

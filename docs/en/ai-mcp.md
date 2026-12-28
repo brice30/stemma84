@@ -181,6 +181,15 @@ Checks on acceptance: if the file is no longer in the folder, or if the target s
 
 For now, only record images are concerned: Claude leaves out press cuttings and family photos.
 
+### Downloading the image of a record found online
+
+When Claude finds a record on an archives website, ask it to fetch the image. It then proposes the **fetch_media** operation: the address of the image, and the source to store it in (or the event without a source, whose source will be created with its call number, view, repository and the link to the page). In **AI proposals**, **See the image on…** opens the image on the site before you decide. When you accept, your server downloads it, then stores and renames it like the others.
+
+- **It does not work everywhere.** The site must give a direct address for the image. Many only show it in their viewer, ask you to accept terms, or refuse automatic downloads. Stemma84 does not work around these refusals: the proposal is marked "to review" with the explanation, and you download the image yourself and drop it on the record.
+- **Terms of the site**: check that they allow you to download and reuse the image.
+- **Limits**: 10 images per proposal, 30 MB each (JPEG, PNG, WebP, TIFF, BMP or PDF). The server needs Internet access. It sends no account or cookie, and refuses addresses on the home network.
+- The image does not go through Claude: downloading it uses almost nothing of your plan. Having Claude read or transcribe it does.
+
 ### Archive repositories
 
 **list_repositories** gives Claude the tree's repositories. When a record it proposes comes from archives missing from the tree (municipal archives, another department, the French defence archives), it does not leave the source without a repository: it names it in the proposal (`newRepository`: name, type, department), and the repository is created when you accept, or reused if it already exists under that name. It can also propose a repository alone (**create_repository**) or correct an existing one (**update_repository**: website, email address, department). Repositories are reviewed in **Settings → Dictionaries**.
@@ -196,6 +205,7 @@ Links to online records often contain the call number and the view of the image 
 "Check the order of my record images": Claude calls **check_image_order**. The tool lists the records whose images do not follow the original file names (views, front and back, folios), with the current and the expected order. **get_source** also gives a record's images in order, with their original names. Claude then proposes:
 - **reorder_images**: all the images of the source, in the right order (`mediaIds`);
 - **move_image**: an image stored in the wrong record, to another source (`sourceId`, and `before` for its place);
+- **add_participant**: links to a record a person of the tree who is named in it without being its subject (witness, godfather, godmother, informant, officiant, other), with details. **update_participant** changes the role, **remove_participant** removes the link. **get_source** and **get_person** give these links (`mentions`);
 - **remove_image**: removes an image from its record (`targetId` = the image). The record, its citations and its transcription stay, as does the same page stored in another record. Preferable to **move_image** when the right record already has that page;
 - **reuse_image**: a page already in the tree, attached to another record as well (`targetId` = the source, `mediaId` = the image). For each image, **get_source** gives the other records of the same page (`otherActs`), and `pageSuggestions`: the pages already stored for another record with the same call number and view.
 
@@ -224,9 +234,10 @@ Each operation accepts only its own fields, listed in the description of **propo
   - The same proposal is never applied twice, even when accepted at the same time from two tabs: the second request is refused until the first is finished.
 - **Purging the history**: **Purge…**, next to the proposals already handled, deletes accepted or rejected proposals, all of them or only those decided more than 30, 90, 180 or 365 days ago. The number concerned is shown before you confirm. To delete only some, each handled proposal has its own **Delete** button. Nothing changes in the tree: what they changed stays, with its trace in the activity log. Proposals waiting or to review cannot be deleted: reject them. The assistant no longer sees deleted proposals and might make again one that was rejected then purged.
 
-The owner and the editors can accept or reject. Proposals delete almost nothing: only everyday entry operations are possible (create or change a person, an event, a note, a source, a citation, research, a correction, add a parent, a spouse or a child, attach an image from the import folder). Only three deletions are possible:
+The owner and the editors can accept or reject. Proposals delete almost nothing: only everyday entry operations are possible (create or change a person, an event, a note, a source, a citation, research, a correction, add a parent, a spouse or a child, attach an image from the import folder). Only four deletions are possible:
 
 - a **wrong citation** (`delete_citation`): the event and the source stay; this is what is needed to correct a source cited by unrelated events, which the data check reports;
+- the **link of a person named in a record** (`remove_participant`): the person and the record stay;
 - a **record's image** (`remove_image`, `targetId` = the image): it leaves that record only, its file is kept, and the removal can be undone from the history; the proposal shows the image concerned;
 - **research** (`delete_research`): a single item (`targetId`) or a list (`ids`, 500 at most) in one proposal; the event, the source and the citations stay, and the deletion can be undone from the history. Claude is instructed not to propose those marked "Not found", unless you ask.
 
@@ -238,7 +249,7 @@ What Claude reads in your tree (records, sources, transcriptions, the record ima
 
 - The tools are in [apps/mcp](../../apps/mcp/src/index.ts) (`@stemma84/mcp` package, official MCP SDK). They never access the database: each tool calls the HTTP API with the user's token.
 - The server publishes them at `POST /api/mcp` ([routes/mcp.ts](../../apps/server/src/routes/mcp.ts)), "Streamable HTTP" transport without sessions, JSON replies. Internal calls go through the same API (`app.inject`), hence through the same checks as the browser.
-- The import folder (`<data>/import`) is read by `GET /api/media/import` and stored by `POST /api/media/import/attach`, the `attach_media` operation ([routes/media-import.ts](../../apps/server/src/routes/media-import.ts)).
+- The import folder (`<data>/import`) is read by `GET /api/media/import` and stored by `POST /api/media/import/attach`, the `attach_media` operation ([routes/media-import.ts](../../apps/server/src/routes/media-import.ts)). `POST /api/media/import/fetch` (`fetch_media`) first downloads the image ([media/remote-image.ts](../../apps/server/src/media/remote-image.ts)): public addresses only, checked on connection and at each redirect.
 - Images for the AI: `GET /api/media` (list_media) and `GET /api/media/:id/preview` or `GET /api/media/import/preview?path=` (view_image). The preview is JSON with the image in base64. Parameters: `max`, `region=left,top,width,height`, `rotate`, `enhance=1`. Reducing and cropping are done with sharp ([media/sharp-ops.ts](../../apps/server/src/media/sharp-ops.ts)), shipped compiled for Docker (Intel and ARM) and for the Windows application; failing that, in pure JavaScript ([media/image-ops.ts](../../apps/server/src/media/image-ops.ts)). They run in separate processes, limited in number according to the machine, with a disk cache ([media/image-jobs.ts](../../apps/server/src/media/image-jobs.ts)). Other possible replies: 503 `server_busy` (try again), 503 `image_failed` or `image_timeout`, 422 `image_too_large_for_server`.
 - Image order: `GET /api/media/order-check` (check_image_order tool), `POST /api/sources/:id/images/order` (reorder_images) and `POST /api/media/:id/place` (move_image), in [routes/media.ts](../../apps/server/src/routes/media.ts).
 - A token can only read, plus `POST /api/mcp`; a "propose" token can also call `POST /api/proposals` ([auth/guard.ts](../../apps/server/src/auth/guard.ts)).

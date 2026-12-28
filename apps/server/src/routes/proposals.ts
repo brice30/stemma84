@@ -21,8 +21,9 @@
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
- * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ; trois
- * suppressions seulement : une citation erronée, des recherches, l'image d'un acte). L'acceptation rejoue
+ * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ou
+ * d'un site d'archives ; quatre suppressions seulement : une citation erronée, des recherches,
+ * l'image d'un acte, le lien d'une personne nommée dans un acte). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la
  * modification est versionnée et inscrite au journal comme les autres.
@@ -33,7 +34,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { OPERATIONS, unknownFields, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
-import { cleanImportPath, importFileOf, sourcesOfEvent } from "./media-import.ts";
+import { cleanImportPath, importFileOf, MAX_FETCHED, sourcesOfEvent } from "./media-import.ts";
+import { imageUrl } from "../media/remote-image.ts";
 import { requireRole } from "../auth/guard.ts";
 import { PROPOSAL_HEADER } from "./edit.ts";
 import { requestDatabase } from "../db/store.ts";
@@ -42,7 +44,7 @@ import { lastChangeSeq } from "../sources/titles.ts";
 import { describe, describeChanges } from "./proposal-preview.ts";
 
 /** Opérations qui écrivent un fichier d'image : pas d'essai à blanc (voir proposal-preview.ts). */
-const NOT_SIMULATED = new Set(["attach_media", "reuse_image"]);
+const NOT_SIMULATED = new Set(["attach_media", "fetch_media", "reuse_image"]);
 
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
 /** Morceau de chemin : un identifiant (UUID, ou ce qu'un import a pu créer). */
@@ -77,6 +79,11 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
   if (!id) {
     const citation = /^\/api\/citations\/([^/]+)/.exec(path)?.[1];
     if (citation) id = (db.prepare("SELECT source_id FROM citations WHERE id = ?").get(decodeURIComponent(citation))?.source_id as string | undefined) ?? null;
+  }
+  if (!id) {
+    const link = /^\/api\/participants\/([^/]+)/.exec(path)?.[1];
+    const event = link ? (db.prepare("SELECT event_id FROM event_participants WHERE id = ?").get(decodeURIComponent(link))?.event_id as string | undefined) : undefined;
+    if (event) id = sourcesOfEvent(db, event)[0]?.id ?? null;
   }
   if (!id) {
     const event = /^\/api\/events\/([^/]+)/.exec(path)?.[1] ?? (typeof body.eventId === "string" ? body.eventId : undefined);
@@ -164,9 +171,19 @@ export const proposalRoutes =
         return reply.code(400).send({ error: "image_not_found" });
       // Rattacher une image : on vérifie dès maintenant ce qui ferait échouer l'acceptation,
       // pour que l'assistant corrige sa proposition au lieu de la laisser « à revoir ».
-      if (operation === "attach_media") {
+      if (operation === "attach_media" || operation === "fetch_media") {
         const f = body as Record<string, unknown>;
-        try {
+        if (operation === "fetch_media") {
+          // Les adresses sont seulement relues ici : rien n'est téléchargé avant l'acceptation.
+          const urls = Array.isArray(f.urls) && f.urls.length ? f.urls : [f.url];
+          try {
+            if (urls.length > MAX_FETCHED) throw new Error("too_many");
+            urls.forEach(imageUrl);
+            if (f.pageUrl) imageUrl(f.pageUrl);
+          } catch {
+            return reply.code(400).send({ error: "fetch_bad_url" });
+          }
+        } else try {
           // Plusieurs fichiers (images d'un même acte) : chacun doit être un chemin du dossier d'import.
           const files = Array.isArray(f.files) && f.files.length ? f.files : [importFileOf(f)];
           if (files.length > 20) throw new Error("too_many");

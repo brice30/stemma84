@@ -6,6 +6,14 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.30.0
+
+- **People named in a record**: witnesses, godparents, informant, officiant or a relative mentioned can be linked to the record if they are in the tree, with their role and details. Do it from the page of the record, or from the event on a person's page in Edit mode.
+- **Suggestions from the transcription**: when the record is transcribed, Stemma84 suggests the people of the tree it seems to name. Nothing is linked without your approval.
+- **On the person's page**: the new **Named in other records** section lists the records in which the person appears, with a link to each.
+- **AI connector**: Claude can suggest these links, change them or remove them.
+- **Downloading the image of a record**: at your request, Claude proposes the image of a record found online, and your server downloads and stores it when you accept. Some sites refuse automatic downloads: you then have to fetch the image yourself.
+
 ## 0.29.6
 
 - **Every given name in the tree**: the new **Tools → Given names** page, also opened from the dashboard with **See all given names**, lists them from the rarest to the most given in France, or the reverse. For each one: its feast day, births in France since 1900, how many people bear it in the tree and their years of birth. You can show only men or only women, and clicking a name opens the list of its bearers.

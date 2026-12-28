@@ -203,6 +203,9 @@ La corbeille d'une vignette, dans la source ou dans l'événement déplié de la
 ## Citée par
 La liste des événements et des personnes qui citent la source, avec un lien vers chaque fiche. Supprimer une source retire aussi toutes ses citations.
 
+## Personnes nommées dans l'acte
+Témoins, parrain, marraine, déclarant, parent cité : **Relier une personne nommée** relie à l'acte quelqu'un qui est dans l'arbre, avec son **rôle** et une précision. L'acte paraît alors sur sa fiche, sous **Nommé dans d'autres actes**. Quand l'acte est transcrit, les personnes qu'il semble nommer sont proposées : vérifiez qu'il ne s'agit pas d'un homonyme. Le même bouton existe dans l'événement déplié d'une fiche, en mode Modifier.
+
 ## Personnes nommées dans un article
 Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier une personne nommée** choisit une personne de l'arbre, ou la crée (prénom, nom, sexe), et note son **rôle** comme l'article le dit (« le défunt », « sa veuve », « son gendre »). L'article s'ajoute aux sources de sa fiche et paraît sur sa chronologie, à la date du numéro. Une personne créée ici reste à rattacher à sa famille depuis sa fiche.`,
 
@@ -374,6 +377,9 @@ Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélecti
 
 ## Purger l'historique
 **Purger…**, à côté des propositions déjà traitées, supprime les propositions acceptées ou refusées, toutes ou les plus anciennes. Pour n'en supprimer que certaines, utilisez le bouton **Supprimer** de chacune. L'arbre ne change pas.
+
+## Images trouvées en ligne
+Demandez à Claude de récupérer l'image d'un acte trouvé sur un site d'archives : **Voir l'image sur…** l'ouvre sur le site, et votre serveur la télécharge et la range quand vous acceptez. Certains sites refusent les téléchargements automatiques : la proposition passe alors « à revoir », et il faut télécharger l'image vous-même et la déposer sur l'acte.
 
 ## Images du dossier d'import
 Copiez vos images d'actes dans le dossier **import** du dossier de données sur le serveur (par exemple docker/stemma84/data/import sur un Synology), puis demandez à Claude de les rattacher. Pour chaque image, il propose la source où la ranger, ou l'événement dont la source sera créée. **Voir l'image** montre le fichier avant de décider. Une fois acceptée, l'image est rangée dans les médias et retirée du dossier d'import. Si le fichier a disparu ou si une image identique est déjà dans l'arbre, rien n'est ajouté.

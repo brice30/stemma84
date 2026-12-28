@@ -195,6 +195,9 @@ The bin on a thumbnail, in the source or in the expanded event of a person's rec
 ## Cited by
 The events and people citing the source, each with a link to the record. Deleting a source also removes all its citations.
 
+## People named in the record
+Witnesses, godparents, informant, relative mentioned: **Link a person named** links someone of the tree to the record, with their **role** and details. The record then appears on their page, under **Named in other records**. When the record is transcribed, the people it seems to name are suggested: check that it is not someone else with the same name. The same button exists in the unfolded event of a person's page, in Edit mode.
+
 ## People named in an article
 For a press article, the list is called **People named**. **Link a person named** picks a person of the tree, or creates one (given name, surname, sex), and records their **role** as the article puts it (“the deceased”, “his widow”, “his son-in-law”). The article is added to the sources of their record and shows on their timeline, at the issue date. A person created here still has to be linked to their family from their record.`,
 
@@ -361,6 +364,9 @@ Check the proposals you want, or **Check all**, then **Accept selection** or **R
 
 ## Purging the history
 **Purge…**, next to the proposals already handled, deletes the accepted or rejected proposals, all of them or the oldest. To delete only some, use the **Delete** button of each one. The tree does not change.
+
+## Images found online
+Ask Claude to fetch the image of a record found on an archives website: **See the image on…** opens it on the site, and your server downloads and stores it when you accept. Some sites refuse automatic downloads: the proposal is then marked “to review”, and you have to download the image yourself and drop it on the record.
 
 ## Images from the import folder
 Copy your record images into the **import** folder of the data folder on the server (for example docker/stemma84/data/import on a Synology), then ask Claude to attach them. For each image, it proposes the source to store it in, or the event whose source will be created. **Show the image** displays the file before you decide. Once accepted, the image is stored with the media and removed from the import folder. If the file has disappeared or an identical image is already in the tree, nothing is added.

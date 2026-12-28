@@ -12,6 +12,8 @@ import { IconBook2, IconExternalLink, IconFilter, IconLock, IconPencil, IconPlus
 import { api } from "../api.ts";
 import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
+import { eventName } from "../people/PersonRecord.tsx";
+import { Mentions, type Mention } from "./Mentions.tsx";
 import { NamePerson } from "./PressPeople.tsx";
 import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
@@ -113,11 +115,14 @@ interface SourceDetail extends Record<string, unknown> {
     quality: number;
     evidence: string;
     note: string | null;
+    eventId?: string | null;
     eventType: string | null;
     eventLabel: string | null;
     eventDate: string | null;
     people: { id: string; name: string }[];
   }[];
+  /** Personnes nommées dans l'acte sans en être le sujet. */
+  mentions?: Mention[];
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -316,6 +321,10 @@ function SourceView({
 
   const pictures = source.images.filter((i) => !opensAsFile(i.mimeType));
   const press = source.kind === "press";
+  /** Événements que l'acte prouve : une personne nommée est reliée à l'un d'eux. */
+  const targets = source.citations.flatMap((c) =>
+    c.eventId && c.eventType ? [{ eventId: c.eventId, label: `${eventName(c.eventType, c.eventLabel)} — ${c.people.map((p) => p.name).join(` ${t("common.and")} `)}` }] : [],
+  );
   const genre = `press.genre.${source.articleGenre ?? ""}`;
   const facts: [string, string | null][] = [
     [t("source.kind"), t(`source.kind.${source.kind}` as "source.kind.civil")],
@@ -468,6 +477,21 @@ function SourceView({
           />
         )}
       </section>
+      {!press && (canEdit || (source.mentions ?? []).length > 0) && (
+        <section className="record-section">
+          <h2>{t("mention.title")}</h2>
+          {canEdit && <p className="hint">{t(targets.length > 0 ? "mention.hint" : "mention.noEvent")}</p>}
+          <Mentions
+            key={source.id}
+            mentions={source.mentions ?? []}
+            targets={targets}
+            sourceId={source.transcription ? source.id : undefined}
+            canEdit={canEdit}
+            onOpenPerson={onOpenPerson}
+            onChanged={() => setVersion((v) => v + 1)}
+          />
+        </section>
+      )}
     </div>
   );
 }

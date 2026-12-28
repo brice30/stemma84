@@ -42,7 +42,7 @@ import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
 import { personRoutes } from "./routes/persons.ts";
 import { mergeRoutes } from "./routes/merge.ts";
-import { eventRoutes, noteRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
+import { eventRoutes, noteRoutes, participantRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
 import { placeMapRoutes } from "./routes/places.ts";
 import { dictionaryRoutes } from "./routes/dictionaries.ts";
 import { familyRoutes, relativeRoutes } from "./routes/family.ts";
@@ -147,6 +147,7 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(mergeRoutes(store), { prefix: "/api/persons" });
   await app.register(familyRoutes(store), { prefix: "/api/families" });
   await app.register(eventRoutes(store), { prefix: "/api/events" });
+  await app.register(participantRoutes(store), { prefix: "/api/participants" });
   await app.register(sourceRoutes(store), { prefix: "/api/sources" });
   await app.register(repositoryRoutes(store), { prefix: "/api/repositories" });
   await app.register(dictionaryRoutes(store), { prefix: "/api/dictionaries" });

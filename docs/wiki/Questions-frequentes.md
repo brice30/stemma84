@@ -30,6 +30,8 @@
 
 **La même personne est là deux fois.** Voir [Fusionner deux personnes](Guide-complet#fusionner-deux-personnes-doublon).
 
+**Comment relier un témoin ou un parrain à un acte ?** Sur la page de l'acte, **Relier une personne nommée**. Voir [Relier les personnes nommées dans un acte](Guide-complet#relier-les-personnes-nommées-dans-un-acte).
+
 **Comment n'afficher qu'une génération ?** Dans **Individus**, liste **Génération**. Voir [Les individus](Les-individus).
 
 **Un lieu est placé au mauvais endroit, ou dans le mauvais pays.** Ouvrez-le dans **Lieux**, puis **Modifier**. Voir [Les lieux et la carte](Les-lieux-et-la-carte).

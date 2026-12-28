@@ -12,7 +12,7 @@
  * images est sauté pendant l'essai, voir app.ts).
  *
  * Deux opérations écrivent un fichier d'image et ne sont pas jouées à blanc :
- * attach_media et reuse_image. Leur aperçu dit seulement où l'image serait
+ * attach_media, fetch_media et reuse_image. Leur aperçu dit seulement où l'image serait
  * rangée ; l'image elle-même se voit sur la carte de la proposition.
  */
 import type { DatabaseSync } from "node:sqlite";

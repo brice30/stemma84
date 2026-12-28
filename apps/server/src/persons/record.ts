@@ -26,6 +26,7 @@ import {
 } from "@stemma84/core";
 
 import { pendingByPerson } from "./pending.ts";
+import { mentionsOfPerson } from "./mentions.ts";
 
 type GaugeValue = "missing" | "entered" | "complete";
 
@@ -90,7 +91,7 @@ export interface RecordEvent {
   ages: RecordAge[];
   notes: string | null;
   /** Témoins, parrain, marraine, déclarant… qui ont leur fiche dans l'arbre. */
-  participants: { role: string; note: string | null; person: PersonRef }[];
+  participants: { id: string; role: string; note: string | null; person: PersonRef }[];
   researchState: string;
   isPrivate: boolean;
   state: GaugeValue;
@@ -151,6 +152,8 @@ export interface PersonRecord {
   parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[] }[];
   unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: RecordNote[]; citations: RecordCitation[] }[];
   notes: RecordNote[];
+  /** Actes d'autres personnes où celle-ci est nommée (témoin, parrain, déclarant…). */
+  mentions: ReturnType<typeof mentionsOfPerson>;
   /** Open research tasks and corrections, as in the list badge. */
   pending: { research: number; corrections: number };
   /** Média de la photo de la personne, ou null. */
@@ -300,7 +303,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       })
       .filter((a) => a.stated || a.computed);
 
-  const participantsOf = db.prepare("SELECT person_id, role, note FROM event_participants WHERE event_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid");
+  const participantsOf = db.prepare("SELECT id, person_id, role, note FROM event_participants WHERE event_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid");
   const toEvent = (e: Row, subjects: Subject[]): RecordEvent => {
     const citations = citationsFor("event_id", String(e.id));
     const facts = {
@@ -347,7 +350,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       notes: str(e.notes),
       participants: (participantsOf.all(String(e.id)) as Row[]).flatMap((p) => {
         const person = ref(p.person_id);
-        return person ? [{ role: String(p.role), note: str(p.note), person }] : [];
+        return person ? [{ id: String(p.id), role: String(p.role), note: str(p.note), person }] : [];
       }),
       researchState: String(e.research_state),
       isPrivate: e.is_private === 1,
@@ -508,6 +511,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     parents,
     unions,
     notes: notesOf("person_id", id),
+    mentions: mentionsOfPerson(db, id),
     pending: pendingByPerson(db, id).get(id) ?? { research: 0, corrections: 0 },
     research,
   };

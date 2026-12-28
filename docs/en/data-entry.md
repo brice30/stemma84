@@ -361,6 +361,19 @@ Without an image, the text area opens alone. The viewer opened from a thumbnail 
 
 The same viewer opens from the record's image **in an unfolded event**: it shows that source's images with its transcription next to them, and anyone who can edit can transcribe there without going through the Sources screen. On an iPad, the Apple Pencil writes by hand in the text area, and the iPad converts the handwriting into text (iPadOS's Scribble feature, nothing to set in Stemma84).
 
+### Linking the people named in a record
+
+A record often names people other than its subject: witnesses, godparents, informant, officiant, a relative mentioned. Those who are in the tree can be linked to it:
+
+- **from the record** (Sources screen), **People named in the record** section: **Link a person named**, then choose the person, their **role** and optional **details**, as the record gives them ("uncle of the groom, 45, farmer");
+- **from the person's page**, in Edit mode, in the unfolded event: the same button.
+
+If the record proves several events, choose the one in which the person is named. A record that is not cited on any event cannot receive a person: cite it first.
+
+**Suggestions from the transcription.** When the record is transcribed, Stemma84 suggests the people of the tree whose surname and at least one given name appear in it, a few words apart. The subjects of the record, their parents, people already linked, and those born after the record or more than a hundred years before are left out. These are leads: someone else with the same name may be among them, and nothing is linked without your click.
+
+The person linked sees the record on their own page, under **Named in other records**, with a link to the person concerned and to the record. The pencil changes the role, the bin removes the link (the person and the record stay), and the history lets you undo. The link is exported to GEDCOM (`ASSO`). For a press article, see [Newspaper articles](#newspaper-articles).
+
 ### Annotating a record's image
 
 In the viewer, **Annotate** (owner and editors) lays a drawing layer over the image: circle a name, underline a marginal note, highlight a passage. The **image file is never modified**: the strokes are saved separately and laid on top when displayed.
@@ -698,7 +711,7 @@ All of this is written back on export, under Heredis's tags.
 
 With an archive, the images are filed after the tree, with their progress on screen: a record's image in its source, the portrait on the person's record. Keep the page open until the end. A file already present in the media folder is reused, not copied.
 
-Witnesses and godparents who have a record in the tree appear in the unfolded event; a click opens their record.
+Witnesses and godparents who have a record in the tree appear in the unfolded event and on the page of the record; a click opens their page. Others can be linked: see [Linking the people named in a record](#linking-the-people-named-in-a-record).
 
 ## Exporting as GEDCOM
 

@@ -46,6 +46,7 @@ const HELP = [
     ["checks", "Le-contrôle-des-données", "Data-checks"],
     ["cleanup", "Le-ménage", "Clean-up"],
     ["gedcom", "Import-et-export-GEDCOM", "GEDCOM-import-and-export"],
+    ["givenNames", "Les-prénoms", "Given-names"],
     ["calendar", "Le-calendrier-républicain", "The-republican-calendar"],
   ]],
   ["Réglages", "Settings", [

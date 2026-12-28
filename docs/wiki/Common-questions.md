@@ -32,6 +32,8 @@
 
 **The same person is there twice.** See [Merging two people](Complete-guide#merging-two-people-duplicate).
 
+**How do I link a witness or a godparent to a record?** On the page of the record, **Link a person named**. See [Linking the people named in a record](Complete-guide#linking-the-people-named-in-a-record).
+
 **How do I show a single generation?** In **People**, the **Generation** list. See [People](People).
 
 **A place is in the wrong spot, or in the wrong country.** Open it in **Places**, then **Edit**. See [Places and the map](Places-and-the-map).

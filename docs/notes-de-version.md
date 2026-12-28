@@ -8,6 +8,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.30.0
+
+- **Personnes nommées dans un acte** : témoins, parrain, marraine, déclarant, officiant ou parent cité peuvent être reliés à l'acte s'ils sont dans l'arbre, avec leur rôle et une précision. On le fait depuis la page de l'acte ou depuis l'événement, sur la fiche en mode Modifier.
+- **Propositions d'après la transcription** : quand l'acte est transcrit, Stemma84 propose les personnes de l'arbre qu'il semble nommer. Rien n'est relié sans votre accord.
+- **Sur la fiche** : la nouvelle section **Nommé dans d'autres actes** liste les actes où la personne apparaît, avec un lien vers chacun.
+- **Connecteur IA** : Claude peut proposer ces liens, les modifier ou les retirer.
+- **Télécharger l'image d'un acte** : à votre demande, Claude propose l'image d'un acte trouvé en ligne, et votre serveur la télécharge et la range quand vous acceptez. Certains sites refusent les téléchargements automatiques : l'image reste alors à récupérer vous-même.
+
 ## 0.29.6
 
 - **Tous les prénoms de l'arbre** : la nouvelle page **Outils → Prénoms**, ouverte aussi depuis le tableau de bord par **Voir tous les prénoms**, les liste du plus rare au plus donné en France, ou l'inverse. Pour chacun : le jour de sa fête, les naissances en France depuis 1900, le nombre de personnes qui le portent dans l'arbre et leurs années de naissance. On peut ne voir que les hommes ou que les femmes, et un clic sur un prénom ouvre la liste de ses porteurs.

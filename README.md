@@ -23,6 +23,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Saisie rapide** sur la fiche, âge écrit dans l'acte et naissance estimée, notes mises en forme, calendrier républicain.
 - **Lieux et carte** : index des lieux à la façon d'Heredis (fusion, variantes, subdivisions), catalogue des communes et pays à télécharger, recherche sur OpenStreetMap et à l'IGN, parcours d'une personne, fonds IGN, état-major et Cassini.
 - **Sources de toute nature** (état civil, registres paroissiaux, militaire, notarial, recensements, presse…) avec cote, vue, permalien, médias et transcription. La cote et la vue sont proposées d'après le permalien ; les images d'un acte se rangent dans l'ordre et se déplacent d'un glisser.
+- **Personnes nommées dans un acte** (témoins, parrains, déclarants…) reliées à leur fiche, avec des propositions tirées de la transcription.
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)), par type d'acte et département ; médiathèque filtrée par type d'acte ; écran **Ménage** pour les sources et les images qui ne servent à rien.
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.

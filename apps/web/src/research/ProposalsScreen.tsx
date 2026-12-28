@@ -207,6 +207,17 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           (Array.isArray(p.body.files) ? p.body.files : [p.body.file])
             .filter((f): f is string => typeof f === "string")
             .map((f) => <ImportPreview key={f} file={f} />)}
+        {p.operation === "fetch_media" &&
+          (p.status === "pending" || failed) &&
+          (Array.isArray(p.body.urls) ? p.body.urls : [p.body.url])
+            .filter((u): u is string => typeof u === "string" && /^https?:\/\//i.test(u))
+            .map((u) => (
+              <p key={u} className="proposal-remote">
+                <a href={u} target="_blank" rel="noreferrer">
+                  <IconPhoto size={16} /> {t("proposals.showOnline", { site: new URL(u).hostname })}
+                </a>
+              </p>
+            ))}
         {p.operation === "reuse_image" && (p.status === "pending" || failed) && typeof p.body.mediaId === "string" && (
           <a href={`/api/media/${p.body.mediaId}/file`} target="_blank" rel="noreferrer">
             <IconPhoto size={16} /> {t("proposals.showImage")}

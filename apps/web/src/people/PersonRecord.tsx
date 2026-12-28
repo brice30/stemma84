@@ -68,6 +68,8 @@ import { UnionKinship } from "../related/UnionKinship.tsx";
 import { PersonBirth } from "../related/PersonBirth.tsx";
 import { useMarks } from "../related/marks.ts";
 import { MilitaryForm, militaryNotes } from "./MilitaryForm.tsx";
+import { Mentions, roleName, type Mention, type MentionedPerson } from "../sources/Mentions.tsx";
+import { fullName as nameOf } from "../research/PersonPicker.tsx";
 
 interface PersonRef {
   id: string;
@@ -111,7 +113,7 @@ interface RecordEvent {
   ages?: EventAge[];
   notes: string | null;
   /** Témoins, parrain, marraine… qui ont leur fiche dans l'arbre. */
-  participants?: { role: string; note: string | null; person: PersonRef }[];
+  participants?: Mention[];
   researchState: string;
   isPrivate: boolean;
   state: GaugeState;
@@ -199,6 +201,17 @@ export interface PersonRecordData {
   gauge: GaugeState[];
   events: RecordEvent[];
   citations: Citation[];
+  /** Actes d'autres personnes où celle-ci est nommée (témoin, parrain, déclarant…). */
+  mentions?: {
+    id: string;
+    role: string;
+    note: string | null;
+    eventType: string;
+    eventLabel: string | null;
+    dateText: string | null;
+    people: MentionedPerson[];
+    sources: { id: string; title: string }[];
+  }[];
   parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[] }[];
   unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: Note[]; citations: Citation[] }[];
   notes: Note[];
@@ -490,7 +503,16 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                   event={e}
                   open={expanded.has(e.id)}
                   onToggle={() => toggle(e.id)}
-                  onOpen={onOpen}
+                  mentions={
+                    <Mentions
+                      mentions={e.participants ?? []}
+                      targets={[{ eventId: e.id, label: eventName(e.type, e.label) }]}
+                      sourceId={e.citations.find((c) => c.transcription)?.sourceId}
+                      canEdit={changing && !editing}
+                      onOpenPerson={onOpen}
+                      onChanged={refresh}
+                    />
+                  }
                   inline={changing ? inlineOf(e) : null}
                   swipe={swipe(() => open({ kind: "event", id: e.id, owner }, `event-${e.id}`), `/api/events/${e.id}`, e.id, t("undo.event"))}
                   media={
@@ -833,6 +855,40 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
         </div>
 
         <div className="record-col record-family">
+          {(record.mentions ?? []).length > 0 && (
+            <Section title={t("mention.elsewhere")}>
+              <ul className="plain-list mentions">
+                {record.mentions!.map((m) => (
+                  <li key={m.id}>
+                    <strong>{roleName(m.role)}</strong>
+                    {m.note && <span className="hint"> ({m.note})</span>} — {eventName(m.eventType, m.eventLabel)}
+                    {m.dateText && <span className="hint"> · {m.dateText}</span>}
+                    {" — "}
+                    {m.people.map((p, i) => (
+                      <span key={p.id}>
+                        {i > 0 && ` ${t("common.and")} `}
+                        <button type="button" className="link" onClick={() => onOpen(p.id)}>
+                          {nameOf(p)}
+                        </button>
+                      </span>
+                    ))}
+                    {m.sources.map((s) => (
+                      <div key={s.id} className="hint">
+                        <IconBook2 size={14} aria-hidden="true" />{" "}
+                        {onOpenSource ? (
+                          <button type="button" className="link" onClick={() => onOpenSource(s.id)}>
+                            {s.title}
+                          </button>
+                        ) : (
+                          s.title
+                        )}
+                      </div>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
           <Section title={t("record.parents")}>
             {record.parents.length === 0 ? (
               <>
@@ -1008,18 +1064,18 @@ function EventRow({
   event: e,
   open,
   onToggle,
-  onOpen,
   inline,
   swipe,
   media,
   editButton,
   citations,
+  mentions,
 }: {
   event: RecordEvent;
   open: boolean;
   onToggle: () => void;
-  /** Ouvre la fiche d'une personne citée (témoin, parrain…). */
-  onOpen: (id: string) => void;
+  /** Personnes nommées dans l'acte (témoin, parrain…). */
+  mentions: ReactNode;
   inline: InlineHandlers | null;
   /** Glissement vers la gauche (tactile) : Modifier, Supprimer. */
   swipe: SwipeActions | null;
@@ -1195,17 +1251,7 @@ function EventRow({
             </div>
           </div>
           <EventAges ages={e.ages ?? []} />
-          {(e.participants ?? []).length > 0 && (
-            <ul className="event-ages">
-              {e.participants!.map((p, i) => (
-                <li key={i}>
-                  <strong>{(p.role === "other" && p.note) || t(`participant.${p.role as "witness"}`)} : </strong>
-                  <PersonLink person={p.person} onOpen={onOpen} />
-                  {p.role !== "other" && p.note && <span className="hint"> ({p.note})</span>}
-                </li>
-              ))}
-            </ul>
-          )}
+          {mentions}
           {e.details && <p className="pre">{e.details}</p>}
           {e.notes && <NoteText text={e.notes} className="hint" />}
           {media}

@@ -41,6 +41,7 @@ import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, 
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 import { eventsWithCitationChanges, followCitations } from "../research/auto.ts";
 import { catalogueCommune } from "../catalogues/lookup.ts";
+import { PARTICIPANT_ROLES } from "../persons/mentions.ts";
 
 export type Body = Record<string, unknown>;
 
@@ -401,6 +402,48 @@ export const eventRoutes =
       }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteEvent(db, request.params.id) && { ok: true }));
+  };
+
+/**
+ * Personnes nommées dans l'acte d'un événement (persons/mentions.ts).
+ *
+ *   POST   /api/participants      { eventId, personId, role, note } -> {id} ; le même lien n'est pas créé deux fois
+ *   PATCH  /api/participants/:id  { role, note }
+ *   DELETE /api/participants/:id
+ */
+export const participantRoutes =
+  (store: Store): FastifyPluginAsync =>
+  async (app) => {
+    const values = (body: Body): Values => {
+      const v: Values = {};
+      if (has(body, "role")) {
+        if (typeof body.role !== "string" || !PARTICIPANT_ROLES.includes(body.role)) throw new Invalid();
+        v.role = body.role;
+      }
+      if (has(body, "note")) v.note = text(body.note, 1000);
+      return v;
+    };
+    app.post("/", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const eventId = text(body.eventId, 100);
+        const personId = text(body.personId, 100);
+        if (!eventId || !personId || !exists(db, "events", eventId) || !exists(db, "persons", personId)) throw new Invalid("not_found");
+        const link: Values = { role: "other", ...values(body) };
+        // Le sujet de l'acte y est déjà : il n'en est pas aussi le témoin.
+        const subject = db
+          .prepare("SELECT 1 FROM events e LEFT JOIN families f ON f.id = e.family_id WHERE e.id = ? AND ? IN (e.person_id, f.partner1_id, f.partner2_id)")
+          .get(eventId, personId);
+        if (subject) throw new Invalid("participant_is_subject");
+        const same = db.prepare("SELECT id FROM event_participants WHERE event_id = ? AND person_id = ? AND role = ? AND deleted_at IS NULL").get(eventId, personId, String(link.role));
+        if (same) {
+          if (link.note) updateRow(db, "event_participants", String(same.id), { note: link.note });
+          return { id: String(same.id) };
+        }
+        return { id: insertRow(db, "event_participants", { event_id: eventId, person_id: personId, ...link }) };
+      }),
+    );
+    app.patch<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db, body) => updateRow(db, "event_participants", request.params.id, values(body)) && { ok: true }));
+    app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "event_participants", request.params.id) && { ok: true }));
   };
 
 export const noteRoutes =

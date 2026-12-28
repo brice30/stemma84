@@ -1531,3 +1531,8 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .given-table th button { white-space: normal; text-align: inherit; }
 .given-table th { white-space: normal; vertical-align: bottom; }
 .given-table th:nth-child(2) { max-width: 150px; }
+
+/* Personnes nommées dans un acte. */
+.mentions .icon-button { vertical-align: middle; margin-left: 2px; }
+.mention-named { margin: 6px 0; }
+.mention-named .chip { cursor: pointer; border: 1px solid var(--border); font: inherit; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 4px; }

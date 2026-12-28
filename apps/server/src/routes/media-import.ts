@@ -21,6 +21,13 @@
  *                       leurs noms en disent un autre (propriétaire,
  *                       éditeurs ; c'est l'opération attach_media des
  *                       propositions de l'IA, appliquée quand on l'accepte)
+ *   POST /api/media/import/fetch
+ *                       {url | urls, sourceId | eventId, view?, callNumber?, title?, pageUrl?, newRepository?}
+ *                       télécharge l'image sur le site d'archives (media/remote-image.ts),
+ *                       puis la range comme /attach ; rien ne reste si le rangement
+ *                       est refusé (propriétaire, éditeurs ; opération fetch_media
+ *                       des propositions de l'IA). pageUrl : la page de l'acte, lien
+ *                       de la source si elle est créée
  *
  * Contrôles du rattachement : le fichier doit encore être dans le dossier, être
  * une image JPEG, PNG, WebP, TIFF, BMP ou un PDF, et ne pas être déjà dans l'arbre (même
@@ -28,8 +35,8 @@
  * si le serveur n'a pas le droit de l'effacer, il y reste (importFileKept) et
  * la liste le montre « déjà dans l'arbre ».
  */
-import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, openSync, readSync, closeSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, openSync, readSync, closeSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyPluginAsync } from "fastify";
@@ -39,17 +46,22 @@ import { requireRole } from "../auth/guard.ts";
 import { insideFolder } from "../backup/service.ts";
 import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
 import { insertRow, exists } from "../tree/write.ts";
-import { edit, Invalid, text } from "./edit.ts";
+import { edit, Invalid, PROPOSAL_HEADER, text } from "./edit.ts";
 import { createSource } from "./sources.ts";
 import { convertFirst, documentType, MAX_SOURCE_IMAGE_BYTES, preconvertedPages, previewAnswer, previewFailure, sourceImages, storeSourceImage, type PreviewQuery } from "./media.ts";
 import { ServerBusy, type ImageJobs } from "../media/image-jobs.ts";
 import { CONVERTED_TYPES } from "../media/decode.ts";
 import { PreviewError } from "../media/preview.ts";
+import { downloadImage } from "../media/remote-image.ts";
 
 /** Fichiers pris en compte : images et PDF. */
 const DOCUMENT_FILE = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
 /** Dossiers ignorés : vignettes et corbeille de Synology, fichiers cachés. */
 const SKIPPED = new Set(["@eaDir", "#recycle", "#snapshot", "@Recycle"]);
+/** Images téléchargées, le temps de les ranger (dossier caché : absent de la liste). */
+const DOWNLOADS = ".telechargements";
+/** Images téléchargées au plus par proposition : les sites d'archives ne sont pas faits pour être vidés. */
+export const MAX_FETCHED = 10;
 /** Nombre de fichiers lus au plus dans le dossier. */
 const MAX_FILES = 20000;
 
@@ -231,6 +243,45 @@ export const mediaImportRoutes =
       return reply.header("Content-Type", type.mime).header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").send(data);
     });
 
+    app.post("/fetch", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const { url, urls, ...rest } = (request.body ?? {}) as Record<string, unknown>;
+      const list = Array.isArray(urls) && urls.length ? urls : [url];
+      if (list.length > MAX_FETCHED) return reply.code(400).send({ error: "invalid" });
+      const id = randomUUID();
+      const folder = path.join(importDir, DOWNLOADS, id);
+      try {
+        mkdirSync(folder, { recursive: true });
+        const files: string[] = [];
+        // Une à la fois, pour ménager le site.
+        for (const [i, one] of list.entries()) {
+          const { data, fileName } = await downloadImage(one, MAX_SOURCE_IMAGE_BYTES, documentType);
+          mkdirSync(path.join(folder, String(i)));
+          writeFileSync(path.join(folder, String(i), fileName), data);
+          files.push(`${DOWNLOADS}/${id}/${i}/${fileName}`);
+        }
+        // Rangée comme un fichier du dossier d'import, au nom de la même personne.
+        const proposal = request.headers[PROPOSAL_HEADER];
+        const answer = await app.inject({
+          method: "POST",
+          url: "/api/media/import/attach",
+          headers: {
+            cookie: request.headers.cookie ?? "",
+            "x-csrf-token": String(request.headers["x-csrf-token"] ?? ""),
+            "content-type": "application/json",
+            ...(proposal ? { [PROPOSAL_HEADER]: String(proposal) } : {}),
+          },
+          payload: JSON.stringify({ ...rest, files }),
+        });
+        return reply.code(answer.statusCode).send(answer.json());
+      } catch (e) {
+        if (e instanceof Invalid) return reply.code(422).send({ error: e.code });
+        throw e;
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+
     app.post("/attach", async (request, reply) => {
       let imported: string[] = [];
       // Les TIFF et BMP sont convertis d'abord, dans la file d'attente des images (voir convertFirst).
@@ -298,6 +349,8 @@ export const mediaImportRoutes =
               kind: KIND_OF[type] ?? "civil",
               ...(loose(body.callNumber, 100) ? { callNumber: loose(body.callNumber, 100) } : {}),
               ...(view ? { view } : {}),
+              ...(loose(body.pageUrl, 2000) ? { url: loose(body.pageUrl, 2000) } : {}),
+              ...(body.newRepository ? { newRepository: body.newRepository } : {}),
             },
             prefs,
           );
