@@ -22,6 +22,14 @@ describe("source filters", () => {
     expect(titles({ image: true })).toEqual(["transcrite avec image", "image seule"]);
     expect(titles({ image: false })).toEqual(["transcrite sans image", "rien"]);
   });
+  it("shows only some record types, several at once", () => {
+    const list = [source("naissance", { actType: "BIRT" }), source("baptême", { actType: "BAPM", images: 1 }), source("décès", { actType: "DEAT" }), source("sans", { actType: null })];
+    const only = (f: Parameters<typeof matches>[1]) => list.filter((s) => matches(s, f)).map((s) => s.title);
+    expect(only({ types: ["BIRT", "BAPM"] })).toEqual(["naissance", "baptême"]);
+    expect(only({ types: ["BIRT", "BAPM"], image: true })).toEqual(["baptême"]);
+    expect(only({ types: ["none"] })).toEqual(["sans"]);
+    expect(only({ types: [] })).toHaveLength(4);
+  });
   it("combines several filters: a source must meet them all", () => {
     expect(titles({ transcription: true, image: false })).toEqual(["transcrite sans image"]);
     expect(titles({ transcription: false, image: true })).toEqual(["image seule"]);

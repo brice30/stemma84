@@ -7,6 +7,9 @@
 import { useMemo, type MouseEvent } from "react";
 import { t, yearText } from "../i18n.ts";
 import { lifeText } from "./compact.ts";
+import { CardDetails } from "./CardDetails.tsx";
+import { DETAIL_FROM, type PersonDetails } from "./cardDetails.ts";
+import type { TreeSymbols } from "./symbols.ts";
 import { PersonMarks } from "../related/Badges.tsx";
 import type { Marks } from "../related/marks.ts";
 import { FULL_H, FULL_W, UNION_COLOURS, type FullBox, type FullData, type FullLayout, type FullLine } from "./fullTree.ts";
@@ -27,7 +30,8 @@ export function FullTree({
   view,
   size,
   selectedId,
-  symbol,
+  symbols,
+  details,
   marks,
   onClick,
   onDoubleClick,
@@ -38,8 +42,10 @@ export function FullTree({
   /** Taille de la zone à l'écran. */
   size: { w: number; h: number };
   selectedId: string | null;
-  /** Symbole d'union choisi dans les préférences. */
-  symbol: string;
+  /** Symboles choisis dans les préférences. */
+  symbols: TreeSymbols;
+  /** Lus quand on zoome assez pour les montrer. */
+  details: Record<string, PersonDetails> | null;
   marks: Marks;
   onClick: (id: string) => void;
   onDoubleClick: (id: string) => void;
@@ -61,7 +67,7 @@ export function FullTree({
   }, [layout, data]);
   const allLines = useMemo(() => byColour(layout.lines), [layout]);
   const lines = readable ? byColour(layout.lines.filter((l) => l.x2 >= x1 && l.x1 <= x2 && l.y2 >= y1 && l.y1 <= y2)) : allLines;
-  // Les unions de la personne choisie (la sienne, celle de ses parents) ressortent en trait épais.
+  // Les unions de la personne choisie (la sienne, celle de ses parents) ressortent en trait épais, les autres s'effacent.
   const chosen = useMemo(() => {
     if (!selectedId) return null;
     const ids = new Set(data.families.filter((f) => f.partners.includes(selectedId) || f.children.includes(selectedId)).map((f) => f.id));
@@ -98,7 +104,7 @@ export function FullTree({
         onDoubleClick={(e) => !readable && at(e) && onDoubleClick(at(e)!.id)}
       >
         <g transform={`translate(${view.x} ${view.y}) scale(${view.s})`}>
-          {lines.map((d, c) => d && <path key={c} className={`full-line union-${c}`} d={d} />)}
+          {lines.map((d, c) => d && <path key={c} className={`full-line union-${c}${chosen ? " faded" : ""}`} d={d} />)}
           {chosen?.map((d, c) => d && <path key={c} className={`full-line chosen union-${c}`} d={d} />)}
           {related && <path className="related-line" d={related} />}
           {related && <path className="related-core" d={related} />}
@@ -124,7 +130,7 @@ export function FullTree({
             if (!text || l.x < x1 || l.x > x2 || l.y < y1 || l.y > y2) return null;
             return (
               <span key={l.key} className={`compact-marriage union-${l.colour}`} style={{ left: l.x, top: l.y }} title={`${t("tree.union")} : ${text}`}>
-                <span className="tree-symbol" aria-hidden="true">{symbol}</span> {text}
+                <span className="tree-symbol" aria-hidden="true">{symbols.union}</span> {text}
               </span>
             );
           })}
@@ -133,6 +139,7 @@ export function FullTree({
             if (!p || b.x > x2 || b.x + FULL_W < x1 || b.y > y2 || b.y + FULL_H < y1) return null;
             const name = [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName");
             const place = p.birthPlace ?? p.deathPlace;
+            const more = view.s > DETAIL_FROM ? details?.[b.id] : undefined;
             return (
               <button
                 key={b.id}
@@ -143,12 +150,18 @@ export function FullTree({
                 onDoubleClick={() => onDoubleClick(b.id)}
                 title={`${name}\n${t("tree.fullCardHint")}`}
               >
+                {more ? (
+                  <CardDetails person={p} details={more} symbols={symbols} scale={view.s} w={FULL_W} h={FULL_H} marks={marks} times={marks.repeats[b.id]} />
+                ) : (
+                  <>
                 <span className="compact-name">
                   <strong>{p.surname.toUpperCase() || t("people.unknownName")}</strong> {p.given}
                 </span>
                 <span className="compact-life">{lifeText(p, (n) => t("tree.compactAge", { n }))}</span>
                 {place && <span className="compact-place">{place}</span>}
                 <PersonMarks id={b.id} marks={marks} times={marks.repeats[b.id]} short />
+                  </>
+                )}
               </button>
             );
           })}

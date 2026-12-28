@@ -36,7 +36,7 @@ import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/wr
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { recentSince } from "../persons/tree-figures.ts";
 import { mentionsOfSource, namedInTranscription } from "../persons/mentions.ts";
-import { standardTitleOf } from "../sources/titles.ts";
+import { actType, standardTitleOf } from "../sources/titles.ts";
 import { pageSuggestions, samePage, sourceImages } from "./media.ts";
 
 const NATURES = ["original", "copy", "index", "transcription", "other"];
@@ -196,6 +196,7 @@ export const sourceRoutes =
         id: String(s.id),
         title: String(s.title),
         kind: String(s.kind),
+        actType: actType(store.db, String(s.id), String(s.kind)),
         callNumber: s.call_number === null ? null : String(s.call_number),
         repository: s.repository === null ? null : String(s.repository),
         repositoryCode: repositoryCode(s.repository_kind ? { name: String(s.repository), kind: s.repository_kind as never, departmentCode: (s.department_code as string) ?? undefined } : null),

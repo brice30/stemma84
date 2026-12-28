@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
 import { api } from "../api.ts";
-import { errorText, hasText, localeTag, t } from "../i18n.ts";
+import { errorText, localeTag, t } from "../i18n.ts";
+import { countTypes, NO_ACT, typeLabel, typeRank } from "../sources/actTypes.ts";
 import { FolderImport } from "./FolderImport.tsx";
 import { fileUrl, opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
 import { DeleteMedia } from "./DeleteMedia.tsx";
@@ -68,16 +69,6 @@ type Filter = "all" | "act" | "portrait" | "unused";
 /** Rattaché à rien : ni acte, ni personne. */
 const isUnused = (m: MediaItem) => !m.source && m.people.length === 0;
 const inFilter = (m: MediaItem, f: Filter) => f === "all" || (f === "unused" ? isUnused(m) : m.kind === f);
-/** « Sans acte » : aucun acte reconnu (portrait, source sans événement…). */
-const NO_ACT = "none";
-const TYPE_ORDER = ["BIRT", "BAPM", "MARB", "MARC", "MARR", "DIV", "DEAT", "BURI"];
-const typeRank = (type: string) => (TYPE_ORDER.includes(type) ? TYPE_ORDER.indexOf(type) : type === NO_ACT ? 99 : 50);
-const typeLabel = (type: string): string => {
-  if (type === NO_ACT) return t("media.noAct");
-  if (type === "PRESS") return t("source.kind.press");
-  const key: string = `event.${type}`;
-  return hasText(key) ? t(key) : type;
-};
 const typesOf = (m: MediaItem) => (m.types.length ? m.types : [NO_ACT]);
 type Sort = "added" | "type" | "name";
 const isPdf = (m: MediaItem) => m.mimeType === "application/pdf";
@@ -119,9 +110,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
   }, [items, filter, query, type, sort]);
   /** Types présents et leur nombre d'images ; une page de plusieurs actes compte dans chacun. */
   const types = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const m of items ?? []) for (const x of typesOf(m)) n.set(x, (n.get(x) ?? 0) + 1);
-    return [...n.entries()].sort(([a], [b]) => typeRank(a) - typeRank(b) || typeLabel(a).localeCompare(typeLabel(b)));
+    return countTypes((items ?? []).flatMap(typesOf));
   }, [items]);
   const list = useRowsOnScroll(shown.length);
   const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0, unused: items?.filter(isUnused).length ?? 0 }), [items]);

@@ -37,7 +37,7 @@ describe("editing persons", () => {
 
     // Every change is journaled for the synchronisation.
     const journal = t.store.db.prepare("SELECT table_name FROM change_log ORDER BY seq").all().map((r) => r.table_name);
-    expect(journal).toEqual(["persons", "person_names", "persons"]);
+    expect(journal).toEqual(["persons", "person_names", "events", "persons"]);
   });
 
   it("adds, changes and deletes events with dates typed in French", async () => {
@@ -76,12 +76,13 @@ describe("editing persons", () => {
     expect(death.status).toBe(200);
     let record = (await b.request("GET", `/api/persons/${id}`)).json;
     expect(record.tags).toEqual(["Mort", "À vérifier"]);
-    expect(record.events[0]).toMatchObject({ tags: ["Mort"], placeDetailGps: "43.6754, 4.6222", map: { latitude: 43.6754, longitude: 4.6222, exact: true } });
+    const deat = () => record.events.find((e: { type: string }) => e.type === "DEAT");
+    expect(deat()).toMatchObject({ tags: ["Mort"], placeDetailGps: "43.6754, 4.6222", map: { latitude: 43.6754, longitude: 4.6222, exact: true } });
 
     expect((await b.request("PATCH", `/api/events/${death.json.id}`, { placeDetailGps: "nord" })).json).toEqual({ error: "bad_gps" });
     await b.request("PATCH", `/api/events/${death.json.id}`, { placeDetailGps: "", tags: "" });
     record = (await b.request("GET", `/api/persons/${id}`)).json;
-    expect(record.events[0]).toMatchObject({ tags: [], placeDetailGps: null });
+    expect(deat()).toMatchObject({ tags: [], placeDetailGps: null });
   });
 
   it("adds notes and deletes a person with what belongs to them", async () => {
@@ -107,6 +108,6 @@ describe("editing persons", () => {
     const record = (await b.request("GET", `/api/persons/${id}`)).json;
     expect(record.occupations.sort()).toEqual(["Cultivateur", "Laboureur"]);
     // Une profession n'est pas une recherche en cours.
-    expect(record.events.every((e: { researchState: string }) => e.researchState === "none")).toBe(true);
+    expect(record.events.every((e: { type: string; researchState: string }) => e.type !== "OCCU" || e.researchState === "none")).toBe(true);
   });
 });

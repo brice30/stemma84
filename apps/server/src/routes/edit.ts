@@ -2,11 +2,12 @@
  * Editing the tree (owner and editors). Every change goes through
  * ../tree/write.ts, so that it is versioned and journaled.
  *
- *   POST   /api/persons             new person {given, surname, sex} -> {id}
+ *   POST   /api/persons             new person {given, surname, sex}, with an empty birth -> {id}
  *   PATCH  /api/persons/:id         identity: names, sex, occupation, labels...
  *   DELETE /api/persons/:id         deletes the person, their events and notes,
  *                                   and their links to families
- *   POST   /api/events              new event of a person or a couple -> {id}
+ *   POST   /api/events              new event of a person or a couple -> {id}; a birth or a
+ *                                   death fills the empty one the person already has
  *   PATCH  /api/events/:id          changes an event
  *   DELETE /api/events/:id
  *   POST   /api/notes               new note of a person or a couple -> {id}
@@ -37,6 +38,7 @@ import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { readPreferences } from "./preferences.ts";
 import { splitOccupationEvent } from "../persons/occupations.ts";
+import { addVitalEvent, emptyVitalEvent } from "../persons/vital-events.ts";
 import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, updateRow, type RevisionInfo, type Values } from "../tree/write.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 import { eventsWithCitationChanges, followCitations } from "../research/auto.ts";
@@ -334,6 +336,7 @@ export const personEditRoutes =
         if (!given && !surname) throw new Invalid("name_required");
         const id = insertRow(db, "persons", { sex: sex as string, signature: prefs.entry.defaultSignature });
         insertRow(db, "person_names", { person_id: id, position: 0, given: given ? format.given(given) : "", surname: surname ? format.surname(surname) : "", kind: "birth" });
+        addVitalEvent(db, id, "BIRT", prefs);
         return { id };
       }),
     );
@@ -388,7 +391,11 @@ export const eventRoutes =
         if (!values.type) throw new Invalid();
         // Une profession n'est pas une recherche : par défaut, aucun état de recherche.
         if (!has(body, "researchState")) values.research_state = values.type === "OCCU" ? "none" : prefs.entry.defaultResearchState;
-        const id = insertRow(db, "events", { ...owner(db, body), ...values });
+        const who = owner(db, body);
+        // Une naissance ou un décès encore vide se complète, au lieu d'être doublé.
+        const empty = who.person_id ? emptyVitalEvent(db, String(who.person_id), String(values.type)) : null;
+        if (empty) updateRow(db, "events", empty, values);
+        const id = empty ?? insertRow(db, "events", { ...who, ...values });
         // « Menuisier, Cultivateur » : un événement par métier ; l'identifiant rendu est celui du premier.
         splitOccupationEvent(db, id);
         return { id };

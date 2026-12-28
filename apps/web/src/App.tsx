@@ -3,34 +3,8 @@
  * screen in the middle. Everything is behind AuthGate: nothing is shown
  * before signing in. Style: "clair et moderne" (see styles.css).
  */
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
-import {
-  IconArrowLeft,
-  IconArrowRight,
-  IconBinaryTree,
-  IconEraser,
-  IconCalendarEvent,
-  IconListCheck,
-  IconSignature,
-  IconShieldCheck,
-  IconBooks,
-  IconHome,
-  IconChecklist,
-  IconFileImport,
-  IconLogout,
-  IconMapPin,
-  IconPhoto,
-  IconRobot,
-  IconSettings,
-  IconSitemap,
-  IconTool,
-  IconUserCircle,
-  IconUsers,
-  IconZoomQuestion,
-  IconRefresh,
-  IconHistory,
-  IconTimeline,
-} from "@tabler/icons-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { IconArrowLeft, IconArrowRight, IconBinaryTree, IconLogout, IconUserCircle } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { User } from "./api.ts";
 import { AuthGate } from "./auth/AuthGate.tsx";
@@ -55,44 +29,12 @@ import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
 import { api } from "./api.ts";
+import { NAV, Sidebar } from "./Sidebar.tsx";
 import { HoverCard } from "./people/HoverCard.tsx";
 import type { ListQuery } from "./people/peopleLists.ts";
 import { readDesktopSync } from "./settings/SyncSettings.tsx";
 
-type IconType = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
-/** Menu de gauche : une entrée simple, ou un groupe et ses sous-menus. */
-type NavEntry = { key: TextKey; icon: IconType; children?: { key: TextKey; icon: IconType }[] };
-const NAV: NavEntry[] = [
-  { key: "nav.home", icon: IconHome },
-  { key: "nav.people", icon: IconUsers },
-  { key: "nav.tree", icon: IconSitemap },
-  { key: "nav.chronology", icon: IconTimeline },
-  { key: "nav.sources", icon: IconBooks },
-  { key: "nav.media", icon: IconPhoto },
-  { key: "nav.places", icon: IconMapPin },
-  {
-    key: "nav.followUp",
-    icon: IconListCheck,
-    children: [
-      { key: "nav.research", icon: IconZoomQuestion },
-      { key: "nav.corrections", icon: IconChecklist },
-      { key: "nav.proposals", icon: IconRobot },
-      { key: "nav.revisions", icon: IconHistory },
-    ],
-  },
-  {
-    key: "nav.tools",
-    icon: IconTool,
-    children: [
-      { key: "nav.checks", icon: IconShieldCheck },
-      { key: "nav.cleanup", icon: IconEraser },
-      { key: "nav.gedcom", icon: IconFileImport },
-      { key: "nav.givenNames", icon: IconSignature },
-      { key: "nav.calendar", icon: IconCalendarEvent },
-    ],
-  },
-];
 /** Un groupe ouvre son premier sous-menu. */
 const firstScreen = (key: TextKey): TextKey => NAV.find((n) => n.key === key)?.children?.[0]?.key ?? key;
 
@@ -306,50 +248,20 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         </span>
       </header>
       {user.role === "owner" && <BackupAlert onOpen={() => openSettings("backups")} />}
-      <nav className="sidebar">
-        {NAV.map(({ key, icon: Icon, children }) =>
-          children ? (
-            <div key={key} className="nav-group" role="group" aria-label={t(key)}>
-              <span className="nav-group-title">
-                <Icon size={19} stroke={1.75} className="icon" aria-hidden="true" /> {t(key)}
-              </span>
-              {children
-                .filter(({ key: child }) => !["nav.proposals", "nav.revisions", "nav.cleanup"].includes(child) || canEdit)
-                .map(({ key: child, icon: ChildIcon }) => (
-                  <button key={child} className={`nav-sub${child === current ? " active" : ""}`} onClick={() => openScreen(child)} aria-current={child === current ? "page" : undefined}>
-                    <ChildIcon size={17} stroke={1.75} className="icon" /> {t(child)}
-                    {child === "nav.proposals" && batch && !batch.finished ? (
-                      <span className="nav-count working" title={t("proposals.progress", { done: batch.done, total: batch.total })} aria-label={t("proposals.progress", { done: batch.done, total: batch.total })}>
-                        {batch.done}/{batch.total}
-                      </span>
-                    ) : child === "nav.proposals" && pendingProposals > 0 && (
-                      <span className="nav-count" aria-label={t("proposals.pendingCount", { count: pendingProposals })}>
-                        {pendingProposals}
-                      </span>
-                    )}
-                  </button>
-                ))}
-            </div>
-          ) : (
-            <button key={key} className={key === current ? "active" : ""} onClick={() => openScreen(key)} aria-current={key === current ? "page" : undefined}>
-              <Icon size={19} stroke={1.75} className="icon" /> {t(key)}
-            </button>
-          ),
-        )}
-        {desktopPending !== null && (
-          <button className="sidebar-bottom" onClick={() => openSettings("sync")}>
-            <IconRefresh size={19} stroke={1.75} className="icon" /> {t("nav.sync")}
-            {desktopPending > 0 && (
-              <span className="nav-count" aria-label={t("sync.pendingCount", { count: desktopPending })}>
-                {desktopPending}
-              </span>
-            )}
-          </button>
-        )}
-        <button className={`sidebar-bottom ${current === "nav.settings" ? "active" : ""}`} onClick={() => openSettings()}>
-          <IconSettings size={19} stroke={1.75} className="icon" /> {t("nav.settings")}
-        </button>
-      </nav>
+      <Sidebar
+        current={current}
+        canEdit={canEdit}
+        proposals={
+          batch && !batch.finished
+            ? { text: `${batch.done}/${batch.total}`, label: t("proposals.progress", { done: batch.done, total: batch.total }), working: true }
+            : pendingProposals > 0
+              ? { text: String(pendingProposals), label: t("proposals.pendingCount", { count: pendingProposals }) }
+              : null
+        }
+        desktopPending={desktopPending}
+        onOpen={openScreen}
+        onOpenSettings={openSettings}
+      />
       <main className="content">{screen()}</main>
       <HoverCard />
     </div>

@@ -19,7 +19,8 @@ import { Buttons, useSave } from "../people/editing.tsx";
 import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
 import { opensAsFile, SourceImages, Viewer, type PageSuggestion, type SourceImage } from "./SourceImages.tsx";
 import { readSourceFlags } from "./flags.ts";
-import { CRITERION_KEYS, FILTERS_KEY, matches, readFilters, type Criterion, type Filters } from "./sourceFilters.ts";
+import { countTypes, typeLabel, typeRank } from "./actTypes.ts";
+import { CRITERION_KEYS, FILTERS_KEY, matches, readFilters, typeOf, type Criterion, type Filters } from "./sourceFilters.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 
 /** Filtres « avec / sans » du catalogue ; le nombre de sources qu'on obtiendrait à côté de chaque choix. */
@@ -29,6 +30,7 @@ function SourceFilters({
   open,
   onOpen,
   onToggle,
+  onToggleType,
   onClear,
 }: {
   sources: SourceSummary[];
@@ -36,24 +38,35 @@ function SourceFilters({
   open: boolean;
   onOpen: (open: boolean) => void;
   onToggle: (k: Criterion, value: boolean) => void;
+  onToggleType: (type: string) => void;
   onClear: () => void;
 }) {
   const active = CRITERION_KEYS.filter((k) => filters[k] !== undefined);
+  const chosen = filters.types ?? [];
+  const activeCount = active.length + chosen.length;
+  // Les types présents, et ceux déjà choisis même s'il n'en reste aucun, pour pouvoir les retirer.
+  const types = [...new Set([...countTypes(sources.map(typeOf)).map(([x]) => x), ...chosen])].sort((a, b) => typeRank(a) - typeRank(b));
   const label = (k: Criterion, value: boolean) => t(`sources.filter.${k}.${value ? "yes" : "no"}` as "sources.filter.image.yes");
   return (
     <div className="sources-filters">
       <div className="sources-filters-bar">
         <button type="button" className="secondary small" aria-expanded={open} onClick={() => onOpen(!open)}>
           <IconFilter size={15} /> {t("sources.filters")}
-          {active.length > 0 && <span className="nav-count">{active.length}</span>}
+          {activeCount > 0 && <span className="nav-count">{activeCount}</span>}
         </button>
+        {!open &&
+          chosen.map((x) => (
+            <button key={x} type="button" className="chip filter-chip on" onClick={() => onToggleType(x)} title={t("sources.filters.remove")}>
+              {typeLabel(x)} <IconX size={12} aria-hidden="true" />
+            </button>
+          ))}
         {!open &&
           active.map((k) => (
             <button key={k} type="button" className="chip filter-chip on" onClick={() => onToggle(k, filters[k]!)} title={t("sources.filters.remove")}>
               {label(k, filters[k]!)} <IconX size={12} aria-hidden="true" />
             </button>
           ))}
-        {active.length > 0 && (
+        {activeCount > 0 && (
           <button type="button" className="link" onClick={onClear}>
             {t("sources.filters.clear")}
           </button>
@@ -61,6 +74,17 @@ function SourceFilters({
       </div>
       {open && (
         <div className="filter-groups">
+          <div className="filter-group filter-types" role="group" aria-label={t("media.type")}>
+            <span className="hint">{t("media.type")}</span>
+            {types.map((x) => {
+              const on = chosen.includes(x);
+              return (
+                <button key={x} type="button" className={`chip filter-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => onToggleType(x)}>
+                  {typeLabel(x)} <span className="filter-count">{sources.filter((s) => matches(s, { ...filters, types: [x] })).length}</span>
+                </button>
+              );
+            })}
+          </div>
           {CRITERION_KEYS.map((k) => (
             <div key={k} className="filter-group" role="group" aria-label={t(`sources.filter.${k}` as "sources.filter.image")}>
               {[true, false].map((value) => {
@@ -142,6 +166,12 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
       else next[k] = value;
       return next;
     });
+  /** Plusieurs types à la fois : naissances et baptêmes, par exemple. */
+  const toggleType = (type: string) =>
+    setFilters(({ types = [], ...rest }) => {
+      const next = types.includes(type) ? types.filter((x) => x !== type) : [...types, type];
+      return next.length ? { ...rest, types: next } : rest;
+    });
   const [flags] = useState(readSourceFlags);
   const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [creating, setCreating] = useState(false);
@@ -182,6 +212,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
           open={filtersOpen}
           onOpen={setFiltersOpen}
           onToggle={toggleFilter}
+          onToggleType={toggleType}
           onClear={() => setFilters({})}
         />
         <div className="people-count">

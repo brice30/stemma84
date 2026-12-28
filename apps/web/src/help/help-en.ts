@@ -41,7 +41,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 
 ## Opening and creating a record
 - Click a name to open the **record** next to the list.
-- **+ New person** (above the list): type the given names, surname and sex, then create the record. It opens, ready to be completed.
+- **+ New person** (above the list): type the given names, surname and sex, then create the record. It opens, ready to be completed; an empty birth is already there.
 - Names are formatted automatically: surname in capitals, given names capitalised.
 
 To link the person to their family, open the record and use the **Parents** and **Unions** sections (see the record's help).`,
@@ -122,7 +122,9 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 - **Timeline**: the person's life in order, with their age and their relatives' events.
 
 ## Marks
-- **Double line** between two spouses: they share an ancestor. **Dashes**: crossing between two branches of the main person.
+- **The more you zoom, the more the box says**: full dates, places, occupation, unions, children, parents.
+- The **legend**, at the top left of the drawing, explains the colours and lines of the view; a click on **Legend** folds it.
+- **Double line** between two spouses: they share an ancestor. **Dashes**: crossing, both spouses are relatives of the main person but not of each other.
 - **×2, ×3**: the person appears several times in the view; hovering lights up all their places. In the whole tree, where everyone is drawn once, the figure counts their places among the main person's ancestors.
 - **Twins** start from the same line and bear the badge “Twins”.
 - These marks can be hidden in **Settings → Display**.
@@ -144,7 +146,7 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 
 ## Finding a source
 - The search box looks in the title, the reference and the archive.
-- **Filters**, under the search: for each criterion, choose “with” or “without”: **transcribed** or **not transcribed**, **with images** or **no image**, with or without call number, cited or not, private or not. Several filters combine: for example **With images** and **Not transcribed** give the records still to transcribe. The number next to each choice tells how many sources you would get. Click again to remove a filter; **Show all** removes them all.
+- **Filters**, under the search: for each criterion, choose “with” or “without”: **transcribed** or **not transcribed**, **with images** or **no image**, with or without call number, cited or not, private or not. **Record type** keeps only births, baptisms, deaths… (several at once if you like). Several filters combine: for example **With images** and **Not transcribed** give the records still to transcribe. The number next to each choice tells how many sources you would get. Click again to remove a filter; **Show all** removes them all.
 - On each line, **T** marks a transcribed source and **M** a source with images (markers set in Settings → Display).
 
 ## Creating a source
@@ -298,6 +300,11 @@ A research task is never deleted by itself: only **Delete the research found**, 
 ## Noting a correction
 - **+ New correction**: the person, what is involved, the problem, the suggested fix and the reference supporting it.
 - Or from **Data check** (button at the top): each problem found is noted here in one click, with its explanation.
+
+## Deaths and births to add
+- **Deaths to add**: a date more than 100 years old concerns the person (their own, or that of a union, a child or a descendant), but their record has no death.
+- **Births to add**: the record has neither a birth nor a baptism.
+- **Add** or **Add all** creates the event without a date, to be completed; **Dismiss** stops suggesting it.
 
 ## Following up
 1. The status goes from **To fix** to **In progress**, then **Fixed** or **Dropped**; it is changed right in the table, or by dragging the card in the **Board** view.

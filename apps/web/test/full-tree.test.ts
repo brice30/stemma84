@@ -1,6 +1,6 @@
 // Affichage complet : chacun une seule fois, aucun chevauchement, enfants sous leurs parents. Données fictives.
 import { describe, expect, it } from "vitest";
-import { FULL_H, FULL_W, layoutFull, type FullData, type FullFamily } from "../src/tree/fullTree.ts";
+import { FULL_H, FULL_W, LABEL_H, LABEL_W, layoutFull, type FullData, type FullFamily } from "../src/tree/fullTree.ts";
 
 const person = (id: string, sex = "M") => ({ id, surname: "Exemple", given: id, sex, birthYear: null, deathYear: null, ageAtDeath: null, ageApprox: false, birthPlace: null, deathPlace: null });
 const family = (id: string, partners: string[], children: string[]): FullFamily => ({ id, partners, children, marriageYear: null, marriagePlace: null });
@@ -84,6 +84,32 @@ describe("affichage complet", () => {
       }
     expect(new Set(layout.lines.map((l) => `${l.family} ${l.colour}`)).size).toBe(5);
     expect(new Set(layout.lines.map((l) => l.colour)).size).toBe(5);
+  });
+
+  it("ne recouvre jamais l'étiquette d'une union, ni par une autre ni par une case", () => {
+    const { layout } = check(
+      tree(["p", "a", "b", "c", "d", "ea", "eb", "ec"], [
+        family("f1", ["p", "a"], ["ea"]),
+        family("f2", ["p", "b"], ["eb"]),
+        family("f3", ["p", "c"], ["ec"]),
+        family("f4", ["p", "d"], []),
+        family("f5", ["p", "a"], []),
+        family("f6", ["b", "c"], []),
+      ]),
+    );
+    expect(layout.labels).toHaveLength(6);
+    const zones = layout.labels.map((l) => ({ x: l.x - LABEL_W / 2, y: l.y, w: LABEL_W, h: LABEL_H }));
+    const cards = layout.boxes.map((b) => ({ x: b.x, y: b.y, w: FULL_W, h: FULL_H }));
+    zones.forEach((z, i) => {
+      for (const o of [...zones.slice(i + 1), ...cards]) expect(z.x < o.x + o.w && o.x < z.x + z.w && z.y < o.y + o.h && o.y < z.y + z.h, JSON.stringify([z, o])).toBe(false);
+    });
+  });
+
+  it("range les fratries dans l'ordre de leurs parents, sans croisement inutile", () => {
+    // Deux couples dont les enfants sont donnés entremêlés.
+    const { at } = check(tree(["p", "m", "q", "n", "r", "a1", "b1", "a2", "b2"], [family("f0", ["r"], ["p", "q"]), family("f1", ["p", "m"], ["a1", "a2"]), family("f2", ["q", "n"], ["b1", "b2"])]));
+    const [a, b] = [["a1", "a2"].map((i) => at(i).x), ["b1", "b2"].map((i) => at(i).x)] as [number[], number[]];
+    expect(Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)).toBe(true);
   });
 
   it("dispose des milliers de personnes en peu de temps", () => {

@@ -6,7 +6,7 @@ Owners and editors edit the tree; readers only view it.
 
 ## Creating a person
 
-**People** screen → **New person** (above the list). Given names, surname, sex, then **Create the record**: the record opens, ready to be completed.
+**People** screen → **New person** (above the list). Given names, surname, sex, then **Create the record**: the record opens, ready to be completed. Since everyone was born, an empty **birth** is already there: just enter the date and place. The same goes for a parent, partner or child created from a record.
 
 Names are formatted automatically: surname in capitals, given names with an initial capital ("jean pierre dupont" becomes "Jean Pierre DUPONT"). Some words are kept as they are (particles, compound names…): see "Capitalisation exceptions" in [preferences.md](preferences.md#capitalisation-exceptions).
 
@@ -264,11 +264,13 @@ For each citation, you specify:
 
 The pencil next to a citation edits or removes it (the source stays in the tree). It also edits, below, **the repository, call number, view and record number of the source**, without leaving the record; if the source is cited elsewhere, a warning reminds you that the change applies to all its citations, and the **All the fields of the source** link opens the Sources screen. A source's title is a link to its record in the **Sources** screen.
 
+When a cited record already has its image and its permalink while the research for the event is still "to do" or "in progress", the person's page suggests, above the events, **marking it finished** with one click.
+
 A cited source counts for the gauge: depending on the preferences, an event becomes "complete" when it has an exact date, a place, a source and finished research.
 
 ### The Sources screen
 
-All the tree's sources, with a search on the title, call number and repository, and the number of citations of each. The **Filters** button, below the search, filters the catalogue. Each criterion is chosen "with" or "without": **Transcribed** or **Not transcribed**, **With images** or **No image**, with or without a call number, cited or not, private or not. Several filters combine, and a source must meet them all: **With images** and **Not transcribed** give the records still to be transcribed. Next to each choice is the number of sources you would get. A second click removes a filter, **Show all** removes them all; the filters chosen stay visible as badges when the panel is closed, and are kept when you come back from a record.
+All the tree's sources, with a search on the title, call number and repository, and the number of citations of each. The **Filters** button, below the search, filters the catalogue. Each criterion is chosen "with" or "without": **Transcribed** or **Not transcribed**, **With images** or **No image**, with or without a call number, cited or not, private or not. **Record type** shows only births, baptisms, marriages, deaths…; you can choose several, for example births and baptisms. Several filters combine, and a source must meet them all: **With images** and **Not transcribed** give the records still to be transcribed. Next to each choice is the number of sources you would get. A second click removes a filter, **Show all** removes them all; the filters chosen stay visible as badges when the panel is closed, and are kept when you come back from a record.
 
 On each line, **T** marks a transcribed source and **M** a source with images. These two marks are changed in **Settings → Display**: letters, emojis (📝 🖼️) or signs of your choice; the choice applies to the device. A source's record shows its details, its transcription, its notes, and **Cited by**: each event or person that cites it, with a link to the record. The pencil opens all the fields (certainty of the source; nature: original, copy, abstract; author, personal classification, transcription, private source). **New source** creates a source without citing it right away. Deleting a source also removes all its citations.
 
@@ -446,13 +448,15 @@ Spouses are on the right, in a dotted box; the date and town of the marriage are
 The **Whole tree** view shows **every person in the tree**, each only once: siblings, siblings' spouses, their parents, their children, in-laws… People in a union are side by side, their children below. Branches linked to nobody else are drawn apart, below the main branch, and people without any link in a grid at the very bottom.
 
 - From afar, each person is just a blue, pink or grey rectangle; when you zoom in, their name, years and place appear. Only what is on screen is drawn, so that thousands of people stay smooth.
+- **The more you zoom, the more the box says**: full dates and places, then occupation, unions, children, parents and photo, as far as there is room. The same goes for every view made of boxes (not the fan).
 - **Find someone in the tree**: type a surname, a given name or a year, choose, and the view goes to the person.
 - A click opens the record next to the tree without moving it; a double-click opens it large.
-- **Union lines**: each union has its colour (six colours, never the same for two neighbouring unions, unless there are too many). Lines inevitably cross in a large family, but do not overlap: they are shifted by a few points. A click on a person thickens the lines of their unions and parents.
+- **Union lines**: each union has its colour (six colours, never the same for two neighbouring unions, unless there are too many). Lines inevitably cross in a large family, but do not overlap: they are shifted by a few points. A click on a person thickens the lines of their unions and parents, and fades the others.
 
 ### Marks in the tree
 
-- **A double line** between two related spouses, **a dotted line** for a crossing between two branches; the legend appears at the top when the view contains any.
+- The **legend**, in the top left corner of the drawing, explains the colours, lines and marks of the view on screen. A click on **Legend** folds or reopens it; the device remembers this choice.
+- **A double line** between two related spouses, **dashes** for a crossing: both spouses are relatives of the main person, but not of each other.
 - **×2, ×3** on a person present several times in the view; when hovering, all their places light up. In the whole tree, where everyone is drawn only once, the figure counts their places among the main person's ancestors.
 - The children of a **multiple birth** start from a single line and carry the matching badge.
 
@@ -542,6 +546,13 @@ Research noted in Heredis **stays as notes**: on import, it becomes research not
 
 The **Corrections** screen notes the errors and anomalies to check: person, what is concerned, problem, proposed correction, reference that supports it, how it was checked, status (To correct, In progress, Fixed, Dropped). Sorting, filters, editing and tick boxes work as for research. The **Data check** button opens the automatic search for inconsistencies (see below); from there, each problem found is noted here with a click.
 
+At the top of the screen, Stemma84 suggests the events that must be missing:
+
+- **Deaths to add**: the person has no death, burial or cremation, although a date more than 100 years old concerns them. It is one of their events, or that of a union, a child or a descendant; the reason is shown on the row. "After 1900" is not enough, since the real date may be more recent.
+- **Births to add**: the record has neither a birth nor a baptism (records imported, or created before version 0.30.1).
+
+**Add** creates the event without a date, to be completed; **Add all** does it for the whole list, and can be undone at once in the **Change history**. **Dismiss** stops the suggestion for this person; a link shows the dismissed suggestions again.
+
 **Purging old corrections**: the **Purge…** button, at the top of the table (owner and editors), deletes the "Fixed" and "Dropped" rows at once.
 - You choose the statuses, then the age: all, or only those unchanged for more than 30, 90, 180 or 365 days.
 - The number of rows concerned is shown before you confirm. A row to do or in progress is never deleted.
@@ -555,7 +566,7 @@ When an assistant such as Claude is connected to Stemma84 (see [ai-mcp.md](ai-mc
 
 ## Menus and navigation
 
-The left menu groups the screens: **Follow-up** (Research, Corrections, AI proposals, Change history) and **Tools** (Data check, Clean-up, GEDCOM import / export, Given names, Republican calendar). The **Back** and **Forward** arrows, to the left of the application's name, return to the previous screen or record, as in a browser; Alt+← and Alt+→, as well as the mouse's side buttons, do the same.
+In the left menu, the everyday screens stay visible; a click on **Follow-up** or **Tools** unfolds or folds the others: **Follow-up** (Research, Corrections, AI proposals, Change history) and **Tools** (Data check, Clean-up, GEDCOM import / export, Given names, Republican calendar). Names are shortened there, the full name appears on hover. When folded, **Follow-up** keeps the number of pending proposals. **Reduce**, at the very bottom, leaves only the icons, to give the tree more room; the double arrow reopens it. The device remembers these choices. On a phone, the menu is a single scrolling line. The **Back** and **Forward** arrows, to the left of the application's name, return to the previous screen or record, as in a browser; Alt+← and Alt+→, as well as the mouse's side buttons, do the same.
 
 ## The media library
 

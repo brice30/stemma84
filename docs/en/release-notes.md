@@ -6,6 +6,19 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.30.1
+
+- **Clearer whole tree**: union dates and places no longer cover each other, boxes and lines have more room, and branches are arranged so that lines cross less. When you choose a person, the lines of other families fade.
+- **Legend on every drawn tree**: at the top left, it explains the colours, the double line, the dashes and the other marks of the view. A click folds it.
+- **Zoom**: you can enlarge twice as much as before, and the more you zoom, the more details the box shows: full dates, places, occupation, unions, children, parents, photo.
+- **Left menu**: **Follow-up** and **Tools** can be folded, and **Reduce** leaves only the icons. The menu stays on screen when the page scrolls.
+- **Sources**: a new filter by record type (births, baptisms, marriages, deaths…), several at once if needed.
+- **Research to finish**: when a cited record has its image and permalink, the person's page suggests marking the research for the event as finished.
+- **A birth on every new record**: it is created empty with the person, and is completed when you enter the date.
+- **Deaths and births to add**: at the top of **Corrections**, Stemma84 suggests a death for people concerned by a date more than 100 years old, and a birth for records without one. Add them one by one, all at once, or dismiss them.
+- **Age in the trees**: with an "about" date, the age at death could be wrong by a few years.
+- **Given names page**: it no longer overflows on a phone.
+
 ## 0.30.0
 
 - **People named in a record**: witnesses, godparents, informant, officiant or a relative mentioned can be linked to the record if they are in the tree, with their role and details. Do it from the page of the record, or from the event on a person's page in Edit mode.

@@ -27,11 +27,14 @@ export interface FullData {
 
 export const FULL_W = 150;
 export const FULL_H = 62;
-const PARTNER_GAP = 20;
-const GROUP_GAP = 16;
+const PARTNER_GAP = 24;
+const GROUP_GAP = 26;
 /** Écart entre deux rangées, sans les traits ; chaque barre de fratrie qui en croise une autre en ajoute une. */
-const ROW_GAP = 44;
-const LANE = 10;
+const ROW_GAP = 54;
+const LANE = 13;
+/** Étiquette d'union (date et lieu) : hauteur réservée et largeur la plus grande (.compact-marriage). */
+export const LABEL_H = 17;
+export const LABEL_W = 166;
 const MARGIN = 40;
 const BLOCK_GAP = 70;
 
@@ -349,7 +352,9 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
     for (const r of down) sweep(rows[r]!, (g) => g.up, reorder);
     for (const r of upward) sweep(rows[r]!, (g) => g.down, reorder);
   }
-  for (let i = 0; i < 12; i++) for (const r of i % 2 ? upward : down) sweep(rows[r]!, (g) => [...g.up, ...g.down], false);
+  uncross(rows, () => {
+    for (let i = 0; i < 6; i++) for (const r of i % 2 ? upward : down) sweep(rows[r]!, (g) => [...g.up, ...g.down], false);
+  });
 
   // Barres des fratries : dans chaque intervalle, deux barres qui se croisent prennent deux hauteurs.
   const bars = new Map<FullFamily, { row: number; lane: number; at: number }>();
@@ -381,7 +386,21 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
     .sort((a, b) => a.xs[0] - b.xs[0] || a.xs[1] - b.xs[1]);
   const isFar = ([a, b]: [number, number]) => b - a > FULL_W + PARTNER_GAP + 1;
   for (const c of couples) if (isFar(c.xs)) links.set(c.family, laneFor(linkLanes[c.g.row]!, c.xs[0], c.xs[1]));
-  const extra = (r: number) => Math.max(0, linkLanes[r]!.length - 1) * LANE;
+  // Sous les cases d'une rangée : les étiquettes des conjoints voisins (une ligne par remariage), puis une ligne par trait de conjoints séparés.
+  const nearRows = rows.map(() => 0);
+  /** Les unions entre les deux mêmes personnes (remariage) : un trait et une ligne chacune. */
+  const nths = new Map<FullFamily, number>();
+  const between = new Map<string, number>();
+  for (const c of couples) {
+    if (links.has(c.family)) continue;
+    const key = [...c.family.partners].sort().join(" ");
+    const nth = between.get(key) ?? 0;
+    between.set(key, nth + 1);
+    nths.set(c.family, nth);
+    nearRows[c.g.row] = Math.max(nearRows[c.g.row]!, nth + 1);
+  }
+  const linkY = (r: number, lane: number) => FULL_H + 2 + (nearRows[r]! + lane + 0.5) * LABEL_H;
+  const extra = (r: number) => Math.max(0, nearRows[r]! + linkLanes[r]!.length - 1) * LABEL_H;
   const colourOf = colours(list, centre);
   const tops: number[] = [];
   let y = bars.size && [...bars.values()].some((b) => b.row < 0) ? 20 : 0;
@@ -397,8 +416,6 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
   const segments: Segment[] = [];
   const labels: FullLayout["labels"] = [];
   const place = verticals();
-  /** Les unions entre les deux mêmes personnes (remariage) : un trait chacune. */
-  const between = new Map<string, number>();
   for (const { family, g } of list) {
     const top = tops[g.row]!;
     const colour = colourOf.get(family)!;
@@ -409,17 +426,15 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
     if (a !== undefined && b !== undefined && a !== b) {
       const lane = links.get(family);
       if (lane === undefined) {
-        const key = [...family.partners].sort().join(" ");
-        const nth = between.get(key) ?? 0;
-        between.set(key, nth + 1);
+        const nth = nths.get(family)!;
         from = top + FULL_H / 2 + (nth % 4) * SHIFT;
         draw([px(a + FULL_W / 2), from], [px(b - FULL_W / 2), from]);
       } else {
-        from = top + FULL_H + 7 + lane * LANE;
+        from = top + linkY(g.row, lane);
         const [xa, xb] = [place(px(a), top + FULL_H, from), place(px(b), top + FULL_H, from)];
         draw([xa, top + FULL_H], [xa, from], [xb, from], [xb, top + FULL_H]);
       }
-      labels.push({ key: family.id, x: px((a + b) / 2), y: lane === undefined ? top + FULL_H + 2 : from + 2, colour, family });
+      labels.push({ key: family.id, x: px((a + b) / 2), y: lane === undefined ? top + FULL_H + 2 + nths.get(family)! * LABEL_H : from - LABEL_H / 2, colour, family });
     }
     couple = false;
     const bar = bars.get(family);
@@ -459,6 +474,68 @@ function layoutBlock(block: Group[], familiesOf: Map<Group, FullFamily[]>, group
     if (hi > lo) draw([lo, barY], [hi, barY]);
   }
   return { boxes, segments, labels, width: maxX - minX, height: tops[rows.length - 1]! + FULL_H };
+}
+
+/**
+ * Échange des voisins de rangée tant que cela retire des croisements entre les
+ * traits, puis recalcule les places ; la disposition la moins croisée est gardée.
+ */
+function uncross(rows: Group[][], settle: () => void): void {
+  /** Croisements entre les traits de deux voisins, selon que a est à gauche de b ou l'inverse. */
+  const pair = (a: Group, b: Group): [number, number] => {
+    let [ab, ba] = [0, 0];
+    for (const side of ["up", "down"] as const) {
+      const ends = (g: Group) => g[side].map((e) => (side === "up" ? e.parent.x + e.parentAt() : e.child.x + e.childAt()));
+      const [xs, ys] = [ends(a), ends(b)];
+      for (const x of xs) for (const y of ys) x > y ? ab++ : x < y && ba++;
+    }
+    return [ab, ba];
+  };
+  const total = () => {
+    let n = 0;
+    for (const row of rows) {
+      const edges = row.flatMap((g) => g.down.map((e) => [g.x + e.parentAt(), e.child.x + e.childAt()] as const));
+      // Longueur des traits comprise : à croisements égaux, la disposition la plus resserrée l'emporte.
+      edges.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < edges.length; i++) {
+        n += Math.abs(edges[i]![0] - edges[i]![1]) / 1000;
+        for (let j = i + 1; j < edges.length; j++) if (edges[i]![0] < edges[j]![0] && edges[i]![1] > edges[j]![1]) n++;
+      }
+    }
+    return n;
+  };
+  const save = () => rows.map((row) => row.map((g) => ({ g, x: g.x, members: [...g.members] })));
+  settle();
+  let best = save();
+  let least = total();
+  for (let pass = 0; pass < 10; pass++) {
+    let moved = false;
+    for (const row of rows) {
+      for (let turn = 0, again = true; again && turn < 20; turn++) {
+        again = false;
+        for (let i = 1; i < row.length; i++) {
+          const [a, b] = [row[i - 1]!, row[i]!];
+          const [now, swapped] = pair(a, b);
+          if (now <= swapped) continue;
+          [row[i - 1], row[i]] = [b, a];
+          b.x = a.x;
+          a.x = b.x + b.width + GROUP_GAP;
+          again = moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+    settle();
+    const n = total();
+    if (n < least) [least, best] = [n, save()];
+  }
+  best.forEach((row, r) => {
+    rows[r] = row.map(({ g, x, members }) => {
+      g.x = x;
+      g.members = members;
+      return g;
+    });
+  });
 }
 
 /** Couleur de chaque union : différente de celles des unions voisines sur la même rangée et de celles de ses propres membres. */

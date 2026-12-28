@@ -6,7 +6,7 @@ Les propriétaires et les éditeurs modifient l'arbre ; les lecteurs consultent 
 
 ## Créer une personne
 
-Écran **Individus** → **+ Nouvelle personne** (au-dessus de la liste). Prénoms, nom, sexe, puis **Créer la fiche** : la fiche s'ouvre, prête à être complétée.
+Écran **Individus** → **+ Nouvelle personne** (au-dessus de la liste). Prénoms, nom, sexe, puis **Créer la fiche** : la fiche s'ouvre, prête à être complétée. Comme tout le monde est né, une **naissance** vide y est déjà : il reste à saisir la date et le lieu. Il en va de même pour un parent, un conjoint ou un enfant créé depuis une fiche.
 
 Les noms sont mis en forme automatiquement : nom en majuscules, prénoms avec une majuscule initiale (« jean pierre dupont » devient « Jean Pierre DUPONT »). Les mots à garder tels quels (particules, noms composés…) se règlent dans les préférences, rubrique **Exceptions** (voir [preferences.md](preferences.md)).
 
@@ -266,11 +266,13 @@ Pour chaque citation, on précise :
 
 Le crayon à côté d'une citation la modifie ou la retire (la source reste dans l'arbre). Il modifie aussi, en dessous, **le dépôt, la cote, la vue et le n° d'acte de la source**, sans quitter la fiche ; si la source est citée ailleurs, un avertissement rappelle que le changement vaut pour toutes ses citations, et le lien **Tous les champs de la source** ouvre l'écran Sources. Le titre d'une source est un lien vers sa fiche dans l'écran **Sources**.
 
+Quand un acte cité a déjà son image et son permalien alors que la recherche de l'événement est encore « à faire » ou « en cours », la fiche propose, en haut des événements, de la **marquer terminée** d'un clic.
+
 Une source citée compte pour la jauge : selon les préférences, un événement devient « complet » quand il a une date exacte, un lieu, une source (directe seulement, si on l'a choisi) et des recherches terminées.
 
 ### L'écran Sources
 
-Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
+Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. **Type d'acte** ne montre que les naissances, les baptêmes, les mariages, les décès… ; on peut en choisir plusieurs, par exemple naissances et baptêmes. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
 
 ### Les articles de presse
 
@@ -445,13 +447,15 @@ Les conjoints sont à droite, en case pointillée ; la date et la commune du mar
 La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun une seule fois : fratries, conjoints des frères et sœurs, leurs parents, leurs enfants, belles-familles… Les personnes unies sont côte à côte, leurs enfants en dessous. Les branches reliées à personne d'autre sont dessinées à part, sous la branche principale, et les personnes sans aucun lien en grille tout en bas.
 
 - De loin, chaque personne n'est qu'un rectangle bleu, rose ou gris ; en zoomant, son nom, ses années et son lieu apparaissent. Seul ce qui est à l'écran est dessiné, pour que des milliers de personnes restent fluides.
+- **Plus on zoome, plus la vignette en dit** : dates complètes et lieux, puis profession, unions, enfants, parents et photo, dans la limite de la place. Il en va de même dans toutes les vues en cases (pas dans l'éventail).
 - **Trouver quelqu'un dans l'arbre** : tapez un nom, un prénom ou une année, choisissez, la vue va sur la personne.
 - Un clic ouvre la fiche à côté sans déplacer l'arbre ; un double-clic l'ouvre en grand.
-- **Traits des unions** : chaque union a sa couleur (six couleurs, jamais la même pour deux unions voisines, sauf quand elles sont trop nombreuses). Les traits se croisent forcément dans une grande famille, mais ne se superposent pas : ils sont décalés de quelques points. Un clic sur une personne épaissit les traits de ses unions et de ses parents.
+- **Traits des unions** : chaque union a sa couleur (six couleurs, jamais la même pour deux unions voisines, sauf quand elles sont trop nombreuses). Les traits se croisent forcément dans une grande famille, mais ne se superposent pas : ils sont décalés de quelques points. Un clic sur une personne épaissit les traits de ses unions et de ses parents, et atténue les autres.
 
 ### Les repères dans l'arbre
 
-- **Trait double** entre deux conjoints apparentés, **pointillés** pour un croisement entre deux branches ; la légende paraît en haut quand la vue en contient.
+- La **légende**, dans le coin en haut à gauche du dessin, explique les couleurs, les traits et les repères de la vue affichée. Un clic sur **Légende** la replie ou la rouvre ; l'appareil retient ce choix.
+- **Trait double** entre deux conjoints apparentés, **tirets** pour un croisement : les deux conjoints sont de la famille de l'individu principal, sans être parents entre eux.
 - **×2, ×3** sur une personne présente plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
 - Les enfants d'une **naissance multiple** partent d'un même trait et portent le badge « Jumeaux ».
 
@@ -545,6 +549,13 @@ Les recherches notées dans Heredis **restent des notes** : à l'import, elles d
 
 L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres, modification et cases à cocher (statut ou suppression de plusieurs corrections d'un coup) fonctionnent comme pour les recherches. Le bouton **Contrôle des données** ouvre la recherche automatique des incohérences (voir plus bas) ; de là, chaque problème trouvé se note ici d'un clic.
 
+En haut de l'écran, Stemma84 propose les événements qui manquent forcément :
+
+- **Décès à ajouter** : la personne n'a ni décès, ni inhumation, ni crémation, alors qu'une date de plus de 100 ans la concerne. C'est l'un de ses événements, celui d'une union, d'un enfant ou d'un descendant ; la raison est indiquée sur la ligne. « Après 1900 » ne suffit pas, puisque la date réelle peut être plus récente.
+- **Naissances à ajouter** : la fiche n'a ni naissance ni baptême (fiches importées ou créées avant la version 0.30.1).
+
+**Ajouter** crée l'événement sans date, à compléter ; **Tout ajouter** le fait pour toute la liste, et s'annule d'un coup dans l'**Historique**. **Écarter** ne propose plus rien pour cette personne ; un lien permet de revoir les propositions écartées.
+
 Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
 
 ### Les propositions de l'IA
@@ -553,7 +564,7 @@ Quand un assistant comme Claude est branché sur Stemma84 (voir [ia-mcp.md](ia-m
 
 ## Les menus et la navigation
 
-Le menu de gauche regroupe les écrans : **Suivi** (Recherches, Corrections, Propositions de l'IA, Historique des modifications) et **Outils** (Contrôle des données, Ménage, Import / export GEDCOM, Prénoms, Calendrier républicain). Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
+Dans le menu de gauche, les écrans de tous les jours restent visibles ; un clic sur **Suivi** ou **Outils** déplie ou replie les autres : **Suivi** (Recherches, Corrections, Propositions de l'IA, Historique des modifications) et **Outils** (Contrôle des données, Ménage, Import / export GEDCOM, Prénoms, Calendrier républicain). Les noms y sont abrégés, le nom complet paraît au survol. Replié, **Suivi** garde le nombre de propositions en attente. **Réduire**, tout en bas, ne laisse que les icônes, pour donner plus de place à l'arbre ; la double flèche le rouvre. L'appareil retient ces choix. Sur téléphone, le menu est une ligne qui défile. Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
 
 ## La médiathèque
 

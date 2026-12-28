@@ -113,7 +113,7 @@ Deux affichages, au choix :
 - Les parents inconnus apparaissent en **cases en pointillés « + »** : un clic pour les créer.
 - La personne centrale est agrandie ; son conjoint est à côté d'elle, ses frères et sœurs sur la même ligne, ses enfants en dessous.
 - Sous la personne centrale : le nombre de conjoints (passer de l'un à l'autre) et un bouton pour ajouter un enfant.
-- Conjoints apparentés : trait double ; croisement entre deux branches : pointillés ; personne présente plusieurs fois : « ×2 » ; jumeaux : un même départ de trait. Toujours un texte ou une forme avec la couleur ; masquables dans les réglages.
+- Conjoints apparentés : trait double ; croisement entre deux branches : tirets ; personne présente plusieurs fois : « ×2 » ; jumeaux : un même départ de trait. Toujours un texte ou une forme avec la couleur ; masquables dans les réglages. Une légende repliable, en haut à gauche du dessin, n'explique que ce que la vue contient (`TreeLegend.tsx`).
 
 ### Compact (inspiré de MyFamilyTree)
 

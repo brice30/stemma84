@@ -17,6 +17,7 @@ import { errorText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { BulkBar } from "./BulkBar.tsx";
+import { MissingVitals } from "./MissingVitals.tsx";
 import { PurgeDone } from "./PurgeDone.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
@@ -170,6 +171,7 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
         <summary>{t("common.howItWorks")}</summary>
         <p>{t("corrections.how")}</p>
       </details>
+      {canEdit && <MissingVitals onOpenPerson={onOpenPerson} />}
       {editing && (
         <CorrectionForm
           key={editing === "new" ? "new" : editing.id}

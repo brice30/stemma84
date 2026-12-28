@@ -29,6 +29,9 @@ import { fold } from "@stemma84/core";
 import { FullTree, fullMatches } from "./FullTree.tsx";
 import { FULL_H, FULL_W, layoutFull, type FullData } from "./fullTree.ts";
 import { TimelineView } from "./TimelineView.tsx";
+import { CardDetails } from "./CardDetails.tsx";
+import { DETAIL_FROM, type PersonDetails } from "./cardDetails.ts";
+import { TreeLegend, type LegendContent } from "./TreeLegend.tsx";
 import { PersonRecord } from "../people/PersonRecord.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { PersonMarks } from "../related/Badges.tsx";
@@ -52,7 +55,7 @@ const MIN_SCALE = 0.02;
 /** L'arbre complet peut faire des centaines de milliers de pixels de large. */
 const MIN_SCALE_FULL = 0.002;
 const MAX_UP = 15;
-const MAX_SCALE = 2;
+const MAX_SCALE = 4;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const nameOf = (p: TreePerson) => [p.surname, p.given].filter(Boolean).join(" ") || t("people.unknownName");
 const initialsOf = (p: TreePerson) => `${p.given.charAt(0)}${p.surname.charAt(0)}`.toUpperCase() || "?";
@@ -211,6 +214,20 @@ export function TreeScreen({
   }, [cardLayout, fan, compactLayout]);
   const hover = (id: string) => ((times.get(id) ?? 0) > 1 ? { onMouseEnter: () => setHoverId(id), onMouseLeave: () => setHoverId(null), onFocus: () => setHoverId(id), onBlur: () => setHoverId(null) } : {});
   const samePerson = (id: string) => (hoverId === id && (times.get(id) ?? 0) > 1 ? " same-person" : "");
+  /** Ce que la légende explique : seulement ce que la vue contient. */
+  const legend = useMemo((): Omit<LegendContent, "symbol"> => {
+    const unions = mode === "full" ? (full?.families.map((f) => f.id) ?? []) : ((cardLayout ?? compactLayout)?.lines.flatMap((l) => (l.union ? [l.union] : [])) ?? []);
+    const shown = mode === "full" ? Object.keys(full?.people ?? {}) : [...times.keys()];
+    return {
+      view: mode === "full" || mode === "compact" || mode === "fan" ? mode : "cards",
+      related: unions.some((id) => id in marks.couples),
+      crossing: unions.some((id) => marks.crossings.has(id)),
+      twins: mode !== "fan" && shown.some((id) => marks.twins.has(id)),
+      repeated: mode === "full" ? shown.some((id) => (marks.repeats[id] ?? 0) > 1) : mode !== "fan" && [...times.values()].some((n) => n > 1),
+      otherUnion: cardLayout?.cards.some((c) => c.kind === "person" && c.otherUnion) ?? false,
+      toAdd: (cardLayout?.cards.some((c) => c.kind === "add") || fan?.sectors.some((s) => s.add)) ?? false,
+    };
+  }, [mode, full, cardLayout, compactLayout, fan, times, marks]);
   /** Ce que la vue déplace et zoome : taille du dessin et point à centrer. */
   const layout = cardLayout ?? fan ?? compactLayout ?? fullLayout;
   const minScale = mode === "full" ? MIN_SCALE_FULL : MIN_SCALE;
@@ -278,6 +295,19 @@ export function TreeScreen({
       return { s, x: px - (px - v.x) * k, y: py - (py - v.y) * k };
     });
   };
+
+  // Détails des vignettes : lus au premier zoom qui les montre, puis relus après chaque changement.
+  const [details, setDetails] = useState<Record<string, PersonDetails> | null>(null);
+  const zoomed = view.s > DETAIL_FROM && mode !== "fan";
+  useEffect(() => {
+    if (!zoomed) return;
+    let current = true;
+    // Sans eux, les vignettes gardent leur contenu ordinaire.
+    api<Record<string, PersonDetails>>("GET", "/api/tree/details").then((d) => current && setDetails(d), () => undefined);
+    return () => {
+      current = false;
+    };
+  }, [zoomed, version]);
 
   // La molette zoome autour du pointeur ; l'écouteur doit pouvoir empêcher le défilement de la page.
   // La zone apparaît avec le dessin, parfois bien après l'arbre (affichage complet), et disparaît
@@ -633,7 +663,6 @@ export function TreeScreen({
             <span className="hint">{t("tree.fullCount", { people: fullDrawing.boxes.length, branches: Math.max(0, fullDrawing.branches - 1), loners: fullDrawing.loners })}</span>
           </>
         )}
-        {DRAWN.includes(mode) && mode !== "fan" && <LineLegend unions={mode === "full" ? (full?.families.map((f) => f.id) ?? []) : (cardLayout ?? compactLayout)?.lines.flatMap((l) => (l.union ? [l.union] : [])) ?? []} marks={marks} />}
         {mode === "compact" && compact?.truncated && <span className="error">{t("tree.compactTruncated")}</span>}
       </div>
 
@@ -669,8 +698,9 @@ export function TreeScreen({
         onPointerCancel={onPointerUp}
         onClick={onBackgroundClick}
       >
+        <TreeLegend {...legend} symbol={symbols.union} />
         {fullDrawing && full && (
-          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId} symbol={symbols.union} marks={marks} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
+          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId} symbols={symbols} details={details} marks={marks} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
         )}
         <div className="tree-canvas" hidden={mode === "full"} style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           {fan && (
@@ -699,6 +729,7 @@ export function TreeScreen({
                 if (!p) return null;
                 const isRef = b.id === compact.refId;
                 const place = p.birthPlace ?? p.deathPlace;
+                const more = zoomed ? details?.[b.id] : undefined;
                 return (
                   <button
                     key={`${b.id}-${b.x}`}
@@ -710,6 +741,21 @@ export function TreeScreen({
                     onDoubleClick={() => onCardDoubleClick(b.id)}
                     title={`${[p.surname.toUpperCase(), p.given].filter(Boolean).join(" ")}${relations[b.id] ? `\n${relations[b.id]}` : ""}\n${t("tree.cardHint")}`}
                   >
+                    {more ? (
+                      <CardDetails
+                        person={p}
+                        details={more}
+                        symbols={symbols}
+                        scale={view.s}
+                        w={BOX_W}
+                        h={BOX_H}
+                        marks={marks}
+                        times={times.get(b.id)}
+                        lead={isRef && <IconStarFilled size={12} className="compact-star" aria-label={t("tree.compactReference")} />}
+                        extra={isRef ? t("tree.compactReference") : relations[b.id]}
+                      />
+                    ) : (
+                      <>
                     <span className="compact-name">
                       {isRef ? <IconStarFilled size={12} className="compact-star" aria-label={t("tree.compactReference")} /> : <span className={`compact-dot sex-${p.sex}`} aria-hidden="true" />}
                       <strong>{p.surname.toUpperCase() || t("people.unknownName")}</strong> {p.given}
@@ -718,6 +764,8 @@ export function TreeScreen({
                     {place && <span className="compact-place">{place}</span>}
                     <span className="compact-relation">{isRef ? t("tree.compactReference") : (relations[b.id] ?? "")}</span>
                     <PersonMarks id={b.id} marks={marks} times={times.get(b.id)} short />
+                      </>
+                    )}
                   </button>
                 );
               })}
@@ -751,6 +799,8 @@ export function TreeScreen({
                   person={tree.people[card.personId]!}
                   card={card}
                   symbols={symbols}
+                  details={zoomed ? details?.[card.personId] : undefined}
+                  scale={view.s}
                   selected={panelId === card.personId}
                   marks={marks}
                   times={times.get(card.personId) ?? 1}
@@ -838,38 +888,12 @@ function TreeLines({ lines, marks, width, height }: { lines: TreeLine[]; marks: 
   );
 }
 
-/** Ce que veulent dire les traits particuliers, seulement s'il y en a dans la vue. */
-function LineLegend({ unions, marks }: { unions: string[]; marks: Marks }) {
-  const related = unions.some((id) => id in marks.couples);
-  const crossing = unions.some((id) => marks.crossings.has(id));
-  if (!related && !crossing) return null;
-  return (
-    <span className="hint line-legend">
-      {related && (
-        <span>
-          <svg width="26" height="8" aria-hidden="true">
-            <path className="related-line" d="M0 4H26" />
-            <path className="related-core" d="M0 4H26" />
-          </svg>
-          {t("related.legendCouple")}
-        </span>
-      )}
-      {crossing && (
-        <span>
-          <svg width="26" height="8" aria-hidden="true">
-            <path className="crossing-line" d="M0 4H26" />
-          </svg>
-          {t("related.legendCrossing")}
-        </span>
-      )}
-    </span>
-  );
-}
-
 function PersonCard({
   person,
   card,
   symbols,
+  details,
+  scale,
   selected,
   marks,
   times,
@@ -881,6 +905,9 @@ function PersonCard({
   person: TreePerson;
   card: Extract<Card, { kind: "person" }>;
   symbols: TreeSymbols;
+  /** Donnés quand on zoome : la carte montre alors tout ce qui tient. */
+  details?: PersonDetails;
+  scale: number;
   selected: boolean;
   marks: Marks;
   /** Places de cette personne dans la vue. */
@@ -902,7 +929,8 @@ function PersonCard({
       title={`${nameOf(person)}${yearText(person.birthYear) || yearText(person.deathYear) ? ` (${yearText(person.birthYear) ?? ""}–${yearText(person.deathYear) ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t("tree.cardHint")}`}
       aria-current={card.central ? "true" : undefined}
     >
-      {card.size === "full" &&
+      {details && <CardDetails person={person} details={details} symbols={symbols} scale={scale} w={card.w} h={card.h} marks={marks} times={times} />}
+      {!details && card.size === "full" &&
         (person.portraitId ? (
           <img className="avatar photo" src={portraitUrl(person.portraitId)} alt="" />
         ) : (
@@ -910,7 +938,7 @@ function PersonCard({
             {initialsOf(person)}
           </span>
         ))}
-      <span className="tree-card-text">
+      {!details && <span className="tree-card-text">
         <strong className="surname">{person.surname.toUpperCase() || t("people.unknownName")}</strong>
         <span className="given">{person.given}</span>
         {card.size === "compact" && (yearText(person.birthYear) || yearText(person.deathYear)) && (
@@ -928,8 +956,8 @@ function PersonCard({
             <abbr className="tree-symbol" title={t("tree.died")}>{symbols.death}</abbr> {person.death}
           </span>
         )}
-      </span>
-      <PersonMarks id={person.id} marks={marks} times={times} short />
+      </span>}
+      {!details && <PersonMarks id={person.id} marks={marks} times={times} short />}
       {card.moreAbove && (
         <span className="tree-more" title={t("tree.moreAbove")}>
           <IconChevronUp size={14} />

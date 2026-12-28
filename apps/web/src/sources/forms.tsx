@@ -24,6 +24,8 @@ export interface SourceSummary {
   id: string;
   title: string;
   kind: string;
+  /** Type d'acte (BIRT, BAPM, MARR…, PRESS) ; null si rien ne le dit. */
+  actType: string | null;
   callNumber: string | null;
   repository: string | null;
   repositoryCode: string | null;

@@ -14,6 +14,7 @@
  * la commande qui l'avait ouvert.
  */
 import { HistoryList } from "../research/HistoryScreen.tsx";
+import { looksFinished } from "./finished.ts";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   IconAlertTriangle,
@@ -127,6 +128,40 @@ interface EventAge {
   stated: string | null;
   computed: ComputedAge | null;
   disagrees: boolean;
+}
+
+/** Actes trouvés, avec image et permalien, dont la recherche est restée ouverte : à terminer d'un clic. */
+function FinishEvents({ events, onDone }: { events: RecordEvent[]; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (events.length === 0) return null;
+  const finish = async (list: RecordEvent[]) => {
+    setBusy(true);
+    try {
+      for (const e of list) await api("PATCH", `/api/events/${e.id}`, { researchState: "done" });
+    } catch (e) {
+      alert(errorText(e));
+    }
+    setBusy(false);
+    onDone();
+  };
+  return (
+    <div className="estimated-birth finish-events">
+      <span>{t("record.finish.intro")}</span>
+      {events.map((e) => {
+        const name = [eventName(e.type, e.label), e.date && dateText(e.date, false)].filter(Boolean).join(" · ");
+        return (
+          <button key={e.id} type="button" className="secondary small" disabled={busy} onClick={() => void finish([e])} title={t("record.finish.hint")}>
+            <IconCheck size={14} aria-hidden="true" /> {name}
+          </button>
+        );
+      })}
+      {events.length > 1 && (
+        <button type="button" className="link" disabled={busy} onClick={() => void finish(events)}>
+          {t("record.finish.all")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Âges d'un événement dans son détail : écrit dans l'acte, calculé, et l'écart s'il y en a un. */
@@ -811,6 +846,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                 onSave={() => void api("POST", "/api/events", { personId: record.id, type: "BIRT", date: record.estimatedBirth!.date }).then(refresh, (e) => alert(errorText(e)))}
               />
             )}
+            {canEdit && <FinishEvents events={[...record.events, ...record.unions.flatMap((u) => u.events)].filter(looksFinished)} onDone={refresh} />}
             {record.events.length === 0 && !record.estimatedBirth && <p className="hint">{t("record.noEvents")}</p>}
             {eventsOf(record.events, self, [main])}
           </Section>

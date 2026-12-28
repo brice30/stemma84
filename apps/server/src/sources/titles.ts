@@ -77,6 +77,17 @@ export function sourceSubject(
   return { eventType, people: (chosen?.people ?? []).map((p) => ({ surname: p.surname, given: p.given ?? "" })), ambiguous: false };
 }
 
+/**
+ * Type d'acte d'une source pour les filtres (Médias, Sources) : BIRT, BAPM, MARR…
+ * Le baptême sous toutes ses balises, la crémation avec l'inhumation ; PRESS pour
+ * un article ; null si rien ne le dit.
+ */
+export function actType(db: DatabaseSync, sourceId: string, kind: string | null): string | null {
+  if (kind === "press") return "PRESS";
+  const { eventType } = sourceSubject(db, sourceId);
+  return eventType === "CHR" ? "BAPM" : eventType === "CREM" ? "BURI" : eventType;
+}
+
 /** Titre standard d'une source, ou null s'il ne peut pas être calculé. */
 export function standardTitleOf(db: DatabaseSync, sourceId: string, title?: string): string | null {
   // Un article de presse a son propre titre (genre, journal, date) : la règle des actes ne s'y applique pas.

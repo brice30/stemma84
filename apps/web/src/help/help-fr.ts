@@ -45,7 +45,7 @@ export const helpFr = {
 
 ## Ouvrir et créer une fiche
 - Un clic sur un nom ouvre sa **fiche** à côté de la liste.
-- **+ Nouvelle personne** (au-dessus de la liste) : tapez prénoms, nom et sexe, puis **Créer la fiche**. La fiche s'ouvre, prête à être complétée.
+- **+ Nouvelle personne** (au-dessus de la liste) : tapez prénoms, nom et sexe, puis **Créer la fiche**. La fiche s'ouvre, prête à être complétée ; une naissance vide y est déjà.
 - Les noms sont mis en forme tout seuls : nom en majuscules, prénoms avec une majuscule (« jean dupont » devient « Jean DUPONT »).
 
 Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques **Parents** et **Unions** (voir l'aide de la fiche).`,
@@ -128,7 +128,9 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 - **Frise** : la vie de la personne dans l'ordre, avec son âge et les événements de ses proches.
 
 ## Les repères
-- **Trait double** entre deux conjoints : ils ont un ancêtre commun. **Pointillés** : croisement entre deux branches de l'individu principal.
+- **Plus on zoome, plus la vignette en dit** : dates complètes, lieux, profession, unions, enfants, parents.
+- La **légende**, en haut à gauche du dessin, explique les couleurs et les traits de la vue ; un clic sur **Légende** la replie.
+- **Trait double** entre deux conjoints : ils ont un ancêtre commun. **Tirets** : croisement, les deux conjoints sont de la famille de l'individu principal mais pas parents entre eux.
 - **×2, ×3** : la personne figure plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
 - Les **jumeaux** partent d'un même trait et portent le badge « Jumeaux ».
 - On masque ces repères dans **Réglages → Affichage**.
@@ -151,7 +153,7 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 
 ## Trouver une source
 - La zone de recherche porte sur le titre, la cote et le dépôt d'archives.
-- **Filtres**, sous la recherche : pour chaque critère, choisissez « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. Plusieurs filtres se combinent : par exemple **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. Le nombre à côté de chaque choix dit combien de sources on obtiendrait. Un second clic retire un filtre ; **Tout afficher** les retire tous.
+- **Filtres**, sous la recherche : pour chaque critère, choisissez « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. **Type d'acte** ne garde que les naissances, les baptêmes, les décès… (plusieurs à la fois si vous voulez). Plusieurs filtres se combinent : par exemple **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. Le nombre à côté de chaque choix dit combien de sources on obtiendrait. Un second clic retire un filtre ; **Tout afficher** les retire tous.
 - Sur chaque ligne, **T** signale une source transcrite et **M** une source avec images (repères réglables dans Réglages → Affichage).
 
 ## Créer une source
@@ -310,6 +312,11 @@ Une recherche n'est jamais supprimée toute seule : seuls **Supprimer les recher
 ## Noter une correction
 - **+ Nouvelle correction** : la personne, ce qui est en cause, le problème, la correction proposée et la référence qui l'appuie.
 - Ou depuis **Contrôle des données** (bouton en haut) : chaque problème trouvé se note ici d'un clic, avec son explication.
+
+## Décès et naissances à ajouter
+- **Décès à ajouter** : une date de plus de 100 ans concerne la personne (la sienne, celle d'une union, d'un enfant ou d'un descendant), mais sa fiche n'a pas de décès.
+- **Naissances à ajouter** : la fiche n'a ni naissance ni baptême.
+- **Ajouter** ou **Tout ajouter** crée l'événement sans date, à compléter ; **Écarter** ne le propose plus.
 
 ## Suivre
 1. Le statut va de **À corriger** à **En cours**, puis **Corrigée** ou **Sans suite** ; il se change directement dans le tableau, ou en glissant la carte dans la vue **Tableau**.

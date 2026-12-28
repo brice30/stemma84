@@ -48,7 +48,8 @@ describe("tableau de bord", () => {
     let d = (await b.request("GET", "/api/dashboard")).json;
     expect(d.ancestors).toBeNull();
     expect(d.people).toMatchObject({ total: 4, male: 3, female: 1, recent: 4 });
-    expect(d.events).toMatchObject({ birth: 3, death: 1, union: 1 });
+    // Louis, ajouté sans rien, a quand même sa naissance.
+    expect(d.events).toMatchObject({ birth: 4, death: 1, union: 1 });
     expect(d.names.topSurnames[0]).toEqual({ name: "DUPONT", count: 3 });
     expect(d.names.topGiven.map((g: { name: string }) => g.name)).toContain("Jean");
     expect(d.places.top[0].name).toBe("Villeneuve-Exemple");

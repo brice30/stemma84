@@ -61,7 +61,7 @@ import { requireRole } from "../auth/guard.ts";
 import { REVALIDATED } from "../security/headers.ts";
 import { eraseFiles, removeMedia } from "../media/remove.ts";
 import type { Thumbnails } from "../media/thumbnails.ts";
-import { sourceSubject } from "../sources/titles.ts";
+import { actType, sourceSubject } from "../sources/titles.ts";
 import { matchMediaFiles, type FileToMatch } from "../sources/media-match.ts";
 import { currentRevisionId, deleteRow, insertRow, transaction, updateRow } from "../tree/write.ts";
 import { MAX_PASSTHROUGH_BYTES, parseRegion, PreviewError } from "../media/preview.ts";
@@ -843,9 +843,6 @@ export interface MediaItem {
 }
 
 /** Tous les médias, du plus récent au plus ancien, avec leur source et leurs personnes. */
-/** Types proposés dans le filtre : le baptême sous toutes ses balises, la crémation avec l'inhumation. */
-const mediaType = (eventType: string | null) => (eventType === "CHR" ? "BAPM" : eventType === "CREM" ? "BURI" : eventType);
-
 export function listMedia(db: DatabaseSync): MediaItem[] {
   const name = db.prepare("SELECT surname, given FROM person_names WHERE person_id = ? AND position = 0 AND deleted_at IS NULL");
   const alive = db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL");
@@ -878,7 +875,7 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
   const kindOf = db.prepare("SELECT kind FROM sources WHERE id = ?");
   const typeOf = new Map<string, string | null>();
   const typeOfSource = (sourceId: string) => {
-    if (!typeOf.has(sourceId)) typeOf.set(sourceId, kindOf.get(sourceId)?.kind === "press" ? "PRESS" : mediaType(sourceSubject(db, sourceId).eventType));
+    if (!typeOf.has(sourceId)) typeOf.set(sourceId, actType(db, sourceId, String(kindOf.get(sourceId)?.kind ?? "")));
     return typeOf.get(sourceId)!;
   };
   // Pages identiques rangées dans plusieurs sources : empreinte → actes.

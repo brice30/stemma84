@@ -26,6 +26,9 @@
  *                                     (actes sans source, personnes sans parents, couples sans
  *                                     enfant, sources sans image ou liées à rien), voir leads()
  *   GET    /api/corrections           toutes les corrections
+ *   GET    /api/corrections/missing   décès et naissances qui manquent forcément (persons/vital-events.ts),
+ *                                     sauf ceux qu'on a écartés (check_ignored)          (éditeurs)
+ *   POST   /api/corrections/missing   {type: DEAT | BIRT, personIds} ajoute ces événements, vides  (éditeurs)
  *   POST   /api/corrections           nouvelle correction {problem, personId | familyId | eventId, ...} -> {id}
  *   PATCH  /api/corrections/:id
  *   DELETE /api/corrections/:id
@@ -47,6 +50,7 @@ import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
 import { reconcile } from "../research/auto.ts";
+import { addVitalEvent, missingVitals } from "../persons/vital-events.ts";
 import { currentRevisionId, deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 
@@ -475,6 +479,34 @@ export const correctionRoutes =
         };
       });
     });
+
+    app.get("/missing", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      const db = store.db;
+      const ignored = new Set((db.prepare("SELECT key FROM check_ignored").all() as Row[]).map((r) => String(r.key)));
+      const found = missingVitals(db);
+      const entry = (type: "DEAT" | "BIRT", personId: string) => ({ key: `missing:${type}:${personId}`, type, person: { id: personId, name: personName(db, personId) } });
+      const all = [
+        ...found.deaths.map(({ personId, evidence }) => ({
+          ...entry("DEAT", personId),
+          evidence: { ...evidence, date: longDate(evidence.date) ?? evidence.date, name: evidence.personId ? personName(db, evidence.personId) : null },
+        })),
+        ...found.births.map(({ personId }) => ({ ...entry("BIRT", personId), evidence: null })),
+      ].sort((a, b) => a.person.name.localeCompare(b.person.name, "fr"));
+      return { items: all.filter((i) => !ignored.has(i.key)), ignored: all.filter((i) => ignored.has(i.key)).map((i) => i.key) };
+    });
+    app.post("/missing", async (request, reply) =>
+      edit(store, request, reply, (db, body, prefs) => {
+        const { type, personIds } = body;
+        if ((type !== "DEAT" && type !== "BIRT") || !Array.isArray(personIds)) throw new Invalid();
+        // Relu ici : quelqu'un a pu compléter la fiche entre-temps.
+        const found = missingVitals(db);
+        const still = new Set((type === "DEAT" ? found.deaths : found.births).map((x) => x.personId));
+        const ids = [...new Set(personIds)].filter((id): id is string => typeof id === "string" && still.has(id));
+        for (const id of ids) addVitalEvent(db, id, type, prefs);
+        return { count: ids.length };
+      }),
+    );
 
     app.post("/", async (request, reply) =>
       edit(store, request, reply, (db, body) => {

@@ -8,6 +8,19 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.30.1
+
+- **Affichage complet plus lisible** : les dates et lieux d'union ne se recouvrent plus, les cases et les traits sont plus espacés, et les branches sont rangées pour que les traits se croisent moins. Quand vous choisissez une personne, les traits des autres familles s'atténuent.
+- **Légende sur tous les arbres dessinés** : en haut à gauche, elle explique les couleurs, le trait double, les tirets et les autres repères de la vue. Un clic la replie.
+- **Zoom** : on peut agrandir deux fois plus qu'avant, et plus on zoome, plus la vignette montre de détails : dates complètes, lieux, profession, unions, enfants, parents, photo.
+- **Menu de gauche** : **Suivi** et **Outils** se replient, et **Réduire** ne laisse que les icônes. Le menu reste à l'écran quand la page défile.
+- **Sources** : un nouveau filtre par type d'acte (naissances, baptêmes, mariages, décès…), plusieurs à la fois si besoin.
+- **Recherches à terminer** : quand un acte cité a son image et son permalien, la fiche propose de marquer la recherche de l'événement terminée.
+- **Naissance sur chaque nouvelle fiche** : elle est créée vide avec la personne, et se complète quand vous saisissez la date.
+- **Décès et naissances à ajouter** : en haut de **Corrections**, Stemma84 propose le décès des personnes concernées par une date de plus de 100 ans, et la naissance des fiches qui n'en ont pas. On ajoute un par un, tout d'un coup, ou on écarte.
+- **Âge dans les arbres** : avec une date « vers », l'âge au décès pouvait être faux de quelques années.
+- **Page des prénoms** : elle ne déborde plus sur téléphone.
+
 ## 0.30.0
 
 - **Personnes nommées dans un acte** : témoins, parrain, marraine, déclarant, officiant ou parent cité peuvent être reliés à l'acte s'ils sont dans l'arbre, avec leur rôle et une précision. On le fait depuis la page de l'acte ou depuis l'événement, sur la fiche en mode Modifier.

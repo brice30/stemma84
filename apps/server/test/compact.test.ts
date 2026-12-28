@@ -1,6 +1,6 @@
 // Arbre compact : descendance d'un ancêtre, âges au décès, lieux abrégés, liens de parenté. Données fictives.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ageBetween } from "../src/routes/compact.ts";
+import { ageAtDeath } from "../src/routes/compact.ts";
 import { compactRelations, layoutCompact, type CompactData } from "../../web/src/tree/compact.ts";
 import { kinshipName } from "../../web/src/tree/kinshipName.ts";
 import { browser, testServer } from "./helpers.ts";
@@ -36,12 +36,36 @@ describe("affichage complet", () => {
   });
 });
 
+describe("détails des vignettes et type des sources", () => {
+  it("donne dates complètes, professions, unions, enfants et parents", async () => {
+    const paul = await person("Paul", "Exemple", "M");
+    const lise = await relative(paul, { relation: "partner", newPerson: { given: "Lise", surname: "Modèle", sex: "F" } });
+    const tom = await relative(paul, { relation: "child", familyId: lise.familyId, newPerson: { given: "Tom", surname: "Exemple", sex: "M" } });
+    const birth = (await b.request("POST", "/api/events", { personId: paul, type: "BIRT", date: "12/03/1825" })).json.id;
+    await b.request("POST", "/api/events", { personId: paul, type: "OCCU", label: "Laboureur" });
+    await b.request("POST", "/api/events", { familyId: lise.familyId, type: "MARR", date: "01/06/1851" });
+    const details = (await b.request("GET", "/api/tree/details")).json;
+    expect(details[paul]).toMatchObject({ birth: expect.stringContaining("1825"), death: null, occupations: ["Laboureur"], unions: [{ partner: "Lise MODÈLE", date: expect.stringContaining("1851") }], children: 1, parents: [] });
+    expect([...details[tom.personId].parents].sort()).toEqual(["Lise MODÈLE", "Paul EXEMPLE"]);
+
+    await b.request("POST", "/api/citations", { eventId: birth, newSource: { title: "Registre", kind: "civil" } });
+    await b.request("POST", "/api/sources", { title: "Dossier divers", kind: "other" });
+    const types = (await b.request("GET", "/api/sources")).json.map((s: { actType: string | null }) => s.actType);
+    expect([...types].sort()).toEqual(["BIRT", null]);
+  });
+});
+
 describe("âge au décès", () => {
   it("compte les années révolues, et dit quand il est approché", () => {
-    expect(ageBetween("1825-03-12", "1890-03-11")).toEqual({ age: 64, approx: false });
-    expect(ageBetween("1825-03-12", "1890-03-12")).toEqual({ age: 65, approx: false });
-    expect(ageBetween("1825-00-00", "1890-05-01")).toEqual({ age: 65, approx: true });
-    expect(ageBetween(null, "1890-05-01")).toBeNull();
+    expect(ageAtDeath("12 MAR 1825", "11 MAR 1890")).toEqual({ age: 64, approx: false });
+    expect(ageAtDeath("12 MAR 1825", "12 MAR 1890")).toEqual({ age: 65, approx: false });
+    expect(ageAtDeath("1825", "1 MAY 1890")).toEqual({ age: 65, approx: true });
+    expect(ageAtDeath(null, "1 MAY 1890")).toBeNull();
+  });
+  it("prend le milieu d'une date « vers », pas son début", () => {
+    expect(ageAtDeath("12 MAR 1825", "ABT 1890")).toEqual({ age: 65, approx: true });
+    expect(ageAtDeath("ABT 1772", "4 JUN 1834")).toEqual({ age: 62, approx: true });
+    expect(ageAtDeath("12 MAR 1825", "BEF 1890")).toBeNull();
   });
 });
 

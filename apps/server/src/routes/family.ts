@@ -25,6 +25,7 @@ import type { Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow } from "../tree/write.ts";
 import { fuseFamilies, sameCouple } from "../persons/merge.ts";
+import { addVitalEvent } from "../persons/vital-events.ts";
 import { deleteEvent, edit, has, Invalid, names, text, type Body } from "./edit.ts";
 
 type Relation = "father" | "mother" | "partner" | "child" | "sibling";
@@ -115,6 +116,7 @@ function createPerson(db: DatabaseSync, prefs: Preferences, data: Body, sex: str
   const chosenSex = sex ?? (["M", "F", "U"].includes(data.sex as string) ? (data.sex as string) : "U");
   const id = insertRow(db, "persons", { sex: chosenSex, signature: prefs.entry.defaultSignature });
   insertRow(db, "person_names", { person_id: id, position: 0, kind: "birth", given: given ? format.given(given) : "", surname: surname ? format.surname(surname) : "" });
+  addVitalEvent(db, id, "BIRT", prefs);
   return id;
 }
 

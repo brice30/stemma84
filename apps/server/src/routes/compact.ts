@@ -17,7 +17,7 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { placeShortLabel, shortYear } from "@stemma84/core";
+import { ageAt, isExactDate, parseGedcomDate, placeShortLabel, shortYear } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { BIRTH, DEATH, UNION } from "../persons/record.ts";
 import { readPreferences } from "./preferences.ts";
@@ -136,17 +136,16 @@ export const first = (events: Event[] | undefined, types: string[]) => {
   return null;
 };
 
-/** Âge en années révolues entre deux clés de tri « 1790-03-12 » (« 00 » quand le mois ou le jour manque). */
-export function ageBetween(from: string | null, to: string | null): { age: number; approx: boolean } | null {
-  const a = /^(-?\d{4})-(\d{2})-(\d{2})/.exec(from ?? "");
-  const b = /^(-?\d{4})-(\d{2})-(\d{2})/.exec(to ?? "");
-  if (!a || !b) return null;
-  const [ya, ma, da] = [Number(a[1]), Number(a[2]), Number(a[3])];
-  const [yb, mb, db] = [Number(b[1]), Number(b[2]), Number(b[3])];
-  const approx = ma === 0 || mb === 0 || da === 0 || db === 0;
-  let age = yb - ya;
-  if (!approx && (mb < ma || (mb === ma && db < da))) age--;
-  return age >= 0 && age < 130 ? { age, approx } : null;
+/**
+ * Âge au décès en années révolues, d'après les dates GEDCOM ; approché quand elles
+ * ne sont pas au jour près (« vers 1890 » : le milieu des âges possibles). Null
+ * si elles laissent plus de dix ans d'incertitude (« avant 1890 »).
+ */
+export function ageAtDeath(birth: string | null, death: string | null): { age: number; approx: boolean } | null {
+  const found = ageAt(birth, death);
+  if (!found || found.minYears >= 130) return null;
+  const exact = isExactDate(parseGedcomDate(birth)) && isExactDate(parseGedcomDate(death));
+  return { age: Math.round((found.minYears + found.maxYears) / 2), approx: !exact && found.minYears !== found.maxYears };
 }
 
 export function personOf(data: Loaded, id: string): CompactPerson {
@@ -154,7 +153,7 @@ export function personOf(data: Loaded, id: string): CompactPerson {
   const events = data.personEvents.get(id);
   const birth = first(events, BIRTH);
   const death = first(events, DEATH);
-  const age = ageBetween(birth?.dateSort ?? null, death?.dateSort ?? null);
+  const age = ageAtDeath(birth?.dateGedcom ?? null, death?.dateGedcom ?? null);
   return {
     id,
     surname: p.surname,

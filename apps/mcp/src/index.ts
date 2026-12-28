@@ -81,7 +81,7 @@ const failure = (message: string) => ({ isError: true, content: [{ type: "text" 
 
 /** Opérations que l'assistant peut proposer, et l'appel de l'API qui les appliquera une fois acceptées. */
 export const OPERATIONS = {
-  create_person: { method: "POST", path: () => "/api/persons", target: false, fields: "given, surname, sex (M, F ou U)" },
+  create_person: { method: "POST", path: () => "/api/persons", target: false, fields: "given, surname, sex (M, F ou U) ; sa naissance est créée vide, create_event BIRT la complète" },
   update_person: {
     method: "PATCH",
     path: (id: string) => `/api/persons/${id}`,
