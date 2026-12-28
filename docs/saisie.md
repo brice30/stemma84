@@ -607,7 +607,7 @@ On tape la date comme on l'écrit. En quittant le champ (ou avec Entrée), Stemm
 | `5e jour complémentaire an III` | jour complémentaire (sans-culottide) |
 | `vers an III`, `entre an II et an IV` | qualificatifs en républicain |
 
-Avec des chiffres seulement, l'ordre jour/mois suit la préférence **Saisie → ordre de la date** (jour d'abord par défaut). Le jour, le mois et l'année sont séparés (`14/05/1989`, `14 05 1989`) : une date d'un bloc comme `14051989` est refusée.
+Avec des chiffres seulement, l'ordre jour/mois suit la préférence **Saisie → ordre de la date** (jour d'abord par défaut). Les séparateurs sont facultatifs : `14051989` est converti en 14 mai 1989. L'année doit avoir ses quatre chiffres (`140589` est refusé).
 
 Une date républicaine est enregistrée telle quelle, dans son calendrier, et affichée avec son équivalent grégorien ; une date grégorienne de la période (22 septembre 1792 au 31 décembre 1805) est affichée avec son équivalent républicain. Le **convertisseur** se trouve dans **Outils**.
 

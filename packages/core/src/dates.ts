@@ -472,6 +472,12 @@ function simpleInput(text: string, order: "day_month_year" | "month_day_year"): 
   }
   m = /^(\d{1,2})[-/](\d{3,4})$/.exec(t);
   if (m) return checked(null, Number(m[1]), Number(m[2]));
+  // Huit chiffres d'un bloc : 14051989, ou 19890514 quand la première lecture est impossible.
+  if (/^\d{8}$/.test(t)) {
+    const n = (from: number, to: number) => Number(t.slice(from, to));
+    const read = (day: number, month: number, year: number) => (year >= 1000 ? checked(day, month, year) : null);
+    return (order === "day_month_year" ? read(n(0, 2), n(2, 4), n(4, 8)) : read(n(2, 4), n(0, 2), n(4, 8))) ?? read(n(6, 8), n(4, 6), n(0, 4));
+  }
   m = /^(\d{3,4})$/.exec(t);
   if (m) return m[1]!;
   // Words: 12 mars 1825, 1er mars 1825, mars 1825 ; en anglais : 12th March 1825, March 12, 1825.
@@ -517,8 +523,8 @@ function strictGedcom(text: string): boolean {
  * (day first, or month first per the preference), "vers 1890", "v. 1890",
  * "avant 1802", "après 1802", "estimé 1790", "calculé 1790", "entre 1790 et
  * 1795", "de 1820 à 1830", "13 frimaire an II", "vers an III", and dates
- * already in GEDCOM ("ABT 1890"). A block of figures ("14051989") is refused:
- * nothing says where the day ends. Empty text gives "", unreadable text null.
+ * already in GEDCOM ("ABT 1890"). Eight figures in one block are
+ * read as a date ("14051989" is 14 May 1989). Empty text gives "", unreadable text null.
  */
 export function parseDateInput(input: string, order: "day_month_year" | "month_day_year" = "day_month_year"): string | null {
   const raw = input.trim();

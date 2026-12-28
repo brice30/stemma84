@@ -8,6 +8,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.29.5
+
+- **Dates** : une date tapée d'un bloc, comme `14051989`, est acceptée et convertie en 14 mai 1989. Celles enregistrées telles quelles avant la version 0.29.4 restent signalées dans le contrôle des données : ouvrez l'événement et enregistrez-le pour les convertir.
+
 ## 0.29.4
 
 - **Couple en double** : ajouter un conjoint à un père, puis choisir cette même personne comme mère d'un de ses enfants, créait deux fois le même couple (les parents apparaissaient en double dans l'arbre). Les deux sont maintenant réunis aussitôt.

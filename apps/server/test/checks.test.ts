@@ -50,12 +50,17 @@ describe("contrôle des données", () => {
     expect(list.map((f) => f.code)).toEqual(expect.arrayContaining(["married_after_death", "several_births"]));
   });
 
-  it("signale une date enregistrée d'un bloc, et n'en accepte plus", async () => {
+  it("convertit une date tapée d'un bloc, et signale celles déjà enregistrées telles quelles", async () => {
     const jean = await person("Jean", "Dupont");
-    expect((await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "14051989" })).json).toEqual({ error: "date_unreadable" });
-    const id = await event({ personId: jean }, "BIRT", "14 mai 1989");
+    const id = await event({ personId: jean }, "BIRT", "14051989");
+    const stored = () => t.store.db.prepare("SELECT date_gedcom FROM events WHERE id = ?").get(id)?.date_gedcom;
+    expect(stored()).toBe("14 MAY 1989");
     t.store.db.prepare("UPDATE events SET date_gedcom = '14051989', date_sort = '14051989-00-00' WHERE id = ?").run(id);
     expect(await codes()).toContain("unreadable_date");
+    // Réenregistrer l'événement suffit à la convertir.
+    await b.request("PATCH", `/api/events/${id}`, { date: "14051989" });
+    expect(stored()).toBe("14 MAY 1989");
+    expect(await codes()).not.toContain("unreadable_date");
   });
 
   it("repère doublons, branches isolées et sexe inconnu, et retient les problèmes ignorés", async () => {

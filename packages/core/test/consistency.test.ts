@@ -194,17 +194,23 @@ describe("dates typed in French", () => {
       ["", ""],
       ["31 février 1825", null],
       ["demain", null],
-      // Des chiffres d'un bloc, une année trop courte, un jour qui n'existe pas.
-      ["14051989", null],
+      // Huit chiffres d'un bloc : une date, jour d'abord, ou année d'abord si c'est la seule lecture possible.
+      ["14051989", "14 MAY 1989"],
+      ["vers 14051989", "ABT 14 MAY 1989"],
+      ["19890514", "14 MAY 1989"],
+      ["31021989", null],
+      ["99999999", null],
+      // Siècle inconnu, année trop courte, jour qui n'existe pas.
       ["140589", null],
       ["14", null],
-      ["BET 14051989 AND 1990", null],
+      ["BET 14051989 AND 1990", "BET 14 MAY 1989 AND 1990"],
       ["31 FEB 1825", null],
       ["12 MAR 1825", "12 MAR 1825"],
       ["BET MAR 1790 AND 1795", "BET MAR 1790 AND 1795"],
     ];
     for (const [typed, gedcom] of cases) expect(parseDateInput(typed), typed).toBe(gedcom);
     expect(parseDateInput("03/12/1825", "month_day_year")).toBe("12 MAR 1825");
+    expect(parseDateInput("05141989", "month_day_year")).toBe("14 MAY 1989");
     // A stored date shown in a field reads back the same.
     for (const gedcom of ["12 MAR 1825", "1 JAN 1800", "ABT 1890", "EST 1790", "CAL 1790", "BEF 1802", "AFT 12 AUG 1802", "BET 1790 AND 1795", "FROM MAR 1820 TO 1830", "FROM 1820", "TO 1830", "@#DFRENCH R@ 13 FRIM 2", "@#DFRENCH R@ 6 COMP 3", "BET @#DFRENCH R@ 2 AND @#DFRENCH R@ 4", "3 DEC 1793", "@#DJULIAN@ 3 FEB 1580"]) {
       expect(parseDateInput(dateForInput(gedcom)), gedcom).toBe(gedcom);

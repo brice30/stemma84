@@ -609,7 +609,7 @@ Type the date as you write it. When you leave the field (or press Enter), Stemma
 
 Dates can also be typed in French, whatever the language chosen: `12 mars 1825`, `1er mars 1825`, `vers 1890`, `avant 1802`, `après 1802`, `estimé 1790`, `calculé 1790`, `entre 1790 et 1795`, `de 1820 à 1830`.
 
-With figures only, the day comes first by default (`12/03/1825` is 12 March), in English too. Day, month and year are separated (`14/05/1989`, `14 05 1989`): a date in one block such as `14051989` is refused.
+With figures only, the day comes first by default (`12/03/1825` is 12 March), in English too. Separators are optional: `14051989` is converted to 14 May 1989. The year needs its four figures (`140589` is refused).
 
 A republican date is saved as it is, in its calendar, and shown with its Gregorian equivalent; a Gregorian date of the period (22 September 1792 to 31 December 1805) is shown with its republican equivalent. The **converter** is in **Tools**.
 
