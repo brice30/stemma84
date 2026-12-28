@@ -574,7 +574,7 @@ Files named "mariage SURNAME1 SURNAME2" without given names are looked for among
 
 Problems are sorted into tabs:
 
-- **Duplicates**: two records with the same surname and given names (accents and capitals ignored) and either the same year of birth (within a year), the same year of death, or the same parents; two couples formed of the same people; the same event entered twice.
+- **Duplicates**: two records with the same surname and given names (accents and capitals ignored) and either the same year of birth (within a year), the same year of death, or the same parents; two couples formed of the same people (**Join** makes them one, with the children, events, notes and sources of both); the same event entered twice.
 - **Links**: an **isolated** person or branch (no link with the main person); same-sex parents with children (often a father and a mother swapped, or a wrongly entered sex); a couple without any partner; a child registered twice in the same family; a person declared as their own parent; a child attached to two biological families.
 - **Dates**: death before birth, child born after the death of the mother or more than 300 days after that of the father, parent too young or too old at the birth, births too close together for one mother, marriage too young, too late, before birth or after death, large age gap between spouses, unlikely age at death, event after death (except burial, will, probate…), according to the thresholds of the tree's preferences (see [preferences.md](preferences.md#consistency)).
 - **Entry**: record without a name, unknown sex, several births, deaths or burials for one person, several marriages for one couple, unreadable date (badly imported), empty event (no date, place, note or source).
@@ -593,7 +593,7 @@ Nothing is changed automatically: the check reports, you decide.
 
 ## Dates
 
-Type the date as you write it; below the field, Stemma84 shows what it understood, or "Date not understood".
+Type the date as you write it. When you leave the field (or press Enter), Stemma84 shows below it what it understood, or "Date not understood"; nothing is checked while you type.
 
 | You type | Stemma84 understands |
 |---|---|
@@ -609,7 +609,7 @@ Type the date as you write it; below the field, Stemma84 shows what it understoo
 
 Dates can also be typed in French, whatever the language chosen: `12 mars 1825`, `1er mars 1825`, `vers 1890`, `avant 1802`, `après 1802`, `estimé 1790`, `calculé 1790`, `entre 1790 et 1795`, `de 1820 à 1830`.
 
-With figures only, the day comes first by default (`12/03/1825` is 12 March), in English too.
+With figures only, the day comes first by default (`12/03/1825` is 12 March), in English too. Day, month and year are separated (`14/05/1989`, `14 05 1989`): a date in one block such as `14051989` is refused.
 
 A republican date is saved as it is, in its calendar, and shown with its Gregorian equivalent; a Gregorian date of the period (22 September 1792 to 31 December 1805) is shown with its republican equivalent. The **converter** is in **Tools**.
 

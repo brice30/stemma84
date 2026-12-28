@@ -88,7 +88,8 @@ function parseGregorian(text: string): Simple | null {
   const parts = text.trim().split(/\s+/);
   const yearText = parts.pop();
   const year = yearText ? Number.parseInt(yearText, 10) : NaN;
-  if (!Number.isFinite(year)) return null;
+  // Plus de quatre chiffres : pas une année, mais une date tapée d'un bloc (« 14051989 »).
+  if (!Number.isFinite(year) || year > 9999) return null;
   const monthText = parts.pop()?.toUpperCase();
   if (!monthText) return { precision: "year", start: dayNumber(year, 1, 1), end: dayNumber(year, 12, 31) };
   const month = MONTHS[monthText];
@@ -496,19 +497,34 @@ function checked(day: number | null, month: number, year: number): string | null
   return [day, GEDCOM_MONTHS[month - 1], year].filter((x) => x !== null).join(" ");
 }
 
+/** Une date GEDCOM tapée telle quelle : chaque année a 3 ou 4 chiffres, chaque jour existe. */
+function strictGedcom(text: string): boolean {
+  if (!parseGedcomDate(text)) return false;
+  if (text.includes("@#")) return true;
+  return text
+    .split(/\b(?:BET|AND|FROM|TO|ABT|EST|CAL|BEF|AFT)\b/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .every((s) => {
+      const m = /^(?:(?:(\d{1,2}) +)?([A-Z]{3}) +)?(\d{3,4})$/.exec(s);
+      return m !== null && (!m[2] || checked(m[1] ? Number(m[1]) : null, GEDCOM_MONTHS.indexOf(m[2]) + 1, Number(m[3])) !== null);
+    });
+}
+
 /**
  * A date as typed in a date field, turned into GEDCOM. Accepts:
  * "12 mars 1825", "1er mars 1825", "mars 1825", "1825", "12/03/1825"
  * (day first, or month first per the preference), "vers 1890", "v. 1890",
  * "avant 1802", "après 1802", "estimé 1790", "calculé 1790", "entre 1790 et
  * 1795", "de 1820 à 1830", "13 frimaire an II", "vers an III", and dates
- * already in GEDCOM ("ABT 1890"). Empty text gives "", unreadable text null.
+ * already in GEDCOM ("ABT 1890"). A block of figures ("14051989") is refused:
+ * nothing says where the day ends. Empty text gives "", unreadable text null.
  */
 export function parseDateInput(input: string, order: "day_month_year" | "month_day_year" = "day_month_year"): string | null {
   const raw = input.trim();
   if (!raw) return "";
   // Already GEDCOM (English month abbreviations, ABT/BEF/AFT...).
-  if (/^[A-Z0-9 @#]+$/.test(raw) && parseGedcomDate(raw)) return raw.replace(/\s+/g, " ");
+  if (/^[A-Z0-9 @#]+$/.test(raw) && strictGedcom(raw)) return raw.replace(/\s+/g, " ");
   const t = foldText(raw).replace(/\s+/g, " ");
   const one = (s: string) => simpleInput(s, order);
   const join = (prefix: string, ...dates: (string | null)[]) => (dates.every(Boolean) ? prefix.replace(/\$(\d)/g, (_, i: string) => dates[Number(i) - 1]!) : null);

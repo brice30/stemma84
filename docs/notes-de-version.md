@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.29.4
+
+- **Couple en double** : ajouter un conjoint à un père, puis choisir cette même personne comme mère d'un de ses enfants, créait deux fois le même couple (les parents apparaissaient en double dans l'arbre). Les deux sont maintenant réunis aussitôt.
+- **Contrôle des données** : pour un « Couple saisi deux fois », le bouton **Réunir** n'en fait plus qu'un, avec les enfants, événements, notes et sources des deux. L'historique permet d'annuler.
+- **Dates** : une date n'est plus vérifiée pendant la frappe, mais en quittant le champ ou avec Entrée. Une date d'un bloc, comme `14051989`, est refusée ; celles déjà enregistrées ainsi sont signalées dans le contrôle des données ([ticket 1](https://github.com/brice30/stemma84/issues/1)).
+
 ## 0.29.3
 
 - **Wiki** : le [wiki du projet](https://github.com/brice30/stemma84/wiki) rassemble les premiers pas, une page par écran, l'installation et les questions fréquentes, en français et en anglais. Il suit les versions 0.x.

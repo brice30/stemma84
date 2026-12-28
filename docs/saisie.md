@@ -572,7 +572,7 @@ Les « mariage NOM1 NOM2 » sans prénom sont cherchés parmi les mariages dont 
 
 Les problèmes sont rangés en quatre onglets :
 
-- **Doublons** : deux fiches qui ont le même nom et les mêmes prénoms (accents et majuscules ignorés) et soit la même année de naissance (à un an près), soit la même année de décès, soit les mêmes parents ; deux couples formés des mêmes personnes ; un même événement saisi deux fois.
+- **Doublons** : deux fiches qui ont le même nom et les mêmes prénoms (accents et majuscules ignorés) et soit la même année de naissance (à un an près), soit la même année de décès, soit les mêmes parents ; deux couples formés des mêmes personnes (**Réunir** n'en fait plus qu'un, avec les enfants, événements, notes et sources des deux) ; un même événement saisi deux fois.
 - **Liens** : personne ou branche **isolée** (sans lien avec l'individu principal) ; parents de même sexe ayant des enfants (souvent un père et une mère inversés ou un sexe mal saisi) ; couple sans aucun partenaire ; enfant inscrit deux fois dans la même famille ; personne déclarée parent d'elle-même ; enfant rattaché à deux familles biologiques.
 - **Dates** : décès avant la naissance, enfant né après la mort de sa mère ou plus de 300 jours après celle de son père, parent trop jeune ou trop âgé à la naissance, naissances trop rapprochées d'une même mère, mariage trop jeune, trop tard, avant la naissance ou après le décès, grand écart d'âge entre époux, âge au décès improbable, événement après la mort (sauf inhumation, testament, homologation…), selon les seuils des préférences de l'arbre (rubrique Cohérence, voir [preferences.md](preferences.md)).
 - **Saisie** : fiche sans nom, sexe inconnu, plusieurs naissances, décès ou inhumations sur une même personne, plusieurs mariages pour un même couple, date illisible (mal importée), événement vide (ni date, ni lieu, ni note, ni source).
@@ -591,7 +591,7 @@ Rien n'est modifié automatiquement : le contrôle signale, vous décidez.
 
 ## Les dates
 
-On tape la date comme on l'écrit ; sous le champ, Stemma84 montre ce qu'il a compris, ou « Date non comprise ».
+On tape la date comme on l'écrit. En quittant le champ (ou avec Entrée), Stemma84 montre dessous ce qu'il a compris, ou « Date non comprise » ; rien n'est vérifié pendant la frappe.
 
 | On tape | Stemma84 comprend |
 |---|---|
@@ -607,7 +607,7 @@ On tape la date comme on l'écrit ; sous le champ, Stemma84 montre ce qu'il a co
 | `5e jour complémentaire an III` | jour complémentaire (sans-culottide) |
 | `vers an III`, `entre an II et an IV` | qualificatifs en républicain |
 
-Avec des chiffres seulement, l'ordre jour/mois suit la préférence **Saisie → ordre de la date** (jour d'abord par défaut).
+Avec des chiffres seulement, l'ordre jour/mois suit la préférence **Saisie → ordre de la date** (jour d'abord par défaut). Le jour, le mois et l'année sont séparés (`14/05/1989`, `14 05 1989`) : une date d'un bloc comme `14051989` est refusée.
 
 Une date républicaine est enregistrée telle quelle, dans son calendrier, et affichée avec son équivalent grégorien ; une date grégorienne de la période (22 septembre 1792 au 31 décembre 1805) est affichée avec son équivalent républicain. Le **convertisseur** se trouve dans **Outils**.
 

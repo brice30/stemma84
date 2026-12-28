@@ -8,7 +8,7 @@ import { IconCheck, IconX } from "@tabler/icons-react";
 import { dateSortKey, linkSuggestion, parseDateInput, PRESS_GENRES, readArchiveLink, readPressLink } from "@stemma84/core";
 import { api } from "../api.ts";
 import { dateForInput, dateText, hasText, t } from "../i18n.ts";
-import { Buttons, EditForm, Field, useSave } from "../people/editing.tsx";
+import { Buttons, DateField, EditForm, Field, useSave } from "../people/editing.tsx";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource } from "../notes/format.ts";
 
@@ -282,12 +282,7 @@ export function SourceFields({
           </Field>
         </>
       )}
-      <Field
-        label={t(press ? "press.issueDate" : "source.documentDate")}
-        hint={value.documentDate.trim() === "" ? undefined : date === null ? <span className="error">{t("edit.dateUnreadable")}</span> : <span className="date-preview">→ {dateText(date)}</span>}
-      >
-        <input value={value.documentDate} onChange={(e) => set({ documentDate: e.target.value })} aria-invalid={date === null} />
-      </Field>
+      <DateField label={t(press ? "press.issueDate" : "source.documentDate")} value={value.documentDate} onChange={(documentDate) => set({ documentDate })} compact />
       <Field label={t("source.url")} hint={linkHint || t("source.urlHint")} wide>
         <input type="url" value={value.url} onChange={(e) => set({ url: e.target.value })} placeholder="https://" />
       </Field>

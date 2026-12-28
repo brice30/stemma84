@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.29.4
+
+- **Duplicate couple**: adding a partner to a father, then choosing that same person as the mother of one of his children, created the same couple twice (the parents appeared twice in the tree). The two are now joined at once.
+- **Data checks**: for a “Couple entered twice”, the **Join** button makes them one, with the children, events, notes and sources of both. The history lets you undo it.
+- **Dates**: a date is no longer checked while you type, but when you leave the field or press Enter. A date in one block, such as `14051989`, is refused; those already saved that way are reported in the data checks ([issue 1](https://github.com/brice30/stemma84/issues/1)).
+
 ## 0.29.3
 
 - **Wiki**: the [project's wiki](https://github.com/brice30/stemma84/wiki/English) gathers the first steps, a page per screen, installation and common questions, in French and English. It follows the 0.x versions.

@@ -50,6 +50,14 @@ describe("contrôle des données", () => {
     expect(list.map((f) => f.code)).toEqual(expect.arrayContaining(["married_after_death", "several_births"]));
   });
 
+  it("signale une date enregistrée d'un bloc, et n'en accepte plus", async () => {
+    const jean = await person("Jean", "Dupont");
+    expect((await b.request("POST", "/api/events", { personId: jean, type: "BIRT", date: "14051989" })).json).toEqual({ error: "date_unreadable" });
+    const id = await event({ personId: jean }, "BIRT", "14 mai 1989");
+    t.store.db.prepare("UPDATE events SET date_gedcom = '14051989', date_sort = '14051989-00-00' WHERE id = ?").run(id);
+    expect(await codes()).toContain("unreadable_date");
+  });
+
   it("repère doublons, branches isolées et sexe inconnu, et retient les problèmes ignorés", async () => {
     const main = await person("Jean", "Dupont");
     await relative(main, "father", { given: "Pierre", surname: "Dupont" });

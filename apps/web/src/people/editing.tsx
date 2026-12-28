@@ -160,29 +160,51 @@ export function EditForm({
 export const submittedWithNext = (e: FormEvent<HTMLFormElement>) =>
   ((e.nativeEvent as SubmitEvent).submitter as HTMLElement | null)?.dataset.next === "1";
 
-/** Date tapée en français, relue sous le champ (« → 12 mars 1825 ») ou signalée illisible. */
+/**
+ * Date tapée en français, relue sous le champ (« → 12 mars 1825 ») ou signalée illisible.
+ * Pendant la frappe, rien n'est jugé : une date à moitié tapée n'est pas une erreur. La
+ * vérification se fait en quittant le champ, ou avec Entrée.
+ */
 export function DateField({
   label,
   value,
   onChange,
   inputRef,
   autoFocus,
+  compact,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  /** Champ étroit, sans les exemples. */
+  compact?: boolean;
   inputRef?: Ref<HTMLInputElement>;
   autoFocus?: boolean;
 }) {
+  const [typing, setTyping] = useState(false);
   const gedcom = parseDateInput(value);
+  const examples = compact ? undefined : t("edit.dateHint");
   const preview = value.trim() === "" || gedcom === null ? null : dateText(gedcom);
   return (
     <Field
       label={label}
-      wide
-      hint={value.trim() === "" ? t("edit.dateHint") : preview ? <span className="date-preview">→ {preview}</span> : <span className="error">{t("edit.dateUnreadable")}</span>}
+      wide={!compact}
+      hint={value.trim() === "" ? examples : typing ? <span className="date-typing">{examples ?? "\u00a0"}</span> : preview ? <span className="date-preview">→ {preview}</span> : <span className="error">{t("edit.dateUnreadable")}</span>}
     >
-      <input ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={gedcom === null} autoFocus={autoFocus} />
+      <input
+        ref={inputRef}
+        value={value}
+        onChange={(e) => {
+          setTyping(true);
+          onChange(e.target.value);
+        }}
+        onBlur={() => setTyping(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") setTyping(false);
+        }}
+        aria-invalid={!typing && gedcom === null}
+        autoFocus={autoFocus}
+      />
     </Field>
   );
 }

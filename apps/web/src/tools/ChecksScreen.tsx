@@ -25,6 +25,7 @@ interface Finding {
   severity: Severity;
   personIds: string[];
   familyId?: string;
+  otherFamilyId?: string;
   eventId?: string;
   values: Record<string, number | string>;
 }
@@ -165,6 +166,20 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
       alert(errorText(e));
     }
   };
+  /** Couple saisi deux fois : le second est réuni au premier. */
+  const joinCouples = async (f: Finding) => {
+    if (settling || !confirm(t("checks.confirmJoin", { names: f.personIds.map(name).join(" × ") }))) return;
+    setSettling(true);
+    try {
+      await api("POST", `/api/families/${f.otherFamilyId}/merge`, { familyId: f.familyId });
+      setMessage(t("checks.joined"));
+      load();
+    } catch (e) {
+      alert(errorText(e));
+    } finally {
+      settleTimer.current = window.setTimeout(() => setSettling(false), 700);
+    }
+  };
   const showAgain = async () => {
     await api("DELETE", "/api/checks/ignore");
     setLastIgnored(null);
@@ -277,6 +292,11 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
                   {f.code === "possible_duplicate" && f.personIds.length === 2 && (
                     <button className="secondary" onClick={() => setMerging([f.personIds[0]!, f.personIds[1]!])} title={t("checks.mergeHint")}>
                       <IconGitMerge size={15} /> {t("checks.merge")}
+                    </button>
+                  )}
+                  {f.code === "duplicate_couple" && f.familyId && f.otherFamilyId && (
+                    <button className="secondary" onClick={() => void joinCouples(f)} disabled={settling} title={t("checks.joinHint")}>
+                      <IconGitMerge size={15} /> {t("checks.join")}
                     </button>
                   )}
                   <button className="secondary" onClick={() => void ignore(f)} disabled={settling} title={t("checks.ignoreHint")}>

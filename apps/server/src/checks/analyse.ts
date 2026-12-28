@@ -26,6 +26,8 @@ export interface Finding {
   personIds: string[];
   sourceId?: string;
   familyId?: string;
+  /** Couple saisi deux fois : le premier des deux, celui qu'on garde en les réunissant. */
+  otherFamilyId?: string;
   eventId?: string;
   values: Record<string, number | string>;
 }
@@ -117,7 +119,8 @@ function load(db: DatabaseSync): { persons: Map<string, Person>; families: Famil
       type: String(e.type),
       label: str(e.label),
       date: str(e.date_gedcom),
-      sort: str(e.date_sort),
+      // Une date tapée d'un bloc (« 14051989 »), acceptée jusqu'à la version 0.29.3, est illisible.
+      sort: /\d{5}/.test(String(e.date_gedcom ?? "")) ? null : str(e.date_sort),
       placeId: str(e.place_id),
       details: str(e.details),
       notes: str(e.notes),
@@ -190,7 +193,7 @@ export function analyse(db: DatabaseSync, thresholds: ConsistencyThresholds, mai
     if (f.partners.length === 2) {
       const pair = [...f.partners].sort().join("|");
       const other = couples.get(pair);
-      if (other) add({ code: "duplicate_couple", category: "duplicates", severity: "error", personIds: f.partners, familyId: f.id, values: {} });
+      if (other) add({ code: "duplicate_couple", category: "duplicates", severity: "error", personIds: f.partners, familyId: f.id, otherFamilyId: other, values: {} });
       else couples.set(pair, f.id);
       const [a, b] = f.partners.map((id) => persons.get(id)!);
       if (a!.sex !== "U" && a!.sex === b!.sex && f.children.length > 0) {

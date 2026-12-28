@@ -36,7 +36,7 @@ export function InlineField({
   listId?: string;
   /** Message d'erreur, ou null si la valeur est acceptée. */
   validate?: (text: string) => string | null;
-  /** Relecture sous le champ (« → 12 mars 1825 »). */
+  /** Valeur relue (« 12 mars 1825 »), montrée une fois enregistrée ; rien n'est jugé pendant la frappe. */
   preview?: (text: string) => string | null;
   onSave: (text: string) => Promise<unknown>;
 }) {
@@ -125,7 +125,6 @@ export function InlineField({
   };
 
   if (editing) {
-    const hint = error || (preview && text.trim() ? preview(text) : null);
     return (
       <span className={`inline-edit ${className ?? ""}`} onClick={(e) => e.stopPropagation()}>
         <input
@@ -145,7 +144,7 @@ export function InlineField({
             if (!handled.current) void commit(false);
           }}
         />
-        {hint && <span className={error ? "inline-hint error" : "inline-hint date-preview"}>{error || `→ ${hint}`}</span>}
+        {error && <span className="inline-hint error">{error}</span>}
       </span>
     );
   }

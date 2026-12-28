@@ -248,8 +248,20 @@ function fuseEvents(db: DatabaseSync, keep: string, drop: string) {
   deleteRow(db, "events", drop);
 }
 
+/** L'autre couple formé des deux mêmes personnes que celui-ci, s'il y en a un. */
+export function sameCouple(db: DatabaseSync, familyId: string): string | null {
+  const row = db
+    .prepare(
+      `SELECT o.id FROM families f JOIN families o ON o.id <> f.id AND o.deleted_at IS NULL
+         AND ((o.partner1_id = f.partner1_id AND o.partner2_id = f.partner2_id) OR (o.partner1_id = f.partner2_id AND o.partner2_id = f.partner1_id))
+       WHERE f.id = ? AND f.deleted_at IS NULL ORDER BY o.created_at`,
+    )
+    .get(familyId) as Row | undefined;
+  return row ? String(row.id) : null;
+}
+
 /** Deux unions avec le même conjoint (ou deux fois la même filiation) n'en font plus qu'une. */
-function fuseFamilies(db: DatabaseSync, keep: string, drop: string) {
+export function fuseFamilies(db: DatabaseSync, keep: string, drop: string) {
   const children = new Set((db.prepare("SELECT child_id FROM family_children WHERE family_id = ? AND deleted_at IS NULL").all(keep) as Row[]).map((r) => String(r.child_id)));
   for (const c of db.prepare("SELECT id, child_id FROM family_children WHERE family_id = ? AND deleted_at IS NULL").all(drop) as Row[]) {
     if (children.has(String(c.child_id))) deleteRow(db, "family_children", String(c.id));
@@ -257,11 +269,16 @@ function fuseFamilies(db: DatabaseSync, keep: string, drop: string) {
   }
   const kept = db.prepare("SELECT * FROM events WHERE family_id = ? AND deleted_at IS NULL").all(keep) as Row[];
   for (const e of db.prepare("SELECT * FROM events WHERE family_id = ? AND deleted_at IS NULL").all(drop) as Row[]) {
-    const twin = kept.find((k) => sameEvent(k, e));
+    // Un mariage sans date ni lieu ne fait pas un second mariage à côté de celui qui en a.
+    const twin =
+      kept.find((k) => sameEvent(k, e)) ??
+      (e.type === "MARR" ? kept.find((k) => k.type === "MARR" && value(k.label) === value(e.label) && (emptyEvent(k) || emptyEvent(e))) : undefined);
     if (twin) fuseEvents(db, String(twin.id), String(e.id));
     else updateRow(db, "events", String(e.id), { family_id: keep });
   }
   for (const table of ["notes", "citations", "research_tasks", "corrections"]) repoint(db, table, "family_id", drop, keep);
+  for (const x of db.prepare("SELECT id FROM gedcom_extras WHERE owner_table = 'families' AND owner_id = ? AND deleted_at IS NULL").all(drop) as Row[])
+    updateRow(db, "gedcom_extras", String(x.id), { owner_id: keep });
   const k = db.prepare("SELECT kind FROM families WHERE id = ?").get(keep) as Row;
   const d = db.prepare("SELECT kind FROM families WHERE id = ?").get(drop) as Row;
   if (k.kind === "unknown" && d.kind !== "unknown") updateRow(db, "families", keep, { kind: d.kind as string });

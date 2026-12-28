@@ -9,6 +9,13 @@
  *   POST  /api/families/:id/unlink     takes a person out of the couple, as
  *         partner or as child {personId}; a couple left with nobody is deleted.
  *
+ *   POST  /api/families/:id/merge      joins to this couple another couple made
+ *         of the same two people {familyId}; children, events, notes and
+ *         sources are kept, and the other couple is deleted.
+ *
+ * Completing a couple (a father, a mother or a partner put in the free place)
+ * may give two couples of the same two people: they are joined at once.
+ *
  * Checks: nobody becomes their own ancestor, no link is made twice, and a
  * person has one father and one mother in a given family.
  */
@@ -17,6 +24,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow } from "../tree/write.ts";
+import { fuseFamilies, sameCouple } from "../persons/merge.ts";
 import { deleteEvent, edit, has, Invalid, names, text, type Body } from "./edit.ts";
 
 type Relation = "father" | "mother" | "partner" | "child" | "sibling";
@@ -110,6 +118,12 @@ function createPerson(db: DatabaseSync, prefs: Preferences, data: Body, sex: str
   return id;
 }
 
+/** Met une personne à la place libre d'un couple, et réunit ce couple à celui que les deux formaient peut-être déjà. */
+function fillPlace(db: DatabaseSync, familyId: string, slot: "partner1_id" | "partner2_id", personId: string): void {
+  updateRow(db, "families", familyId, { [slot]: personId });
+  for (let other = sameCouple(db, familyId); other; other = sameCouple(db, familyId)) fuseFamilies(db, familyId, other);
+}
+
 function addRelative(db: DatabaseSync, baseId: string, body: Body, prefs: Preferences): { personId: string; familyId: string } | false {
   if (!exists(db, "persons", baseId)) return false;
   const relation = body.relation as Relation;
@@ -152,7 +166,7 @@ function addRelative(db: DatabaseSync, baseId: string, body: Body, prefs: Prefer
       const slot = relation === "father" ? r.fatherSlot : r.motherSlot;
       const free = f[slot] === null ? slot : slot === "partner1_id" ? "partner2_id" : "partner1_id";
       if (f[free] !== null) throw new Invalid("already_linked");
-      updateRow(db, "families", f.id, { [free]: otherId });
+      fillPlace(db, f.id, free, otherId);
       return { personId: otherId, familyId: f.id };
     }
     case "partner": {
@@ -161,7 +175,7 @@ function addRelative(db: DatabaseSync, baseId: string, body: Body, prefs: Prefer
         if (!f || (f.partner1_id !== baseId && f.partner2_id !== baseId)) throw new Invalid("not_found");
         const free = f.partner1_id === null ? "partner1_id" : f.partner2_id === null ? "partner2_id" : null;
         if (!free) throw new Invalid("already_linked");
-        updateRow(db, "families", f.id, { [free]: otherId });
+        fillPlace(db, f.id, free, otherId);
         return { personId: otherId, familyId: f.id };
       }
       const together = db
@@ -237,6 +251,17 @@ export const familyRoutes =
       edit(store, request, reply, (db, body) => {
         if (!KINDS.includes(body.kind as string)) throw new Invalid();
         return updateRow(db, "families", request.params.id, { kind: body.kind as string }) && { ok: true };
+      }),
+    );
+    app.post<WithId>("/:id/merge", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const keep = family(db, request.params.id);
+        const drop = family(db, text(body.familyId, 100) ?? "");
+        if (!keep || !drop) return false;
+        const pair = (f: FamilyRow) => [f.partner1_id, f.partner2_id].sort().join("|");
+        if (keep.id === drop.id || !keep.partner1_id || !keep.partner2_id || pair(keep) !== pair(drop)) throw new Invalid();
+        fuseFamilies(db, keep.id, drop.id);
+        return { ok: true };
       }),
     );
     app.post<WithId>("/:id/unlink", async (request, reply) =>

@@ -162,6 +162,11 @@ describe("republican calendar", () => {
 });
 
 describe("dates typed in French", () => {
+  it("ne lit pas un bloc de chiffres déjà enregistré comme une année", () => {
+    expect(parseGedcomDate("14051989")).toBeNull();
+    expect(dateSortKey("14051989")).toBeNull();
+  });
+
   it("turns what is typed into GEDCOM", () => {
     const cases: [string, string | null][] = [
       ["12 mars 1825", "12 MAR 1825"],
@@ -189,6 +194,14 @@ describe("dates typed in French", () => {
       ["", ""],
       ["31 février 1825", null],
       ["demain", null],
+      // Des chiffres d'un bloc, une année trop courte, un jour qui n'existe pas.
+      ["14051989", null],
+      ["140589", null],
+      ["14", null],
+      ["BET 14051989 AND 1990", null],
+      ["31 FEB 1825", null],
+      ["12 MAR 1825", "12 MAR 1825"],
+      ["BET MAR 1790 AND 1795", "BET MAR 1790 AND 1795"],
     ];
     for (const [typed, gedcom] of cases) expect(parseDateInput(typed), typed).toBe(gedcom);
     expect(parseDateInput("03/12/1825", "month_day_year")).toBe("12 MAR 1825");

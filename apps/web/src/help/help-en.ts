@@ -371,7 +371,7 @@ The number of pending proposals is shown next to the menu. To connect Claude, se
   "help.checks.body": `Stemma84 re-reads the whole tree each time this screen opens and lists what looks wrong, each time with **why** it is a problem. Nothing is changed automatically: it reports, you decide.
 
 ## Tabs
-- **Duplicates**: the same person entered twice, duplicate couple or event. For two persons, **Merge** opens the merge: choose detail by detail what to keep, then confirm twice.
+- **Duplicates**: the same person entered twice, duplicate couple or event. For two persons, **Merge** opens the merge: choose detail by detail what to keep, then confirm twice. For a couple entered twice, **Join** makes them one, with the children and events of both.
 - **Family links**: isolated people or branches, same-sex parents, impossible links.
 - **Inconsistent dates**: death before birth, parent too young, child born after the mother's death…
 - **Fields**: record without a name, unknown sex, unreadable date, empty event.

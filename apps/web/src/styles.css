@@ -347,6 +347,8 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
 .form-grid label, .edit-form > label:not(.checkbox) { font-size: 0.9rem; }
 .edit-form .hint { font-weight: 400; }
 .date-preview { color: var(--accent-text); font-weight: 500; }
+/* Une seule ligne, comme la relecture qui suit : le bouton ne bouge pas quand on quitte le champ. */
+.date-typing { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 input[aria-invalid="true"] { border-color: var(--danger); }
 .checks { border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 12px 10px; margin: 0; }
 .checks legend { font-size: 0.9rem; font-weight: 500; padding: 0 4px; }

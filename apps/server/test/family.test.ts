@@ -62,6 +62,54 @@ describe("family links", () => {
     expect((await relative(other, { relation: "partner", personId: a })).json).toEqual({ error: "already_linked" });
   });
 
+  it("ne crée pas deux fois le même couple quand la conjointe du père devient la mère", async () => {
+    // Moi, mon frère, mon père, puis ma mère ajoutée comme conjointe du père et comme mère du frère.
+    const louis = await person("Louis", "Dupont", "M");
+    const brother = (await relative(louis, { relation: "sibling", newPerson: { given: "Paul", surname: "Dupont", sex: "M" } })).json.personId;
+    const father = (await relative(louis, { relation: "father", newPerson: { given: "Jean", surname: "Dupont" } })).json.personId;
+    const couple = (await relative(father, { relation: "partner", newPerson: { given: "Anne", surname: "Martin", sex: "F" }, kind: "married" })).json;
+    await b.request("POST", "/api/events", { familyId: couple.familyId, type: "MARR", date: "1980" });
+    expect((await record(father)).unions).toHaveLength(2);
+    expect((await relative(brother, { relation: "mother", personId: couple.personId })).status).toBe(200);
+
+    const r = await record(father);
+    expect(r.unions).toHaveLength(1);
+    expect(r.unions[0]).toMatchObject({ kind: "married", partner: { given: "Anne" } });
+    expect(r.unions[0].children.map((c: { given: string }) => c.given).sort()).toEqual(["Louis", "Paul"]);
+    expect(r.unions[0].events).toHaveLength(1);
+    expect((await record(louis)).parents).toHaveLength(1);
+  });
+
+  it("réunit deux enfants saisis à part chez le père quand on leur donne la même mère", async () => {
+    const father = await person("Jean", "Dupont", "M");
+    const kid = async (given: string) => (await relative(father, { relation: "child", newPerson: { given, surname: "Dupont", sex: "M" } })).json.personId;
+    const [louis, paul] = [await kid("Louis"), await kid("Paul")];
+    const anne = await person("Anne", "Martin", "F");
+    await relative(louis, { relation: "mother", personId: anne });
+    await relative(paul, { relation: "mother", personId: anne });
+    const r = await record(anne);
+    expect(r.unions).toHaveLength(1);
+    expect(r.unions[0].children).toHaveLength(2);
+  });
+
+  it("répare un couple déjà saisi deux fois, depuis le contrôle des données", async () => {
+    const father = await person("Jean", "Dupont", "M");
+    const first = (await relative(father, { relation: "partner", newPerson: { given: "Anne", surname: "Martin", sex: "F" } })).json;
+    const alone = (await relative(father, { relation: "child", newPerson: { given: "Louis", surname: "Dupont", sex: "M" } })).json;
+    expect((await b.request("POST", `/api/families/${first.familyId}/merge`, { familyId: alone.familyId })).status).toBe(400);
+    // L'état laissé par les versions précédentes.
+    t.store.db.prepare("UPDATE families SET partner2_id = ? WHERE id = ?").run(first.personId, alone.familyId);
+    for (const [familyId, date] of [[first.familyId, ""], [alone.familyId, "1980"]]) await b.request("POST", "/api/events", { familyId, type: "MARR", date });
+
+    const finding = (await b.request("GET", "/api/checks")).json.findings.find((f: { code: string }) => f.code === "duplicate_couple");
+    expect((await b.request("POST", `/api/families/${finding.otherFamilyId}/merge`, { familyId: finding.familyId })).status).toBe(200);
+    const r = await record(father);
+    expect(r.unions).toHaveLength(1);
+    expect(r.unions[0].children).toHaveLength(1);
+    expect(r.unions[0].events).toHaveLength(1);
+    expect((await b.request("GET", "/api/checks")).json.findings.some((f: { code: string }) => f.code === "duplicate_couple")).toBe(false);
+  });
+
   it("unlinks a child and a partner, and removes an empty couple", async () => {
     const a = await person("Pierre", "Dupont", "M");
     const couple = await relative(a, { relation: "partner", newPerson: { given: "Marie", surname: "Martin", sex: "F" } });

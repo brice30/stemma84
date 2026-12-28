@@ -385,7 +385,7 @@ Le nombre de propositions en attente s'affiche à côté du menu. Pour brancher 
   "help.checks.body": `Stemma84 relit tout l'arbre à chaque ouverture de cet écran et liste ce qui semble faux, chaque fois avec **pourquoi** c'est un problème. Rien n'est modifié automatiquement : il signale, vous décidez.
 
 ## Les onglets
-- **Doublons** : même personne saisie deux fois, couple ou événement en double. Pour deux personnes, **Fusionner** ouvre la fusion : on choisit détail par détail ce qu'on garde, puis on confirme deux fois.
+- **Doublons** : même personne saisie deux fois, couple ou événement en double. Pour deux personnes, **Fusionner** ouvre la fusion : on choisit détail par détail ce qu'on garde, puis on confirme deux fois. Pour un couple saisi deux fois, **Réunir** n'en fait plus qu'un, avec les enfants et les événements des deux.
 - **Liens de famille** : personnes ou branches isolées, parents de même sexe, liens impossibles.
 - **Dates incohérentes** : décès avant la naissance, parent trop jeune, enfant né après la mort de sa mère…
 - **Rubriques** : fiche sans nom, sexe inconnu, date illisible, événement vide.
