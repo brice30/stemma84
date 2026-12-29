@@ -34,6 +34,7 @@ const HELP = [
   ["Sources et images", "Sources and images", [
     ["sources", "Les-sources", "Sources"],
     ["source", "La-fiche-d'une-source", "A-source's-record"],
+    ["actEntry", "Saisir-un-acte", "Entering-a-record"],
     ["media", "Les-médias", "Media"],
   ]],
   ["Suivi", "Follow-up", [

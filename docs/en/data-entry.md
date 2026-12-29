@@ -393,6 +393,44 @@ On an iPad that allows it (iPad Pro M2 or later, iPad Air M2 or later, with the 
 
 The iPad does not pass the other Apple Pencil gestures (squeezing, double tap, rotation) on to websites: only an iPad app could use them.
 
+## Entering a record beside its image
+
+A single page to fill in, beside the image of a **birth**, **baptism**, **marriage**, **death** or **burial** record. For the owner and the editors of the whole tree.
+
+### Opening the page
+
+- **The image is already in the tree**: open it from **Sources**, **Media** or a person's record, then **Enter this record**. What the tree already knows is filled in.
+- **The image is a new file**: **Sources → Enter a record**, then drop or choose the file. It is only filed in the tree when you save. If the same image is already there, Stemma84 says so and offers to open its record.
+
+On a computer and on a tablet held sideways, the image and the page are side by side; on an upright tablet, the image stays at the top and the page scrolls below. Drag the edge of the image to change the split. Zoom with the wheel, two fingers, a double-click or the buttons. A PDF or a TIFF opens in another tab.
+
+### Filling in the page
+
+Choose the type of record, then the date, the place and the people: parents, bride and groom, spouse, and as many witnesses, declarants and godparents as needed. For each, the age, occupation and residence written in the record. Leave empty whatever the record does not say.
+
+As soon as a name is typed, Stemma84 shows similar people **already in the tree**, and why: same name or a name that sounds the same, matching birth, same parents, same spouse. **This is the person** chooses them; **Search the tree** finds someone else. Nothing is linked without your click.
+
+- A main person (child, parents, bride and groom, deceased, spouse) with no record chosen gets a **new person record**.
+- A witness, declarant or godparent with no record chosen is **named in the note** of the record. If the declarant is the father, choose "this is: father" next to their role.
+
+The page is kept on the device until it is saved: you can leave it and come back. The image of a new file is not kept, so it has to be chosen again.
+
+### Checking before saving
+
+This button shows the **list of everything that will be created or changed**, person by person, with the details field by field. Nothing is saved yet.
+
+- **The record and the tree disagree** (date, place, age, parent…): choose **Keep the tree** or **Use the record**. For a different marriage date, a second marriage can be added alongside (civil and religious). An empty field in the tree is simply completed.
+- **Estimated births**: someone whose birth is unknown to the tree is given one, worked out from their age. Untick it to leave it empty. A known birth is never changed by an age; a discrepancy is pointed out.
+- **Possible duplicates**: a new person looks very much like someone in the tree.
+
+If the tree changes in the meantime, the list is rebuilt and shown to you again.
+
+### Saving, then undoing if needed
+
+**Save the record** writes everything at once. The record is cited as the source of every fact; occupations and residences become events dated from the record.
+
+Next: open the person, enter the **next record on this page** (the image and call number are carried over, the record has its own source), or **Undo the whole entry**. Undoing remains possible later in the [history](history.md). It removes the image from the tree, but its file stays on the server until the [clean-up](#clean-up).
+
 ## Conclusions on hard cases
 
 On the record, in **Edit** mode, the **Conclusions** block is for uncertain parentage and records that contradict each other: the **question**, what it is about (father, mother, something else), the **evidence for** and **against** (a sentence and, if any, the record), the **conclusion** and its degree: **certain**, **probable**, **possible** or **unresolved**.

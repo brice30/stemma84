@@ -8,7 +8,8 @@
  * d'un coup en rattachant un dossier d'images déjà classées (FolderImport).
  */
 import { useEffect, useMemo, useState } from "react";
-import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
+import { actOpener } from "../acts/opener.ts";
+import { IconForms, IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
 import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, localeTag, t } from "../i18n.ts";
 import { countTypes, NO_ACT, typeLabel, typeRank } from "../sources/actTypes.ts";
@@ -88,6 +89,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
   const [query, setQuery] = useState("");
   const [viewing, setViewing] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
+  const openAct = actOpener();
   const [version, setVersion] = useState(0);
   const [checks, setChecks] = useState<OrderCheck[]>([]);
 
@@ -270,6 +272,11 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
             <span className="media-viewer-title">
               {current.source?.title ?? current.people.map(nameOf).join(", ")} · {viewing + 1}/{shown.length}
             </span>
+            {canEdit && openAct && current.source && current.source.kind !== "press" && (
+              <button type="button" className="secondary" onClick={() => openAct(current.source!.id)} title={t("actEntry.openHint")}>
+                <IconForms size={16} /> {t("actEntry.open")}
+              </button>
+            )}
             <a className="icon-button" href={fileUrl(current.id)} target="_blank" rel="noopener" title={t("media.original")} aria-label={t("media.original")}>
               <IconExternalLink size={18} />
             </a>

@@ -4,13 +4,15 @@
  * de l'historique (HistoryScreen) l'affichent de la même façon. Le serveur
  * envoie les colonnes de la base ; elles reçoivent ici leur libellé.
  */
-import { dateText, hasText, t, type TextKey } from "../i18n.ts";
+import { ageText, dateText, hasText, t, type TextKey } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
 
 export interface Ref {
   name: string;
   eventType?: string;
   eventLabel?: string | null;
+  /** La personne ou l'union à qui est un événement ou un nom. */
+  ownerId?: string;
 }
 export interface FieldChange {
   column: string;
@@ -32,7 +34,8 @@ const maybe = (key: string): string | null => (hasText(key) ? t(key) : null);
 
 export const refText = (r: Ref | null | undefined): string => (!r ? "" : r.eventType ? `${eventName(r.eventType, r.eventLabel ?? null)} — ${r.name}` : r.name);
 
-function columnLabel(table: string, column: string): string {
+export const tableLabel = (table: string): string => maybe(`preview.table.${table}`) ?? table;
+export function columnLabel(table: string, column: string): string {
   return maybe(`preview.col.${table}.${column}`) ?? maybe(`preview.col.${column}`) ?? column;
 }
 
@@ -41,6 +44,15 @@ const CODES: Record<string, (v: string) => string | null> = {
   "*.sex": (v) => maybe(`edit.sex.${v}`),
   "sources.kind": (v) => maybe(`source.kind.${v}`),
   "sources.nature": (v) => maybe(`source.nature.${v}`),
+  "families.kind": (v) => maybe(`record.union.${v}`),
+  "persons.signature": (v) => maybe(v === "unknown" ? "preview.unknown" : `preview.${v}`),
+  "person_names.type": (v) => maybe(`preview.nameType.${v}`),
+  "events.research_state": (v) => maybe(`edit.research.${v}`),
+  "events.age": (v) => ageText(v),
+  "events.husband_age": (v) => ageText(v),
+  "events.wife_age": (v) => ageText(v),
+  "event_participants.role": (v) => maybe(`participant.${v}`),
+  "citations.quality": (v) => maybe(`quality.${v}`),
   "citations.evidence": (v) => maybe(`evidence.${v}`),
   "family_children.relation": (v) => maybe(`link.childRelation.${v}`),
   "events.type": (v) => eventName(v, null),
@@ -55,7 +67,7 @@ const DATES = new Set(["date_gedcom", "document_date_gedcom"]);
 /** Colonnes oui / non (0 ou 1 dans la base). */
 const FLAG = /^(is_|no_|keep_case$|title_auto$|died_for_france$|father_unfindable$|mother_unfindable$|signed$)/;
 
-function valueText(table: string, column: string, value: unknown, ref?: Ref | null): string {
+export function valueText(table: string, column: string, value: unknown, ref?: Ref | null): string {
   if (ref) return refText(ref);
   if (value === null || value === undefined || value === "") return "—";
   const v = String(value);
@@ -73,7 +85,7 @@ export function ChangeList({ changes, onOpenPerson }: { changes: RowChange[]; on
       {changes.map((c) => (
         <section key={`${c.table}/${c.id}`}>
           <h4>
-            <span className={`diff-kind ${c.kind}`}>{t(`preview.${c.kind}` as TextKey)}</span> {maybe(`preview.table.${c.table}`) ?? c.table} : {c.table === "persons" && onOpenPerson && c.kind !== "delete" ? (
+            <span className={`diff-kind ${c.kind}`}>{t(`preview.${c.kind}` as TextKey)}</span> {tableLabel(c.table)} : {c.table === "persons" && onOpenPerson && c.kind !== "delete" ? (
               <button type="button" className="link" onClick={() => onOpenPerson(c.id)}>
                 {refText(c.subject)}
               </button>

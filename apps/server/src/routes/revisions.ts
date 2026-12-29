@@ -16,7 +16,8 @@
  *                       d'avant. L'annulation est une révision de plus (on peut l'annuler).
  *
  * Annulation propre ou forcée : si une fiche a été modifiée depuis par une autre
- * révision, l'annuler écraserait ce changement plus récent ; la réponse est alors
+ * révision, l'annuler écraserait ce changement plus récent ; et si quelque chose a
+ * été rattaché depuis à une fiche qu'elle a créée, l'annuler le laisserait seul ; la réponse est alors
  * undo_conflict, et force: true annule quand même. Une révision dont le journal
  * n'a pas les valeurs d'avant (synchronisation) ne s'annule pas (undo_unavailable).
  *
@@ -42,17 +43,53 @@ function entriesOf(db: DatabaseSync, id: string): LogEntry[] {
   return db.prepare("SELECT seq, table_name, row_id, payload, previous FROM change_log WHERE revision_id = ? ORDER BY seq").all(id) as unknown as LogEntry[];
 }
 
-/** Les fiches modifiées depuis par une autre révision (ou hors révision). */
+/** Colonnes de l'arbre qui désignent une ligne de chaque table, d'après les clés étrangères du schéma. */
+function referencesTo(db: DatabaseSync): Map<string, { table: string; column: string }[]> {
+  const out = new Map<string, { table: string; column: string }[]>();
+  const tables = db
+    .prepare("SELECT m.name FROM sqlite_master m WHERE m.type = 'table' AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'deleted_at')")
+    .all() as { name: string }[];
+  for (const { name } of tables)
+    for (const k of db.prepare("SELECT \"table\" AS target, \"from\" AS source FROM pragma_foreign_key_list(?)").all(name) as { target: string; source: string }[])
+      out.set(k.target, [...(out.get(k.target) ?? []), { table: name, column: k.source }]);
+  return out;
+}
+
+/**
+ * Les fiches modifiées depuis par une autre révision (ou hors révision), et celles
+ * rattachées depuis à ce que cette révision a créé : l'événement, la source ou
+ * l'enfant ajouté à une personne que l'annulation supprimerait.
+ */
 function laterChanges(db: DatabaseSync, id: string, entries: LogEntry[]): number {
   const last = Math.max(...entries.map((e) => e.seq));
-  const later = db.prepare("SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq > ? AND (revision_id IS NULL OR revision_id <> ?) LIMIT 1");
+  // Le nom des fichiers d'images suit les titres, tout seul : ce n'est pas une modification.
+  const later = db.prepare(
+    `SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq > ? AND (revision_id IS NULL OR revision_id <> ?)
+       AND NOT (table_name = 'media' AND revision_id IS NULL AND payload IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM json_each(change_log.payload) WHERE key <> 'path')) LIMIT 1`,
+  );
   const rows = new Set(entries.map((e) => `${e.table_name}\u0000${e.row_id}`));
-  let n = 0;
+  const found = new Set<string>();
   for (const key of rows) {
     const [table, row] = key.split("\u0000") as [string, string];
-    if (later.get(table, row, last, id)) n++;
+    if (later.get(table, row, last, id)) found.add(key);
   }
-  return n;
+  // Ce que l'annulation supprimerait : créé, ou remis, par cette révision.
+  const earlier = db.prepare("SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq < ? LIMIT 1");
+  const removed = new Map<string, { table: string; row: string }>();
+  for (const e of entries) {
+    const key = `${e.table_name}\u0000${e.row_id}`;
+    if (e.payload === null) removed.delete(key);
+    else if ((e.previous === null && !earlier.get(e.table_name, e.row_id, e.seq)) || (JSON.parse(e.payload) as Values).deleted_at === null) removed.set(key, { table: e.table_name, row: e.row_id });
+  }
+  const references = referencesTo(db);
+  for (const { table, row } of removed.values())
+    for (const r of references.get(table) ?? [])
+      for (const x of db.prepare(`SELECT id FROM ${r.table} WHERE ${r.column} = ? AND deleted_at IS NULL`).all(row) as { id: string }[]) {
+        const key = `${r.table}\u0000${x.id}`;
+        if (!rows.has(key) && later.get(r.table, x.id, last, id)) found.add(key);
+      }
+  return found.size;
 }
 
 /** Une modification sans valeurs d'avant (venue de la synchronisation) : pas d'annulation possible. */

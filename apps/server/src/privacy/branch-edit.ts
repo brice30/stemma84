@@ -82,6 +82,7 @@ const BRANCH_OTHER = new Set([
 /** Lectures qui ne passent pas par la copie limitée, ou n'ont pas de sens pour une branche. */
 const BRANCH_NO_READ = [
   "/api/accounts",
+  "/api/act-entry",
   "/api/backups",
   "/api/cleanup",
   "/api/desktop",

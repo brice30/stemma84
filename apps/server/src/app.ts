@@ -39,6 +39,7 @@ import { tokenRoutes } from "./routes/tokens.ts";
 import { mcpRoutes } from "./routes/mcp.ts";
 import { oauthApiRoutes, oauthRoutes } from "./routes/oauth.ts";
 import { proposalRoutes } from "./routes/proposals.ts";
+import { actEntryRoutes } from "./routes/act-entry.ts";
 import { revisionRoutes } from "./routes/revisions.ts";
 import { timelineRoutes } from "./routes/timeline.ts";
 import { backupRoutes } from "./routes/backups.ts";
@@ -182,6 +183,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(mediaRoutes(store, config.mediaDir, images, thumbnails), { prefix: "/api/media" });
   await app.register(cleanupRoutes(store, config.mediaDir), { prefix: "/api/cleanup" });
   await app.register(sourceImageRoutes(store, config.mediaDir, images), { prefix: "/api/sources" });
+  await app.register(actEntryRoutes(store, config.mediaDir, images), { prefix: "/api/act-entry" });
   await app.register(researchRoutes(store, backups), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(searchLogRoutes(store), { prefix: "/api/search-log" });

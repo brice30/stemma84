@@ -21,6 +21,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **Media renamed and filed automatically** after what they show ([details](docs/en/media-naming.md)).
 - **Places and map**: places index, French towns catalogue and countries to download, OpenStreetMap and IGN, old maps.
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.
+- **Entry from the record**: a single page beside the image, duplicates avoided, a list to approve before saving, undone as a whole.
 - **Conclusions on hard cases** (evidence for and against, degree of certainty, carried into the story) and **associates**: recurring witnesses and neighbours, as leads.
 - **Archive log** and **visit plan**: what has already been read at the archives, and the research to do sorted by repository, town and register, to print or take along on a tablet.
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.

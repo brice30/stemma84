@@ -1,0 +1,231 @@
+/**
+ * L'image de l'acte, à côté de la page de saisie : elle s'agrandit à la molette, à
+ * deux doigts ou par les boutons, et se déplace en la faisant glisser. Son bord se
+ * tire pour partager l'écran autrement (la largeur est retenue sur l'appareil).
+ */
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { t } from "../i18n.ts";
+import { opensAsFile } from "../sources/SourceImages.tsx";
+import { keepInside, pinch, WHOLE, zoomAt, type Point, type ZoomView } from "./zoom.ts";
+
+export interface PaneImage {
+  id: string;
+  url: string;
+  fileName: string;
+  mimeType: string;
+}
+
+/** Même condition que styles.css : l'image au-dessus de la page, et non à côté. */
+const STACKED = "(max-width: 900px), (orientation: portrait)";
+
+export function ImagePane({ images, index, onIndex, children }: { images: PaneImage[]; index: number; onIndex: (i: number) => void; children?: ReactNode }) {
+  const [view, setView] = useState<ZoomView>(WHOLE);
+  const frame = useRef<HTMLDivElement>(null);
+  const fingers = useRef(new Map<number, Point>());
+  const image = images[index];
+  useEffect(() => setView(WHOLE), [image?.id]);
+
+  const change = (next: (v: ZoomView) => ZoomView) =>
+    setView((v) => {
+      const box = frame.current;
+      return box ? keepInside(next(v), { width: box.clientWidth, height: box.clientHeight }) : v;
+    });
+  /** Un point de l'écran, compté depuis le centre du cadre. */
+  const fromCenter = (x: number, y: number): Point => {
+    const r = frame.current!.getBoundingClientRect();
+    return { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 };
+  };
+
+  // La molette agrandit sans faire défiler la page : React ne permet pas de l'arrêter.
+  useEffect(() => {
+    const box = frame.current;
+    if (!box) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      change((v) => zoomAt(v, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), fromCenter(e.clientX, e.clientY)));
+    };
+    box.addEventListener("wheel", wheel, { passive: false });
+    return () => box.removeEventListener("wheel", wheel);
+  }, [image?.id]);
+
+  const down = (e: PointerEvent) => {
+    if (fingers.current.size >= 2) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fingers.current.set(e.pointerId, fromCenter(e.clientX, e.clientY));
+  };
+  const move = (e: PointerEvent) => {
+    const before = fingers.current.get(e.pointerId);
+    if (!before) return;
+    const from = [...fingers.current.values()];
+    const now = fromCenter(e.clientX, e.clientY);
+    fingers.current.set(e.pointerId, now);
+    const to = [...fingers.current.values()];
+    if (to.length === 2) change((v) => pinch(v, [from[0]!, from[1]!], [to[0]!, to[1]!]));
+    else change((v) => (v.scale === 1 ? v : { ...v, x: v.x + now.x - before.x, y: v.y + now.y - before.y }));
+  };
+  const up = (e: PointerEvent) => void fingers.current.delete(e.pointerId);
+  const keys = (e: KeyboardEvent) => {
+    const step = 60;
+    const moves: Record<string, (v: ZoomView) => ZoomView> = {
+      "+": (v) => zoomAt(v, 1.4),
+      "=": (v) => zoomAt(v, 1.4),
+      "-": (v) => zoomAt(v, 1 / 1.4),
+      "0": () => WHOLE,
+      ArrowLeft: (v) => ({ ...v, x: v.x + step }),
+      ArrowRight: (v) => ({ ...v, x: v.x - step }),
+      ArrowUp: (v) => ({ ...v, y: v.y + step }),
+      ArrowDown: (v) => ({ ...v, y: v.y - step }),
+    };
+    const next = moves[e.key];
+    if (!next || e.ctrlKey || e.metaKey || e.altKey || (view.scale === 1 && e.key.startsWith("Arrow"))) return;
+    e.preventDefault();
+    change(next);
+  };
+
+  const asFile = image && opensAsFile(image.mimeType);
+  return (
+    <div className="act-image">
+      {image && (
+        <div className="act-image-bar">
+          {images.length > 1 && (
+            <>
+              <button type="button" className="icon-button" disabled={index === 0} onClick={() => onIndex(index - 1)} title={t("sourceImages.previous")} aria-label={t("sourceImages.previous")}>
+                <IconChevronLeft size={18} />
+              </button>
+              <span className="hint">
+                {index + 1}/{images.length}
+              </span>
+              <button type="button" className="icon-button" disabled={index === images.length - 1} onClick={() => onIndex(index + 1)} title={t("sourceImages.next")} aria-label={t("sourceImages.next")}>
+                <IconChevronRight size={18} />
+              </button>
+            </>
+          )}
+          {!asFile && (
+            <>
+              <button type="button" className="icon-button" disabled={view.scale === 1} onClick={() => change((v) => zoomAt(v, 1 / 1.4))} title={t("sourceImages.zoomOut")} aria-label={t("sourceImages.zoomOut")}>
+                <IconZoomOut size={18} />
+              </button>
+              <button type="button" className="link act-zoom" onClick={() => setView(WHOLE)} title={t("sourceImages.fit")}>
+                {view.scale === 1 ? t("sourceImages.fitShort") : `× ${view.scale.toFixed(1)}`}
+              </button>
+              <button type="button" className="icon-button" onClick={() => change((v) => zoomAt(v, 1.4))} title={t("sourceImages.zoomIn")} aria-label={t("sourceImages.zoomIn")}>
+                <IconZoomIn size={18} />
+              </button>
+            </>
+          )}
+          <a className="icon-button act-image-open" href={image.url} target="_blank" rel="noopener" title={t("sourceImages.newTab")} aria-label={t("sourceImages.newTab")}>
+            <IconExternalLink size={18} />
+          </a>
+        </div>
+      )}
+      {image && !asFile ? (
+        <div
+          ref={frame}
+          className={`act-image-frame${view.scale > 1 ? " zoomed" : ""}`}
+          tabIndex={0}
+          role="group"
+          aria-label={t("actEntry.image")}
+          title={t("actEntry.imageHint")}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onDoubleClick={(e) => (view.scale > 1 ? setView(WHOLE) : change((v) => zoomAt(v, 2.5, fromCenter(e.clientX, e.clientY))))}
+          onKeyDown={keys}
+        >
+          <img src={image.url} alt={t("actEntry.imageAlt", { name: image.fileName })} draggable={false} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} />
+        </div>
+      ) : (
+        <div className="act-image-frame act-image-none">
+          {image ? (
+            <>
+              <IconFile size={40} aria-hidden="true" />
+              <p>{t("actEntry.asFile")}</p>
+              <a className="secondary button" href={image.url} target="_blank" rel="noopener">
+                <IconExternalLink size={16} /> {t("sourceImages.newTab")}
+              </a>
+            </>
+          ) : (
+            children
+          )}
+        </div>
+      )}
+      <Divider />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Le partage
+
+const SHARE_KEY = "stemma84.actShare";
+const DEFAULTS = { side: 50, stacked: 42 };
+type Shares = typeof DEFAULTS;
+const readShares = (): Shares => {
+  try {
+    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(SHARE_KEY) ?? "{}") as Partial<Shares>) };
+  } catch {
+    return DEFAULTS;
+  }
+};
+
+/** Le bord de l'image : à tirer, ou aux flèches du clavier. */
+function Divider() {
+  const [shares, setShares] = useState(readShares);
+  const bar = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(() => matchMedia(STACKED).matches);
+  useEffect(() => {
+    const query = matchMedia(STACKED);
+    const changed = () => setStacked(query.matches);
+    query.addEventListener("change", changed);
+    return () => query.removeEventListener("change", changed);
+  }, []);
+  const side = stacked ? "stacked" : "side";
+  useEffect(() => {
+    const body = bar.current?.closest<HTMLElement>(".act-body");
+    body?.style.setProperty("--act-side", `${shares.side}%`);
+    body?.style.setProperty("--act-stacked", `${shares.stacked}dvh`);
+  }, [shares]);
+  const set = (value: number, keep: boolean) => {
+    const next = { ...shares, [side]: Math.round(Math.min(stacked ? 65 : 70, Math.max(20, value)) * 10) / 10 };
+    setShares(next);
+    if (keep)
+      try {
+        localStorage.setItem(SHARE_KEY, JSON.stringify(next));
+      } catch {
+        // Stockage plein ou fermé : le partage vaut pour cette fois.
+      }
+  };
+  const at = (e: PointerEvent): number => {
+    const pane = bar.current!.parentElement!.getBoundingClientRect();
+    const body = bar.current!.closest(".act-body")!.getBoundingClientRect();
+    return stacked ? ((e.clientY - pane.top) / innerHeight) * 100 : ((e.clientX - body.left) / body.width) * 100;
+  };
+  return (
+    <div
+      ref={bar}
+      className="act-divider"
+      role="separator"
+      tabIndex={0}
+      aria-orientation={stacked ? "horizontal" : "vertical"}
+      aria-valuenow={Math.round(shares[side])}
+      aria-valuemin={20}
+      aria-valuemax={stacked ? 65 : 70}
+      aria-label={t("actEntry.divider")}
+      title={t("actEntry.divider")}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && set(at(e), false)}
+      onPointerUp={(e) => set(at(e), true)}
+      onDoubleClick={() => set(DEFAULTS[side], true)}
+      onKeyDown={(e) => {
+        const step = { ArrowLeft: -3, ArrowUp: -3, ArrowRight: 3, ArrowDown: 3 }[e.key];
+        if (step === undefined) return;
+        e.preventDefault();
+        set(shares[side] + step, true);
+      }}
+    />
+  );
+}

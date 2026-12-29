@@ -26,7 +26,7 @@ Les filtres en haut de l'écran choisissent une période et le compte qui a modi
 
 **Annuler cette modification** remet les valeurs d'avant : une fiche créée est supprimée, une fiche supprimée revient, un champ changé reprend son ancienne valeur. L'annulation est elle-même enregistrée dans l'historique, et peut donc être annulée à son tour.
 
-Si une des fiches a été modifiée depuis, Stemma84 le signale et ne fait rien. **Forcer l'annulation** remet quand même les anciennes valeurs, en écrasant ce qui a été fait ensuite sur ces champs : à réserver aux cas où l'on sait ce que l'on fait.
+Si une des fiches a été modifiée depuis, ou si quelque chose a été rattaché à une fiche que cette modification avait créée (un événement, un enfant…), Stemma84 le signale et ne fait rien. **Forcer l'annulation** remet quand même les anciennes valeurs, en écrasant ce qui a été fait ensuite sur ces champs : à réserver aux cas où l'on sait ce que l'on fait.
 
 Certaines modifications ne s'annulent pas : celles venues d'une synchronisation, dont la valeur d'avant n'est pas connue du serveur, et celles faites avant la version 0.22.0.
 

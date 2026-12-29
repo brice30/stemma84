@@ -34,6 +34,8 @@ import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
+import { ActEntryScreen } from "./acts/ActEntryScreen.tsx";
+import { setActOpener } from "./acts/opener.ts";
 import { setLimitedToBranch, api, isWithoutPassword } from "./api.ts";
 import { NAV, Sidebar } from "./Sidebar.tsx";
 import { TreeSwitcher } from "./settings/TreeSwitcher.tsx";
@@ -52,6 +54,9 @@ interface View {
   /** La fiche s'ouvre directement en mode Modifier (double-clic dans l'arbre). */
   edit?: boolean;
   sourceId?: string;
+  /** Saisir un acte : un autre acte de la page de cette source ; `entry` rouvre une page vide. */
+  otherAct?: boolean;
+  entry?: number;
   treePersonId?: string;
   /** Chronologie filtrée sur une personne ou un lieu. */
   chronoPersonId?: string;
@@ -111,6 +116,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const openTree = (id: string) => go({ screen: "nav.tree", treePersonId: id });
   const openScreen = (key: TextKey) => go({ screen: firstScreen(key) });
   const openSource = (id: string) => go({ screen: "nav.sources", sourceId: id });
+  const openAct = (sourceId?: string, otherAct?: boolean) => go({ screen: "nav.actEntry", sourceId, otherAct, entry: Date.now() });
+  setActOpener(canEditAll ? openAct : null);
   const openPersonId = view.personId;
   const openSourceId = view.sourceId;
   const treePersonId = view.treePersonId;
@@ -190,6 +197,21 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         );
       case "nav.sources":
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.actEntry":
+        if (!canEditAll) return null;
+        return (
+          <ActEntryScreen
+            key={`${openSourceId ?? ""}-${view.otherAct ? 1 : 0}-${view.entry ?? ""}`}
+            sourceId={openSourceId}
+            other={view.otherAct}
+            onOpenAct={openAct}
+            onOpenPerson={(id) => openPerson(id)}
+            onOpenSource={openSource}
+            onOpenHistory={() => openScreen("nav.revisions")}
+            onClose={() => (canBack ? history.back() : openScreen("nav.sources"))}
+            onChanged={() => setTreeVersion((v) => v + 1)}
+          />
+        );
       case "nav.calendar":
         return <CalendarTool />;
       case "nav.story":
@@ -286,7 +308,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         </div>
       )}
       <Sidebar
-        current={current}
+        current={current === "nav.actEntry" ? "nav.sources" : current}
         canEdit={canEdit}
         hidden={user.branch ? ["nav.revisions", "nav.cleanup", "nav.gedcom", "nav.searchLog", ...(user.ai ? [] : ["nav.proposals" as const])] : []}
         proposals={

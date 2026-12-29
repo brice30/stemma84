@@ -393,6 +393,44 @@ Sur un iPad qui le permet (iPad Pro M2 ou plus récent, iPad Air M2 ou plus réc
 
 Les autres gestes de l'Apple Pencil (pression du corps du stylet, double touche, rotation) ne sont pas transmis aux sites web par l'iPad : seule une application iPad pourrait s'en servir.
 
+## Saisir un acte à côté de son image
+
+Une seule page à remplir, à côté de l'image d'un acte de **naissance**, **baptême**, **mariage**, **décès** ou **sépulture**. Réservé au propriétaire et aux éditeurs de tout l'arbre.
+
+### Ouvrir la page
+
+- **L'image est déjà dans l'arbre** : ouvrez-la depuis **Sources**, **Médias** ou la fiche d'une personne, puis **Saisir cet acte**. Ce que l'arbre sait déjà est rempli.
+- **L'image est un nouveau fichier** : **Sources → Saisir un acte**, puis déposez ou choisissez le fichier. Il n'est rangé dans l'arbre qu'à l'enregistrement. Si la même image y est déjà, Stemma84 le dit et propose d'ouvrir son acte.
+
+Sur PC et sur tablette couchée, l'image et la page sont côte à côte ; sur tablette debout, l'image reste en haut et la page défile dessous. Tirez le bord de l'image pour changer le partage. L'image s'agrandit à la molette, à deux doigts, d'un double-clic ou avec les boutons. Un PDF ou un TIFF s'ouvre dans un autre onglet.
+
+### Remplir la page
+
+Choisissez le type d'acte, puis la date, le lieu et les personnes : parents, époux, conjoint, et autant de témoins, déclarants, parrain et marraine que nécessaire. Pour chacun, l'âge, le métier et le domicile écrits dans l'acte. Un acte ne donne pas tout : laissez vide ce qu'il ne dit pas.
+
+Dès qu'un nom est tapé, Stemma84 montre les personnes **déjà dans l'arbre** qui ressemblent, et pourquoi : même nom ou nom qui se prononce pareil, naissance qui concorde, mêmes parents, même conjoint. **C'est cette personne** la choisit ; **Chercher dans l'arbre** en trouve une autre. Rien n'est relié sans votre clic.
+
+- Une personne principale (enfant, parents, époux, défunt, conjoint) sans fiche choisie aura une **nouvelle fiche**.
+- Un témoin, déclarant, parrain ou une marraine sans fiche choisie est **cité par son nom** dans la note de l'acte. Si le déclarant est le père, choisissez « c'est : père » à côté de son rôle.
+
+La page est gardée sur l'appareil jusqu'à l'enregistrement : on peut la quitter et y revenir. L'image d'un nouveau fichier n'est pas gardée, il faudra la choisir à nouveau.
+
+### Vérifier avant d'enregistrer
+
+Ce bouton montre la **liste de tout ce qui sera créé ou modifié**, personne par personne, avec le détail champ par champ. Rien n'est encore enregistré.
+
+- **L'acte et l'arbre se contredisent** (date, lieu, âge, parent…) : choisissez **Garder l'arbre** ou **Prendre l'acte**. Pour une date de mariage différente, un second mariage peut être ajouté à côté (civil et religieux). Un champ vide de l'arbre est simplement complété.
+- **Naissances estimées** : quelqu'un dont l'arbre ignore la naissance en reçoit une, calculée d'après son âge. Décochez-la pour la laisser vide. Une naissance déjà connue n'est jamais changée par un âge ; un écart est signalé.
+- **Doublons possibles** : une nouvelle fiche ressemble beaucoup à une personne de l'arbre.
+
+Si l'arbre change pendant ce temps, la liste est refaite et vous est montrée à nouveau.
+
+### Enregistrer, puis annuler si besoin
+
+**Enregistrer l'acte** écrit tout en une fois. L'acte est cité comme source sur chaque fait ; les métiers et les domiciles deviennent des événements à la date de l'acte.
+
+Ensuite : ouvrir la fiche, saisir l'**acte suivant sur cette page** (l'image et la cote sont reprises, l'acte a sa propre source), ou **Annuler toute la saisie**. L'annulation reste possible plus tard dans [l'historique](historique.md). Elle retire l'image de l'arbre, mais son fichier reste sur le serveur jusqu'au [ménage](#le-ménage).
+
 ## Les conclusions des cas difficiles
 
 Sur la fiche, en mode **Modifier**, le bloc **Conclusions** sert aux filiations incertaines et aux actes qui se contredisent : la **question**, ce sur quoi elle porte (père, mère, autre chose), les **preuves pour** et **contre** (une phrase et, s'il y en a un, l'acte), la **conclusion** et son degré : **certain**, **probable**, **possible** ou **non tranché**.

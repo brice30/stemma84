@@ -162,7 +162,7 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
  * placeFound: the place found on OpenStreetMap or at the IGN (postal code,
  * department and region names, coordinates), used when the place is created.
  */
-function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | null {
+export function placeFor(db: DatabaseSync, body: Body, prefs: Preferences): string | null {
   const id = text(body.placeId, 100);
   if (id) {
     if (!exists(db, "places", id)) throw new Invalid();
@@ -261,6 +261,18 @@ export function deleteEvent(db: DatabaseSync, id: string): boolean {
   return deleteRow(db, "events", id);
 }
 
+/**
+ * Ce qui suit de soi-même un enregistrement, depuis la ligne `since` du journal ;
+ * rend les sources touchées. Aussi pour l'essai à blanc d'un acte (acts/preview.ts).
+ */
+export function settle(db: DatabaseSync, since: number): Set<string> {
+  const touched = sourcesTouchedSince(db, since);
+  refreshSourceTitles(db, touched);
+  // Les recherches suivent les sources des actes : trouvées quand l'acte est cité, rouvertes sinon.
+  followCitations(db, eventsWithCitationChanges(db, since));
+  return touched;
+}
+
 /** Runs a change for an editor; turns Invalid into 400 / 404 / 422 answers. */
 /**
  * Une proposition de l'IA acceptée est rejouée avec cet en-tête (routes/proposals.ts) :
@@ -307,10 +319,7 @@ export function edit(
         if (refusal) throw new Invalid(refusal);
         // Les titres des sources suivent les noms, les événements et les citations.
         if (outcome !== false) {
-          touched = sourcesTouchedSince(store.db, since);
-          refreshSourceTitles(store.db, touched);
-          // Les recherches suivent les sources des actes : trouvées quand l'acte est cité, rouvertes sinon.
-          followCitations(store.db, eventsWithCitationChanges(store.db, since));
+          touched = settle(store.db, since);
         }
         return outcome;
       } finally {

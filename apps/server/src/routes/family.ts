@@ -33,7 +33,7 @@ const RELATIONS: Relation[] = ["father", "mother", "partner", "child", "sibling"
 const KINDS = ["married", "unmarried", "unknown"];
 const CHILD_RELATIONS = ["biological", "adopted", "foster", "legitimated", "unknown"];
 
-interface FamilyRow {
+export interface FamilyRow {
   id: string;
   partner1_id: string | null;
   partner2_id: string | null;
@@ -46,7 +46,7 @@ function family(db: DatabaseSync, id: string): FamilyRow | null {
 }
 
 /** Families where the person is a child. */
-function parentFamilies(db: DatabaseSync, id: string): FamilyRow[] {
+export function parentFamilies(db: DatabaseSync, id: string): FamilyRow[] {
   return db
     .prepare(
       `SELECT f.id, f.partner1_id, f.partner2_id FROM family_children c JOIN families f ON f.id = c.family_id AND f.deleted_at IS NULL
@@ -84,18 +84,18 @@ function reach(start: string, next: (id: string) => string[]): Set<string> {
   }
   return seen;
 }
-const ancestors = (db: DatabaseSync, id: string) => reach(id, (p) => parentsOf(db, p));
+export const ancestors = (db: DatabaseSync, id: string) => reach(id, (p) => parentsOf(db, p));
 const descendants = (db: DatabaseSync, id: string) => reach(id, (p) => childrenOf(db, p));
 
 /** The father and the mother of a family: by sex when known, otherwise partner1 / partner2. */
-function roles(db: DatabaseSync, f: FamilyRow): { father: string | null; mother: string | null; fatherSlot: "partner1_id" | "partner2_id"; motherSlot: "partner1_id" | "partner2_id" } {
+export function roles(db: DatabaseSync, f: FamilyRow): { father: string | null; mother: string | null; fatherSlot: "partner1_id" | "partner2_id"; motherSlot: "partner1_id" | "partner2_id" } {
   const swapped = sexOf(db, f.partner1_id) === "F" || sexOf(db, f.partner2_id) === "M";
   return swapped
     ? { father: f.partner2_id, mother: f.partner1_id, fatherSlot: "partner2_id", motherSlot: "partner1_id" }
     : { father: f.partner1_id, mother: f.partner2_id, fatherSlot: "partner1_id", motherSlot: "partner2_id" };
 }
 
-function addChild(db: DatabaseSync, familyId: string, childId: string, relation: string): void {
+export function addChild(db: DatabaseSync, familyId: string, childId: string, relation: string): void {
   const already = db.prepare("SELECT 1 FROM family_children WHERE family_id = ? AND child_id = ? AND deleted_at IS NULL").get(familyId, childId);
   if (already) throw new Invalid("already_linked");
   const last = db.prepare("SELECT MAX(position) AS p FROM family_children WHERE family_id = ? AND deleted_at IS NULL").get(familyId);
@@ -103,12 +103,12 @@ function addChild(db: DatabaseSync, familyId: string, childId: string, relation:
 }
 
 /** A new couple; a man goes first, as in GEDCOM (HUSB). */
-function newFamily(db: DatabaseSync, a: string | null, b: string | null, kind = "unknown"): string {
+export function newFamily(db: DatabaseSync, a: string | null, b: string | null, kind = "unknown"): string {
   const [p1, p2] = sexOf(db, a) === "F" || sexOf(db, b) === "M" ? [b, a] : [a, b];
   return insertRow(db, "families", { partner1_id: p1, partner2_id: p2, kind });
 }
 
-function createPerson(db: DatabaseSync, prefs: Preferences, data: Body, sex: string | null): string {
+export function createPerson(db: DatabaseSync, prefs: Preferences, data: Body, sex: string | null): string {
   const format = names(prefs);
   const given = text(data.given, 200);
   const surname = text(data.surname, 200);
@@ -121,7 +121,7 @@ function createPerson(db: DatabaseSync, prefs: Preferences, data: Body, sex: str
 }
 
 /** Met une personne à la place libre d'un couple, et réunit ce couple à celui que les deux formaient peut-être déjà. */
-function fillPlace(db: DatabaseSync, familyId: string, slot: "partner1_id" | "partner2_id", personId: string): void {
+export function fillPlace(db: DatabaseSync, familyId: string, slot: "partner1_id" | "partner2_id", personId: string): void {
   updateRow(db, "families", familyId, { [slot]: personId });
   for (let other = sameCouple(db, familyId); other; other = sameCouple(db, familyId)) fuseFamilies(db, familyId, other);
 }
@@ -211,7 +211,7 @@ function addRelative(db: DatabaseSync, baseId: string, body: Body, prefs: Prefer
   }
 }
 
-function unlink(db: DatabaseSync, familyId: string, personId: string): boolean {
+export function unlink(db: DatabaseSync, familyId: string, personId: string): boolean {
   const f = family(db, familyId);
   if (!f) return false;
   const link = db.prepare("SELECT id FROM family_children WHERE family_id = ? AND child_id = ? AND deleted_at IS NULL").get(familyId, personId);

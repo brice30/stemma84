@@ -9,7 +9,8 @@
  */
 import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
+import { actOpener } from "../acts/opener.ts";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconForms, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
 import { useImageRemoval } from "../media/DeleteMedia.tsx";
 import { useFileDrop } from "./fileDrop.ts";
@@ -355,6 +356,7 @@ export function Viewer({
     return () => observer.disconnect();
   }, [image?.id, zoom, natural]);
   const dirty = draft !== saved;
+  const openAct = actOpener();
 
   const go = useCallback(
     (step: number) => {
@@ -515,6 +517,19 @@ export function Viewer({
         {editable && !editing && (
           <button type="button" className="secondary" onClick={() => setEditing(true)}>
             <IconWriting size={16} /> {t("transcribe.start")}
+          </button>
+        )}
+        {editable && sourceId && openAct && (
+          <button
+            type="button"
+            className="secondary"
+            title={t("actEntry.openHint")}
+            onClick={() => {
+              if (dirty && !confirm(t("transcribe.unsaved"))) return;
+              openAct(sourceId);
+            }}
+          >
+            <IconForms size={16} /> {t("actEntry.open")}
           </button>
         )}
         <button ref={closeButton} type="button" className="icon-button" onClick={close} title={t("common.close")} aria-label={t("common.close")}>

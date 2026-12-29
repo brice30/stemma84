@@ -179,6 +179,17 @@ Les images de l'acte sont renommées en même temps que le titre ; leur nom d'or
 Si une source est citée par deux événements du même type pour des personnes différentes (deux mariages pour un seul acte), son titre garde les personnes de son titre d'origine, ou ne change plus. **Contrôle des données** la signale : retirez la citation erronée.`,
 
   // ---------------------------------------------------------------------------
+  "help.actEntry.title": "Saisir un acte",
+  "help.actEntry.body": `Remplir une seule page à côté de l'image d'un acte : naissance, baptême, mariage, décès ou sépulture.
+
+- Ouvrez l'acte depuis **Sources**, **Médias** ou la fiche d'une personne, puis **Saisir cet acte** ; ou **Saisir un acte**, en haut de la liste des sources, pour partir d'un nouveau fichier.
+- L'image s'agrandit à la molette ou à deux doigts. Tirez son bord pour lui donner plus ou moins de place.
+- Dès qu'un nom est tapé, les personnes ressemblantes de l'arbre sont proposées avec la raison. Rien n'est relié sans votre clic : choisissez **C'est cette personne**, sinon une nouvelle fiche sera créée.
+- Un témoin, un déclarant, un parrain ou une marraine sans fiche est cité par son nom dans la note de l'acte. S'il s'agit du père ou d'une autre personne de la page, dites-le dans la liste à côté de son rôle.
+- **Vérifier avant d'enregistrer** montre tout ce qui sera créé ou modifié. Quand l'acte et l'arbre se contredisent, c'est vous qui choisissez. Rien n'est écrit avant **Enregistrer l'acte**.
+- Une naissance est estimée d'après l'âge quand l'arbre n'en a pas ; décochez-la pour la laisser vide.
+- L'acte est cité comme source sur chaque fait. **Annuler toute la saisie** retire tout d'un coup ; plus tard, passez par Suivi → Historique.
+- Votre page est gardée sur cet appareil tant qu'elle n'est pas enregistrée. L'image d'un nouveau fichier, elle, est à choisir à nouveau.`,
   "help.source.title": "La fiche d'une source",
   "help.source.body": `Tout ce que l'on sait d'une source : ses références, ses images, sa transcription, et qui la cite.
 

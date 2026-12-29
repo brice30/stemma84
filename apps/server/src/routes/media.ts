@@ -109,7 +109,7 @@ export function formatNotice(convertedFrom: string | undefined, pages: number): 
 }
 
 /** Lit le fichier envoyé en base64 (ou en « data URL ») et vérifie sa taille. */
-function decodeUpload(value: unknown, max: number): Buffer {
+export function decodeUpload(value: unknown, max: number): Buffer {
   if (typeof value !== "string" || value.length === 0) throw new Invalid("invalid");
   const data = Buffer.from(value.replace(/^data:[^,]*,/, ""), "base64");
   if (data.length === 0) throw new Invalid("invalid");

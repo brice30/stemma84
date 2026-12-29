@@ -8,7 +8,8 @@
  * « Transcrire » ouvre l'image et le texte côte à côte (Viewer).
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconBook2, IconExternalLink, IconFilter, IconLock, IconPencil, IconPlus, IconSearch, IconWriting, IconX } from "@tabler/icons-react";
+import { actOpener } from "../acts/opener.ts";
+import { IconBook2, IconExternalLink, IconFilter, IconForms, IconLock, IconPencil, IconPlus, IconSearch, IconWriting, IconX } from "@tabler/icons-react";
 import { api, isLimitedToBranch } from "../api.ts";
 import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
@@ -175,6 +176,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const [flags] = useState(readSourceFlags);
   const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [creating, setCreating] = useState(false);
+  const openNewAct = actOpener();
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -220,6 +222,11 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
           {canEdit && !isLimitedToBranch() && (
             <button className="link" onClick={() => setCreating(true)}>
               <IconPlus size={14} /> {t("sources.new")}
+            </button>
+          )}
+          {canEdit && openNewAct && (
+            <button className="link" onClick={() => openNewAct()} title={t("actEntry.openHint")}>
+              <IconForms size={14} /> {t("actEntry.title")}
             </button>
           )}
         </div>
@@ -352,6 +359,7 @@ function SourceView({
 
   const pictures = source.images.filter((i) => !opensAsFile(i.mimeType));
   const press = source.kind === "press";
+  const openAct = actOpener();
   /** Événements que l'acte prouve : une personne nommée est reliée à l'un d'eux. */
   const targets = source.citations.flatMap((c) =>
     c.eventId && c.eventType ? [{ eventId: c.eventId, label: `${eventName(c.eventType, c.eventLabel)} — ${c.people.map((p) => p.name).join(` ${t("common.and")} `)}` }] : [],
@@ -404,6 +412,11 @@ function SourceView({
         </div>
         {canEdit && (
           <span className="record-tools">
+            {openAct && !press && (
+              <button type="button" className="secondary" onClick={() => openAct(source.id)} title={t("actEntry.openHint")}>
+                <IconForms size={16} /> {t("actEntry.open")}
+              </button>
+            )}
             <button type="button" className="secondary" onClick={() => setTranscribing(pictures.length > 0 ? 0 : -1)} title={t("transcribe.hint")}>
               <IconWriting size={16} /> {t("transcribe.start")}
             </button>

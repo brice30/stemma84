@@ -40,7 +40,7 @@ export interface SourceSummary {
 
 export const SOURCE_KINDS = ["civil", "parish", "military", "notarial", "census", "press", "other"] as const;
 const NATURES = ["original", "copy", "index", "transcription", "other"] as const;
-const REPOSITORY_KINDS = ["AD", "AM", "AN", "SHD", "press", "private", "online", "other"] as const;
+export const REPOSITORY_KINDS = ["AD", "AM", "AN", "SHD", "press", "private", "online", "other"] as const;
 const EVIDENCE = ["direct", "indirect", "negative", "unknown"] as const;
 const LEVELS = [3, 2, 1, 0] as const;
 

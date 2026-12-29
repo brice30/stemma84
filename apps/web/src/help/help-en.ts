@@ -171,6 +171,17 @@ The record's images are renamed along with the title; their original name is kep
 
 If a source is cited by two events of the same type for different people (two marriages for a single record), its title keeps the people of its original title, or no longer changes. **Data check** flags it: remove the wrong citation.`,
 
+  "help.actEntry.title": "Entering a record",
+  "help.actEntry.body": `Fill in a single page beside the image of a record: birth, baptism, marriage, death or burial.
+
+- Open the record from **Sources**, **Media** or a person's page, then **Enter this record**; or **Enter a record**, at the top of the source list, to start from a new file.
+- Zoom the image with the wheel or two fingers. Drag its edge to give it more or less room.
+- As soon as a name is typed, similar people in the tree are suggested with the reason. Nothing is linked without your click: choose **This is the person**, otherwise a new person will be created.
+- A witness, declarant, godfather or godmother without a person record is named in the note of the record. If it is the father or someone else on the page, say so in the list next to their role.
+- **Check before saving** shows everything that will be created or changed. When the record and the tree disagree, you choose. Nothing is written before **Save the record**.
+- A birth is estimated from the age when the tree has none; untick it to leave it empty.
+- The record is cited as the source of every fact. **Undo the whole entry** removes everything at once; later, go to Follow-up → History.
+- Your page is kept on this device until it is saved. The image of a new file has to be chosen again.`,
   "help.source.title": "A source's record",
   "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.
 

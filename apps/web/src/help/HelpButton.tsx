@@ -22,6 +22,7 @@ export type HelpTopic =
   | "tree"
   | "sources"
   | "source"
+  | "actEntry"
   | "media"
   | "places"
   | "research"

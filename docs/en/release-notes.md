@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.37.0
+
+- **Entering a record beside its image**: a single page for a birth, baptism, marriage, death or burial, with the parents, witnesses, ages, occupations and residences. From Sources, Media or a person's record (**Enter this record**), or starting from a new file. On a computer and on a tablet.
+- **Fewer duplicates**: people already in the tree are suggested with the reasons; you choose, nothing is linked by itself.
+- **Checking before saving**: the list of everything that will be created or changed, and a choice to make when the record and the tree disagree. The record is cited as the source of every fact.
+- **Undo the whole entry** in one click, right away or later in the history. The history also warns when something has since been attached to a record it would remove.
+
 ## 0.36.0
 
 - **Conclusions on hard cases**: on a person's record, note the question, the evidence for and against with their records, your conclusion and its degree (certain, probable, possible, unresolved). The family story takes it up and says clearly what is only probable.

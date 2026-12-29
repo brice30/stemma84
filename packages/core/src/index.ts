@@ -4,6 +4,7 @@ export * from "./media-naming.ts";
 export * from "./media-file-clues.ts";
 export * from "./source-title.ts";
 export * from "./entry-format.ts";
+export * from "./name-match.ts";
 export * from "./preferences.ts";
 export * from "./dates.ts";
 export * from "./ages.ts";

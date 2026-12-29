@@ -26,7 +26,7 @@ The filters at the top of the screen choose a period and the account that made t
 
 **Undo this change** puts the previous values back: a record created is deleted, a deleted record comes back, a changed field takes its former value again. The undo is itself recorded in the history, and can therefore be undone in turn.
 
-If one of the records has been changed since, Stemma84 says so and does nothing. **Force the undo** puts the former values back all the same, overwriting what was done afterwards on those fields: keep it for when you know what you are doing.
+If one of the records has been changed since, or if something has been attached to a record this change had created (an event, a child…), Stemma84 says so and does nothing. **Force the undo** puts the former values back all the same, overwriting what was done afterwards on those fields: keep it for when you know what you are doing.
 
 Some changes cannot be undone: those from a synchronisation, whose previous value the server does not know, and those made before version 0.22.0.
 

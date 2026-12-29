@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.37.0
+
+- **Saisir un acte à côté de son image** : une seule page pour une naissance, un baptême, un mariage, un décès ou une sépulture, avec les parents, témoins, âges, métiers et domiciles. Depuis Sources, Médias ou une fiche (**Saisir cet acte**), ou à partir d'un nouveau fichier. Sur PC et sur tablette.
+- **Moins de doublons** : les personnes déjà dans l'arbre sont proposées avec les raisons ; vous choisissez, rien n'est relié tout seul.
+- **Vérifier avant d'enregistrer** : la liste de tout ce qui sera créé ou modifié, et un choix à faire quand l'acte et l'arbre se contredisent. L'acte est cité comme source sur chaque fait.
+- **Annuler toute la saisie** d'un clic, tout de suite ou plus tard dans l'historique. L'historique prévient aussi quand quelque chose a été rattaché depuis à une fiche qu'il retirerait.
+
 ## 0.36.0
 
 - **Conclusions des cas difficiles** : sur la fiche, notez la question, les preuves pour et contre avec leurs actes, votre conclusion et son degré (certain, probable, possible, non tranché). Le récit de famille la reprend et dit clairement ce qui n'est que probable.

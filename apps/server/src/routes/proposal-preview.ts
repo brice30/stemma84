@@ -22,6 +22,8 @@ export interface Ref {
   name: string;
   eventType?: string;
   eventLabel?: string | null;
+  /** La personne ou l'union à qui est un événement ou un nom. */
+  ownerId?: string;
 }
 
 export interface FieldChange {
@@ -90,13 +92,13 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
     case "persons":
       return { name: personName(db, id) };
     case "person_names":
-      return { name: `${str(r.given)} ${str(r.surname)}`.trim() || personName(db, r.person_id) };
+      return { name: `${str(r.given)} ${str(r.surname)}`.trim() || personName(db, r.person_id), ownerId: str(r.person_id) };
     case "families":
       return { name: familyName(db, id) };
     case "family_children":
       return { name: `${personName(db, r.child_id)} (${familyName(db, r.family_id)})` };
     case "events":
-      return { name: r.person_id ? personName(db, r.person_id) : familyName(db, r.family_id), eventType: str(r.type), eventLabel: (r.label as string | null) ?? null };
+      return { name: r.person_id ? personName(db, r.person_id) : familyName(db, r.family_id), eventType: str(r.type), eventLabel: (r.label as string | null) ?? null, ownerId: str(r.person_id ?? r.family_id) };
     case "multiple_births":
       return { name: (JSON.parse(str(r.member_ids)) as string[]).map((m) => personName(db, m)).join(", ") };
     case "event_participants":
