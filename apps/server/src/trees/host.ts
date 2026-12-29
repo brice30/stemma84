@@ -64,7 +64,7 @@ export class TreeError extends Error {
 
 type Row = Record<string, SQLInputValue>;
 /** Ce qui permet de se connecter, copié d'un arbre à l'autre pour le propriétaire. */
-const CREDENTIALS = ["display_name", "password_hash", "must_change_password", "totp_secret", "totp_enabled", "totp_last_step", "recovery_codes", "updated_at"];
+const CREDENTIALS = ["display_name", "password_hash", "must_change_password", "totp_secret", "totp_enabled", "totp_last_step", "recovery_codes", "reset_key", "updated_at"];
 const ownerRow = (db: DatabaseSync) => db.prepare("SELECT * FROM users WHERE role = 'owner' AND kind = 'account' AND disabled_at IS NULL").get() as Row | undefined;
 
 function readTreeFile(dir: string): TreeFile {

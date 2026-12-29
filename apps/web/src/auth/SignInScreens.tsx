@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, type SignedIn } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { AuthFooter } from "./AuthFooter.tsx";
+import { ForgottenPasswordScreen } from "./ForgottenPassword.tsx";
 
 export function SetupScreen({
   onDone,
@@ -75,11 +76,13 @@ export function LoginScreen({
   onDone,
   notice,
   hint,
+  desktop,
   version,
 }: {
   onDone: (result: SignedIn) => void;
   notice?: string | null;
   hint?: string | null;
+  desktop?: "alone" | "server";
   version?: string;
 }) {
   const [username, setUsername] = useState("");
@@ -87,6 +90,8 @@ export function LoginScreen({
   const [code, setCode] = useState("");
   const [needsCode, setNeedsCode] = useState(false);
   const [remember, setRemember] = useState(false);
+  const [forgotten, setForgotten] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -104,6 +109,22 @@ export function LoginScreen({
     }
   };
 
+  if (forgotten)
+    return (
+      <ForgottenPasswordScreen
+        initialUsername={username}
+        desktop={desktop}
+        version={version}
+        onBack={() => setForgotten(false)}
+        onDone={(name) => {
+          setUsername(name);
+          setPassword("");
+          setError(null);
+          setResetDone(true);
+          setForgotten(false);
+        }}
+      />
+    );
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={submit}>
@@ -114,6 +135,7 @@ export function LoginScreen({
             {notice}
           </p>
         )}
+        {resetDone && <p className="success" role="status">{t("auth.forgot.done")}</p>}
         {hint && <p className="hint">{hint}</p>}
         <label>
           {t("auth.username")}
@@ -136,6 +158,9 @@ export function LoginScreen({
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>
           {t("auth.login.submit")}
+        </button>
+        <button type="button" className="link" onClick={() => setForgotten(true)}>
+          {t("auth.forgot.open")}
         </button>
       </form>
       <AuthFooter version={version} />

@@ -171,6 +171,12 @@ To work without a connection, install the Windows application on the laptop and 
 
 ## Lost password
 
+**With a recovery key** (created beforehand in **Settings → Security**): click **Forgotten your password?** when signing in, type the key and choose a new password. Nothing to do on the server.
+
+**Editor or reader account**: the owner gives a new temporary password in **Settings → Accounts and sharing**.
+
+**Owner without a recovery key**: a command on the server.
+
 On a Synology, without SSH: Container Manager → **Container** → `stemma84` → **Details** → **Terminal** tab → **Create**, then type (two-factor authentication can be turned off at the same time if the phone is lost):
 
 ```

@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.32.1
+
+- **Mot de passe oublié ?** Un lien sur l'écran de connexion permet d'en choisir un nouveau avec une **clé de secours**. Créez cette clé d'avance dans **Réglages → Sécurité** et notez-la : elle n'est affichée qu'une fois et ne sert qu'une fois. Un message le rappelle au propriétaire tant qu'il n'en a pas. Le code du téléphone, s'il est activé, reste demandé.
+- Sans clé, l'écran indique quoi faire : demander un mot de passe provisoire au propriétaire, ou passer par le serveur.
+
 ## 0.32.0
 
 - **Application Windows : deux modes de travail**, au choix à l'installation. **Seul sur ce PC** : l'arbre est sur le PC, sans serveur ni Internet. **Relié à mon serveur** : vous travaillez directement sur l'arbre du serveur, comme dans le navigateur. Le choix se change ensuite dans le menu **Fichier → Mode de travail**.

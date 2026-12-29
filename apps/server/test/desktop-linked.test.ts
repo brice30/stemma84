@@ -95,6 +95,11 @@ describe("compte du serveur sur le PC", () => {
     expect((await l.request("POST", "/api/auth/login", { username: OWNER.username, password: NEXT_PASSWORD })).status).toBe(200);
   });
 
+  it("renvoie au serveur pour un mot de passe oublié", async () => {
+    await signIn();
+    expect((await l.request("POST", "/api/auth/reset", { username: OWNER.username, key: "x", password: "tortue lanterne horizon" })).json).toEqual({ error: "password_on_server" });
+  });
+
   it("n'installe rien quand le serveur refuse ou ne répond pas", async () => {
     expect((await signIn({ password: "pas le bon mot de passe" })).json).toEqual({ error: "invalid_credentials" });
     expect((await signIn({ url: "ftp://serveur.test" })).json).toEqual({ error: "bad_url" });

@@ -84,6 +84,7 @@ const PUBLIC_ROUTES = new Set([
   "GET /api/auth/status",
   "POST /api/auth/setup",
   "POST /api/auth/login",
+  "POST /api/auth/reset",
   "POST /api/auth/link",
 ]);
 

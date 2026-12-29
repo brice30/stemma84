@@ -602,6 +602,12 @@ Each device has its own countries: they are neither backed up nor synchronised. 
 1. Type the current password, then the new one twice (at least 12 characters; a phrase of a few words is safer and easier to remember).
 2. Save. Other devices are signed out.
 
+## Preparing for a forgotten password
+1. Click **Create my recovery key** and type your current password.
+2. **Write the key down** on paper or keep it in a password manager: it is shown only once.
+
+The day you forget the password, click **Forgotten your password?** when signing in, type the key and choose a new one. The key works only once: create another one afterwards. The phone code, if turned on, is still asked for.
+
 ## Turning on two-factor authentication
 On top of the password, a 6-digit code given by an app on your phone. Essential if Stemma84 can be reached from the Internet.
 1. Install an authenticator app on the phone (Google Authenticator, Microsoft Authenticator, or your password manager's).

@@ -85,6 +85,7 @@ export function AuthGate({
     setStatus({
       setupRequired: false,
       version: status?.version,
+      desktop: status?.desktop,
       user: result.user,
       csrfToken: result.csrfToken,
       obligation: result.obligation,
@@ -112,6 +113,7 @@ export function AuthGate({
       <LoginScreen
         onDone={signedIn}
         notice={linkError}
+        desktop={status.desktop}
         hint={status.desktop === "server" ? t("sync.signIn.localCopy") : null}
         version={status.version}
       />

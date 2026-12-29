@@ -154,3 +154,58 @@ describe("two-factor authentication", () => {
     await proxied.close();
   });
 });
+
+describe("forgotten password", () => {
+  const NEW = "tortue lanterne horizon";
+  const keyOf = async (b: ReturnType<typeof browser>) => (await b.request("POST", "/api/auth/reset-key", { password: OWNER.password })).json.key as string;
+
+  it("chooses a new password with the key, once, and signs every device out", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    expect((await b.request("GET", "/api/auth/status")).json.user.hasResetKey).toBe(false);
+    expect((await b.request("POST", "/api/auth/reset-key", { password: "pas le bon mot" })).json).toEqual({ error: "invalid_credentials" });
+    const key = await keyOf(b);
+    expect(key).toMatch(/^([a-z2-9]{5}-){3}[a-z2-9]{5}$/);
+    expect(String(t.store.db.prepare("SELECT reset_key FROM users").get()?.reset_key)).not.toContain(key.slice(0, 5));
+    expect((await b.request("GET", "/api/auth/status")).json.user.hasResetKey).toBe(true);
+
+    const other = browser(t.app);
+    const typed = key.toUpperCase().replaceAll("-", " ");
+    // Un mot de passe refusé ne consomme pas la clé.
+    expect((await other.request("POST", "/api/auth/reset", { username: OWNER.username, key: typed, password: "court" })).json).toEqual({ error: "password_too_short" });
+    expect((await other.request("POST", "/api/auth/reset", { username: OWNER.username, key: typed, password: NEW })).status).toBe(200);
+    expect((await b.request("GET", "/api/backups")).status).toBe(401);
+    expect((await other.request("POST", "/api/auth/reset", { username: OWNER.username, key, password: NEW })).status).toBe(401);
+    expect((await other.request("POST", "/api/auth/login", OWNER)).status).toBe(401);
+    expect((await other.request("POST", "/api/auth/login", { ...OWNER, password: NEW })).json.user.hasResetKey).toBe(false);
+  });
+
+  it("answers the same for an unknown name, an account without key and a wrong key, then slows down", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const guess = { username: OWNER.username, key: "", password: NEW };
+    const answers = [
+      await b.request("POST", "/api/auth/reset", guess),
+      await b.request("POST", "/api/auth/reset", { ...guess, username: "inconnu", key: "abcde" }),
+    ];
+    await keyOf(b);
+    answers.push(await b.request("POST", "/api/auth/reset", { ...guess, key: "abcde-abcde-abcde-abcde" }));
+    for (const a of answers) expect([a.status, a.json]).toEqual([401, { error: "invalid_reset_key" }]);
+    let last = 401;
+    for (let i = 0; i < 20 && last === 401; i++) last = (await b.request("POST", "/api/auth/reset", guess)).status;
+    expect(last).toBe(429);
+  });
+
+  it("replaces the previous key, and still asks for the phone code", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const { secret } = (await b.request("POST", "/api/auth/two-factor/start", {})).json;
+    await b.request("POST", "/api/auth/two-factor/enable", { code: totpCode(secret, Math.floor(Date.now() / 30_000)) });
+    const first = await keyOf(b);
+    const second = await keyOf(b);
+    const other = browser(t.app);
+    expect((await other.request("POST", "/api/auth/reset", { username: OWNER.username, key: first, password: NEW })).status).toBe(401);
+    expect((await other.request("POST", "/api/auth/reset", { username: OWNER.username, key: second, password: NEW })).status).toBe(200);
+    expect((await other.request("POST", "/api/auth/login", { ...OWNER, password: NEW })).json).toEqual({ error: "code_required" });
+  });
+});

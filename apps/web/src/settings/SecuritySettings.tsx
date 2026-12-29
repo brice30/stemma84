@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import qrcode from "qrcode-generator";
 import { api, type User } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey, hasText } from "../i18n.ts";
+import { ResetKeySettings } from "./ResetKey.tsx";
 
 export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
   const [current, setCurrent] = useState("");
@@ -134,6 +135,8 @@ export function SecuritySettings({ user, onChanged }: { user: User; onChanged: (
   const [enrolling, setEnrolling] = useState(false);
   return (
     <div className="settings-section">
+      <h2>{t("security.resetKey.title")}</h2>
+      <ResetKeySettings user={user} onChanged={onChanged} />
       <h2>{t("security.2fa.title")}</h2>
       <p>{user.totpEnabled ? t("security.2fa.on") : t("security.2fa.off")}</p>
       {!user.totpEnabled &&

@@ -163,6 +163,18 @@ describe("comptes", () => {
     expect((await me.request("GET", "/api/persons")).status).toBe(200);
   });
 
+  it("change le mot de passe oublié dans tous les arbres, et déconnecte partout", async () => {
+    const { path: at } = await create("Cousins");
+    const { key } = (await me.request("POST", `${at}api/auth/reset-key`, { password: OWNER.password })).json;
+    expect((await me.request("GET", `${at}api/persons`)).status).toBe(200);
+    // La clé créée dans un arbre vaut dans l'autre.
+    expect((await visitor().request("POST", "/api/auth/reset", { username: "Proprietaire", key, password: NEW_PASSWORD })).status).toBe(200);
+    expect((await me.request("GET", "/api/persons")).status).toBe(401);
+    expect((await me.request("GET", `${at}api/persons`)).status).toBe(401);
+    expect((await visitor().request("POST", `${at}api/auth/reset`, { username: OWNER.username, key, password: NEW_PASSWORD })).status).toBe(401);
+    expect((await visitor().request("POST", `${at}api/auth/login`, { ...OWNER, password: NEW_PASSWORD })).status).toBe(200);
+  });
+
   it("déconnecte de tous les arbres à la fois", async () => {
     const { path: at } = await create("Cousins");
     expect((await me.request("GET", `${at}api/persons`)).status).toBe(200);

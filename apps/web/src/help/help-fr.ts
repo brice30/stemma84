@@ -623,6 +623,12 @@ Chaque appareil a ses pays : ils ne sont ni sauvegardés ni synchronisés. Un li
 1. Tapez le mot de passe actuel, puis le nouveau deux fois (12 caractères au moins ; une phrase de quelques mots est plus sûre et plus facile à retenir).
 2. Enregistrez. Les autres appareils sont déconnectés.
 
+## Prévoir un mot de passe oublié
+1. Cliquez sur **Créer ma clé de secours** et tapez votre mot de passe actuel.
+2. **Notez la clé** sur papier ou dans un gestionnaire de mots de passe : elle n'est affichée qu'une fois.
+
+Le jour où vous oubliez le mot de passe, cliquez sur **Mot de passe oublié ?** à la connexion, tapez la clé et choisissez-en un nouveau. La clé ne sert qu'une fois : créez-en ensuite une autre. Le code du téléphone, s'il est activé, reste demandé.
+
 ## Activer la double authentification
 En plus du mot de passe, un code à 6 chiffres donné par une application de votre téléphone. Indispensable si Stemma84 est accessible depuis Internet.
 1. Installez sur le téléphone une application d'authentification (Google Authenticator, Microsoft Authenticator, ou celle de votre gestionnaire de mots de passe).

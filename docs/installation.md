@@ -171,6 +171,12 @@ Pour travailler sans connexion, installez l'application Windows sur le portable 
 
 ## Mot de passe perdu
 
+**Avec une clé de secours** (créée d'avance dans **Réglages → Sécurité**) : cliquez sur **Mot de passe oublié ?** à la connexion, tapez la clé et choisissez un nouveau mot de passe. Rien à faire sur le serveur.
+
+**Compte éditeur ou lecteur** : le propriétaire donne un nouveau mot de passe provisoire dans **Réglages → Comptes et partage**.
+
+**Propriétaire sans clé de secours** : une commande sur le serveur.
+
 Sur Synology, sans SSH : Container Manager → **Conteneur** → `stemma84` → **Détails** → onglet **Terminal** → **Créer**, puis tapez (la double authentification peut être coupée en même temps si le téléphone est perdu) :
 
 ```

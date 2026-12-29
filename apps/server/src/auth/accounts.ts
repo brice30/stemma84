@@ -5,7 +5,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { ReaderShows } from "../privacy/reader-view.ts";
-import { hashPassword, randomToken, sha256 } from "../security/crypto.ts";
+import { hashPassword, randomToken, sameSecret, sha256 } from "../security/crypto.ts";
 
 export type Role = "owner" | "editor" | "reader";
 
@@ -18,6 +18,8 @@ export interface User {
   kind: "account" | "link";
   totpEnabled: boolean;
   mustChangePassword: boolean;
+  /** Une clé de secours est prête en cas de mot de passe oublié. */
+  hasResetKey: boolean;
   /** Lecteur ou lien : ce que le propriétaire a choisi de lui montrer en plus. */
   shows: ReaderShows;
 }
@@ -28,6 +30,7 @@ export interface UserRow extends User {
   totpSecret: string | null;
   totpLastStep: number | null;
   recoveryCodes: string[];
+  resetKey: string | null;
 }
 
 const showsOf = (row: Record<string, unknown>): ReaderShows => ({
@@ -45,6 +48,8 @@ function toUserRow(row: Record<string, unknown>): UserRow {
     kind: row.kind === "link" ? "link" : "account",
     totpEnabled: row.totp_enabled === 1,
     mustChangePassword: row.must_change_password === 1,
+    hasResetKey: Boolean(row.reset_key),
+    resetKey: (row.reset_key as string | null) ?? null,
     shows: showsOf(row),
     passwordHash: String(row.password_hash),
     totpSecret: (row.totp_secret as string | null) ?? null,
@@ -63,6 +68,7 @@ export function publicUser(u: UserRow): User {
     kind: u.kind,
     totpEnabled: u.totpEnabled,
     mustChangePassword: u.mustChangePassword,
+    hasResetKey: u.hasResetKey,
     shows: u.shows,
   };
 }
@@ -233,14 +239,34 @@ export function setPendingTotpSecret(db: DatabaseSync, userId: string, secret: s
   );
 }
 
+/** Letters and digits that cannot be confused when read on paper (no 0/o, 1/l/i). */
+const PAPER_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const paperCode = (groups: number) =>
+  Array.from({ length: groups }, () => Array.from({ length: 5 }, () => PAPER_ALPHABET[randomInt(PAPER_ALPHABET.length)]).join("")).join("-");
+
+/** Nouvelle clé de secours (99 bits) ; l'ancienne ne vaut plus. Montrée une seule fois : seule son empreinte est gardée. */
+export function createResetKey(db: DatabaseSync, userId: string): string {
+  const key = paperCode(4);
+  db.prepare("UPDATE users SET reset_key = ?, updated_at = ? WHERE id = ?").run(resetKeyHash(key), new Date().toISOString(), userId);
+  return key;
+}
+/** Tapée depuis une feuille : majuscules, espaces et tirets n'ont pas d'importance. */
+const resetKeyHash = (typed: string) => sha256(typed.toLowerCase().replace(/[^a-z0-9]/g, ""));
+export const isResetKey = (user: UserRow, typed: string): boolean => user.resetKey !== null && sameSecret(user.resetKey, resetKeyHash(typed));
+
+/** Change le mot de passe avec la clé de secours, qui ne sert plus ensuite. */
+export async function resetWithKey(db: DatabaseSync, user: UserRow, password: string): Promise<boolean> {
+  const hash = await hashPassword(password);
+  // La clé est vérifiée et retirée d'un coup : deux demandes en même temps ne passent pas toutes les deux.
+  const done = db
+    .prepare("UPDATE users SET password_hash = ?, must_change_password = 0, reset_key = NULL, updated_at = ? WHERE id = ? AND reset_key = ?")
+    .run(hash, new Date().toISOString(), user.id, user.resetKey);
+  return done.changes === 1;
+}
+
 /** Turns 2FA on and returns ten single-use recovery codes, shown once. */
 export function enableTotp(db: DatabaseSync, userId: string, step: number): string[] {
-  // Letters and digits that cannot be confused when read on paper (no 0/o, 1/l/i).
-  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
-  const codes = Array.from({ length: 10 }, () => {
-    const raw = Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]).join("");
-    return `${raw.slice(0, 5)}-${raw.slice(5)}`;
-  });
+  const codes = Array.from({ length: 10 }, () => paperCode(2));
   db.prepare(
     "UPDATE users SET totp_enabled = 1, totp_last_step = ?, recovery_codes = ?, updated_at = ? WHERE id = ?",
   ).run(step, JSON.stringify(codes.map((c) => sha256(c))), new Date().toISOString(), userId);

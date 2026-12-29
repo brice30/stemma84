@@ -92,6 +92,8 @@ export interface User {
   kind: "account" | "link";
   totpEnabled: boolean;
   mustChangePassword: boolean;
+  /** Une clé de secours est prête en cas de mot de passe oublié. */
+  hasResetKey: boolean;
 }
 
 export interface AuthStatus {

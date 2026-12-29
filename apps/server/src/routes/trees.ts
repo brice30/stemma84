@@ -16,7 +16,7 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { ServerConfig } from "../config.ts";
 import { audit } from "../auth/audit.ts";
-import { deleteAllSessions, deleteSession, findSession } from "../auth/accounts.ts";
+import { deleteAllSessions, deleteSession, findOwner, findSession } from "../auth/accounts.ts";
 import { readCookie } from "../auth/guard.ts";
 import { TreeError, type OpenTree, type TreeHost } from "../trees/host.ts";
 import { MAIN_TREE } from "../trees/paths.ts";
@@ -168,6 +168,14 @@ export function shareOwnerAccount(app: FastifyInstance, host: TreeHost, config: 
     if (!path.startsWith("/api/auth/")) return;
     const others = host.trees.filter((t) => t !== from);
     for (const to of others) host.shareCredentials(from, to);
+    if (path === "/api/auth/reset") {
+      // Mot de passe oublié : personne n'est connecté, on reconnaît le propriétaire à son identifiant.
+      const typed = (request.body as { username?: unknown } | undefined)?.username;
+      const owner = findOwner(from.store.realDb);
+      if (!owner || typeof typed !== "string" || typed.trim().toLowerCase() !== owner.username.toLowerCase()) return;
+      for (const to of others.filter((t) => host.ownerId(t) === owner.id)) deleteAllSessions(to.store.realDb, owner.id);
+      return;
+    }
     const user = request.user;
     if (user?.role !== "owner" || !request.session) return;
     for (const to of others.filter((t) => host.ownerId(t) === user.id)) {

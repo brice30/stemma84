@@ -7,6 +7,8 @@
  *   POST /link             ouvre une session de lecture avec le jeton d'un lien de partage
  *   POST /logout
  *   POST /password         changes one's password (signs out the other devices)
+ *   POST /reset-key        crée la clé de secours (mot de passe demandé), montrée une fois
+ *   POST /reset            mot de passe oublié : en choisit un nouveau avec la clé de secours
  *   GET  /sessions         devices signed in to one's account
  *   DELETE /sessions/:id   signs one of them out
  *   POST /two-factor/start    creates a secret to type or scan in the authenticator app
@@ -27,6 +29,7 @@ import { SERVER_VERSION } from "./health.ts";
 import {
   clearFailures,
   countUsers,
+  createResetKey,
   createSession,
   createUser,
   deleteAllSessions,
@@ -36,11 +39,13 @@ import {
   findUserById,
   findUserByName,
   findShareLink,
+  isResetKey,
   listSessions,
   lockedFor,
   publicUser,
   recordFailure,
   recordTotpStep,
+  resetWithKey,
   setPassword,
   setPendingTotpSecret,
   useRecoveryCode,
@@ -100,6 +105,9 @@ export const authRoutes =
       const u = publicUser(user);
       return { user: u, csrfToken: session.csrfToken, obligation: pendingObligation(u, config) };
     };
+
+    /** Copie d'un serveur (application Windows) : le mot de passe est celui du serveur, il ne se change pas ici. */
+    const onServer = config.desktop && config.desktopMode === "server";
 
     app.get("/status", async (request) => {
       const user = request.user ?? null;
@@ -200,6 +208,46 @@ export const authRoutes =
       await setPassword(store.db, user.id, next);
       deleteAllSessions(store.db, user.id, request.session?.id);
       audit(store.db, { action: "password_changed", userId: user.id, username: user.username, ip: request.ip });
+      return { ok: true };
+    });
+
+    app.post("/reset-key", async (request, reply) => {
+      const user = findUserById(store.db, request.user!.id)!;
+      if (user.kind !== "account" || !request.session) return reply.code(403).send({ error: "forbidden" });
+      if (onServer) return reply.code(409).send({ error: "password_on_server" });
+      // Une session laissée ouverte ne doit pas suffire à se fabriquer un accès durable.
+      const keys = [`user:${user.username.toLowerCase()}`, `ip:${request.ip}`];
+      const wait = lockedFor(store.db, keys);
+      if (wait > 0) return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
+      if (!(await verifyPassword(field(request, "password"), user.passwordHash))) {
+        recordFailure(store.db, keys);
+        return reply.code(400).send({ error: "invalid_credentials" });
+      }
+      const key = createResetKey(store.db, user.id);
+      audit(store.db, { action: "reset_key_created", userId: user.id, username: user.username, ip: request.ip });
+      return { key };
+    });
+
+    app.post("/reset", async (request, reply) => {
+      if (onServer) return reply.code(409).send({ error: "password_on_server" });
+      const username = field(request, "username").trim();
+      const password = field(request, "password");
+      const keys = [`user:${username.toLowerCase()}`, `ip:${request.ip}`];
+      const wait = lockedFor(store.db, keys);
+      if (wait > 0) return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
+      const problem = passwordProblem(password, username);
+      if (problem) return reply.code(400).send({ error: problem });
+      const user = findUserByName(store.db, username);
+      // Même réponse pour un identifiant inconnu, un compte sans clé et une mauvaise clé.
+      if (!user || !isResetKey(user, field(request, "key")) || !(await resetWithKey(store.db, user, password))) {
+        recordFailure(store.db, keys);
+        audit(store.db, { action: "login_failed", username, ip: request.ip, detail: { reason: "invalid_reset_key" } });
+        return reply.code(401).send({ error: "invalid_reset_key" });
+      }
+      clearFailures(store.db, keys);
+      deleteAllSessions(store.db, user.id);
+      audit(store.db, { action: "password_reset_with_key", userId: user.id, username: user.username, ip: request.ip });
+      // Pas de session ici : la connexion qui suit demande aussi le code du téléphone, s'il y en a un.
       return { ok: true };
     });
 

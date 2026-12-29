@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.32.1
+
+- **Forgotten your password?** A link on the sign-in screen lets you choose a new one with a **recovery key**. Create this key beforehand in **Settings → Security** and write it down: it is shown only once and works only once. A message reminds the owner until there is one. The phone code, if turned on, is still asked for.
+- Without a key, the screen says what to do: ask the owner for a temporary password, or go through the server.
+
 ## 0.32.0
 
 - **Windows application: two working modes**, chosen during installation. **On this PC only**: the tree is on the PC, without a server or the Internet. **Linked to my server**: you work directly on the server's tree, as in the browser. You can change this later in the **File → Working mode** menu.
