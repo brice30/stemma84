@@ -41,7 +41,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Consanguinité, implexe, « nos familles se croisent-elles ? » : list_related_couples. Jumeaux, triplés : list_multiple_births. Un lien n'est donné que s'il est établi dans l'arbre ; n'en déduisez jamais un du seul nom de famille.
 - Les sources (actes) ont une transcription, une cote et une vue : get_source.
 - Personnes nommées dans un acte sans en être le sujet (témoins, parrain, marraine, déclarant, officiant, parent cité) : si elles sont dans l'arbre, proposez add_participant sur l'événement de l'acte. Un même nom ne suffit pas : vérifiez l'âge, le métier, le domicile ou la parenté écrits dans l'acte, et dites dans doubt ce qui reste incertain. Regardez d'abord mentions (get_source) pour ne pas refaire un lien. Pour la presse, cite_source reste la règle.
-- Lire et transcrire un acte : vous voyez les images vous-même, sans que l'utilisateur ait à les ouvrir. list_media liste les images de l'arbre avec leurs noms (filtre untranscribed : les actes pas encore transcrits) ; get_source donne celles d'un acte ; list_import_files celles du dossier d'import. view_image montre d'abord la page entière réduite (une image à la fois : le serveur n'en traite que peu en même temps, ne les demandez pas en parallèle) ; lisez ensuite l'écriture partie par partie (region, en bandes horizontales d'un quart ou d'un cinquième de la page, plus petites pour un passage difficile ; enhance pour une encre pâle, rotate pour une page de travers). Transcrivez ligne à ligne, sans moderniser l'orthographe, avec les conventions de Stemma84 : [illisible], [?] après un mot douteux, [sic], […] pour un passage omis. Une page porte souvent plusieurs actes : ne transcrivez que celui de la source. Proposez ensuite update_source avec transcription, et dans la raison la cote, la vue et ce qui reste douteux. Si la source a déjà une transcription, montrez les différences au lieu de la remplacer sans le dire. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections.
+- Lire et transcrire un acte : vous voyez les images vous-même, sans que l'utilisateur ait à les ouvrir. list_media liste les images de l'arbre avec leurs noms (filtre untranscribed : les actes pas encore transcrits) ; get_source donne celles d'un acte ; list_import_files celles du dossier d'import. view_image montre d'abord la page entière réduite (une image à la fois : le serveur n'en traite que peu en même temps, ne les demandez pas en parallèle) ; lisez ensuite l'écriture partie par partie (region, en bandes horizontales d'un quart ou d'un cinquième de la page, plus petites pour un passage difficile ; enhance pour une encre pâle, rotate pour une page de travers). Transcrivez ligne à ligne, sans moderniser l'orthographe, avec les conventions de Stemma84 : [illisible], [?] après un mot douteux, [sic], […] pour un passage omis. Une page porte souvent plusieurs actes : ne transcrivez que celui de la source. Proposez ensuite update_source avec transcription, et dans la raison la cote, la vue et ce qui reste douteux. Si la source a déjà une transcription, montrez les différences au lieu de la remplacer sans le dire. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections. Ce qui a déjà été parcouru aux archives, avec ou sans résultat, est dans list_search_log : consultez-le avant de conseiller un registre à dépouiller ou de proposer une recherche. Quand l'utilisateur vous dit avoir dépouillé un registre, proposez create_search_log ; n'en proposez jamais pour un registre qu'il n'a pas parcouru lui-même, et ne tenez pas la lecture d'un seul acte pour le dépouillement d'un registre.
 - Pour proposer des recherches et des corrections, partez de find_leads, puis vérifiez dans les actes (get_source, get_person) :
   · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
@@ -186,7 +186,7 @@ export const OPERATIONS = {
     method: "POST",
     path: () => "/api/research",
     target: false,
-    fields: "personId ou familyId, eventId (l'événement de l'arbre dont on cherche l'acte, quand il existe : la recherche se fermera seule quand il aura une source), eventType, expectedDate, departmentCode, whereToSearch, register, estimatedView, url, priority (1 à 5), notes",
+    fields: "personId ou familyId, eventId (l'événement de l'arbre dont on cherche l'acte, quand il existe : la recherche se fermera seule quand il aura une source), eventType, expectedDate, departmentCode, whereToSearch, register, repositoryId (le dépôt d'archives, list_repositories ; sans lui : les AD du département), estimatedView, url, priority (1 à 5), notes",
   },
   update_research: { method: "PATCH", path: (id: string) => `/api/research/${id}`, target: true, fields: "status (todo, in_progress, found, not_found), foundCallNumber, notes, priority" },
   delete_research: {
@@ -195,6 +195,19 @@ export const OPERATIONS = {
     target: false,
     fields:
       "targetId = la recherche (list_research), ou ids : une liste d'identifiants (500 au plus), pour une seule proposition. L'événement, la source et les citations restent ; l'utilisateur peut annuler depuis l'historique. Pour les recherches trouvées (status found) ; pas pour les introuvables (not_found), dont les notes disent où l'on a déjà cherché, sauf si l'utilisateur le demande",
+  },
+  create_search_log: {
+    method: "POST",
+    path: () => "/api/search-log",
+    target: false,
+    fields:
+      "journal des dépouillements (ce que l'utilisateur a parcouru aux archives) : commune (obligatoire), acts (obligatoire : liste parmi birth, marriage, death, tables, census, military, notary, other), yearFrom (obligatoire), yearTo, result (obligatoire : found, nothing, partial = à reprendre), departmentCode, searchedFor (noms ou actes cherchés), register (cote, vues), url, searchedOn (AAAA-MM-JJ), notes (lacunes, ce qui a été trouvé). Vérifiez d'abord list_search_log",
+  },
+  update_search_log: {
+    method: "PATCH",
+    path: (id: string) => `/api/search-log/${id}`,
+    target: true,
+    fields: "les mêmes que create_search_log ; targetId = la ligne (list_search_log). Par exemple terminer un registre « à reprendre »",
   },
   create_correction: {
     method: "POST",
@@ -255,8 +268,9 @@ const EVENT_FIELDS = [
 ] as const;
 const RESEARCH_FIELDS = [
   "eventType", "expectedDate", "departmentCode", "whereToSearch", "register", "estimatedView", "landmark", "toCompare",
-  "origin", "foundCallNumber", "notes", "url", "priority", "registerReliability", "status",
+  "origin", "foundCallNumber", "notes", "url", "priority", "registerReliability", "status", "repositoryId",
 ] as const;
+const SEARCH_LOG_FIELDS = ["commune", "departmentCode", "acts", "yearFrom", "yearTo", "result", "searchedFor", "register", "url", "searchedOn", "notes"] as const;
 
 /**
  * Champs que chaque opération accepte dans `fields` (ceux que lit la route de
@@ -286,6 +300,8 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   create_research: ["personId", "familyId", "eventId", ...RESEARCH_FIELDS],
   update_research: RESEARCH_FIELDS,
   delete_research: ["ids"],
+  create_search_log: SEARCH_LOG_FIELDS,
+  update_search_log: SEARCH_LOG_FIELDS,
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
   fetch_media: ["url", "urls", "sourceId", "eventId", "newSource", "view", "callNumber", "title", "pageUrl", "newRepository"],
@@ -526,6 +542,28 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       annotations: readOnly,
     },
     async ({ status }) => call("GET", "/api/research", undefined, (list: Record<string, unknown>[]) => (status ? list.filter((r) => r.status === status) : list)),
+  );
+
+  server.registerTool(
+    "list_search_log",
+    {
+      title: "Journal des dépouillements",
+      description:
+        "Les registres que l'utilisateur a déjà parcourus aux archives, avec ou sans résultat : commune, département, types d'actes (acts), années, résultat (found, nothing, partial = à reprendre), ce qui était cherché, cote, remarques. À consulter avant de conseiller une recherche. Filtres facultatifs : commune (sans accents), year (une année couverte), act.",
+      inputSchema: {
+        commune: z.string().max(200).optional(),
+        year: z.number().int().min(1000).max(2100).optional(),
+        act: z.enum(["birth", "marriage", "death", "tables", "census", "military", "notary", "other"]).optional(),
+      },
+      annotations: readOnly,
+    },
+    async ({ commune, year, act }) =>
+      call("GET", "/api/search-log", undefined, (list: { commune: string; acts: string[]; yearFrom: number; yearTo: number }[]) => {
+        const words = fold(commune ?? "").split(/[-\s]+/).filter(Boolean);
+        return list.filter(
+          (e) => words.every((w) => fold(e.commune).includes(w)) && (!year || (e.yearFrom <= year && year <= e.yearTo)) && (!act || e.acts.includes(act)),
+        );
+      }),
   );
 
   server.registerTool(

@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.35.0
+
+- **Journal des dépouillements** (**Suivi → Dépouillements**) : notez ce que vous avez parcouru aux archives (commune, types d'actes, années, résultat), même sans rien trouver, et retrouvez d'un filtre si vous avez déjà regardé.
+- **Feuille de route** (**Suivi → Feuille de route**) : vos recherches à faire, rangées par dépôt d'archives, commune et registre, à imprimer ou à consulter sur la tablette. Les registres déjà dépouillés d'après le journal sont signalés.
+- **Avec Claude** : il consulte le journal avant de vous conseiller un registre, et peut proposer d'y noter ou d'y compléter un dépouillement, que vous validez.
+- Une recherche peut indiquer son **dépôt d'archives** ; sans choix, ce sont les Archives départementales de son département.
+
 ## 0.34.0
 
 - **Récit de famille** (menu **Outils → Récit**) : Stemma84 raconte une partie de l'arbre en phrases, à lire, à imprimer ou à enregistrer en PDF. Choisissez une personne, puis ses ancêtres, un seul côté, ses descendants, ses parents avec ses frères et sœurs et leurs enfants, ou elle seule. Chaque fait renvoie à sa source ; ce qui n'en a pas est signalé, et les questions encore ouvertes sont réunies à la fin. Photos, images des actes, notes et index sont au choix. Les personnes vivantes en sont absentes, sauf si vous cochez la case.

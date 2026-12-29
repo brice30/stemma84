@@ -45,6 +45,8 @@ const CODES: Record<string, (v: string) => string | null> = {
   "family_children.relation": (v) => maybe(`link.childRelation.${v}`),
   "events.type": (v) => eventName(v, null),
   "research_tasks.event_type": (v) => eventName(v, null),
+  "search_log.acts": (v) => v.split(",").map((a) => maybe(`searchLog.act.${a}`) ?? a).join(", "),
+  "search_log.result": (v) => maybe(`searchLog.result.${v}`),
 };
 const DATES = new Set(["date_gedcom", "document_date_gedcom"]);
 /** Colonnes oui / non (0 ou 1 dans la base). */

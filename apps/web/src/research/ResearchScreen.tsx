@@ -45,6 +45,10 @@ export interface Task {
   id: string;
   /** L'acte visé, quand la recherche en a un. */
   eventId: string | null;
+  /** Le dépôt choisi, et celui retenu pour la feuille de route. */
+  repositoryId: string | null;
+  repository: { id: string; name: string } | null;
+  commune: string | null;
   priority: number;
   personId: string | null;
   familyId: string | null;
@@ -486,7 +490,10 @@ const asText = (v: string | null | undefined) => v ?? "";
 
 function TaskForm({ task, onDone, onCancel, onDelete }: { task: Task | null; onDone: () => void; onCancel: () => void; onDelete?: () => void }) {
   const [person, setPerson] = useState<PersonListItem | null>(null);
+  const [repositories, setRepositories] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => void api<{ id: string; name: string }[]>("GET", "/api/repositories").then(setRepositories, () => setRepositories([])), []);
   const [d, setD] = useState({
+    repositoryId: asText(task?.repositoryId),
     priority: task?.priority ?? 3,
     eventType: asText(task?.eventType),
     expectedDate: asText(task?.expectedDate),
@@ -554,6 +561,16 @@ function TaskForm({ task, onDone, onCancel, onDelete }: { task: Task | null; onD
         </Field>
         <Field label={t("research.department")}>
           <input value={d.departmentCode} onChange={(e) => set({ departmentCode: e.target.value })} maxLength={3} inputMode="text" />
+        </Field>
+        <Field label={t("roadmap.repository")}>
+          <select value={d.repositoryId} onChange={(e) => set({ repositoryId: e.target.value })}>
+            <option value="">{t("roadmap.automatic")}</option>
+            {repositories.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label={t("research.register")}>
           <input value={d.register} onChange={(e) => set({ register: e.target.value })} />

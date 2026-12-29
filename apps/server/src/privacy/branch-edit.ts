@@ -86,6 +86,7 @@ const BRANCH_NO_READ = [
   "/api/media/import",
   "/api/media/refile",
   "/api/revisions",
+  "/api/search-log",
   "/api/sync",
 ];
 

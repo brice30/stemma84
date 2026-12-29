@@ -21,6 +21,8 @@ import { StoryScreen } from "./tools/StoryScreen.tsx";
 import { SourcesScreen } from "./sources/SourcesScreen.tsx";
 import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
 import { ResearchScreen } from "./research/ResearchScreen.tsx";
+import { SearchLogScreen } from "./research/SearchLogScreen.tsx";
+import { RoadmapScreen } from "./research/RoadmapScreen.tsx";
 import { TreeScreen } from "./tree/TreeScreen.tsx";
 import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
@@ -207,6 +209,10 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         );
       case "nav.research":
         return <ResearchScreen key={view.filter ?? ""} initialDepartment={view.filter} canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.roadmap":
+        return <RoadmapScreen key={treeVersion} canReadLog={canEditAll} onOpenPerson={openPerson} />;
+      case "nav.searchLog":
+        return <SearchLogScreen key={treeVersion} />;
       case "nav.media":
         return <MediaScreen key={view.filter ?? ""} initialUnused={view.filter === "unused"} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.places":
@@ -279,7 +285,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       <Sidebar
         current={current}
         canEdit={canEdit}
-        hidden={user.branch ? ["nav.revisions", "nav.cleanup", "nav.gedcom", ...(user.ai ? [] : ["nav.proposals" as const])] : []}
+        hidden={user.branch ? ["nav.revisions", "nav.cleanup", "nav.gedcom", "nav.searchLog", ...(user.ai ? [] : ["nav.proposals" as const])] : []}
         proposals={
           batch && !batch.finished
             ? { text: `${batch.done}/${batch.total}`, label: t("proposals.progress", { done: batch.done, total: batch.total }), working: true }

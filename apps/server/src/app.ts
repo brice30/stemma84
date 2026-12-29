@@ -14,6 +14,7 @@ import { refreshSourceTitles } from "./sources/titles.ts";
 import { transaction } from "./tree/write.ts";
 import { splitStoredOccupations } from "./persons/occupations.ts";
 import { correctionRoutes, researchRoutes } from "./routes/research.ts";
+import { searchLogRoutes } from "./routes/search-log.ts";
 import { treeRoutes } from "./routes/tree.ts";
 import { kinshipRoutes } from "./routes/kinship.ts";
 import { compactRoutes } from "./routes/compact.ts";
@@ -181,6 +182,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(sourceImageRoutes(store, config.mediaDir, images), { prefix: "/api/sources" });
   await app.register(researchRoutes(store, backups), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
+  await app.register(searchLogRoutes(store), { prefix: "/api/search-log" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });
   await app.register(kinshipRoutes(store), { prefix: "/api/tree" });
   await app.register(compactRoutes(store), { prefix: "/api/tree" });

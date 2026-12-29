@@ -25,6 +25,8 @@ export type HelpTopic =
   | "media"
   | "places"
   | "research"
+  | "searchLog"
+  | "roadmap"
   | "corrections"
   | "proposals"
   | "history"

@@ -352,6 +352,9 @@ export const repositoryRoutes =
         if (!exists(db, "repositories", request.params.id)) return false;
         const moved = db.prepare("SELECT id FROM sources WHERE repository_id = ? AND deleted_at IS NULL").all(request.params.id) as { id: string }[];
         for (const s of moved) updateRow(db, "sources", s.id, { repository_id: into });
+        for (const r of db.prepare("SELECT id FROM research_tasks WHERE repository_id = ? AND deleted_at IS NULL").all(request.params.id) as { id: string }[]) {
+          updateRow(db, "research_tasks", r.id, { repository_id: into });
+        }
         deleteRow(db, "repositories", request.params.id);
         return { ok: true, moved: moved.length };
       }),

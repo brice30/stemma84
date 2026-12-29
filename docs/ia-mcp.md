@@ -4,7 +4,7 @@
 
 Stemma84 n'embarque aucune intelligence artificielle et ne demande aucune clé d'API. Il publie un **serveur MCP** (Model Context Protocol, le protocole ouvert qui relie un assistant à des outils). Un assistant comme Claude s'y branche pour :
 
-- lire l'arbre : chercher une personne, lire sa fiche, son ascendance et sa descendance, un lien de parenté, les couples apparentés et les croisements entre branches (`list_related_couples`), les jumeaux et triplés (`list_multiple_births`), une chronologie, les sources et leurs transcriptions, les lieux, les recherches à faire, les corrections, le contrôle des données, le tableau de bord ;
+- lire l'arbre : chercher une personne, lire sa fiche, son ascendance et sa descendance, un lien de parenté, les couples apparentés et les croisements entre branches (`list_related_couples`), les jumeaux et triplés (`list_multiple_births`), une chronologie, les sources et leurs transcriptions, les lieux, les recherches à faire, le journal des dépouillements, les corrections, le contrôle des données, le tableau de bord ;
 - **proposer** des modifications : un événement trouvé dans un acte, une transcription, une recherche à faire, une correction… Rien ne change dans l'arbre tant que vous n'avez pas accepté la proposition dans Stemma84.
 
 ## 1. Créer un jeton
@@ -152,6 +152,8 @@ Claude lit aussi les coupures de presse. Sur une page entière de journal, il ch
 Un avis paraît souvent quelques jours après l'événement : sans autre date, Claude écrit « avant le » suivi de la date du numéro. Voir [saisie.md](saisie.md#les-articles-de-presse).
 
 ### Les recherches et corrections que Claude propose
+
+- **Le journal des dépouillements** : Claude le lit (`list_search_log`) pour ne pas vous renvoyer vers un registre déjà parcouru. Dites-lui « j'ai parcouru les mariages de Saint-Fictif de 1793 à 1802, rien trouvé » : il propose la ligne (`create_search_log`) ou complète une ligne existante (`update_search_log`), que vous acceptez comme le reste.
 
 L'outil **find_leads** donne à Claude les pistes que Stemma84 repère lui-même. Claude les vérifie dans les actes, puis propose :
 

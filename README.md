@@ -26,6 +26,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Personnes nommées dans un acte** (témoins, parrains, déclarants…) reliées à leur fiche, avec des propositions tirées de la transcription.
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)), par type d'acte et département ; médiathèque filtrée par type d'acte ; écran **Ménage** pour les sources et les images qui ne servent à rien.
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
+- **Journal des dépouillements** et **feuille de route** : ce qui a déjà été lu aux archives, et les recherches à faire rangées par dépôt, commune et registre, à imprimer ou à emporter sur la tablette.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.
 - **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Claude lit aussi les images des actes pour les transcrire. Toute modification proposée est validée par l'utilisateur, avec un aperçu avant / après (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
 - **Récit de famille** : une partie de l'arbre racontée en phrases, avec ses sources, ses photos et ses index, à imprimer ou à enregistrer en PDF.

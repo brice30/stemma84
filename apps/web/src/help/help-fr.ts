@@ -273,6 +273,35 @@ En saisissant un événement, le champ **Lieu** propose sous lui les lieux possi
 Les fonds de carte viennent d'Internet : ces services voient la zone affichée, jamais les noms de l'arbre.`,
 
   // ---------------------------------------------------------------------------
+  "help.searchLog.title": "Le journal des dépouillements",
+  "help.searchLog.body": `Ce que vous avez déjà parcouru aux archives, avec ou sans résultat, pour ne pas relire deux fois le même registre.
+
+## Noter un dépouillement
+1. Cliquez sur **Nouveau dépouillement**.
+2. Indiquez la **commune**, les **années** et les **types d'actes** parcourus. Une seule année : laissez « À l'année » vide.
+3. Choisissez le **résultat** : **Trouvé**, **Rien trouvé** ou **À reprendre** (registre pas terminé).
+4. Au besoin, ajoutez ce que vous cherchiez, la cote et les vues, le lien vers le registre, les lacunes constatées.
+
+## Ai-je déjà regardé ?
+Tapez la commune ou le nom cherché, puis choisissez un type d'acte et une **année** : seules les lignes qui couvrent cette année restent.
+
+## Différence avec les Recherches
+Les **Recherches** disent ce qu'il reste à trouver pour une personne. Le journal dit ce qui a été lu, registre par registre. Il n'est rattaché à aucune personne, ne passe pas dans l'export GEDCOM et n'est pas montré aux lecteurs ni aux comptes limités à une branche.
+
+## Avec Claude
+Si vous avez branché un assistant, il lit ce journal avant de vous conseiller un registre, et peut proposer d'y ajouter ou d'y compléter une ligne : elle attend votre accord dans **Propositions de l'IA**.`,
+  "help.roadmap.title": "La feuille de route",
+  "help.roadmap.body": `Vos recherches **à faire** et **en cours**, rangées pour une visite aux archives : par **dépôt**, puis par **commune** et par **registre**.
+
+## Avant la visite
+1. Dans **Recherches**, indiquez la commune, le département, le registre et au besoin le **dépôt d'archives**. Sans dépôt choisi, la recherche va aux Archives départementales de son département.
+2. Choisissez un dépôt dans la liste pour n'avoir que celui-là.
+3. Cliquez sur **Imprimer** (la case devant chaque ligne se coche au crayon), ou gardez l'écran ouvert sur la tablette.
+
+## Déjà dépouillé
+Chaque recherche est comparée au **journal des dépouillements** : même commune, même type d'acte, année attendue comprise dans les années parcourues. La mention dit aussi si le registre est à reprendre, si seules les tables décennales ont été vues, ou pour quelles autres années il a été vu. **Masquer ce qui est déjà dépouillé** retire les registres lus en entier.
+
+La comparaison se fait sur le **nom de la commune** : écrivez-le de la même façon (les accents et les traits d'union ne comptent pas).`,
   "help.research.title": "Les recherches à faire",
   "help.research.body": `Un tableau, comme un tableur, des actes à trouver aux archives : quoi chercher, où, et où vous en êtes.
 

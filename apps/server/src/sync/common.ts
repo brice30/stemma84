@@ -51,6 +51,7 @@ export const SYNC_TABLES = [
   "dictionary_entries",
   "gedcom_extras",
   "multiple_births",
+  "search_log",
 ] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 export const isSyncTable = (t: unknown): t is SyncTable => SYNC_TABLES.includes(t as SyncTable);

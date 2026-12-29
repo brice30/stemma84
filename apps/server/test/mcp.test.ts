@@ -106,7 +106,7 @@ describe("serveur MCP", () => {
     expect(record).toContain("1825");
     const missing = await client.callTool({ name: "get_person", arguments: { id: "inconnu" } });
     expect(missing.isError).toBe(true);
-    for (const name of ["tree_overview", "list_related_couples", "list_multiple_births", "check_data", "list_research", "list_corrections", "list_sources", "list_places", "list_proposals"]) {
+    for (const name of ["tree_overview", "list_related_couples", "list_multiple_births", "check_data", "list_research", "list_corrections", "list_search_log", "list_sources", "list_places", "list_proposals"]) {
       expect((await client.callTool({ name, arguments: {} })).isError, name).toBeFalsy();
     }
     await client.close();
@@ -126,6 +126,28 @@ describe("serveur MCP", () => {
     const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
     expect((await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})).status).toBe(200);
     expect((await owner.request("GET", `/api/sources/${cited.sourceId}`)).json.citations).toHaveLength(0);
+  });
+
+  it("propose une ligne du journal des dépouillements, lue ensuite par l'assistant", async () => {
+    const client = await connect(await token("propose"));
+    const answer = await client.callTool({
+      name: "propose_change",
+      arguments: {
+        operation: "create_search_log",
+        fields: { commune: "Saint-Fictif", acts: ["birth"], yearFrom: 1820, yearTo: 1830, result: "nothing" },
+        summary: "Noter le dépouillement",
+        reason: "Registre parcouru par l'utilisateur (essai)",
+      },
+    });
+    expect(answer.isError).toBeFalsy();
+    const read = async (args: object) => JSON.parse(textOf(await client.callTool({ name: "list_search_log", arguments: { ...args } })));
+    expect(await read({})).toEqual([]);
+
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    expect((await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})).status).toBe(200);
+    expect(await read({ commune: "saint fictif", year: 1825, act: "birth" })).toEqual([expect.objectContaining({ result: "nothing" })]);
+    expect(await read({ year: 1900 })).toEqual([]);
+    await client.close();
   });
 
   it("propose de supprimer une ou plusieurs recherches en une seule proposition", async () => {

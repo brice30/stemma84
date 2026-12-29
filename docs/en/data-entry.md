@@ -563,6 +563,20 @@ At the top of the screen, Stemma84 suggests the events that must be missing:
 
 Open research and corrections count in the **badge** of the person's record. A reader sees both tables without being able to change them.
 
+### The visit plan
+
+**Follow-up → Visit plan** sorts the research **to do** and **in progress** for a visit to the archives: by **repository**, then by **town** and by **register** (failing that, by record type). Read it on a tablet or print it (**Print**), with a box to tick in pencil before each line. The list at the top keeps a single repository.
+
+The repository is chosen in the research entry. With no choice, it is the **departmental archives** of its department, under the name they have in the repository dictionary if there is one.
+
+Each search is compared with the archive log (same town, same record type, expected year): **Already searched**, **to be resumed**, **ten-year indexes already seen** or **register already seen** for other years. **Hide what has already been searched** removes the registers read in full. Readers and accounts limited to a branch see the plan without these notes.
+
+### The archive log
+
+**Follow-up → Archive log** keeps track of what has been gone through, with or without a result: town, department, record types, years, result (**Found**, **Nothing found**, **To be resumed**), what was sought, call number and images, link, date, remarks. The filters answer "have I looked already?": town or name, record type, year covered, result.
+
+The log is not tied to any person: it is left out of the GEDCOM export, an import replacing the tree keeps it, and only the owner and whole-tree editors see it.
+
 ### AI proposals
 
 When an assistant such as Claude is connected to Stemma84 (see [ai-mcp.md](ai-mcp.md)), the changes it proposes arrive in **Follow-up → AI proposals**, with the number waiting next to the menu. Each says what it does and why (the record, call number, view): **Accept** applies it like an entry by hand, **Reject** sets it aside. Nothing changes in the tree before you agree.

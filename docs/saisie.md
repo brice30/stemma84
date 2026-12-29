@@ -561,6 +561,20 @@ En haut de l'écran, Stemma84 propose les événements qui manquent forcément :
 
 Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
 
+### La feuille de route
+
+**Suivi → Feuille de route** range les recherches **à faire** et **en cours** pour une visite aux archives : par **dépôt**, puis par **commune** et par **registre** (à défaut, par type d'acte). Elle se consulte sur la tablette ou s'imprime (**Imprimer**), avec une case à cocher au crayon devant chaque ligne. La liste en haut ne garde qu'un dépôt.
+
+Le dépôt se choisit dans la recherche. Sans choix, ce sont les **Archives départementales** du département de la recherche, sous le nom qu'elles ont dans le dictionnaire des dépôts s'il y en a.
+
+Chaque recherche est comparée au journal des dépouillements (même commune, même type d'acte, année attendue) : **Déjà dépouillé**, **à reprendre**, **tables décennales déjà vues** ou **registre déjà vu** pour d'autres années. **Masquer ce qui est déjà dépouillé** retire les registres lus en entier. Les lecteurs et les comptes limités à une branche voient la feuille sans ces mentions.
+
+### Le journal des dépouillements
+
+**Suivi → Dépouillements** garde la trace de ce qui a été parcouru, avec ou sans résultat : commune, département, types d'actes, années, résultat (**Trouvé**, **Rien trouvé**, **À reprendre**), ce que l'on cherchait, cote et vues, lien, date, remarques. Les filtres répondent à « ai-je déjà regardé ? » : commune ou nom, type d'acte, année couverte, résultat.
+
+Le journal n'est rattaché à aucune personne : il ne passe pas dans l'export GEDCOM, un import qui remplace l'arbre le garde, et seuls le propriétaire et les éditeurs de tout l'arbre le voient.
+
 ### Les propositions de l'IA
 
 Quand un assistant comme Claude est branché sur Stemma84 (voir [ia-mcp.md](ia-mcp.md)), les modifications qu'il propose arrivent dans **Suivi → Propositions de l'IA**, avec le nombre en attente à côté du menu. Chacune dit ce qu'elle fait et pourquoi (l'acte, la cote, la vue) : **Accepter** l'applique comme une saisie à la main, **Refuser** l'écarte. Rien ne change dans l'arbre avant votre accord.

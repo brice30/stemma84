@@ -38,6 +38,8 @@ const HELP = [
   ]],
   ["Suivi", "Follow-up", [
     ["research", "Les-recherches-à-faire", "Research-to-do"],
+    ["roadmap", "La-feuille-de-route", "The-visit-plan"],
+    ["searchLog", "Le-journal-des-dépouillements", "The-archive-log"],
     ["corrections", "Les-corrections", "Corrections"],
     ["proposals", "Les-propositions-de-l'IA", "AI-proposals"],
     ["history", "L'historique-des-modifications", "Change-history"],

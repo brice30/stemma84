@@ -5,7 +5,7 @@
  * téléphone, le menu est une seule ligne qui défile : tout y est déplié.
  */
 import { useState, type ComponentType } from "react";
-import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2 } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconNotebook, IconRoute, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2 } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { SettingsTab } from "./settings/SettingsScreen.tsx";
 
@@ -25,6 +25,8 @@ export const NAV: NavEntry[] = [
     icon: IconListCheck,
     children: [
       { key: "nav.research", icon: IconZoomQuestion },
+      { key: "nav.roadmap", icon: IconRoute, short: "nav.short.roadmap" },
+      { key: "nav.searchLog", icon: IconNotebook, short: "nav.short.searchLog" },
       { key: "nav.corrections", icon: IconChecklist },
       { key: "nav.proposals", icon: IconRobot },
       { key: "nav.revisions", icon: IconHistory, short: "nav.short.revisions" },
@@ -45,7 +47,7 @@ export const NAV: NavEntry[] = [
 ];
 
 /** Écrans que seuls les éditeurs voient. */
-const EDITORS: TextKey[] = ["nav.proposals", "nav.revisions", "nav.cleanup"];
+const EDITORS: TextKey[] = ["nav.searchLog", "nav.proposals", "nav.revisions", "nav.cleanup"];
 const OPEN_KEY = "stemma84.nav.open";
 const NARROW_KEY = "stemma84.nav.narrow";
 const readOpen = (): string[] => {

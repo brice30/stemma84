@@ -1709,3 +1709,34 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
   .story-annex figure { break-inside: avoid; }
   .story figure img { max-height: 225mm; }
 }
+
+/* Journal des dépouillements */
+.search-acts { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.search-acts legend { font-size: 0.9rem; padding: 0; margin-bottom: 4px; }
+.search-year { width: 6.5em; }
+.chip.search-found { background: color-mix(in srgb, #16a34a 20%, transparent); color: var(--text); }
+.chip.search-nothing { background: var(--surface-muted); color: var(--text); }
+.chip.search-partial { background: color-mix(in srgb, #f59e0b 22%, transparent); color: var(--text); }
+
+/* Feuille de route */
+.roadmap h2 { font-size: 1.15rem; margin: 12px 0 0; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+.roadmap h3 { font-size: 1rem; margin: 12px 0 0; }
+.roadmap h4 { font-size: 0.9rem; margin: 8px 0 0; color: var(--text-muted); }
+.roadmap ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.roadmap li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.roadmap li p { margin: 0; }
+.roadmap .filters select { max-width: 100%; min-width: 0; }
+.roadmap-box { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid var(--text-muted); border-radius: 3px; }
+.roadmap-seen { display: inline-block; font-size: 0.85rem; padding: 1px 8px; border-radius: var(--radius); background: var(--surface-muted); }
+.roadmap-seen.done { background: color-mix(in srgb, #f59e0b 25%, transparent); font-weight: 600; }
+.roadmap-seen.partial, .roadmap-seen.tables { background: color-mix(in srgb, #f59e0b 14%, transparent); }
+@media print {
+  body:has(.roadmap) .topbar, body:has(.roadmap) .sidebar, body:has(.roadmap) .alerts { display: none !important; }
+  body:has(.roadmap) { background: #fff; }
+  body:has(.roadmap) .layout, body:has(.roadmap) .content { display: block; padding: 0; margin: 0; }
+  .roadmap { --text: #000; --text-muted: #444; --border: #bbb; display: block; color: #000; background: #fff; border: 0; box-shadow: none; padding: 0; font-size: 10.5pt; }
+  .roadmap h2, .roadmap h3, .roadmap h4 { break-after: avoid; }
+  .roadmap li { break-inside: avoid; }
+  .roadmap button.link { color: #000; text-decoration: none; }
+  .roadmap-seen { border: 1px solid #888; }
+}

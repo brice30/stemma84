@@ -110,6 +110,11 @@ function taskValues(body: Body, db?: DatabaseSync): Values {
     if (eventId && db && !exists(db, "events", eventId)) throw new Invalid("not_found");
     v.event_id = eventId;
   }
+  if (has(body, "repositoryId")) {
+    const repositoryId = text(body.repositoryId, 100);
+    if (repositoryId && db && !exists(db, "repositories", repositoryId)) throw new Invalid("not_found");
+    v.repository_id = repositoryId;
+  }
   for (const [key, column, max] of [
     ["eventType", "event_type", 10],
     ["expectedDate", "expected_date", 100],
@@ -328,6 +333,12 @@ export const researchRoutes =
   async (app) => {
     app.get("/", async () => {
       const db = store.db;
+      // Le dépôt choisi ; sinon les Archives départementales du département, si l'arbre les connaît.
+      const repositories = db.prepare("SELECT id, name, kind, department_code FROM repositories WHERE deleted_at IS NULL ORDER BY created_at").all() as Row[];
+      const repositoryOf = (id: string | null, department: string | null) => {
+        const found = repositories.find((x) => x.id === id) ?? repositories.find((x) => x.kind === "AD" && department !== null && x.department_code === department);
+        return found ? { id: String(found.id), name: String(found.name) } : null;
+      };
       return (
         db
           .prepare(
@@ -346,6 +357,9 @@ export const researchRoutes =
         const expected = str(r.expected_date) ?? str(r.event_date);
         return {
           eventId: str(r.event_id),
+          repositoryId: str(r.repository_id),
+          repository: repositoryOf(str(r.repository_id), str(r.department_code) ?? str(r.place_department)),
+          commune: str(r.place_name) ?? str(r.where_to_search),
           id: String(r.id),
           priority: Number(r.priority),
           personId: str(r.person_id),

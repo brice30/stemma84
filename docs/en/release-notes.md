@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.35.0
+
+- **Archive log** (**Follow-up → Archive log**): record what you have gone through at the archives (town, record types, years, result), even when you found nothing, and filter to see whether you have looked already.
+- **Visit plan** (**Follow-up → Visit plan**): your research to do, sorted by archive repository, town and register, to print or read on a tablet. Registers already searched according to the log are marked.
+- **With Claude**: it checks the log before advising a register, and can propose adding or completing an entry, which you approve.
+- A research entry can name its **archive repository**; with no choice, it is the departmental archives of its department.
+
 ## 0.34.0
 
 - **Family story** (**Tools → Story** menu): Stemma84 tells part of the tree in sentences, to read, print or save as a PDF. Choose a person, then their ancestors, one side only, their descendants, their parents with their siblings and the children of each, or that person alone. Every fact refers to its source; what has none is marked, and the questions still open are gathered at the end. Photos, record images, notes and indexes are optional. Living people are left out unless you tick the box.

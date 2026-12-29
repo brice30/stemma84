@@ -262,6 +262,35 @@ When entering an event, the **Place** field offers below it the possible places 
 
 Base maps come from the Internet: those services see the area shown, never the names in the tree.`,
 
+  "help.searchLog.title": "The archive log",
+  "help.searchLog.body": `What you have already gone through at the archives, with or without a result, so that you do not read the same register twice.
+
+## Logging a search
+1. Click **New entry**.
+2. Give the **town or parish**, the **years** and the **record types** you went through. A single year: leave "To year" empty.
+3. Choose the **result**: **Found**, **Nothing found** or **To be resumed** (register not finished).
+4. If useful, add what you were looking for, the call number and images, the link to the register, the gaps you noticed.
+
+## Have I looked already?
+Type the town or the name sought, then choose a record type and a **year**: only the entries covering that year remain.
+
+## How it differs from Research
+**Research** says what is still to be found for a person. The log says what has been read, register by register. It is not tied to any person, is left out of the GEDCOM export and is not shown to readers or to accounts limited to a branch.
+
+## With Claude
+If you have connected an assistant, it reads this log before advising a register, and can propose adding or completing an entry: it waits for your approval in **AI proposals**.`,
+  "help.roadmap.title": "The visit plan",
+  "help.roadmap.body": `Your research **to do** and **in progress**, sorted for a visit to the archives: by **repository**, then by **town** and by **register**.
+
+## Before the visit
+1. In **Research**, give the town, the department, the register and, if needed, the **archive repository**. With no repository chosen, the search goes to the departmental archives of its department.
+2. Choose a repository in the list to keep only that one.
+3. Click **Print** (the box before each line is to be ticked in pencil), or keep the screen open on your tablet.
+
+## Already searched
+Each search is compared with the **archive log**: same town, same record type, expected year within the years gone through. The note also says whether the register is to be resumed, whether only the ten-year indexes were seen, or whether other years were. **Hide what has already been searched** removes the registers read in full.
+
+The comparison is made on the **name of the town**: write it the same way (accents and hyphens do not matter).`,
   "help.research.title": "Research to do",
   "help.research.body": `A spreadsheet-like table of the records to find in the archives: what to look for, where, and how far you are.
 

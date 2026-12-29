@@ -50,7 +50,9 @@ const TREE_TABLES = [
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
 const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
-  "oauth_clients", "oauth_requests", "oauth_grants", "proposals", "sync_devices", "sync_conflicts"];
+  "oauth_clients", "oauth_requests", "oauth_grants", "proposals", "sync_devices", "sync_conflicts",
+  // Le journal des dépouillements nomme qui l'on veut : jamais montré aux lecteurs.
+  "search_log"];
 /** Tables où les lignes supprimées (deleted_at) sont effacées pour de bon. */
 const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 

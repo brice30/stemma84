@@ -155,6 +155,8 @@ A notice often appears a few days after the event: without another date, Claude 
 
 ### Research and corrections proposed by Claude
 
+- **The archive log**: Claude reads it (`list_search_log`) so as not to send you back to a register already gone through. Tell it "I went through the Saint-Fictif marriages from 1793 to 1802, nothing found": it proposes the entry (`create_search_log`) or completes an existing one (`update_search_log`), which you accept like the rest.
+
 The **find_leads** tool gives Claude the leads that Stemma84 spots by itself. Claude checks them in the records, then proposes:
 
 - **research**: what you need to look for in the archives, based on what the tree already holds. This can be a missing record (birth, marriage, death… without a source), or a parent or child named in a transcribed record but missing from the tree;

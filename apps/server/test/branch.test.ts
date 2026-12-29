@@ -102,7 +102,7 @@ describe("ce qu'on voit", () => {
       expect(r.response.body, url).not.toMatch(/dehors|lointain|alliee/i);
       expect([200, 400, 404], url).toContain(r.status);
     }
-    for (const url of ["/api/revisions", "/api/revisions/users", "/api/cleanup", "/api/media/import", "/api/media/refile", "/api/sync/devices", "/api/sync/conflicts", "/api/gedcom/export", "/api/backups", "/api/accounts"]) {
+    for (const url of ["/api/revisions", "/api/revisions/users", "/api/cleanup", "/api/media/import", "/api/media/refile", "/api/sync/devices", "/api/sync/conflicts", "/api/gedcom/export", "/api/backups", "/api/accounts", "/api/search-log"]) {
       expect((await b.request("GET", url)).status, url).toBe(403);
     }
   });

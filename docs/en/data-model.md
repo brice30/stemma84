@@ -30,7 +30,8 @@ A single marriage record can thus prove the marriage, the spouses' ages and thei
 | `sources` | the documents: type, repository, call number, view, record number, permalink, transcription, certainty from 0 to 3, nature (original, copy, abstract…), author, classification, private |
 | `citations` | what each source proves, with a reliability from 0 to 3 (like the GEDCOM QUAY tag) and the type of evidence |
 | `media`, `media_links` | the files, their fingerprint, the annotations drawn on a record's image (JSON, the file staying intact), and the people or events they show |
-| `research_tasks` | research to do |
+| `search_log` | the archive log: town (plain text), record types, years, result; tied to no person (migration 026) |
+| `research_tasks` | research to do; `repository_id`: the repository to search in (migration 026) |
 | `corrections` | anomalies and errors to correct |
 | `change_log` | the log of changes, for synchronisation |
 | `gedcom_extras` | the GEDCOM tags of other programs, kept for the export |
