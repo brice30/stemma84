@@ -47,6 +47,9 @@ const CODES: Record<string, (v: string) => string | null> = {
   "research_tasks.event_type": (v) => eventName(v, null),
   "search_log.acts": (v) => v.split(",").map((a) => maybe(`searchLog.act.${a}`) ?? a).join(", "),
   "search_log.result": (v) => maybe(`searchLog.result.${v}`),
+  "conclusions.topic": (v) => maybe(`conclusion.topic.${v}`),
+  "conclusions.certainty": (v) => maybe(`conclusion.certainty.${v}`),
+  "conclusions.evidence": (v) => (JSON.parse(v) as { text: string }[]).map((e) => e.text).join(" ; "),
 };
 const DATES = new Set(["date_gedcom", "document_date_gedcom"]);
 /** Colonnes oui / non (0 ou 1 dans la base). */

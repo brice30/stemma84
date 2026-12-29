@@ -23,6 +23,7 @@ import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
 import { ResearchScreen } from "./research/ResearchScreen.tsx";
 import { SearchLogScreen } from "./research/SearchLogScreen.tsx";
 import { RoadmapScreen } from "./research/RoadmapScreen.tsx";
+import { EntourageScreen } from "./research/EntourageScreen.tsx";
 import { TreeScreen } from "./tree/TreeScreen.tsx";
 import { DashboardScreen } from "./dashboard/DashboardScreen.tsx";
 import { MediaScreen } from "./media/MediaScreen.tsx";
@@ -209,6 +210,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         );
       case "nav.research":
         return <ResearchScreen key={view.filter ?? ""} initialDepartment={view.filter} canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.entourage":
+        return <EntourageScreen key={treeVersion} onOpenPerson={openPerson} />;
       case "nav.roadmap":
         return <RoadmapScreen key={treeVersion} canReadLog={canEditAll} onOpenPerson={openPerson} />;
       case "nav.searchLog":

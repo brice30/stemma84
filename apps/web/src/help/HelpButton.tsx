@@ -27,6 +27,7 @@ export type HelpTopic =
   | "research"
   | "searchLog"
   | "roadmap"
+  | "entourage"
   | "corrections"
   | "proposals"
   | "history"

@@ -106,7 +106,7 @@ describe("serveur MCP", () => {
     expect(record).toContain("1825");
     const missing = await client.callTool({ name: "get_person", arguments: { id: "inconnu" } });
     expect(missing.isError).toBe(true);
-    for (const name of ["tree_overview", "list_related_couples", "list_multiple_births", "check_data", "list_research", "list_corrections", "list_search_log", "list_sources", "list_places", "list_proposals"]) {
+    for (const name of ["tree_overview", "list_related_couples", "list_multiple_births", "check_data", "list_research", "list_corrections", "list_search_log", "get_entourage", "list_sources", "list_places", "list_proposals"]) {
       expect((await client.callTool({ name, arguments: {} })).isError, name).toBeFalsy();
     }
     await client.close();

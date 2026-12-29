@@ -132,6 +132,7 @@ export const personRoutes =
     app.get<{ Params: { id: string } }>("/:id", async (request, reply): Promise<PersonRecord | void> => {
       const record = personRecord(store.db, request.params.id, readPreferences(store).completeness);
       if (!record) return reply.code(404).send({ error: "not_found" });
-      return record;
+      // Un jeton (IA) ne lit pas les conclusions privées.
+      return request.tokenScope ? { ...record, conclusions: record.conclusions.filter((c) => !c.isPrivate) } : record;
     });
   };

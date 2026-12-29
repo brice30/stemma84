@@ -393,6 +393,15 @@ Sur un iPad qui le permet (iPad Pro M2 ou plus récent, iPad Air M2 ou plus réc
 
 Les autres gestes de l'Apple Pencil (pression du corps du stylet, double touche, rotation) ne sont pas transmis aux sites web par l'iPad : seule une application iPad pourrait s'en servir.
 
+## Les conclusions des cas difficiles
+
+Sur la fiche, en mode **Modifier**, le bloc **Conclusions** sert aux filiations incertaines et aux actes qui se contredisent : la **question**, ce sur quoi elle porte (père, mère, autre chose), les **preuves pour** et **contre** (une phrase et, s'il y en a un, l'acte), la **conclusion** et son degré : **certain**, **probable**, **possible** ou **non tranché**.
+
+- Une conclusion **ne change aucun lien** : on les modifie comme d'habitude.
+- Dans le **récit de famille**, un père ou une mère dont la filiation est discutée est suivi de « filiation probable », « seulement possible » ou « non établie ». La discussion est racontée avec ses actes ; un cas non tranché va avec les questions ouvertes quand elles sont demandées.
+- Une conclusion **privée**, ou d'une personne vivante, est masquée comme le reste. Un acte utilisé comme preuve n'est pas proposé au ménage.
+- En **GEDCOM**, elle devient une note de la personne ; au réimport, elle reste une note.
+
 ## L'arbre
 
 L'écran **Arbre** s'ouvre sur l'**individu principal** (le Sosa 1, voir plus bas). Il montre une carte par personne autour de la personne centrale : ses ancêtres au-dessus (de 1 à 15 générations, au choix, et le choix est retenu), ses frères et sœurs à sa gauche, **tous ses conjoints** à sa droite (dans l'ordre des unions) et sous chacun les enfants de cette union. Chaque carte porte la photo ou les initiales, le NOM, les prénoms, la naissance et le décès précédés de leur sigle. La date et la commune du mariage figurent dans un bandeau sous chaque couple, précédées du sigle d'union ⚭.
@@ -560,6 +569,13 @@ En haut de l'écran, Stemma84 propose les événements qui manquent forcément :
 **Ajouter** crée l'événement sans date, à compléter ; **Tout ajouter** le fait pour toute la liste, et s'annule d'un coup dans l'**Historique**. **Écarter** ne propose plus rien pour cette personne ; un lien permet de revoir les propositions écartées.
 
 Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
+
+### L'entourage qui revient
+
+**Suivi → Entourage** (et un encadré replié sur la fiche) signale des pistes, avec les actes concernés. Aucune parenté n'est déduite.
+
+- **Témoins, parrains, marraines, déclarants** présents dans au moins deux actes d'un même foyer (un couple et ses enfants) sans en faire partie. L'officiant est écarté. Seules comptent les personnes reliées aux actes, pas les noms d'une transcription.
+- **Voisins** : des foyers différents à la même commune et au même détail de lieu, dans les naissances, décès, recensements et résidences. Mariages, baptêmes et lieux publics sont écartés.
 
 ### La feuille de route
 

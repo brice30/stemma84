@@ -107,7 +107,10 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 ## Merging a duplicate
 In edit mode, **Merge…** merges another record (the same person entered twice) into this one. Choose the duplicate: a table sets **person 1** (this record, which stays) against **person 2** (which disappears). For **each detail that differs** (given names, surname, sex, title, labels, birth, baptism, death, burial…), tick the one to keep; for an event, both can also be kept. Nothing is ticked in advance. **Swap 1 and 2** keeps the other record instead.
 
-Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name. Two confirmations are asked before applying; the merge can then be undone from **Follow-up → Change history**. A person is not merged with their partner, parent or child.`,
+Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name. Two confirmations are asked before applying; the merge can then be undone from **Follow-up → Change history**. A person is not merged with their partner, parent or child.
+
+## Conclusions (hard cases)
+In **Edit** mode, **Write a conclusion** records the question, the evidence for and against with their records, your conclusion and its degree: **certain**, **probable**, **possible** or **unresolved**. It changes no link. The family story takes it up and says what is only probable. An assistant connected to Stemma84 can read it, unless it is private, but cannot write it.`,
 
   "help.tree.title": "The tree",
   "help.tree.body": `The tree shows the family around the person in the centre. The view bar at the top changes how it is drawn; the choice is remembered.
@@ -291,6 +294,22 @@ If you have connected an assistant, it reads this log before advising a register
 Each search is compared with the **archive log**: same town, same record type, expected year within the years gone through. The note also says whether the register is to be resumed, whether only the ten-year indexes were seen, or whether other years were. **Hide what has already been searched** removes the registers read in full.
 
 The comparison is made on the **name of the town**: write it the same way (accents and hyphens do not matter).`,
+  "help.entourage.title": "Recurring associates",
+  "help.entourage.body": `The people who keep appearing around a family: **leads** to check in the records, never proof of kinship.
+
+## Witnesses and godparents
+A person who is witness, godfather, godmother or informant in **at least two records** of the same household (a couple and their children), without belonging to it. The officiant is left out: the mayor or the priest would show up everywhere.
+
+## At the same address
+People from different households with the same town and the same **place detail** (hamlet, street, house), in births, deaths, censuses and residences. Marriages, baptisms and public places (town hall, hospital, church…) are left out.
+
+## What it takes
+- Witnesses must be **linked to the records** (on the source: the people named). A name only written in a transcription is not counted.
+- Addresses must be entered the same way in the place detail.
+
+**Already linked in the tree** marks a link that you recorded yourself.
+
+An assistant connected to Stemma84 can read these leads.`,
   "help.research.title": "Research to do",
   "help.research.body": `A spreadsheet-like table of the records to find in the archives: what to look for, where, and how far you are.
 

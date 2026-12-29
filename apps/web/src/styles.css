@@ -1740,3 +1740,21 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
   .roadmap button.link { color: #000; text-decoration: none; }
   .roadmap-seen { border: 1px solid #888; }
 }
+
+/* Conclusions et entourage */
+.record-conclusions, .record-entourage { margin: 12px 0 4px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+.record-conclusions h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.record-conclusions article, .entourage article { border-bottom: 1px solid var(--border); padding: 6px 0; margin-bottom: 6px; }
+.record-conclusions p, .entourage article p { margin: 4px 0; }
+.record-conclusions ul, .entourage ul { margin: 2px 0; padding-left: 20px; }
+.conclusion-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conclusion-evidence { border: 0; margin: 10px 0; padding: 0; }
+.conclusion-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.conclusion-row input { flex: 2 1 240px; }
+.conclusion-row select { flex: 1 1 180px; max-width: 100%; min-width: 0; }
+.chip.certainty-certain { background: color-mix(in srgb, #16a34a 22%, transparent); color: var(--text); }
+.chip.certainty-probable { background: color-mix(in srgb, #0ea5e9 22%, transparent); color: var(--text); }
+.chip.certainty-possible { background: color-mix(in srgb, #f59e0b 22%, transparent); color: var(--text); }
+.chip.certainty-open { background: var(--surface-muted); color: var(--text); }
+.record-entourage summary { cursor: pointer; }
+.entourage h3 { font-size: 1rem; margin: 12px 0 0; }

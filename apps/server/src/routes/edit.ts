@@ -234,7 +234,7 @@ function deletePerson(db: DatabaseSync, id: string): boolean {
   if (!exists(db, "persons", id)) return false;
   const ids = (sql: string, ...params: string[]) => (db.prepare(sql).all(...params) as { id: string }[]).map((r) => r.id);
   for (const e of ids("SELECT id FROM events WHERE person_id = ? AND deleted_at IS NULL", id)) deleteEvent(db, e);
-  for (const table of ["person_names", "notes", "research_tasks", "citations", "media_links", "event_participants"]) {
+  for (const table of ["person_names", "notes", "research_tasks", "citations", "media_links", "event_participants", "conclusions"]) {
     for (const row of ids(`SELECT id FROM ${table} WHERE person_id = ? AND deleted_at IS NULL`, id)) deleteRow(db, table, row);
   }
   for (const link of ids("SELECT id FROM family_children WHERE child_id = ? AND deleted_at IS NULL", id)) deleteRow(db, "family_children", link);

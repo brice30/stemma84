@@ -88,7 +88,7 @@ interface PendingMedia {
 /** Tables lues pour l'export (lignes supprimées comprises : exportGedcom les écarte). */
 const EXPORT_TABLES = [
   "places", "repositories", "sources", "persons", "person_names", "families", "family_children",
-  "events", "event_participants", "citations", "notes", "research_tasks", "gedcom_extras", "media",
+  "events", "event_participants", "citations", "notes", "research_tasks", "gedcom_extras", "media", "conclusions",
 ] as const;
 
 export function readTreeForExport(db: DatabaseSync): ExportTables {

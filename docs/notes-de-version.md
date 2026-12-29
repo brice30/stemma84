@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.36.0
+
+- **Conclusions des cas difficiles** : sur la fiche, notez la question, les preuves pour et contre avec leurs actes, votre conclusion et son degré (certain, probable, possible, non tranché). Le récit de famille la reprend et dit clairement ce qui n'est que probable.
+- **Entourage** (**Suivi → Entourage**) : les témoins, parrains et marraines qui reviennent dans une famille, et les personnes à la même adresse, avec les actes. Des pistes seulement : aucune parenté n'est déduite.
+- **IA** : un assistant branché sur Stemma84 lit les conclusions (sauf les privées) et les pistes d'entourage. Il ne peut pas les écrire.
+
 ## 0.35.0
 
 - **Journal des dépouillements** (**Suivi → Dépouillements**) : notez ce que vous avez parcouru aux archives (commune, types d'actes, années, résultat), même sans rien trouver, et retrouvez d'un filtre si vous avez déjà regardé.

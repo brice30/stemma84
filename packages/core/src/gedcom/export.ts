@@ -45,6 +45,7 @@ export type ExportTables = Partial<
     | "citations"
     | "notes"
     | "research_tasks"
+    | "conclusions"
     | "gedcom_extras"
     | "media",
     Row[]
@@ -202,7 +203,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   const repositories = on("sources") ? all("repositories") : [];
   const places = new Map(all("places").map((p) => [s(p.id), p]));
   const citations = shownCitations.filter((c) => sourceSet.has(s(c.source_id)));
-  const notes = all("notes").filter((n) => visible(n) && !ownerHidden(n) && (n.kind === "research" ? on("research") : on("notes")));
+  const notes = [...all("notes"), ...conclusionNotes(all("conclusions"), all("sources"))].filter((n) => visible(n) && !ownerHidden(n) && (n.kind === "research" ? on("research") : on("notes")));
   const research = on("research") ? all("research_tasks").filter((r) => (r.status === "todo" || r.status === "in_progress") && !ownerHidden(r)) : [];
   const media = on("media") ? all("media") : [];
   const written = new Set<string>();
@@ -580,4 +581,27 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     text: version7 ? toGedcom7(parseGedcom(w.lines.join("\n")).records) : `${w.lines.join("\r\n")}\r\n`,
     counts: { persons: persons.length, families: keptFamilies.length, sources: sources.length, repositories: repositories.length, events: events.filter((e) => personSet.has(s(e.person_id)) || keptFamilySet.has(s(e.family_id))).length },
   };
+}
+
+/**
+ * GEDCOM n'a pas de forme pour une conclusion raisonnée : chacune devient une
+ * note de la personne, lisible partout (elle ne revient pas en conclusion à l'import).
+ */
+function conclusionNotes(conclusions: Row[], sources: Row[]): Row[] {
+  const value = (v: unknown) => (v ?? null) as Row[string];
+  const title = new Map(sources.map((x) => [s(x.id), s(x.title)]));
+  const degrees: Record<string, string> = { certain: "certaine", probable: "probable", possible: "possible", open: "non tranchée" };
+  return conclusions.map((c) => {
+    const evidence = JSON.parse(s(c.evidence) || "[]") as { side: string; text: string; sourceId: string | null }[];
+    const lines = evidence.map((e) => `${e.side === "for" ? "Pour" : "Contre"} : ${[e.text, e.sourceId ? title.get(e.sourceId) : ""].filter(Boolean).join(" — ")}`);
+    return {
+      id: `conclusion-${s(c.id)}`,
+      person_id: value(c.person_id),
+      family_id: null,
+      kind: "general",
+      title: `Conclusion (${degrees[s(c.certainty)]})`,
+      text: [`Question : ${s(c.question)}`, ...lines, s(c.conclusion)].filter(Boolean).join("\n"),
+      is_private: value(c.is_private),
+    };
+  });
 }

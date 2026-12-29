@@ -32,6 +32,8 @@ export interface StoryOptions {
   notes: boolean;
   /** Questions encore ouvertes, en annexe. */
   questions: boolean;
+  /** Sans les conclusions privées, même quand le récit montre le reste (jeton d'IA). */
+  publicConclusions?: boolean;
 }
 export interface StoryParagraph {
   kind: "text" | "item" | "note";
@@ -165,13 +167,19 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
 
   const records = new Map<string, PersonRecord | null>();
   const record = (id: string) => {
-    if (!records.has(id)) records.set(id, personRecord(db, id, criteria));
+    if (!records.has(id)) {
+      const found = personRecord(db, id, criteria);
+      if (found && o.publicConclusions) found.conclusions = found.conclusions.filter((c) => !c.isPrivate);
+      records.set(id, found);
+    }
     return records.get(id)!;
   };
   const dateIn = (r: PersonRecord | null, types: string[]) => types.map((type) => r?.events.find((e) => e.type === type && e.date)).find(Boolean) ?? null;
   const birthDate = (id: string | null | undefined) => (id ? (dateIn(record(id), BIRTH)?.date ?? null) : null);
 
   const sourceRow = db.prepare("SELECT s.view, s.url FROM sources s WHERE s.id = ?");
+  const evidenceRow = db.prepare("SELECT s.title, s.call_number, r.name AS repository FROM sources s LEFT JOIN repositories r ON r.id = s.repository_id WHERE s.id = ?");
+  const evidenceImages = db.prepare("SELECT id, mime_type AS mimeType FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid");
   const sources = new Map<string, StorySource>();
   const cite = (citations: RecordCitation[]): Run[] => {
     if (citations.length === 0) return [{ unsourced: true }];
@@ -186,6 +194,26 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
       }
       return { source: s.number };
     });
+  };
+
+  /** Les actes d'une preuve, numérotés avec les autres sources. */
+  const citeEvidence = (sourceId: string): Run[] => {
+    const s = evidenceRow.get(sourceId) as { title: string; call_number: string | null; repository: string | null } | undefined;
+    if (!s) return [];
+    const images = evidenceImages.all(sourceId) as unknown as RecordCitation["images"];
+    return cite([{ sourceId, title: s.title, repository: s.repository, callNumber: s.call_number, images } as RecordCitation]);
+  };
+
+  /** Une conclusion : la question, ce qui va dans un sens et dans l'autre, puis le degré et la conclusion. */
+  const concluded = (c: PersonRecord["conclusions"][number]): StoryParagraph[] => {
+    const side = (which: "for" | "against"): Run[] => {
+      const items = c.evidence.filter((e) => e.side === which);
+      if (!items.length) return [];
+      return [word(L, which === "for" ? "evidenceFor" : "evidenceAgainst"), ...items.flatMap((e, i) => [i ? " ; " : "", plain(e.text) || e.sourceTitle || "", ...(e.sourceId ? citeEvidence(e.sourceId) : [])]), ". "];
+    };
+    return [
+      { kind: "text", runs: [`${word(L, "question")}${c.question} `, ...side("for"), ...side("against"), word(L, `certainty_${c.certainty}`), c.conclusion ? plain(c.conclusion) : ""] },
+    ];
   };
 
   // Index, remplis au fil de l'écriture.
@@ -218,12 +246,18 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
   /** La phrase, son point, puis ses sources. */
   const sentence = (runs: Run[], marks: Run[] = []): Run[] => [...runs, ...marks, ". "];
 
+  /** Le degré le plus faible des conclusions sur ce parent, dit après son nom ; rien s'il est certain. */
+  const doubtful = (r: PersonRecord, topic: "father" | "mother"): Run[] => {
+    const weakest = (["open", "possible", "probable"] as const).find((c) => r.conclusions.some((x) => x.topic === topic && x.certainty === c));
+    return weakest ? [` (${word(L, `link_${weakest}`)})`] : [];
+  };
+
   const childOf = (r: PersonRecord): Run[] => {
     const origin = r.parents[0];
-    const known = [origin?.father, origin?.mother].filter((p): p is PersonRef => Boolean(p));
+    const known = ([["father", origin?.father], ["mother", origin?.mother]] as const).filter((x): x is readonly ["father" | "mother", PersonRef] => Boolean(x[1]));
     if (known.length === 0) return [];
-    if (L === "en") return [`, ${r.sex === "M" ? "son" : r.sex === "F" ? "daughter" : "child"} of `, ...enumerate(L, known.map(mention))];
-    return [`, ${r.sex === "M" ? "fils" : r.sex === "F" ? "fille" : "enfant"} `, ...enumerate(L, known.map((p) => [ofName(fullName(p)), ...mention(p)]))];
+    if (L === "en") return [`, ${r.sex === "M" ? "son" : r.sex === "F" ? "daughter" : "child"} of `, ...enumerate(L, known.map(([topic, p]) => [...mention(p), ...doubtful(r, topic)]))];
+    return [`, ${r.sex === "M" ? "fils" : r.sex === "F" ? "fille" : "enfant"} `, ...enumerate(L, known.map(([topic, p]) => [ofName(fullName(p)), ...mention(p), ...doubtful(r, topic)]))];
   };
 
   /** « , fille de X et de Y, » : la virgule se referme si la phrase continue. */
@@ -397,6 +431,9 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
     for (const e of after) end.push(...genericEvent(e, sex));
     paragraph(end, ...[...deaths, ...ends, ...after].flatMap(eventNotes));
 
+    // Les cas difficiles ; ceux qui restent ouverts vont avec les questions, à la fin, quand elles sont demandées.
+    for (const c of r.conclusions) if (c.certainty !== "open" || !o.questions) out.push(...concluded(c));
+
     // Notes de la fiche ; celles de recherche restent dans l'application.
     if (o.notes) for (const n of r.notes.filter((x) => x.kind !== "research" && x.text.trim())) out.push({ kind: "note", runs: [plain([n.title, n.text].filter(Boolean).join(n.text.includes("\n") ? "\n" : " : "))] });
     sectionsDone.add(id);
@@ -424,6 +461,7 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
     method: [
       ...(sources.size ? [word(L, "methodSources")] : []),
       word(L, "methodUnsourced"),
+      ...(chapters.some((c) => c.sections.some((s) => record(s.personId)!.conclusions.length)) ? [word(L, "methodCertainty")] : []),
       ...(o.scope === "person" ? [] : [word(L, o.scope === "siblings" ? "methodSiblings" : o.scope === "descendants" ? "methodAboville" : "methodSosa")]),
       ...(hides ? [word(L, "methodHidden")] : []),
       ...(truncated ? [phrase(L, "methodTruncated", "U", { n: String(MAX_PEOPLE) }).join("")] : []),
@@ -480,6 +518,13 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
         const old = Number(births.find((e) => e.dateSort)?.dateSort?.slice(0, 4) ?? 9999) < new Date().getFullYear() - 100;
         if (deaths.length === 0 && (old || r.events.some((e) => DEATH.includes(e.type)))) items.push(word(L, "askDeath"));
         else if (deaths.length && !deaths.some((e) => e.citations.length)) items.push(word(L, "askDeathAct"));
+        for (const c of r.conclusions.filter((x) => x.certainty === "open")) {
+          const sides = (["for", "against"] as const).flatMap((which) => {
+            const list = c.evidence.filter((e) => e.side === which).map((e) => plain(e.text) || e.sourceTitle).join(" ; ");
+            return list ? [`${word(L, which === "for" ? "evidenceFor" : "evidenceAgainst")}${list}.`] : [];
+          });
+          items.push([c.question, ...sides, c.conclusion ? plain(c.conclusion) : ""].filter(Boolean).join(" "));
+        }
         for (const t of r.research.filter((x) => x.status === "todo" || x.status === "in_progress")) {
           const what = [t.expectedDate, t.whereToSearch].filter(Boolean).join(", ");
           if (what) items.push(phrase(L, "askResearch", "U", { what }).join(""));

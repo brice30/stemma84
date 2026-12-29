@@ -49,6 +49,9 @@ export const BRANCH_WRITES = new Set([
   // Un lieu ou un dépôt d'archives nouveau ; ceux qui existent sont communs à tout l'arbre.
   "POST /api/places",
   "POST /api/repositories",
+  "POST /api/conclusions",
+  "PATCH /api/conclusions/:id",
+  "DELETE /api/conclusions/:id",
   "POST /api/research",
   "PATCH /api/research/:id",
   "DELETE /api/research/:id",
@@ -112,7 +115,7 @@ export type BranchRefusal = "outside_branch" | "branch_link";
 /** Tables dont chaque ligne appartient à quelqu'un. Les lieux et les dépôts sont communs. */
 const OWNED = [
   "persons", "person_names", "families", "family_children", "notes", "events", "event_participants",
-  "sources", "citations", "media", "media_links", "research_tasks", "corrections", "multiple_births",
+  "sources", "citations", "media", "media_links", "research_tasks", "corrections", "multiple_births", "conclusions",
 ];
 /** Tables communes : on peut y ajouter, pas y changer ce qui existe. */
 const SHARED = new Set(["places", "repositories", "dictionary_entries"]);

@@ -379,7 +379,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_person",
     {
       title: "Fiche d'une personne",
-      description: "Fiche complète : noms, sexe, métier, événements (dates, lieux, sources citées), parents, frères et sœurs, unions et enfants, notes, recherches en cours, et les actes d'autres personnes où elle est nommée (mentions : témoin, parrain, déclarant…).",
+      description: "Fiche complète : noms, sexe, métier, événements (dates, lieux, sources citées), parents, frères et sœurs, unions et enfants, notes, recherches en cours, conclusions écrites par l'utilisateur sur les cas difficiles (question, preuves pour et contre, degré : certain, probable, possible, open = non tranché ; respectez ce degré et ne présentez pas comme établi ce qui n'est que probable), et les actes d'autres personnes où elle est nommée (mentions : témoin, parrain, déclarant…).",
       inputSchema: { id: z.string().describe("Identifiant de la personne (search_persons)") },
       annotations: readOnly,
     },
@@ -575,6 +575,18 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       annotations: readOnly,
     },
     async () => call("GET", "/api/repositories"),
+  );
+
+  server.registerTool(
+    "get_entourage",
+    {
+      title: "Témoins et voisins qui reviennent",
+      description:
+        "witnesses : personnes témoin, parrain, marraine ou déclarant dans au moins deux actes d'un même foyer. neighbours : foyers différents à la même adresse. Chaque piste donne ses actes ; linked : l'arbre relie déjà ces personnes. Ce sont des pistes pour choisir les actes à lire : n'en déduisez jamais un lien de parenté, et ne proposez aucun lien sur cette seule base.",
+      inputSchema: { personId: z.string().optional().describe("Limiter aux pistes d'une personne") },
+      annotations: readOnly,
+    },
+    async ({ personId }) => call("GET", `/api/entourage?${q({ personId })}`),
   );
 
   server.registerTool(

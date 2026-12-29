@@ -16,6 +16,7 @@ import { IMPORT_TABLES, type ImportResult, type TableName } from "@stemma84/core
 const TREE_TABLES_DELETE_ORDER = [
   "gedcom_extras",
   "multiple_births",
+  "conclusions",
   "change_log",
   "corrections",
   "research_tasks",

@@ -112,7 +112,10 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 ## Fusionner un doublon
 En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne saisie deux fois) dans celle-ci. Choisissez le doublon : un tableau met face à face la **personne 1** (cette fiche, qui reste) et la **personne 2** (qui disparaît). Pour **chaque détail qui diffère** (prénoms, nom, sexe, qualité, étiquettes, naissance, baptême, décès, inhumation…), cochez celui qu'on garde ; pour un événement, on peut aussi garder les deux. Rien n'est coché d'avance. **Inverser 1 et 2** garde plutôt l'autre fiche.
 
-Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Suivi → Historique des modifications**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.`,
+Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Suivi → Historique des modifications**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.
+
+## Conclusions (cas difficiles)
+En mode **Modifier**, **Écrire une conclusion** note la question, les preuves pour et contre avec leurs actes, votre conclusion et son degré : **certain**, **probable**, **possible** ou **non tranché**. Elle ne change aucun lien. Le récit de famille la reprend et dit ce qui n'est que probable. Un assistant branché sur Stemma84 peut la lire, sauf si elle est privée, mais pas l'écrire.`,
 
   // ---------------------------------------------------------------------------
   "help.tree.title": "L'arbre",
@@ -302,6 +305,22 @@ Si vous avez branché un assistant, il lit ce journal avant de vous conseiller u
 Chaque recherche est comparée au **journal des dépouillements** : même commune, même type d'acte, année attendue comprise dans les années parcourues. La mention dit aussi si le registre est à reprendre, si seules les tables décennales ont été vues, ou pour quelles autres années il a été vu. **Masquer ce qui est déjà dépouillé** retire les registres lus en entier.
 
 La comparaison se fait sur le **nom de la commune** : écrivez-le de la même façon (les accents et les traits d'union ne comptent pas).`,
+  "help.entourage.title": "L'entourage qui revient",
+  "help.entourage.body": `Les personnes qui reviennent autour d'une famille : des **pistes** à vérifier dans les actes, jamais une preuve de parenté.
+
+## Témoins, parrains et marraines
+Une personne témoin, parrain, marraine ou déclarant dans **au moins deux actes** d'un même foyer (un couple et ses enfants), sans en faire partie. L'officiant est écarté : le maire ou le curé reviendraient partout.
+
+## À la même adresse
+Des personnes de foyers différents avec la même commune et le même **détail de lieu** (hameau, rue, maison), dans les naissances, décès, recensements et résidences. Les mariages, les baptêmes et les lieux publics (mairie, hôpital, église…) sont écartés.
+
+## Ce qu'il faut pour que cela marche
+- Les témoins doivent être **reliés aux actes** (sur la source : les personnes nommées). Un nom seulement écrit dans une transcription n'est pas compté.
+- Les adresses doivent être saisies de la même façon dans le détail du lieu.
+
+**Déjà liés dans l'arbre** signale un lien que vous avez vous-même établi.
+
+Un assistant branché sur Stemma84 peut lire ces pistes.`,
   "help.research.title": "Les recherches à faire",
   "help.research.body": `Un tableau, comme un tableur, des actes à trouver aux archives : quoi chercher, où, et où vous en êtes.
 

@@ -29,7 +29,8 @@ const UNUSED_SOURCE = `s.deleted_at IS NULL
     LEFT JOIN events e ON e.id = c.event_id LEFT JOIN persons p ON p.id = c.person_id LEFT JOIN families f ON f.id = c.family_id
     WHERE c.source_id = s.id AND c.deleted_at IS NULL
       AND ((e.id IS NOT NULL AND e.deleted_at IS NULL) OR (p.id IS NOT NULL AND p.deleted_at IS NULL) OR (f.id IS NOT NULL AND f.deleted_at IS NULL)))
-  AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.result_source_id = s.id AND r.deleted_at IS NULL)`;
+  AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.result_source_id = s.id AND r.deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM conclusions k, json_each(k.evidence) j WHERE k.deleted_at IS NULL AND json_extract(j.value, '$.sourceId') = s.id)`;
 const UNUSED_MEDIA = `m.deleted_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.id = m.source_id AND s.deleted_at IS NULL)
   AND NOT EXISTS (SELECT 1 FROM persons p WHERE p.portrait_media_id = m.id AND p.deleted_at IS NULL)

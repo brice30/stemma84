@@ -350,7 +350,7 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
   }
 
   // 3. Ce qui appartient à la personne.
-  for (const table of ["notes", "research_tasks", "corrections", "event_participants"]) repoint(db, table, "person_id", b, a);
+  for (const table of ["notes", "research_tasks", "corrections", "event_participants", "conclusions"]) repoint(db, table, "person_id", b, a);
   const sources = new Set((db.prepare("SELECT source_id FROM citations WHERE person_id = ? AND deleted_at IS NULL").all(a) as Row[]).map((r) => String(r.source_id)));
   for (const c of db.prepare("SELECT id, source_id FROM citations WHERE person_id = ? AND deleted_at IS NULL").all(b) as Row[]) {
     if (sources.has(String(c.source_id))) deleteRow(db, "citations", String(c.id));

@@ -4,7 +4,7 @@
 
 Stemma84 contains no artificial intelligence and asks for no API key. It publishes an **MCP server** (Model Context Protocol, the open protocol that connects an assistant to tools). An assistant such as Claude connects to it to:
 
-- read the tree: search for a person, read their record, ancestors and descendants, a relationship, related couples and crossings between branches (`list_related_couples`), twins and triplets (`list_multiple_births`), a timeline, sources and their transcriptions, places, research to do, corrections, the data check, the dashboard;
+- read the tree: search for a person, read their record, ancestors and descendants, a relationship, related couples and crossings between branches (`list_related_couples`), twins and triplets (`list_multiple_births`), a timeline, sources and their transcriptions, places, research to do, conclusions on hard cases, recurring witnesses and neighbours (`get_entourage`), corrections, the data check, the dashboard;
 - **propose** changes: an event found in a record, a transcription, research to do, a correction… Nothing changes in the tree until you accept the proposal in Stemma84.
 
 ## 1. Create a token
@@ -155,6 +155,7 @@ A notice often appears a few days after the event: without another date, Claude 
 
 ### Research and corrections proposed by Claude
 
+- **Conclusions and associates**: Claude reads your conclusions with the person's record and keeps to their degree of certainty; private conclusions are hidden from it. `get_entourage` gives it the recurring witnesses and neighbours, as leads, never as proof of kinship. It can neither write nor propose a conclusion.
 - **The archive log**: Claude reads it (`list_search_log`) so as not to send you back to a register already gone through. Tell it "I went through the Saint-Fictif marriages from 1793 to 1802, nothing found": it proposes the entry (`create_search_log`) or completes an existing one (`update_search_log`), which you accept like the rest.
 
 The **find_leads** tool gives Claude the leads that Stemma84 spots by itself. Claude checks them in the records, then proposes:

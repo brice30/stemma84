@@ -122,6 +122,8 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
         name: r.person_id ? personName(db, r.person_id) : r.family_id ? familyName(db, r.family_id) : "?",
         ...(r.event_type ? { eventType: str(r.event_type) } : {}),
       };
+    case "conclusions":
+      return { name: `${personName(db, str(r.person_id))} : ${short(r.question, 60)}` };
     case "search_log":
       return { name: `${str(r.commune)} ${str(r.year_from)}-${str(r.year_to)}` };
     case "corrections":

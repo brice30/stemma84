@@ -23,6 +23,8 @@ export interface Remaining {
   transcription: boolean;
   notes: boolean;
   research: number;
+  /** Conclusions dont il est une preuve. */
+  conclusions: number;
 }
 
 /** Ce qui se perdrait en supprimant cette source. */
@@ -34,6 +36,7 @@ export function remainingIn(db: DatabaseSync, id: string): Remaining {
     transcription: str(s?.transcription) !== null,
     notes: str(s?.notes) !== null,
     research: countOf(db, "SELECT COUNT(*) AS n FROM research_tasks WHERE result_source_id = ? AND deleted_at IS NULL", id),
+    conclusions: countOf(db, "SELECT COUNT(*) AS n FROM conclusions k, json_each(k.evidence) j WHERE k.deleted_at IS NULL AND json_extract(j.value, '$.sourceId') = ?", id),
   };
 }
 

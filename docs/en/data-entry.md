@@ -393,6 +393,15 @@ On an iPad that allows it (iPad Pro M2 or later, iPad Air M2 or later, with the 
 
 The iPad does not pass the other Apple Pencil gestures (squeezing, double tap, rotation) on to websites: only an iPad app could use them.
 
+## Conclusions on hard cases
+
+On the record, in **Edit** mode, the **Conclusions** block is for uncertain parentage and records that contradict each other: the **question**, what it is about (father, mother, something else), the **evidence for** and **against** (a sentence and, if any, the record), the **conclusion** and its degree: **certain**, **probable**, **possible** or **unresolved**.
+
+- A conclusion **changes no link**: links are edited as usual.
+- In the **family story**, a father or mother whose parentage is discussed is followed by "probable parentage", "only possible" or "not established". The discussion is told with its records; an unresolved case goes with the open questions when they are requested.
+- A **private** conclusion, or one about a living person, is hidden like the rest. A record used as evidence is not offered for clean-up.
+- In **GEDCOM**, it becomes a note on the person; on re-import it stays a note.
+
 ## The tree
 
 The **Tree** screen opens on the **main person** (Sosa 1, see below). It shows one card per person around the central one: their ancestors above (1 to 15 generations, your choice is remembered), their brothers and sisters on the left, **all their spouses** on the right (in the order of the unions) and under each one the children of that union. Each card carries the photo or initials, the SURNAME, the given names, and the birth and death preceded by their symbol. The date and town of the marriage are in a banner below each couple, preceded by the union symbol ⚭.
@@ -562,6 +571,13 @@ At the top of the screen, Stemma84 suggests the events that must be missing:
 - **To delete only some**, **Choose in the table** shows the finished rows and ticks them: untick those to keep, then **Delete** in the bar below the table.
 
 Open research and corrections count in the **badge** of the person's record. A reader sees both tables without being able to change them.
+
+### Recurring associates
+
+**Follow-up → Associates** (and a folded box on the person's record) points out leads, with the records concerned. No kinship is deduced.
+
+- **Witnesses, godparents, informants** present in at least two records of the same household (a couple and their children) without belonging to it. The officiant is left out. Only people linked to the records count, not names in a transcription.
+- **Neighbours**: different households at the same town and place detail, in births, deaths, censuses and residences. Marriages, baptisms and public places are left out.
 
 ### The visit plan
 

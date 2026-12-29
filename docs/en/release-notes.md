@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.36.0
+
+- **Conclusions on hard cases**: on a person's record, note the question, the evidence for and against with their records, your conclusion and its degree (certain, probable, possible, unresolved). The family story takes it up and says clearly what is only probable.
+- **Associates** (**Follow-up → Associates**): witnesses and godparents who keep appearing in a family, and people at the same address, with the records. Leads only: no kinship is deduced.
+- **AI**: an assistant connected to Stemma84 reads the conclusions (except private ones) and the associate leads. It cannot write them.
+
 ## 0.35.0
 
 - **Archive log** (**Follow-up → Archive log**): record what you have gone through at the archives (town, record types, years, result), even when you found nothing, and filter to see whether you have looked already.

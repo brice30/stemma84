@@ -71,6 +71,8 @@ import { useMarks } from "../related/marks.ts";
 import { MilitaryForm, militaryNotes } from "./MilitaryForm.tsx";
 import { Mentions, roleName, type Mention, type MentionedPerson } from "../sources/Mentions.tsx";
 import { fullName as nameOf } from "../research/PersonPicker.tsx";
+import { Conclusions, type Conclusion } from "./Conclusions.tsx";
+import { PersonEntourage } from "../research/EntourageScreen.tsx";
 
 interface PersonRef {
   id: string;
@@ -254,6 +256,7 @@ export interface PersonRecordData {
   /** Média de la photo, ou null. */
   portraitId: string | null;
   research: { id: string; eventType: string | null; expectedDate: string | null; whereToSearch: string | null; url: string | null; status: string; notes: string | null }[];
+  conclusions?: Conclusion[];
 }
 
 /** « Naissance », ou le libellé d'un événement « autre » (« Recensement de 1851 »). */
@@ -835,6 +838,9 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           </ul>
         </section>
       )}
+
+      <Conclusions key={record.id} personId={record.id} list={record.conclusions ?? []} canEdit={changing} onChanged={refresh} onOpenSource={onOpenSource} />
+      <PersonEntourage personId={record.id} onOpenPerson={onOpen} />
 
       <div className="record-body">
         <div className="record-col">

@@ -46,7 +46,7 @@ const CLOSE_AFTER_MS = 60_000;
 const TREE_TABLES = [
   "persons", "person_names", "families", "family_children", "notes", "places", "dictionary_entries", "events",
   "event_participants", "repositories", "sources", "citations", "media", "media_links", "research_tasks",
-  "corrections", "gedcom_extras", "multiple_births", "preferences",
+  "corrections", "gedcom_extras", "multiple_births", "conclusions", "preferences",
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
 const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
@@ -131,6 +131,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     DELETE FROM media_links WHERE person_id IN (SELECT id FROM hp) OR event_id IN (SELECT id FROM he);
     DELETE FROM notes WHERE ${privateAct} OR person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
     DELETE FROM research_tasks WHERE person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
+    DELETE FROM conclusions WHERE ${privateAct} OR person_id IN (SELECT id FROM hp);
     DELETE FROM corrections WHERE person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf) OR event_id IN (SELECT id FROM he);
     DELETE FROM gedcom_extras WHERE owner_id IN (SELECT id FROM hp UNION SELECT id FROM he UNION SELECT id FROM hf);
     DELETE FROM events WHERE id IN (SELECT id FROM he);
@@ -149,6 +150,9 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       OR (${branch ? "1" : "id IN (SELECT id FROM touched)"} AND NOT EXISTS (SELECT 1 FROM citations c WHERE c.source_id = sources.id));
     DELETE FROM citations WHERE source_id IN (SELECT id FROM hs);
     UPDATE research_tasks SET result_source_id = NULL WHERE result_source_id IN (SELECT id FROM hs);
+    -- Une preuve tirée d'un acte retiré disparaît avec lui.
+    UPDATE conclusions SET evidence = (SELECT json_group_array(json(value)) FROM json_each(evidence)
+      WHERE json_extract(value, '$.sourceId') IS NULL OR json_extract(value, '$.sourceId') NOT IN (SELECT id FROM hs));
     DELETE FROM sources WHERE id IN (SELECT id FROM hs);
 
     -- Médias privés, images des sources retirées, photos des personnes cachées.
