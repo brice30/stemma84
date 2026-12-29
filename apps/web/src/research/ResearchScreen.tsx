@@ -24,7 +24,7 @@
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconChecks, IconExternalLink, IconPencil, IconPlus, IconSearch, IconRefresh, IconTrash } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { dateText, errorText, hasText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
@@ -313,6 +313,7 @@ export function ResearchScreen({ initialDepartment, canEdit, onOpenPerson }: { i
         </span>
         {canEdit && (
           <span className="tracking-actions">
+            {!isLimitedToBranch() && <>
             <button type="button" className="secondary" onClick={() => void generate()} title={t("research.generateHint")}>
               <IconRefresh size={16} /> {t("research.generate")}
             </button>
@@ -322,6 +323,7 @@ export function ResearchScreen({ initialDepartment, canEdit, onOpenPerson }: { i
             <button type="button" className="secondary" disabled={!counts.found} onClick={() => void removeFound()} title={t("research.deleteFoundHint")}>
               <IconTrash size={16} /> {t("research.deleteFound", { count: counts.found ?? 0 })}
             </button>
+            </>}
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("research.new")}
             </button>
@@ -347,7 +349,7 @@ export function ResearchScreen({ initialDepartment, canEdit, onOpenPerson }: { i
       {deleted && (
         <p className="notice" role="status">
           {t("research.deleted", { count: deleted.count })}{" "}
-          {deleted.revisionId && (
+          {deleted.revisionId && !isLimitedToBranch() && (
             <button type="button" className="link" onClick={() => void undoDelete()}>
               {t("research.deleteUndo")}
             </button>

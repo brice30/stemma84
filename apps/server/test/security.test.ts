@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hashPassword, passwordProblem, verifyPassword } from "../src/security/crypto.ts";
 import { base32Decode, base32Encode, checkTotp, totpCode } from "../src/security/totp.ts";
+import { browser, testServer } from "./helpers.ts";
 
 describe("passwords", () => {
   it("hashes and verifies, never storing the password", async () => {
@@ -40,4 +41,23 @@ describe("two-factor codes", () => {
     expect(checkTotp(secret, totpCode(secret, step - 3), now)).toBeNull();
     expect(checkTotp(secret, totpCode(secret, step), now, step)).toBeNull(); // replay refused
   });
+});
+
+it("une adresse écrite autrement ne contourne pas la connexion", async () => {
+  const t = await testServer();
+  try {
+    const owner = browser(t.app);
+    await owner.request("POST", "/api/auth/setup", { username: "proprietaire", displayName: "P", password: "cheval agrafe batterie" });
+    const id = (await owner.request("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    for (const url of ["/%61pi/persons", "/a%70i/persons", `/%61pi/persons/${id}`, "/%61pi/gedcom/export", "/api/%70ersons", "/%61pi/media", "/%61pi/sources", "/%2561pi/persons"]) {
+      const r = await t.app.inject({ url });
+      expect(r.statusCode, url).toBeGreaterThanOrEqual(400);
+      expect(r.body, url).not.toMatch(/fictif/i);
+    }
+    // Même connecté, une adresse déguisée est refusée ; un paramètre encodé, lui, reste permis.
+    expect((await owner.request("GET", "/api/%70ersons")).status).toBe(400);
+    expect((await owner.request("GET", `/api/persons/${id.replace("-", "%2D")}`)).status).toBe(200);
+  } finally {
+    await t.close();
+  }
 });

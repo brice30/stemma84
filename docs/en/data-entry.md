@@ -2,7 +2,7 @@
 
 *[Version française](../saisie.md)*
 
-Owners and editors edit the tree; readers only view it.
+Owners and editors edit the tree; readers only view it. An editor limited to one branch only edits that branch (see [Sharing the tree with the family](#sharing-the-tree-with-the-family)).
 
 ## Creating a person
 
@@ -752,6 +752,15 @@ Witnesses and godparents who have a record in the tree appear in the unfolded ev
   Stemma84 shows a **temporary password**: pass it on to the person (it is shown only once). They change it at their first sign-in. If they forget it, the **New password** button gives another one.
 - **Create a link**: say who it is for ("Cousins on the mother's side"), and for how long (7 days, 30 days, a year, or until you remove it). Copy the address shown and send it: opening it, one views the tree as a reader, without an account or a password. Anyone who has the address can open it: **Suspend** or **Delete** the link when it is no longer needed.
 - **Choosing what is shown**: at first, a reader or a link shows only deceased people, without what is marked private; so you do not appear yourself. Three boxes, when creating it or later with the **What is shown** button, add **living people**, **records marked private**, and **private events and notes** (events, sources, images and notes). To share everything except private events and notes, tick the first two. A link already sent follows the new choice as soon as the page is reloaded. Ask living people for their consent before showing them.
+- **Limiting an access to one branch**: An account or a link can open only part of the tree: choose **One branch only** when creating it, or later with the **Branch** button. Give the starting person, then what is taken around them:
+  - **their whole side**: their ancestors and all of those ancestors' descendants (uncles, cousins…), with spouses;
+  - **their ancestors**: with the brothers and sisters of each;
+  - **their descendants**: with spouses.
+
+  Everything else is invisible and off limits. A limited editor changes the records, events, sources and images of their branch, and adds parents, spouses and children, who join the branch by themselves. They have no GEDCOM import, history, merging or shared settings (places, dictionaries). You find and undo their changes in **Follow-up → Change history**.
+
+  Good to know: a record shared by two branches can be read in full, with the names it contains. If the starting person is deleted from the tree, the access shows nothing any more: choose another one. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
+- **Letting an editor connect their AI**: The **May connect their own AI** box, unticked at first, opens the **AI access** tab in an editor's settings. Their assistant has the same limits as their account, and its proposals bear their name in your list. Untick the box and the access stops at once.
 - **Who is deemed living**: as long as they are hidden, living people appear nowhere (list, tree, dashboard, map, sources). A person without any sign of death is deemed living: no death or burial, no birth 100 or more years ago, no marriage or child born 80 or more years ago. **To show an elderly person whose death is not noted** without showing living people, add a death, even undated.
 - **Privacy rules** (third box): change the duration after the birth (100 years at first, from 75 to 130), the one after a marriage or a child (80 years at first, from 50 to 130), and the case of **people without any date** (deemed living at first). The number of people deemed living is shown once the rules are saved. You also choose there the boxes ticked in advance for a new access; accesses already created keep their choice. These rules also apply to the GEDCOM export without living people and to the dashboard's birthdays.
 - To hide a deceased person, an event or a source, tick **Private**. The images of a private source are hidden with it.

@@ -3,17 +3,21 @@
  *
  *   GET    /api/accounts                   comptes et liens, avec leur dernière visite
  *   GET    /api/accounts/living            { count } personnes tenues pour vivantes (privacy/living.ts)
- *   POST   /api/accounts                   { username, displayName, role, shows? } -> { id, password }
- *   PATCH  /api/accounts/:id               { role?, displayName?, disabled?, shows? }
+ *   POST   /api/accounts                   { username, displayName, role, shows?, branch?, ai? } -> { id, password }
+ *   PATCH  /api/accounts/:id               { role?, displayName?, disabled?, shows?, branch?, ai? }
  *   POST   /api/accounts/:id/password      nouveau mot de passe provisoire -> { password }
  *   DELETE /api/accounts/:id
- *   POST   /api/accounts/links             { label, days?, shows? } -> { id, token }
+ *   POST   /api/accounts/links             { label, days?, shows?, branch? } -> { id, token }
  *
  * Un compte créé reçoit un mot de passe provisoire, montré une seule fois au
  * propriétaire, que la personne change à sa première connexion. Un lien de
  * partage est un accès en lecture seule sans mot de passe, comme un lecteur :
  * son jeton n'est montré qu'à la création. Désactiver ou supprimer un compte ou
  * un lien coupe aussitôt ses sessions.
+ *
+ * `branch` limite l'accès à une branche de l'arbre : { personId, kind }, ou null pour
+ * tout l'arbre (privacy/branch.ts). `ai` permet à un éditeur de brancher son IA,
+ * qui a les mêmes limites que lui.
  *
  * Rôles : « editor » (modifie l'arbre, voit tout) et « reader » (lecture seule,
  * sans les personnes vivantes ni les données privées, sauf ce que `shows` lui
@@ -35,6 +39,8 @@ import {
   type Role,
 } from "../auth/accounts.ts";
 import { requireRole } from "../auth/guard.ts";
+import { BRANCH_KINDS, type Branch, type BranchKind } from "../privacy/branch.ts";
+import { exists } from "../tree/write.ts";
 import { livingPersonIds, privacyRules } from "../privacy/living.ts";
 import { SHOWS_NOTHING_MORE, type ReaderShows } from "../privacy/reader-view.ts";
 
@@ -65,6 +71,13 @@ export const accountRoutes =
   async (app) => {
     const db = () => store.realDb;
     const target = (id: string) => listAccounts(db()).find((a) => a.id === id);
+    /** Lit `branch` : undefined si absent, null pour tout l'arbre ; « bad » si elle ne désigne personne. */
+    const readBranch = (value: unknown): Branch | null | undefined | "bad" => {
+      if (value === undefined || value === null) return value;
+      const { personId, kind } = value as Body;
+      if (typeof personId !== "string" || !BRANCH_KINDS.includes(kind as BranchKind) || !exists(db(), "persons", personId)) return "bad";
+      return { personId, kind: kind as BranchKind };
+    };
     const log = (request: FastifyRequest, action: string, detail: Record<string, unknown>) =>
       audit(db(), { action, userId: request.user!.id, username: request.user!.username, ip: request.ip, detail });
 
@@ -87,15 +100,17 @@ export const accountRoutes =
       const problem = usernameProblem(username) ?? (ASSIGNABLE.includes(role) ? null : "invalid_role");
       if (problem) return reply.code(400).send({ error: problem });
       const shows = readShows(body.shows, privacyRules(db()).shows);
-      if (!shows) return reply.code(400).send({ error: "invalid" });
+      const branch = readBranch(body.branch);
+      if (!shows || branch === "bad" || (body.ai !== undefined && typeof body.ai !== "boolean")) return reply.code(400).send({ error: "invalid" });
+      const ai = body.ai === true;
       if (listAccounts(db()).some((a) => a.username.toLowerCase() === username.toLowerCase())) {
         return reply.code(409).send({ error: "username_taken" });
       }
       const password = temporaryPassword();
       const user = await createUser(db(), { username, displayName, password, role });
       await setPassword(db(), user.id, password, true);
-      updateAccount(db(), user.id, { shows });
-      log(request, "account_created", { id: user.id, username, role, shows });
+      updateAccount(db(), user.id, { shows, branch, ai });
+      log(request, "account_created", { id: user.id, username, role, shows, branch: branch ?? null, ai });
       return { id: user.id, password };
     });
 
@@ -108,10 +123,11 @@ export const accountRoutes =
       if (days !== null && (!Number.isInteger(days) || days < 1 || days > MAX_LINK_DAYS)) return reply.code(400).send({ error: "invalid" });
       const expiresAt = days === null ? null : new Date(Date.now() + days * 24 * 3600_000).toISOString();
       const shows = readShows(body.shows, privacyRules(db()).shows);
-      if (!shows) return reply.code(400).send({ error: "invalid" });
+      const branch = readBranch(body.branch);
+      if (!shows || branch === "bad") return reply.code(400).send({ error: "invalid" });
       const link = await createShareLink(db(), { label, expiresAt });
-      updateAccount(db(), link.id, { shows });
-      log(request, "link_created", { id: link.id, label, expiresAt, shows });
+      updateAccount(db(), link.id, { shows, branch });
+      log(request, "link_created", { id: link.id, label, expiresAt, shows, branch: branch ?? null });
       return link;
     });
 
@@ -121,7 +137,7 @@ export const accountRoutes =
       if (!account) return reply.code(404).send({ error: "not_found" });
       if (account.role === "owner") return reply.code(400).send({ error: "owner_locked" });
       const body = bodyOf(request);
-      const changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows } = {};
+      const changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows; branch?: Branch | null; ai?: boolean } = {};
       if (body.role !== undefined) {
         if (!ASSIGNABLE.includes(body.role as Role) || account.kind === "link") return reply.code(400).send({ error: "invalid_role" });
         changes.role = body.role as Role;
@@ -139,6 +155,15 @@ export const accountRoutes =
         const shows = readShows(body.shows, account.shows);
         if (!shows) return reply.code(400).send({ error: "invalid" });
         changes.shows = shows;
+      }
+      if (body.branch !== undefined) {
+        const branch = readBranch(body.branch);
+        if (branch === "bad") return reply.code(400).send({ error: "invalid" });
+        changes.branch = branch;
+      }
+      if (body.ai !== undefined) {
+        if (typeof body.ai !== "boolean" || account.kind === "link") return reply.code(400).send({ error: "invalid" });
+        changes.ai = body.ai;
       }
       updateAccount(db(), account.id, changes);
       log(request, "account_changed", { id: account.id, username: account.username, ...changes });

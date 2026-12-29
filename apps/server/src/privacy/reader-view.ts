@@ -15,11 +15,17 @@
  *   - tout ce qui a été supprimé (gardé d'ordinaire pour l'historique), le journal
  *     des modifications, les comptes, sessions, jetons et le journal d'activité.
  *
+ * Un compte limité à une branche (branch.ts) ne garde que les personnes de sa
+ * branche ; en sortent aussi les sources et les images qui ne servent à aucune
+ * d'elles. Un éditeur limité lit cette copie, mais y voit tout ce qui est de sa
+ * branche, vivants et données privées compris.
+ *
  * Toutes les routes de lecture répondent à un lecteur depuis cette copie (voir
  * db/store.ts) : rien ne peut lui être envoyé par oubli, même par un écran ajouté
  * plus tard. La copie est refaite quand l'arbre a changé.
  */
 import { DatabaseSync } from "node:sqlite";
+import { branchMembers, type Branch } from "./branch.ts";
 import { livingPersonIds } from "./living.ts";
 
 /** Ce que le propriétaire choisit de montrer à un lecteur ou par un lien ; masqué par défaut. */
@@ -32,6 +38,9 @@ export interface ReaderShows {
   privateActs: boolean;
 }
 export const SHOWS_NOTHING_MORE: ReaderShows = { living: false, privatePeople: false, privateActs: false };
+export const SHOWS_ALL: ReaderShows = { living: true, privatePeople: true, privateActs: true };
+/** Une copie remplacée sert encore aux requêtes en cours : fermée un peu plus tard. */
+const CLOSE_AFTER_MS = 60_000;
 
 /** Tables de l'arbre : celles dont un changement oblige à refaire la copie. */
 const TREE_TABLES = [
@@ -41,7 +50,7 @@ const TREE_TABLES = [
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
 const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
-  "oauth_clients", "oauth_requests", "oauth_grants"];
+  "oauth_clients", "oauth_requests", "oauth_grants", "proposals", "sync_devices", "sync_conflicts"];
 /** Tables où les lignes supprimées (deleted_at) sont effacées pour de bon. */
 const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 
@@ -57,19 +66,20 @@ function fingerprint(db: DatabaseSync): string {
 }
 
 /** La copie pour un lecteur, refaite seulement si l'arbre a changé depuis la dernière. */
-export function readerDatabase(db: DatabaseSync, shows: ReaderShows = SHOWS_NOTHING_MORE): DatabaseSync {
+export function readerDatabase(db: DatabaseSync, shows: ReaderShows = SHOWS_NOTHING_MORE, branch: Branch | null = null): DatabaseSync {
   const f = fingerprint(db);
   let cache = caches.get(db);
   if (!cache || cache.fingerprint !== f) {
-    for (const old of cache?.copies.values() ?? []) old.close();
+    const old = [...(cache?.copies.values() ?? [])];
+    if (old.length) setTimeout(() => old.forEach((copy) => copy.close()), CLOSE_AFTER_MS).unref();
     cache = { fingerprint: f, copies: new Map() };
     caches.set(db, cache);
   }
-  const key = [shows.living, shows.privatePeople, shows.privateActs].map(Number).join("");
+  const key = [shows.living, shows.privatePeople, shows.privateActs].map(Number).join("") + (branch ? ` ${branch.kind} ${branch.personId}` : "");
   let copy = cache.copies.get(key);
   if (!copy) {
     copy = memoryCopy(db);
-    sanitize(copy, new Date(), shows);
+    sanitize(copy, new Date(), shows, branch);
     cache.copies.set(key, copy);
   }
   return copy;
@@ -88,7 +98,7 @@ export function memoryCopy(db: DatabaseSync): DatabaseSync {
 }
 
 /** Retire de la base (une copie !) tout ce qu'un lecteur ne doit pas voir. */
-export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows = SHOWS_NOTHING_MORE): void {
+export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows = SHOWS_NOTHING_MORE, branch: Branch | null = null): void {
   // Conditions SQL : « est privé et doit être masqué ».
   const privatePerson = shows.privatePeople ? "0" : "is_private = 1";
   const privateAct = shows.privateActs ? "0" : "is_private = 1";
@@ -100,6 +110,10 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
   db.exec("CREATE TEMP TABLE hs (id TEXT PRIMARY KEY); CREATE TEMP TABLE hm (id TEXT PRIMARY KEY);");
   const addHidden = db.prepare("INSERT OR IGNORE INTO hp VALUES (?)");
   for (const id of hidden) addHidden.run(id);
+  if (branch) {
+    const members = branchMembers(db, branch);
+    for (const p of db.prepare("SELECT id FROM persons").all() as { id: string }[]) if (!members.has(p.id)) addHidden.run(p.id);
+  }
   db.exec(`
     INSERT OR IGNORE INTO hp SELECT id FROM persons WHERE ${privatePerson};
     INSERT INTO hf SELECT id FROM families WHERE partner1_id IN (SELECT id FROM hp) OR partner2_id IN (SELECT id FROM hp);
@@ -130,7 +144,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
 
     -- Sources privées, et sources qui ne servaient qu'aux personnes cachées.
     INSERT INTO hs SELECT id FROM sources WHERE ${privateAct}
-      OR (id IN (SELECT id FROM touched) AND NOT EXISTS (SELECT 1 FROM citations c WHERE c.source_id = sources.id));
+      OR (${branch ? "1" : "id IN (SELECT id FROM touched)"} AND NOT EXISTS (SELECT 1 FROM citations c WHERE c.source_id = sources.id));
     DELETE FROM citations WHERE source_id IN (SELECT id FROM hs);
     UPDATE research_tasks SET result_source_id = NULL WHERE result_source_id IN (SELECT id FROM hs);
     DELETE FROM sources WHERE id IN (SELECT id FROM hs);
@@ -147,6 +161,8 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       AND NOT EXISTS (SELECT 1 FROM persons p WHERE p.portrait_media_id = media.id);
 
     DELETE FROM persons WHERE id IN (SELECT id FROM hp);
+    -- Recherches et corrections qui ne disent pas de qui il s'agit : pas forcément de cette branche.
+    ${branch ? "DELETE FROM research_tasks WHERE person_id IS NULL AND family_id IS NULL; DELETE FROM corrections WHERE person_id IS NULL AND family_id IS NULL AND event_id IS NULL;" : ""}
 
     -- Notes privées des lieux.
     ${shows.privateActs ? "" : "UPDATE places SET notes = NULL WHERE notes_private = 1;"}
@@ -156,6 +172,17 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM places p2 WHERE p2.merged_into_id = places.id);
   `);
+  if (branch) startFrom(db, branch.personId);
   for (const t of WIPED_TABLES) db.exec(`DELETE FROM ${t}`);
   db.exec("DROP TABLE hp; DROP TABLE hf; DROP TABLE he; DROP TABLE hs; DROP TABLE hm; DROP TABLE touched;");
+}
+
+/** L'individu principal est hors de la branche : les écrans partent de la personne de la branche. */
+function startFrom(db: DatabaseSync, personId: string): void {
+  const row = db.prepare("SELECT value FROM preferences WHERE id = 1").get() as { value: string } | undefined;
+  const value = (row ? JSON.parse(row.value) : {}) as { general?: { rootPersonId?: unknown } };
+  const root = value.general?.rootPersonId;
+  if (typeof root === "string" && db.prepare("SELECT 1 FROM persons WHERE id = ?").get(root)) return;
+  value.general = { ...value.general, rootPersonId: personId };
+  db.prepare("INSERT INTO preferences (id, value, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET value = excluded.value").run(JSON.stringify(value), new Date().toISOString());
 }

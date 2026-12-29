@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconBook2, IconExternalLink, IconFilter, IconLock, IconPencil, IconPlus, IconSearch, IconWriting, IconX } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
@@ -217,7 +217,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
         />
         <div className="people-count">
           {t("sources.count", { shown: shown.length, total: sources.length })}
-          {canEdit && (
+          {canEdit && !isLimitedToBranch() && (
             <button className="link" onClick={() => setCreating(true)}>
               <IconPlus size={14} /> {t("sources.new")}
             </button>

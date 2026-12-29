@@ -31,7 +31,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { ServerConfig } from "../config.ts";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
-import { requireRole } from "../auth/guard.ts";
+import { requireAi } from "../auth/guard.ts";
 import { randomToken, sameSecret, sha256 } from "../security/crypto.ts";
 import { TOKEN_PREFIX } from "./tokens.ts";
 
@@ -485,7 +485,7 @@ export const oauthApiRoutes =
     app.get<{ Params: { id: string } }>(
       "/requests/:id",
       async (request, reply) => {
-        if (!requireRole(request, reply, "owner")) return;
+        if (!requireAi(request, reply)) return;
         const p = pending(request.params.id);
         if (!p) return reply.code(404).send({ error: "oauth_request_expired" });
         return {
@@ -498,7 +498,7 @@ export const oauthApiRoutes =
     app.post<{ Params: { id: string } }>(
       "/requests/:id",
       async (request, reply) => {
-        if (!requireRole(request, reply, "owner")) return;
+        if (!requireAi(request, reply)) return;
         const p = pending(request.params.id);
         if (!p) return reply.code(404).send({ error: "oauth_request_expired" });
         const body = (request.body ?? {}) as {
@@ -560,7 +560,7 @@ export const oauthApiRoutes =
     );
 
     app.get("/grants", async (request, reply) => {
-      if (!requireRole(request, reply, "owner")) return;
+      if (!requireAi(request, reply)) return;
       const grants = db()
         .prepare(
           `SELECT g.id, g.scope, g.created_at, g.last_used_at, c.name, c.redirect_uris FROM oauth_grants g JOIN oauth_clients c ON c.id = g.client_id
@@ -581,7 +581,7 @@ export const oauthApiRoutes =
     app.delete<{ Params: { id: string } }>(
       "/grants/:id",
       async (request, reply) => {
-        if (!requireRole(request, reply, "owner")) return;
+        if (!requireAi(request, reply)) return;
         const row = db()
           .prepare(
             "SELECT id FROM oauth_grants WHERE id = ? AND user_id = ? AND revoked_at IS NULL",

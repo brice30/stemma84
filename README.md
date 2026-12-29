@@ -29,6 +29,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.
 - **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Claude lit aussi les images des actes pour les transcrire. Toute modification proposée est validée par l'utilisateur, avec un aperçu avant / après (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
 - **Plusieurs arbres** sur le même serveur ou le même PC, complètement séparés : personnes, images, comptes, partages et sauvegardes.
+- **Accès limité à une branche** : un proche complète ou consulte sa partie de l'arbre, le reste lui est invisible et interdit.
 - **Partage en lecture seule** avec la famille : vous choisissez si les personnes vivantes et ce qui est privé sont montrés (masqués au départ).
 - **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
 - **Accès sécurisé** : comptes, double authentification, partage révocable.

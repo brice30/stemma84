@@ -70,6 +70,7 @@ const Badge = ({ text, label, working }: Count) => (
 export function Sidebar({
   current,
   canEdit,
+  hidden,
   proposals,
   desktopPending,
   onOpen,
@@ -77,6 +78,8 @@ export function Sidebar({
 }: {
   current: TextKey;
   canEdit: boolean;
+  /** Écrans fermés à ce compte (accès limité à une branche). */
+  hidden: TextKey[];
   /** Propositions de l'IA en attente, ou avancement de celles qu'on accepte. */
   proposals: Count | null;
   /** Application Windows : modifications à synchroniser ; null ailleurs. */
@@ -117,7 +120,7 @@ export function Sidebar({
                 <IconChevronDown size={15} className="nav-chevron" />
               </button>
               {children
-                .filter((c) => canEdit || !EDITORS.includes(c.key))
+                .filter((c) => (canEdit || !EDITORS.includes(c.key)) && !hidden.includes(c.key))
                 .map(({ key: child, icon: ChildIcon, short }) => (
                   <button
                     key={child}

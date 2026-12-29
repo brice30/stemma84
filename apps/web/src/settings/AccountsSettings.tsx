@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, type Role } from "../api.ts";
 import { DEFAULT_PREFERENCES, PRIVACY_YEARS, type Preferences, type PrivacyRules } from "@stemma84/core";
+import { BranchChoice, branchBody, branchSummary, type Branch, type BranchDraft } from "./BranchChoice.tsx";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 
 /** Ce qu'un lecteur ou un lien voit en plus des personnes décédées. */
@@ -32,6 +33,8 @@ interface Account {
   totpEnabled: boolean;
   mustChangePassword: boolean;
   shows: Shows;
+  branch: Branch | null;
+  ai: boolean;
 }
 
 /** Durées proposées pour un lien, en jours ; null = jusqu'à ce qu'on le retire. */
@@ -189,6 +192,7 @@ function PrivacyCard({ saved, onSaved }: { saved: PrivacyRules; onSaved: () => v
 
 function LinkRow({ link: l, act }: { link: Account; act: (run: () => Promise<unknown>) => Promise<void> }) {
   const [choosing, setChoosing] = useState(false);
+  const [limiting, setLimiting] = useState(false);
   return (
     <>
       <tr className={l.disabled || l.expired ? "row-muted" : ""}>
@@ -196,6 +200,7 @@ function LinkRow({ link: l, act }: { link: Account; act: (run: () => Promise<unk
           {l.displayName}
           <br />
           <small>{showsSummary(l.shows)}</small>
+          <BranchLine branch={l.branch} />
         </td>
         <td>
           {l.disabled
@@ -214,6 +219,11 @@ function LinkRow({ link: l, act }: { link: Account; act: (run: () => Promise<unk
             </button>
           )}
           {!l.expired && (
+            <button className="secondary" aria-expanded={limiting} onClick={() => setLimiting(!limiting)}>
+              {t("branch.button")}
+            </button>
+          )}
+          {!l.expired && (
             <button className="secondary" onClick={() => act(() => api("PATCH", `/api/accounts/${l.id}`, { disabled: !l.disabled }))}>
               {l.disabled ? t("accounts.enable") : t("links.suspend")}
             </button>
@@ -227,6 +237,7 @@ function LinkRow({ link: l, act }: { link: Account; act: (run: () => Promise<unk
         </td>
       </tr>
       {choosing && <ShowsRow account={l} act={act} />}
+      {limiting && <BranchRow account={l} act={act} onClose={() => setLimiting(false)} />}
     </>
   );
 }
@@ -263,9 +274,59 @@ function ShowsRow({ account, act }: { account: Account; act: (run: () => Promise
   );
 }
 
+function BranchLine({ branch }: { branch: Branch | null }) {
+  const text = branchSummary(branch);
+  return text ? (
+    <>
+      <br />
+      <small>{text}</small>
+    </>
+  ) : null;
+}
+
+/** Partie de l'arbre ouverte à un accès déjà donné : changée au clic sur Enregistrer. */
+function BranchRow({ account, act, onClose }: { account: Account; act: (run: () => Promise<unknown>) => Promise<void>; onClose: () => void }) {
+  const [draft, setDraft] = useState<BranchDraft>(account.branch?.personName === null ? "incomplete" : account.branch);
+  return (
+    <tr>
+      <td colSpan={4}>
+        <div className="edit-form">
+          <BranchChoice initial={account.branch} onChange={setDraft} />
+          <div className="form-buttons">
+            <button
+              className="primary"
+              disabled={draft === "incomplete"}
+              onClick={() => {
+                if (draft === "incomplete") return;
+                onClose();
+                void act(() => api("PATCH", `/api/accounts/${account.id}`, { branch: branchBody(draft) }));
+              }}
+            >
+              {t("edit.save")}
+            </button>
+            <button className="secondary" onClick={onClose}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function AiChoice({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="checkbox">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {t("accounts.ai")}
+    </label>
+  );
+}
+
 function AccountRow({ account: a, act }: { account: Account; act: (run: () => Promise<unknown>) => Promise<void> }) {
   const [password, setPassword] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
+  const [limiting, setLimiting] = useState(false);
   const owner = a.role === "owner";
   return (
     <>
@@ -280,6 +341,8 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
               <small>{showsSummary(a.shows)}</small>
             </>
           )}
+          <BranchLine branch={a.branch} />
+          {a.role === "editor" && <AiChoice checked={a.ai} onChange={(ai) => void act(() => api("PATCH", `/api/accounts/${a.id}`, { ai }))} />}
         </td>
         <td>
           {owner ? (
@@ -306,6 +369,9 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
                   {t("shows.button")}
                 </button>
               )}
+              <button className="secondary" aria-expanded={limiting} onClick={() => setLimiting(!limiting)}>
+                {t("branch.button")}
+              </button>
               <button
                 className="secondary"
                 onClick={() =>
@@ -329,6 +395,7 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
         </td>
       </tr>
       {choosing && a.role === "reader" && <ShowsRow account={a} act={act} />}
+      {limiting && !owner && <BranchRow account={a} act={act} onClose={() => setLimiting(false)} />}
       {password && (
         <tr>
           <td colSpan={4}>
@@ -346,14 +413,17 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
   const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState<Role>("reader");
   const [shows, setShows] = useState(defaults);
+  const [branch, setBranch] = useState<BranchDraft>(null);
+  const [ai, setAi] = useState(false);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (branch === "incomplete") return setError(t("branch.missing"));
     try {
-      const result = await api<{ password: string }>("POST", "/api/accounts", { username, displayName, role, shows });
+      const result = await api<{ password: string }>("POST", "/api/accounts", { username, displayName, role, shows, branch: branchBody(branch), ai: role === "editor" && ai });
       setCreated({ username, password: result.password });
       setUsername("");
       setDisplayName("");
@@ -374,6 +444,8 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
           className="primary"
           onClick={() => {
             setShows(defaults);
+            setBranch(null);
+            setAi(false);
             setOpen(true);
           }}
         >
@@ -401,6 +473,8 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
             ))}
           </fieldset>
           {role === "reader" && <ShowsChoice value={shows} onChange={(change) => setShows({ ...shows, ...change })} />}
+          <BranchChoice initial={null} onChange={setBranch} />
+          {role === "editor" && <AiChoice checked={ai} onChange={setAi} />}
           {error && <p className="error">{error}</p>}
           <div className="form-buttons">
             <button className="primary">{t("accounts.create")}</button>
@@ -419,14 +493,16 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
   const [label, setLabel] = useState("");
   const [days, setDays] = useState<number | null>(30);
   const [shows, setShows] = useState(defaults);
+  const [branch, setBranch] = useState<BranchDraft>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (branch === "incomplete") return setError(t("branch.missing"));
     try {
-      const result = await api<{ token: string }>("POST", "/api/accounts/links", { label, days, shows });
+      const result = await api<{ token: string }>("POST", "/api/accounts/links", { label, days, shows, branch: branchBody(branch) });
       setUrl(shareUrl(result.token));
       setLabel("");
       setOpen(false);
@@ -444,6 +520,7 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
           className="primary"
           onClick={() => {
             setShows(defaults);
+            setBranch(null);
             setOpen(true);
           }}
         >
@@ -466,6 +543,7 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
             </select>
           </label>
           <ShowsChoice value={shows} onChange={(change) => setShows({ ...shows, ...change })} />
+          <BranchChoice initial={null} onChange={setBranch} />
           {error && <p className="error">{error}</p>}
           <div className="form-buttons">
             <button className="primary">{t("links.create")}</button>

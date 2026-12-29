@@ -397,6 +397,9 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
     }
   }
 
+  // Les accès limités à la branche de la personne retirée partent de celle qu'on garde.
+  db.prepare("UPDATE users SET branch_person_id = ? WHERE branch_person_id = ?").run(a, b);
+
   deleteRow(db, "persons", b);
   return { kept: a, removed: b };
 }

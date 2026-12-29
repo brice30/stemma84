@@ -45,6 +45,8 @@ const NEW = "new";
 interface Proposal {
   id: string;
   tokenName: string | null;
+  /** La personne dont c'est l'IA, quand ce n'est pas la vôtre. */
+  author?: string | null;
   operation: string;
   method: string;
   path: string;
@@ -231,7 +233,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         <p className="proposal-reason">{p.reason}</p>
         <ProposalAct act={p.act} doubt={p.doubt} open={p.status === "pending" || failed} />
         <p className="hint">
-          <IconRobot size={14} /> {t("proposals.by", { name: p.tokenName ?? t("proposals.unknownToken"), date: formatDateTime(p.createdAt) })}
+          <IconRobot size={14} /> {t("proposals.by", { name: (p.tokenName ?? t("proposals.unknownToken")) + (p.author ? ` (${p.author})` : ""), date: formatDateTime(p.createdAt) })}
           {p.decidedAt && <> · {t("proposals.decided", { name: p.decidedBy ?? "", date: formatDateTime(p.decidedAt) })}</>}
         </p>
         {p.operation === "attach_media" &&

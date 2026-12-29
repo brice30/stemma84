@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, localeTag, t } from "../i18n.ts";
 import { countTypes, NO_ACT, typeLabel, typeRank } from "../sources/actTypes.ts";
 import { FolderImport } from "./FolderImport.tsx";
@@ -138,7 +138,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
           {t("nav.media")} <HelpButton topic="media" />
         </h1>
         <span className="hint">{t("media.count", { shown: shown.length, total: items.length })}</span>
-        {canEdit && !importing && (
+        {canEdit && !isLimitedToBranch() && !importing && (
           <span className="tracking-actions">
             <button type="button" className="secondary" onClick={() => setImporting(true)} title={t("folder.hint")}>
               <IconFolderOpen size={16} /> {t("folder.title")}
@@ -203,7 +203,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
                   <span className="media-acts" title={t("media.severalActsHint")}>{t("media.severalActs", { count: m.otherActs.length + 1 })}</span>
                 )}
               </button>
-              {canEdit && (
+              {canEdit && !isLimitedToBranch() && (
                 <button type="button" className="icon-button media-delete" onClick={() => setDeleting(m.id)} title={t("media.delete")} aria-label={t("media.delete")}>
                   <IconTrash size={15} />
                 </button>

@@ -9,7 +9,7 @@ Stemma84 contains no artificial intelligence and asks for no API key. It publish
 
 ## 1. Create a token
 
-**Settings → AI access** (owner): name the token ("Claude on the office PC") and choose what it allows.
+**Settings → AI access** (owner, and editors they allowed): name the token ("Claude on the office PC") and choose what it allows.
 
 - **Read only**: the assistant reads the tree.
 - **Read and propose**: it can also propose changes.
@@ -39,7 +39,7 @@ Adding the connector in Claude:
 
 1. On **claude.ai**, in a browser: **Settings → Connectors → Add custom connector**.
 2. Name: "Stemma84". Address: the one in the box (Copy button). Then **Add**.
-3. Click **Connect**: Stemma84's **Allow access to your tree** page opens. Sign in if needed with the **owner** account (the only one that can authorise), choose **read and propose** or **read only**, then **Allow**. Check that the return site shown in bold is indeed `claude.ai`.
+3. Click **Connect**: Stemma84's **Allow access to your tree** page opens. Sign in if needed with the **owner** account, or that of an editor allowed to connect their AI, choose **read and propose** or **read only**, then **Allow**. Check that the return site shown in bold is indeed `claude.ai`.
 4. Back on claude.ai, the connector is active. In a chat, on any device, check that it is turned on in the tools menu, then ask "With Stemma84, give me a summary of my tree".
 
 The wording on claude.ai may vary slightly. With a Team or Enterprise plan, an administrator of the organisation adds the connector.
@@ -259,7 +259,7 @@ The same record is sometimes in the sources twice, one of the two having stayed 
 
 ## What goes to Anthropic
 
-What Claude reads in your tree (records, sources, transcriptions, the record images it opens) is part of the conversation and is therefore sent to Anthropic, like everything you type in Claude. The token acts on behalf of the owner: it also sees **living people** and private data. Where that does not suit you, do not connect Claude, or ask it to work only on an old branch.
+What Claude reads in your tree (records, sources, transcriptions, the record images it opens) is part of the conversation and is therefore sent to Anthropic, like everything you type in Claude. The token acts on behalf of the person who created it, with their limits (one branch, if any). The owner's token sees everything: it also sees **living people** and private data. Where that does not suit you, do not connect Claude, or ask it to work only on an old branch.
 
 ## For developers
 

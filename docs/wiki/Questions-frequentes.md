@@ -18,6 +18,8 @@
 
 ## Mes données
 
+**Puis-je laisser quelqu'un travailler sur une seule branche ?** Oui. Dans **Réglages → Comptes et partage**, limitez son compte à une branche : il la complète et la corrige, sans voir ni toucher le reste. Voir [Comptes et partage](Comptes-et-partage).
+
 **Qui voit mon arbre ?** Personne d'autre que les comptes que vous créez. Un lien de partage ou un compte lecteur ne montre au départ ni les personnes vivantes ni ce qui est privé. Voir [Comptes et partage](Comptes-et-partage).
 
 **Puis-je repartir vers un autre logiciel ?** Oui, par un export GEDCOM 5.5.1 ou 7.0, avec les images si vous le souhaitez. Voir [Import et export GEDCOM](Import-et-export-GEDCOM).

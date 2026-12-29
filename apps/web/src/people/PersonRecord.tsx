@@ -35,7 +35,7 @@ import {
   IconZoomQuestion,
   IconGitMerge,
 } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { MergeDialog } from "./MergeDialog.tsx";
 import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
@@ -790,7 +790,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               <IconTimeline size={16} /> {t("nav.chronology")}
             </button>
           )}
-          {canEdit && editMode && (
+          {canEdit && editMode && !isLimitedToBranch() && (
             <button className="secondary mode-button" onClick={() => setMerging(true)} disabled={editing !== null} title={t("merge.openHint")}>
               <IconGitMerge size={16} /> {t("merge.open")}
             </button>
@@ -1023,7 +1023,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           )}
         </div>
       </div>
-      {canEdit && <PersonHistory personId={record.id} onOpen={onOpen} onUndone={refresh} />}
+      {canEdit && !isLimitedToBranch() && <PersonHistory personId={record.id} onOpen={onOpen} onUndone={refresh} />}
       {undoable.bar}
     </div>
   );

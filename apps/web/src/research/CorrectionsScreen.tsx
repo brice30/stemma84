@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { IconPencil, IconPlus, IconSearch, IconShieldCheck , IconTrash } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
@@ -136,9 +136,11 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
                 <IconShieldCheck size={16} /> {t("nav.checks")}
               </button>
             )}
-            <button type="button" className="secondary" onClick={() => setPurging(true)} title={t("purge.hint")}>
-              <IconTrash size={16} /> {t("purge.open")}
-            </button>
+            {!isLimitedToBranch() && (
+              <button type="button" className="secondary" onClick={() => setPurging(true)} title={t("purge.hint")}>
+                <IconTrash size={16} /> {t("purge.open")}
+              </button>
+            )}
             <button type="button" className="primary" onClick={() => setEditing("new")}>
               <IconPlus size={16} /> {t("corrections.new")}
             </button>

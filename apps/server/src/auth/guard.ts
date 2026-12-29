@@ -15,12 +15,19 @@
  *    (privacy/reader-view.ts), sauf ce que le propriétaire a choisi de lui
  *    montrer, et sauf pour /api/auth (son propre compte).
  *    Il ne peut rien modifier.
+ * 6. Un compte limité à une branche (privacy/branch.ts) lit une copie réduite à
+ *    cette branche, éditeur compris ; il n'enregistre que par les adresses de
+ *    privacy/branch-edit.ts, et routes/edit.ts vérifie chaque changement.
+ *
+ * L'adresse contrôlée est celle que le routeur a comprise : une adresse écrite
+ * autrement (« /%61pi/persons ») est refusée, sinon elle passerait à côté.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import type { ServerConfig } from "../config.ts";
 import { requestDatabase, type Store } from "../db/store.ts";
-import { readerDatabase } from "../privacy/reader-view.ts";
+import { branchMayUse } from "../privacy/branch-edit.ts";
+import { SHOWS_ALL, readerDatabase } from "../privacy/reader-view.ts";
 import { sameSecret } from "../security/crypto.ts";
 import { mcpChallenge } from "../routes/oauth.ts";
 import { SYNC_KEY_PREFIX, findSyncDevice, type SyncDevice } from "../sync/common.ts";
@@ -153,7 +160,8 @@ export function identify(
   if (bearer) {
     const token = findApiToken(db, bearer);
     const user = token ? findUserById(db, token.userId) : null;
-    if (token && user) {
+    // Autorisation retirée par le propriétaire : l'accès de l'IA cesse aussitôt.
+    if (token && user?.ai) {
       request.user = publicUser(user);
       request.tokenScope = token.scope;
       request.tokenId = token.id;
@@ -171,6 +179,12 @@ export function identify(
   }
 }
 
+/** L'adresse demandée est-elle écrite comme la route qui va répondre ? (seuls les paramètres peuvent être encodés) */
+function writtenAsRouted(path: string, template: string): boolean {
+  const sent = path.split("/");
+  return template.split("/").every((part, i) => part.startsWith(":") || part === "*" || part === (sent[i] ?? ""));
+}
+
 export function registerGuard(
   app: FastifyInstance,
   store: Store,
@@ -178,6 +192,8 @@ export function registerGuard(
 ): void {
   app.addHook("onRequest", async (request, reply) => {
     const path = request.url.split("?")[0]!;
+    const template = request.routeOptions.url ?? "";
+    if (template.startsWith("/api") && !writtenAsRouted(path, template)) return reply.code(400).send({ error: "bad_address" });
     if (!path.startsWith("/api/")) return;
     identify(request, store, config);
 
@@ -241,10 +257,12 @@ export function registerGuard(
     if (obligation && !path.startsWith("/api/auth/")) {
       return reply.code(403).send({ error: obligation });
     }
-    if (request.user.role === "reader" && !path.startsWith("/api/auth/")) {
-      if (unsafe) return reply.code(403).send({ error: "forbidden" });
-      request.readerDb = readerDatabase(store.realDb, request.user.shows);
-    }
+    if (path.startsWith("/api/auth/")) return;
+    const { role, shows, branch } = request.user;
+    if (role === "reader" && unsafe) return reply.code(403).send({ error: "forbidden" });
+    if (branch && template && !branchMayUse(request.method, template)) return reply.code(403).send({ error: "branch_forbidden" });
+    // Une modification passe sur la vraie base : edit() vérifie qu'elle reste dans la branche.
+    if (role === "reader" || (branch && !unsafe)) request.readerDb = readerDatabase(store.realDb, role === "reader" ? shows : SHOWS_ALL, branch);
   });
   // Le reste de la requête (route comprise) voit la copie : `done` est appelé
   // à l'intérieur du contexte, qui suit alors toute la suite de la requête.
@@ -277,6 +295,19 @@ export function requireRole(
   if (request.user && roles.includes(request.user.role)) return true;
   void reply.code(403).send({ error: "forbidden" });
   return false;
+}
+
+/** Refuse la demande si le compte ne peut pas brancher d'IA (propriétaire, éditeur autorisé). */
+export function requireAi(request: FastifyRequest, reply: FastifyReply): boolean {
+  if (request.user?.ai) return true;
+  void reply.code(403).send({ error: "forbidden" });
+  return false;
+}
+
+/** L'arbre tel que ce compte le voit, pour une demande qui n'est pas une lecture. */
+export function treeSeenBy(request: FastifyRequest, store: Store): DatabaseSync {
+  const branch = request.user?.branch;
+  return branch ? readerDatabase(store.db, SHOWS_ALL, branch) : store.db;
 }
 
 /** Address of the visitor: the real one behind a trusted proxy, otherwise the connection's. */

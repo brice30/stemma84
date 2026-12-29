@@ -2,7 +2,7 @@
 
 *[English version](en/data-entry.md)*
 
-Les propriétaires et les éditeurs modifient l'arbre ; les lecteurs consultent seulement.
+Les propriétaires et les éditeurs modifient l'arbre ; les lecteurs consultent seulement. Un éditeur limité à une branche ne modifie que celle-ci (voir [Partager l'arbre avec la famille](#partager-larbre-avec-la-famille)).
 
 ## Créer une personne
 
@@ -752,6 +752,15 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
   Stemma84 affiche un **mot de passe provisoire** : transmettez-le à la personne (il n'est montré qu'une fois). Elle le change à sa première connexion. Si elle l'oublie, le bouton **Nouveau mot de passe** en donne un autre.
 - **Créer un lien** : indiquez pour qui (« Cousins de la branche maternelle »), et pour combien de temps (7 jours, 30 jours, un an, ou jusqu'à ce que vous le retiriez). Copiez l'adresse affichée et envoyez-la : en l'ouvrant, on consulte l'arbre comme un lecteur, sans compte ni mot de passe. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
 - **Choisir ce qui est montré** : au départ, un lecteur ou un lien ne montre que les personnes décédées, sans ce qui est marqué privé ; vous n'y apparaissez donc pas vous-même. Trois cases, à la création ou plus tard avec le bouton **Ce qui est montré**, ajoutent **les personnes vivantes**, **les fiches marquées privées**, et **les actes et notes privés** (événements, sources, images et notes). Pour tout partager sauf les actes et notes privés, cochez les deux premières. Un lien déjà envoyé suit le nouveau choix dès que la page est rechargée. Demandez leur accord aux personnes vivantes avant de les montrer.
+- **Limiter un accès à une branche** : Un compte ou un lien peut n'ouvrir qu'une partie de l'arbre : choisissez **Une branche seulement** à la création, ou plus tard avec le bouton **Branche**. Indiquez la personne de départ, puis ce qu'on prend autour d'elle :
+  - **tout son côté** : ses ancêtres et tous leurs descendants (oncles, cousins…), avec les conjoints ;
+  - **ses ancêtres** : avec les frères et sœurs de chacun ;
+  - **ses descendants** : avec les conjoints.
+
+  Le reste est invisible et interdit. Un éditeur limité modifie les fiches, les événements, les sources et les images de sa branche, et y ajoute des parents, conjoints et enfants, qui entrent d'eux-mêmes dans la branche. Il n'a pas l'import GEDCOM, l'historique, les fusions, ni les réglages communs (lieux, dictionnaires). Vous retrouvez et annulez ses modifications dans **Suivi → Historique des modifications**.
+
+  À savoir : un acte commun à deux branches se lit en entier, avec les noms qu'il contient. Si la personne de départ est supprimée de l'arbre, l'accès ne montre plus rien : choisissez-en une autre. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
+- **Laisser un éditeur brancher son IA** : La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.
 - **Qui est tenu pour vivant** : tant qu'elles sont masquées, les personnes vivantes n'apparaissent nulle part (liste, arbre, tableau de bord, carte, sources). Est tenue pour vivante une personne sans aucun indice de décès : ni décès ou inhumation, ni naissance d'il y a 100 ans ou plus, ni mariage ou enfant né il y a 80 ans ou plus. **Pour montrer une personne âgée dont la mort n'est pas notée** sans montrer les vivants, ajoutez-lui un décès, même sans date.
 - **Règles de confidentialité** (troisième cadre) : changez la durée après la naissance (100 ans au départ, de 75 à 130), celle après un mariage ou un enfant (80 ans au départ, de 50 à 130), et le cas des **personnes sans aucune date** (tenues pour vivantes au départ). Le nombre de personnes tenues pour vivantes s'affiche une fois les règles enregistrées. Vous y choisissez aussi les cases cochées d'avance pour un nouvel accès ; les accès déjà créés gardent leur choix. Ces règles valent aussi pour l'export GEDCOM sans personnes vivantes et les anniversaires du tableau de bord.
 - Pour masquer une personne décédée, un événement ou une source, cochez **Privé** (étiquette de la fiche, case de l'événement ou de la source). Les images d'une source privée sont cachées avec elle.

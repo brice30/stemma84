@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.33.0
+
+- **Security fix, to install without delay.** An address written in a particular way made it possible to read the tree and its images without signing in, living people included. Nothing could be changed this way, and passwords and backups could not be reached. If your server is open to the Internet, update it now. All previous versions are affected.
+- **Giving access to a single branch of the tree**: in **Settings → Accounts and sharing**, an account or a link can be limited to one branch. Choose the starting person, then **their whole side**, **their ancestors** or **their descendants**. A limited editor completes and corrects their branch; the rest of the tree is invisible to them and off limits. They have no GEDCOM import or export, no history, no merging and no backups. You see and undo their changes in the history.
+- **Other editors' AI**: a box, unticked at first, lets an editor connect their own Claude assistant. This AI has the same limits as their account: in a branch, it only reads and proposes for that branch. Unticking the box cuts the access at once.
+
 ## 0.32.2
 
 - **Windows application alone on a PC: no more password.** The tree opens directly, with no account to create. A password chosen earlier is removed the first time the tree is opened, even if it was forgotten. The Windows session protects the tree: give it a password if other people use the PC.

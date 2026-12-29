@@ -20,6 +20,8 @@
 
 ## My data
 
+**Can I let someone work on a single branch?** Yes. In **Settings → Accounts and sharing**, limit their account to one branch: they complete and correct it, without seeing or touching the rest. See [Accounts and sharing](Accounts-and-sharing).
+
 **Who sees my tree?** Nobody but the accounts you create. At first, a share link or a reader account shows neither living people nor what is private. See [Accounts and sharing](Accounts-and-sharing).
 
 **Can I move to another program?** Yes, with a GEDCOM 5.5.1 or 7.0 export, with the images if you wish. See [GEDCOM import and export](GEDCOM-import-and-export).

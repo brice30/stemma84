@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.33.0
+
+- **Correction de sécurité, à installer sans attendre.** Une adresse écrite d'une façon particulière permettait de lire l'arbre et ses images sans se connecter, personnes vivantes comprises. Rien ne pouvait être modifié ainsi, et les mots de passe et les sauvegardes n'étaient pas accessibles. Si votre serveur est ouvert sur Internet, mettez-le à jour dès maintenant. Toutes les versions précédentes sont concernées.
+- **Donner accès à une seule branche de l'arbre** : dans **Réglages → Comptes et partage**, un compte ou un lien peut être limité à une branche. Choisissez la personne de départ, puis **tout son côté**, **ses ancêtres** ou **ses descendants**. Un éditeur limité complète et corrige sa branche ; le reste de l'arbre lui est invisible et interdit. Il n'a ni import ni export GEDCOM, ni historique, ni fusion, ni sauvegardes. Vous voyez et annulez ses modifications dans l'historique.
+- **L'IA des autres éditeurs** : une case, décochée au départ, permet à un éditeur de brancher son propre assistant Claude. Cette IA a les mêmes limites que son compte : dans une branche, elle ne lit et ne propose que pour cette branche. Décocher la case coupe l'accès aussitôt.
+
 ## 0.32.2
 
 - **Application Windows seule sur un PC : plus de mot de passe.** L'arbre s'ouvre directement, sans compte à créer. Un mot de passe choisi auparavant est retiré à la première ouverture, même s'il est oublié. C'est la session Windows qui protège l'arbre : mettez-lui un mot de passe si d'autres personnes utilisent le PC.

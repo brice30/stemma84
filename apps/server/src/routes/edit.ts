@@ -35,7 +35,9 @@ import {
   type Preferences,
 } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
-import { requireRole } from "../auth/guard.ts";
+import { requireRole, treeSeenBy } from "../auth/guard.ts";
+import { branchMembers } from "../privacy/branch.ts";
+import { changesOutside, namesOutside } from "../privacy/branch-edit.ts";
 import { readPreferences } from "./preferences.ts";
 import { splitOccupationEvent } from "../persons/occupations.ts";
 import { addVitalEvent, emptyVitalEvent } from "../persons/vital-events.ts";
@@ -288,6 +290,10 @@ export function edit(
   if (!requireRole(request, reply, "owner", "editor")) return;
   const body = (request.body ?? {}) as Body;
   if (typeof body !== "object" || Array.isArray(body)) return reply.code(400).send({ error: "invalid" });
+  // Éditeur limité à une branche : rien ne doit toucher le reste de l'arbre (privacy/branch-edit.ts).
+  const branch = request.user!.branch;
+  const visible = branch ? treeSeenBy(request, store) : null;
+  if (visible && namesOutside(store.db, visible, request.params, body)) return reply.code(403).send({ error: "outside_branch" });
   try {
     let touched = new Set<string>();
     const result = transaction(store.db, () => {
@@ -295,7 +301,10 @@ export function edit(
       beginRevision(revisionOf(store, request, meta));
       try {
         const since = lastChangeSeq(store.db);
+        const before = branch ? branchMembers(store.db, branch) : null;
         const outcome = work(store.db, body, readPreferences(store));
+        const refusal = branch && changesOutside(store.db, visible!, branch, before!, since);
+        if (refusal) throw new Invalid(refusal);
         // Les titres des sources suivent les noms, les événements et les citations.
         if (outcome !== false) {
           touched = sourcesTouchedSince(store.db, since);
@@ -314,7 +323,7 @@ export function edit(
     return result ?? { ok: true };
   } catch (error) {
     if (error instanceof Invalid) {
-      const status = error.code === "not_found" ? 404 : error.code === "invalid" ? 400 : 422;
+      const status = error.code === "not_found" ? 404 : error.code === "invalid" ? 400 : error.code === "outside_branch" || error.code === "branch_link" ? 403 : 422;
       return reply.code(status).send({ error: error.code });
     }
     throw error;

@@ -9,7 +9,7 @@ Stemma84 n'embarque aucune intelligence artificielle et ne demande aucune clé d
 
 ## 1. Créer un jeton
 
-**Réglages → Accès de l'IA** (propriétaire) : donnez un nom au jeton (« Claude sur le PC du bureau ») et choisissez ce qu'il permet.
+**Réglages → Accès de l'IA** (propriétaire, et éditeurs à qui il l'a permis) : donnez un nom au jeton (« Claude sur le PC du bureau ») et choisissez ce qu'il permet.
 
 - **Lecture seule** : l'assistant lit l'arbre.
 - **Lecture et propositions** : il peut aussi proposer des modifications.
@@ -37,7 +37,7 @@ Ajouter le connecteur dans Claude :
 
 1. Sur **claude.ai**, dans un navigateur : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**.
 2. Nom : « Stemma84 ». Adresse : celle du cadre (bouton Copier). Puis **Ajouter**.
-3. Cliquez sur **Connecter** : la page **Autoriser l'accès à votre arbre** de Stemma84 s'ouvre. Connectez-vous si besoin avec le compte du **propriétaire** (seul à pouvoir autoriser), choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**. Vérifiez que le site de retour indiqué en gras est bien `claude.ai`.
+3. Cliquez sur **Connecter** : la page **Autoriser l'accès à votre arbre** de Stemma84 s'ouvre. Connectez-vous si besoin avec le compte du **propriétaire**, ou d'un éditeur à qui il a permis de brancher son IA, choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**. Vérifiez que le site de retour indiqué en gras est bien `claude.ai`.
 4. De retour sur claude.ai, le connecteur est actif. Dans une discussion, sur n'importe quel appareil, vérifiez qu'il est activé dans le menu des outils, puis demandez « Avec Stemma84, fais-moi un résumé de mon arbre ».
 
 Les libellés de claude.ai peuvent varier un peu. Avec un abonnement Team ou Enterprise, c'est un administrateur de l'organisation qui ajoute le connecteur.
@@ -247,7 +247,7 @@ Un même acte se retrouve parfois deux fois dans les sources, l'un des deux éta
 
 ## Ce qui part chez Anthropic
 
-Ce que Claude lit dans votre arbre (fiches, sources, transcriptions, images des actes qu'il ouvre) fait partie de la conversation et est donc envoyé à Anthropic, comme tout ce que vous tapez dans Claude. Le jeton agit au nom du propriétaire : il voit aussi **les personnes vivantes** et les données privées. Pour un usage où cela ne convient pas, ne branchez pas Claude, ou demandez-lui de ne travailler que sur une branche ancienne.
+Ce que Claude lit dans votre arbre (fiches, sources, transcriptions, images des actes qu'il ouvre) fait partie de la conversation et est donc envoyé à Anthropic, comme tout ce que vous tapez dans Claude. Le jeton agit au nom de la personne qui l'a créé, avec ses limites (une branche, s'il y a lieu). Celui du propriétaire voit tout : il voit aussi **les personnes vivantes** et les données privées. Pour un usage où cela ne convient pas, ne branchez pas Claude, ou demandez-lui de ne travailler que sur une branche ancienne.
 
 ## Pour les développeurs
 

@@ -65,6 +65,7 @@ Puis :
 ## Phase 3 : partage, hors ligne et IA
 
 - [x] **Comptes éditeur et lecteur, liens de partage, masquage des personnes vivantes par le serveur** : écran Réglages → Comptes et partage, mots de passe provisoires, liens à durée choisie ; le lecteur est servi depuis une copie de la base sans les vivants ni le privé. Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
+- [x] **Accès limité à une branche** : un compte ou un lien n'ouvre qu'un côté, des ancêtres ou des descendants, en lecture comme en modification ; l'IA d'un éditeur autorisé suit la même limite. Voir [saisie.md](saisie.md).
 - [x] **Restauration d'une archive téléchargée depuis l'interface** (envoi, déchiffrement, vérification, puis « Restaurer ») ; **écran des jetons d'accès pour l'IA** (lecture seule, limités à l'arbre).
 - [x] Synchronisation et application Windows hors ligne : copie complète de l'arbre et des images sur un portable, échange dans les deux sens, conflits champ par champ à rétablir. Voir [synchronisation.md](synchronisation.md) et [application-windows.md](application-windows.md).
 - [x] **Serveur MCP pour travailler avec Claude** : publié par le serveur à `/api/mcp`, lecture de l'arbre, des sources et des recherches, propositions de modification acceptées ou refusées dans Suivi → Propositions de l'IA. Voir [ia-mcp.md](ia-mcp.md).

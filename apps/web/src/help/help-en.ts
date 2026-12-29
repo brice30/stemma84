@@ -492,7 +492,7 @@ If a backup fails, a red banner appears at the top of the application. An error 
 
 ## Giving someone an account
 1. **Add an account**: display name, username, and the role:
-- **editor**: enters and edits the tree, and sees everything;
+- **editor**: enters and edits the tree, and sees everything (or one branch only, see below);
 - **reader**: browses without changing anything; you choose what they see.
 2. Stemma84 shows a **temporary password**, displayed only once: pass it on to the person.
 3. They sign in with it, then choose their own password.
@@ -513,6 +513,19 @@ At first, a reader or a link only shows deceased people, without anything privat
 To share everything except private events and notes, tick the first two boxes. To share everything, tick all three. A link already sent follows the new choice: no need to create another one.
 
 Before showing living people, ask for their consent: anyone who has the link will see their dates, places and photos.
+
+## Limiting an access to one branch
+An account or a link can open only part of the tree: choose **One branch only** when creating it, or later with the **Branch** button. Give the starting person, then what is taken around them:
+- **their whole side**: their ancestors and all of those ancestors' descendants (uncles, cousins…), with spouses;
+- **their ancestors**: with the brothers and sisters of each;
+- **their descendants**: with spouses.
+
+Everything else is invisible and off limits. A limited editor changes the records, events, sources and images of their branch, and adds parents, spouses and children, who join the branch by themselves. They have no GEDCOM import, history, merging or shared settings (places, dictionaries). You find and undo their changes in **Follow-up → Change history**.
+
+Good to know: a record shared by two branches can be read in full, with the names it contains. If the starting person is deleted from the tree, the access shows nothing any more: choose another one. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
+
+## Letting an editor connect their AI
+The **May connect their own AI** box, unticked at first, opens the **AI access** tab in an editor's settings. Their assistant has the same limits as their account, and its proposals bear their name in your list. Untick the box and the access stops at once.
 
 ## Who is deemed living
 A person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). The **Privacy rules** box lets you change these durations, stop deeming people without any date to be living, and choose the boxes ticked in advance for a new access. These rules also apply to the GEDCOM export and the birthdays.

@@ -17,6 +17,10 @@
  *                          toutes ou celles décidées depuis plus de N jours (propriétaire, éditeurs)
  *   DELETE /:id            supprime une proposition décidée de l'historique (propriétaire, éditeurs)
  *
+ * Un compte limité à une branche (privacy/branch.ts) ne voit et ne décide que les
+ * propositions de sa propre IA, qui ne peut rien proposer hors de cette branche.
+ * Le propriétaire et les autres éditeurs les voient toutes.
+ *
  * Supprimer une proposition ne défait rien dans l'arbre : ce qu'elle a changé
  * reste, avec sa trace au journal d'activité. Une proposition en attente ou à
  * revoir ne se supprime pas : on la refuse.
@@ -32,7 +36,7 @@
  * modification est versionnée et inscrite au journal comme les autres.
  */
 import { randomUUID } from "node:crypto";
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { OPERATIONS, unknownFields, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
@@ -40,7 +44,8 @@ import { audit } from "../auth/audit.ts";
 import { existingSourceFinder } from "../sources/existing.ts";
 import { cleanImportPath, importFileOf, MAX_FETCHED, possibleSources, sourcesOfEvent } from "./media-import.ts";
 import { imageUrl } from "../media/remote-image.ts";
-import { requireRole } from "../auth/guard.ts";
+import { requireRole, treeSeenBy } from "../auth/guard.ts";
+import { branchMayPropose, namesOutside } from "../privacy/branch-edit.ts";
 import { PROPOSAL_HEADER } from "./edit.ts";
 import { requestDatabase } from "../db/store.ts";
 import { memoryCopy } from "../privacy/reader-view.ts";
@@ -155,6 +160,11 @@ export const proposalRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
     const db = () => store.realDb;
+    /** La proposition demandée ; celle d'un autre n'existe pas pour un compte limité à une branche. */
+    const find = (request: FastifyRequest, id: string, more = "") => {
+      const found = db().prepare(`SELECT * FROM proposals WHERE id = ? ${more}`).get(id);
+      return found && request.user!.branch && found.user_id !== request.user!.id ? undefined : found;
+    };
 
     app.post("/", async (request, reply) => {
       if (request.tokenScope !== "propose") return reply.code(403).send({ error: "forbidden" });
@@ -166,10 +176,13 @@ export const proposalRoutes =
       const reason = typeof b.reason === "string" ? b.reason.trim().slice(0, 4000) : "";
       const body = b.body && typeof b.body === "object" && !Array.isArray(b.body) ? b.body : null;
       if (!allowed(operation, method, path) || !body || !summary || !reason) return reply.code(400).send({ error: "invalid" });
+      // L'arbre tel que le compte de cette IA le voit.
+      const tree = treeSeenBy(request, store);
+      if (request.user!.branch && (!branchMayPropose(method, path) || namesOutside(store.db, tree, path.split("/"), body, b.sourceId))) return reply.code(403).send({ error: "outside_branch" });
       const doubt = typeof b.doubt === "string" ? b.doubt.trim().slice(0, 1000) || null : null;
       const sourceId = typeof b.sourceId === "string" && b.sourceId.trim() ? b.sourceId.trim() : null;
       // L'acte nommé doit exister : sinon l'écran ne pourrait pas le montrer.
-      if (sourceId && !db().prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) return reply.code(400).send({ error: "source_not_found" });
+      if (sourceId && !tree.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId)) return reply.code(400).send({ error: "source_not_found" });
       // Un champ que l'opération ne lit pas : refusé tout de suite, plutôt qu'ignoré ou en échec à l'acceptation.
       const unknown = unknownFields(operation as Operation, body as Record<string, unknown>);
       if (unknown.length) return reply.code(400).send({ error: "unknown_fields", fields: unknown });
@@ -177,17 +190,17 @@ export const proposalRoutes =
       if (operation === "delete_research") {
         const ids = (body as Record<string, unknown>).ids;
         if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((x) => typeof x === "string")) return reply.code(400).send({ error: "invalid" });
-        const alive = db().prepare("SELECT 1 FROM research_tasks WHERE id = ? AND deleted_at IS NULL");
+        const alive = tree.prepare("SELECT 1 FROM research_tasks WHERE id = ? AND deleted_at IS NULL");
         const missing = (ids as string[]).filter((x) => !alive.get(x));
         if (missing.length) return reply.code(400).send({ error: "research_not_found", ids: missing });
       }
       // Supprimer un doublon : l'acte à garder doit exister, et l'autre être vide.
       if (operation === "delete_source") {
-        const refusal = duplicateRefusal(db(), duplicateId(path), (body as Record<string, unknown>).keepSourceId);
+        const refusal = duplicateRefusal(tree, duplicateId(path), (body as Record<string, unknown>).keepSourceId);
         if (refusal) return reply.code(400).send(refusal);
       }
       // Retirer une image : elle doit être dans un acte.
-      if (operation === "remove_image" && !db().prepare("SELECT 1 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(/^\/api\/media\/([^/]+)/.exec(path)?.[1] ?? ""))
+      if (operation === "remove_image" && !tree.prepare("SELECT 1 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(/^\/api\/media\/([^/]+)/.exec(path)?.[1] ?? ""))
         return reply.code(400).send({ error: "image_not_found" });
       // Rattacher une image : on vérifie dès maintenant ce qui ferait échouer l'acceptation,
       // pour que l'assistant corrige sa proposition au lieu de la laisser « à revoir ».
@@ -214,10 +227,10 @@ export const proposalRoutes =
         if (!f.sourceId && !f.eventId) return reply.code(400).send({ error: "attach_target_required" });
         // Un événement déjà sourcé : dire à l'assistant dans quelle(s) source(s) ranger l'image.
         if (!f.sourceId && typeof f.eventId === "string" && f.newSource !== true) {
-          const sources = sourcesOfEvent(db(), f.eventId);
+          const sources = sourcesOfEvent(tree, f.eventId);
           if (sources.length) return reply.code(400).send({ error: "event_has_source", sources });
           // L'acte est peut-être déjà dans l'arbre, sans être cité : l'assistant vérifie avant d'en proposer un second.
-          const existing = possibleSources(db(), f);
+          const existing = possibleSources(tree, f);
           if (existing.length) return reply.code(400).send({ error: "source_may_exist", sources: existing });
         }
       }
@@ -229,10 +242,10 @@ export const proposalRoutes =
       const id = randomUUID();
       db()
         .prepare(
-          `INSERT INTO proposals (id, token_id, token_name, operation, method, path, body, summary, reason, source_id, doubt, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO proposals (id, user_id, token_id, token_name, operation, method, path, body, summary, reason, source_id, doubt, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(id, request.tokenId ?? null, (token?.name as string | undefined) ?? null, operation, method, path, json, summary, reason, sourceId, doubt, new Date().toISOString());
+        .run(id, request.user!.id, request.tokenId ?? null, (token?.name as string | undefined) ?? null, operation, method, path, json, summary, reason, sourceId, doubt, new Date().toISOString());
       return { id };
     });
 
@@ -240,19 +253,23 @@ export const proposalRoutes =
       if (!request.tokenScope && !requireRole(request, reply, "owner", "editor")) return;
       const status = request.query.status;
       if (status && !STATUSES.includes(status)) return reply.code(400).send({ error: "invalid" });
+      const mine = request.user!.branch ? request.user!.id : null;
       const rows = db()
-        .prepare(`SELECT * FROM proposals ${status ? "WHERE status = ?" : ""} ORDER BY status <> 'pending', created_at DESC LIMIT 3000`)
-        .all(...(status ? [status] : []));
+        .prepare(
+          `SELECT p.*, u.display_name AS author FROM proposals p LEFT JOIN users u ON u.id = p.user_id
+           WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.user_id = ?) ORDER BY p.status <> 'pending', p.created_at DESC LIMIT 3000`,
+        )
+        .all(status || null, status || null, mine, mine);
       // L'acte de chaque proposition se lit dans l'arbre tel que la personne le voit.
       const tree = store.db;
       // Les sources ne sont lues qu'une fois pour toute la liste.
-      const find = existingSourceFinder(tree);
-      return rows.map((r) => row(r, tree, find));
+      const finder = existingSourceFinder(tree);
+      return rows.map((r) => ({ ...row(r, tree, finder), author: r.user_id && r.user_id !== request.user!.id ? ((r.author as string | null) ?? null) : null }));
     });
 
     app.post<{ Params: { id: string } }>("/:id/accept", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
-      const found = db().prepare("SELECT * FROM proposals WHERE id = ?").get(request.params.id);
+      const found = find(request, request.params.id);
       if (!found) return reply.code(404).send({ error: "not_found" });
       const p = row(found);
       if (p.status !== "pending" && p.status !== "failed") return reply.code(409).send({ error: "already_decided" });
@@ -261,7 +278,7 @@ export const proposalRoutes =
       if (p.operation === "delete_source" && (request.body as { confirmed?: unknown } | null)?.confirmed !== true) return reply.code(409).send({ error: "confirmation_required" });
       // L'acte à créer est peut-être déjà dans l'arbre : la personne dit laquelle prendre, ou d'en créer une autre.
       let payload = p.body;
-      const existing = existingFor(db(), p.operation, p.body);
+      const existing = existingFor(treeSeenBy(request, store), p.operation, p.body);
       if (existing.length) {
         const choice = (request.body ?? {}) as { sourceId?: unknown; newSource?: unknown };
         const chosen = existing.find((s) => s.sourceId === choice.sourceId);
@@ -305,7 +322,7 @@ export const proposalRoutes =
 
     app.get<{ Params: { id: string } }>("/:id/duplicate", async (request, reply) => {
       if (request.tokenScope || !requireRole(request, reply, "owner", "editor")) return request.tokenScope ? reply.code(403).send({ error: "forbidden" }) : undefined;
-      const found = db().prepare("SELECT * FROM proposals WHERE id = ? AND operation = 'delete_source'").get(request.params.id);
+      const found = find(request, request.params.id, "AND operation = 'delete_source'");
       if (!found) return reply.code(404).send({ error: "not_found" });
       const p = row(found);
       const id = duplicateId(p.path);
@@ -315,7 +332,7 @@ export const proposalRoutes =
 
     app.post<{ Params: { id: string } }>("/:id/preview", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
-      const found = db().prepare("SELECT * FROM proposals WHERE id = ?").get(request.params.id);
+      const found = find(request, request.params.id);
       if (!found) return reply.code(404).send({ error: "not_found" });
       const p = row(found);
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
@@ -357,6 +374,7 @@ export const proposalRoutes =
     app.post<{ Params: { id: string } }>("/:id/reject", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
       // En train d'être appliquée : la refuser maintenant la marquerait « refusée » alors qu'elle s'applique.
+      if (!find(request, request.params.id)) return reply.code(404).send({ error: "not_found" });
       if (applying.has(request.params.id)) return reply.code(409).send({ error: "already_deciding" });
       const changed = db()
         .prepare("UPDATE proposals SET status = 'rejected', decided_at = ?, decided_by = ? WHERE id = ? AND status IN ('pending', 'failed')")
@@ -374,8 +392,8 @@ export const proposalRoutes =
       const days = body.olderThanDays === undefined || body.olderThanDays === null ? 0 : Number(body.olderThanDays);
       if (!Number.isInteger(days) || days < 0 || days > 36500) return reply.code(400).send({ error: "invalid" });
       const before = days > 0 ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
-      const where = `status IN (${statuses.map(() => "?").join(", ")})${before ? " AND COALESCE(decided_at, created_at) < ?" : ""}`;
-      const args = [...(statuses as string[]), ...(before ? [before] : [])];
+      const where = `status IN (${statuses.map(() => "?").join(", ")})${before ? " AND COALESCE(decided_at, created_at) < ?" : ""}${request.user!.branch ? " AND user_id = ?" : ""}`;
+      const args = [...(statuses as string[]), ...(before ? [before] : []), ...(request.user!.branch ? [request.user!.id] : [])];
       const ids = (db().prepare(`SELECT id FROM proposals WHERE ${where}`).all(...args) as { id: string }[]).map((r) => r.id);
       if (body.dryRun === true) return { count: ids.length, ids };
       const removed = db().prepare(`DELETE FROM proposals WHERE ${where}`).run(...args);
@@ -384,6 +402,7 @@ export const proposalRoutes =
 
     app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
+      if (!find(request, request.params.id)) return reply.code(404).send({ error: "not_found" });
       const removed = db().prepare("DELETE FROM proposals WHERE id = ? AND status IN ('accepted', 'rejected')").run(request.params.id);
       if (removed.changes === 0) return reply.code(404).send({ error: "not_found" });
       return { ok: true };

@@ -94,7 +94,19 @@ export interface User {
   mustChangePassword: boolean;
   /** Une clé de secours est prête en cas de mot de passe oublié. */
   hasResetKey: boolean;
+  /** Accès limité à une branche de l'arbre ; null : tout l'arbre. */
+  branch: { personId: string; kind: string } | null;
+  /** Peut brancher son IA. */
+  ai: boolean;
 }
+
+/**
+ * Compte limité à une branche : le serveur refuse l'import, l'historique, les
+ * fusions, le rangement… Les écrans ne proposent donc pas ces actions.
+ */
+let limitedToBranch = false;
+export const isLimitedToBranch = (): boolean => limitedToBranch;
+export const setLimitedToBranch = (value: boolean): void => void (limitedToBranch = value);
 
 /** Vrai quand l'application Windows a ouvert l'arbre sans mot de passe : rien à déconnecter ni à changer. */
 let withoutPassword = false;

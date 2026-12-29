@@ -1043,6 +1043,10 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .role-choice legend { margin-bottom: 4px; }
 .role-choice .radio, .form .role-choice label.radio { display: flex; flex-direction: row; gap: 8px; align-items: baseline; }
 .form .role-choice label.radio input { width: auto; flex: none; }
+.branch-details { display: flex; flex-direction: column; gap: 8px; margin-left: 6px; padding-left: 14px; border-left: 2px solid var(--border); }
+.branch-details p { margin: 0; }
+.branch-details .person-picker input { width: 100%; box-sizing: border-box; }
+.branch-notice { margin-bottom: 12px; }
 .one-time { margin: 8px 0 12px; }
 .one-time p { margin: 0 0 6px; }
 .one-time code { word-break: break-all; }

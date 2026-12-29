@@ -510,7 +510,7 @@ Si une sauvegarde échoue, un bandeau rouge s'affiche en haut de l'application. 
 
 ## Donner un compte à quelqu'un
 1. **Ajouter un compte** : nom affiché, identifiant, et le rôle :
-- **éditeur** : saisit et modifie l'arbre, et voit tout ;
+- **éditeur** : saisit et modifie l'arbre, et voit tout (ou une branche seulement, voir plus bas) ;
 - **lecteur** : consulte sans rien modifier ; vous choisissez ce qu'il voit.
 2. Stemma84 affiche un **mot de passe provisoire**, montré une seule fois : transmettez-le à la personne.
 3. Elle se connecte avec, puis choisit son propre mot de passe.
@@ -531,6 +531,19 @@ Au départ, un lecteur ou un lien ne montre que les personnes décédées, sans 
 Pour tout partager sauf les actes et notes privés, cochez les deux premières cases. Pour tout partager, cochez les trois. Un lien déjà envoyé suit le nouveau choix : inutile d'en créer un autre.
 
 Avant de montrer les personnes vivantes, demandez leur accord : toute personne qui a le lien verra leurs dates, leurs lieux et leurs photos.
+
+## Limiter un accès à une branche
+Un compte ou un lien peut n'ouvrir qu'une partie de l'arbre : choisissez **Une branche seulement** à la création, ou plus tard avec le bouton **Branche**. Indiquez la personne de départ, puis ce qu'on prend autour d'elle :
+- **tout son côté** : ses ancêtres et tous leurs descendants (oncles, cousins…), avec les conjoints ;
+- **ses ancêtres** : avec les frères et sœurs de chacun ;
+- **ses descendants** : avec les conjoints.
+
+Le reste est invisible et interdit. Un éditeur limité modifie les fiches, les événements, les sources et les images de sa branche, et y ajoute des parents, conjoints et enfants, qui entrent d'eux-mêmes dans la branche. Il n'a pas l'import GEDCOM, l'historique, les fusions, ni les réglages communs (lieux, dictionnaires). Vous retrouvez et annulez ses modifications dans **Suivi → Historique des modifications**.
+
+À savoir : un acte commun à deux branches se lit en entier, avec les noms qu'il contient. Si la personne de départ est supprimée de l'arbre, l'accès ne montre plus rien : choisissez-en une autre. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
+
+## Laisser un éditeur brancher son IA
+La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.
 
 ## Qui est tenu pour vivant
 Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). Le cadre **Règles de confidentialité** permet de changer ces durées, de ne plus tenir pour vivantes les personnes sans aucune date, et de choisir les cases cochées d'avance pour un nouvel accès. Ces règles valent aussi pour l'export GEDCOM et les anniversaires.

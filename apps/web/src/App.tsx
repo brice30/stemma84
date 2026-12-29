@@ -30,7 +30,7 @@ import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
-import { api, isWithoutPassword } from "./api.ts";
+import { setLimitedToBranch, api, isWithoutPassword } from "./api.ts";
 import { NAV, Sidebar } from "./Sidebar.tsx";
 import { TreeSwitcher } from "./settings/TreeSwitcher.tsx";
 import { HoverCard } from "./people/HoverCard.tsx";
@@ -99,6 +99,9 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   // Changes after an import, so that the individuals list is read again.
   const [treeVersion, setTreeVersion] = useState(0);
   const canEdit = user.role !== "reader";
+  /** Compte limité à une branche : ni lieux communs, ni contrôles à ignorer (voir isLimitedToBranch). */
+  const canEditAll = canEdit && !user.branch;
+  setLimitedToBranch(Boolean(user.branch));
   const openPerson = (id: string, edit = false) => go({ screen: "nav.people", personId: id, edit });
   // Personne au centre de l'arbre quand on l'ouvre depuis une fiche ; par le menu, l'arbre part de l'individu principal.
   const openTree = (id: string) => go({ screen: "nav.tree", treePersonId: id });
@@ -188,7 +191,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.givenNames":
         return <GivenNamesScreen key={treeVersion} onList={(list) => go({ screen: "nav.people", list })} />;
       case "nav.checks":
-        return <ChecksScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenSource={openSource} onOpenCorrections={() => openScreen("nav.corrections")} />;
+        return <ChecksScreen canEdit={canEditAll} onOpenPerson={openPerson} onOpenSource={openSource} onOpenCorrections={() => openScreen("nav.corrections")} />;
       case "nav.cleanup":
         return <CleanupScreen isOwner={user.role === "owner"} onOpenSource={openSource} />;
       case "nav.home":
@@ -206,7 +209,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.places":
         return (
           <Suspense fallback={<p className="hint">{t("common.loading")}</p>}>
-            <PlacesScreen key={`${treeVersion}-${view.placeId ?? ""}-${view.filter ?? ""}`} initialPlaceId={view.placeId} initialUnplaced={view.filter === "unplaced"} canEdit={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
+            <PlacesScreen key={`${treeVersion}-${view.placeId ?? ""}-${view.filter ?? ""}`} initialPlaceId={view.placeId} initialUnplaced={view.filter === "unplaced"} canEdit={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
           </Suspense>
         );
       case "nav.proposals":
@@ -273,6 +276,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       <Sidebar
         current={current}
         canEdit={canEdit}
+        hidden={user.branch ? ["nav.revisions", "nav.cleanup", "nav.gedcom", ...(user.ai ? [] : ["nav.proposals" as const])] : []}
         proposals={
           batch && !batch.finished
             ? { text: `${batch.done}/${batch.total}`, label: t("proposals.progress", { done: batch.done, total: batch.total }), working: true }
@@ -284,7 +288,10 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         onOpen={openScreen}
         onOpenSettings={openSettings}
       />
-      <main className="content">{screen()}</main>
+      <main className="content">
+        {user.branch && current === "nav.home" && <p className="notice branch-notice">{t(canEdit ? "branch.noticeEditor" : "branch.notice")}</p>}
+        {screen()}
+      </main>
       <HoverCard />
     </div>
   );

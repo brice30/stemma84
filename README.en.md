@@ -24,6 +24,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
 - **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
+- **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.
 - Automatic **backups**, accounts, two-factor authentication.
 - **Windows application**, usable on a PC without the Internet, on its own or linked to your server, with a copy that takes over when there is no connection.

@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { IconTrash } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 
 /** La question seule ; `onAnswer` fait la suppression. */
@@ -158,7 +158,7 @@ export function useImageRemoval(onChanged: () => void) {
       {removed && (
         <p className="notice" role="status">
           {t(removed.revisionId ? "removeImage.done" : "removeImage.erased")}{" "}
-          {removed.revisionId && (
+          {removed.revisionId && !isLimitedToBranch() && (
             <button type="button" className="link" onClick={() => void undo()}>
               {t("removeImage.undo")}
             </button>

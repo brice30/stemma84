@@ -28,7 +28,7 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
     : user.kind === "link"
       ? ["display", "about"]
       : user.role === "editor"
-        ? ["display", "dictionaries", "sync", "security", "devices", "about"]
+        ? ["display", ...(user.branch ? [] : (["dictionaries", "sync"] as const)), ...(user.ai ? (["tokens"] as const) : []), "security", "devices", "about"]
         : ["display", "security", "devices", "about"];
   // Application Windows seule : pas de mot de passe, donc rien à y régler.
   const tabs = isWithoutPassword() ? all.filter((name) => name !== "security" && name !== "devices") : all;

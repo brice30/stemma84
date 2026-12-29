@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { IconPlus, IconSearch, IconUsers, IconUpload, IconX } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { CompleteMark, Gauge, GaugeLegend, type GaugeState } from "./Gauge.tsx";
 import { PersonRecord } from "./PersonRecord.tsx";
@@ -163,10 +163,12 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
         <h2>{t("people.empty.title")}</h2>
         <p>{t("people.empty.text")}</p>
         <div className="form-buttons centered-buttons">
-          <button className="primary" onClick={onImport}>
-            <IconUpload size={18} /> {t("people.empty.action")}
-          </button>
-          {canEdit && (
+          {!isLimitedToBranch() && (
+            <button className="primary" onClick={onImport}>
+              <IconUpload size={18} /> {t("people.empty.action")}
+            </button>
+          )}
+          {canEdit && !isLimitedToBranch() && (
             <button className="secondary" onClick={() => setCreating(true)}>
               <IconPlus size={18} /> {t("edit.newPerson")}
             </button>
@@ -207,7 +209,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
         </nav>}
         <div className="people-count">
           {t("people.count", { shown: shownCount, total: people.length })}
-          {canEdit && (
+          {canEdit && !isLimitedToBranch() && (
             <button className="link" onClick={() => setCreating(true)}>
               <IconPlus size={14} /> {t("edit.newPerson")}
             </button>

@@ -4,6 +4,7 @@
  */
 import { randomInt, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import { BRANCH_KINDS, type Branch, type BranchKind } from "../privacy/branch.ts";
 import type { ReaderShows } from "../privacy/reader-view.ts";
 import { hashPassword, randomToken, sameSecret, sha256 } from "../security/crypto.ts";
 
@@ -22,6 +23,10 @@ export interface User {
   hasResetKey: boolean;
   /** Lecteur ou lien : ce que le propriétaire a choisi de lui montrer en plus. */
   shows: ReaderShows;
+  /** Accès limité à une branche de l'arbre ; null : tout l'arbre (toujours, pour le propriétaire). */
+  branch: Branch | null;
+  /** Peut brancher son IA : le propriétaire, et les éditeurs à qui il l'a permis. */
+  ai: boolean;
 }
 
 /** Full row, with the secrets, for the sign-in code only. */
@@ -39,6 +44,13 @@ const showsOf = (row: Record<string, unknown>): ReaderShows => ({
   privateActs: row.shows_private_acts === 1,
 });
 
+/** Une limite incomplète reste une limite : la branche est alors vide, jamais l'arbre entier. */
+const branchOf = (row: Record<string, unknown>): Branch | null =>
+  row.role === "owner" || (row.branch_person_id === null && row.branch_kind === null)
+    ? null
+    : { personId: String(row.branch_person_id ?? ""), kind: BRANCH_KINDS.includes(row.branch_kind as BranchKind) ? (row.branch_kind as BranchKind) : "descendants" };
+const aiOf = (row: Record<string, unknown>) => row.role === "owner" || (row.role === "editor" && row.ai_allowed === 1);
+
 function toUserRow(row: Record<string, unknown>): UserRow {
   return {
     id: String(row.id),
@@ -51,6 +63,8 @@ function toUserRow(row: Record<string, unknown>): UserRow {
     hasResetKey: Boolean(row.reset_key),
     resetKey: (row.reset_key as string | null) ?? null,
     shows: showsOf(row),
+    branch: branchOf(row),
+    ai: aiOf(row),
     passwordHash: String(row.password_hash),
     totpSecret: (row.totp_secret as string | null) ?? null,
     totpLastStep: (row.totp_last_step as number | null) ?? null,
@@ -70,6 +84,8 @@ export function publicUser(u: UserRow): User {
     mustChangePassword: u.mustChangePassword,
     hasResetKey: u.hasResetKey,
     shows: u.shows,
+    branch: u.branch,
+    ai: u.ai,
   };
 }
 
@@ -115,10 +131,17 @@ export interface AccountSummary {
   totpEnabled: boolean;
   mustChangePassword: boolean;
   shows: ReaderShows;
+  /** `personName` : null quand la personne de départ n'est plus dans l'arbre (l'accès ne montre alors rien). */
+  branch: (Branch & { personName: string | null }) | null;
+  ai: boolean;
 }
 
 export function listAccounts(db: DatabaseSync): AccountSummary[] {
   const now = new Date().toISOString();
+  const nameOf = db.prepare(
+    "SELECT trim(n.surname || ' ' || n.given) AS name FROM persons p JOIN person_names n ON n.person_id = p.id AND n.position = 0 AND n.deleted_at IS NULL WHERE p.id = ? AND p.deleted_at IS NULL",
+  );
+  const named = (branch: Branch | null) => branch && { ...branch, personName: (nameOf.get(branch.personId)?.name as string | undefined) ?? null };
   return (
     db
       .prepare(
@@ -140,6 +163,8 @@ export function listAccounts(db: DatabaseSync): AccountSummary[] {
     totpEnabled: r.totp_enabled === 1,
     mustChangePassword: r.must_change_password === 1,
     shows: showsOf(r),
+    branch: named(branchOf(r)),
+    ai: aiOf(r),
   }));
 }
 
@@ -174,8 +199,12 @@ export function findShareLink(db: DatabaseSync, token: string): UserRow | null {
   return row ? toUserRow(row) : null;
 }
 
-export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows }): void {
+export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows; branch?: Branch | null; ai?: boolean }): void {
   const now = new Date().toISOString();
+  if (changes.branch !== undefined) {
+    db.prepare("UPDATE users SET branch_person_id = ?, branch_kind = ?, updated_at = ? WHERE id = ?").run(changes.branch?.personId ?? null, changes.branch?.kind ?? null, now, id);
+  }
+  if (changes.ai !== undefined) db.prepare("UPDATE users SET ai_allowed = ?, updated_at = ? WHERE id = ?").run(Number(changes.ai), now, id);
   if (changes.shows) {
     db.prepare("UPDATE users SET shows_living = ?, shows_private_people = ?, shows_private_acts = ?, updated_at = ? WHERE id = ?").run(
       Number(changes.shows.living),

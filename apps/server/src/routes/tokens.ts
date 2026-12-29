@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyPluginAsync } from "fastify";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
-import { requireRole } from "../auth/guard.ts";
+import { requireAi } from "../auth/guard.ts";
 import { randomToken, sha256 } from "../security/crypto.ts";
 
 /** Préfixe des jetons, pour les reconnaître d'un coup d'œil (et pour les outils qui repèrent les secrets). */
@@ -29,7 +29,7 @@ export const tokenRoutes =
     const db = () => store.realDb;
 
     app.get("/", async (request, reply) => {
-      if (!requireRole(request, reply, "owner")) return;
+      if (!requireAi(request, reply)) return;
       return db()
         .prepare(
           "SELECT id, name, scope, created_at, last_used_at, revoked_at FROM api_tokens WHERE user_id = ? AND grant_id IS NULL ORDER BY revoked_at IS NOT NULL, created_at DESC",
@@ -46,7 +46,7 @@ export const tokenRoutes =
     });
 
     app.post("/", async (request, reply) => {
-      if (!requireRole(request, reply, "owner")) return;
+      if (!requireAi(request, reply)) return;
       const raw = (request.body as { name?: unknown } | undefined)?.name;
       const name = typeof raw === "string" ? raw.trim().slice(0, 100) : "";
       if (!name) return reply.code(400).send({ error: "label_required" });
@@ -63,7 +63,7 @@ export const tokenRoutes =
     });
 
     app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
-      if (!requireRole(request, reply, "owner")) return;
+      if (!requireAi(request, reply)) return;
       const result = db()
         .prepare("UPDATE api_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND grant_id IS NULL")
         .run(new Date().toISOString(), request.params.id, request.user!.id);
