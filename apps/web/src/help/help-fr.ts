@@ -180,7 +180,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 
   // ---------------------------------------------------------------------------
   "help.actEntry.title": "Saisir un acte",
-  "help.actEntry.body": `Remplir une seule page à côté de l'image d'un acte : naissance, baptême, mariage, décès ou sépulture.
+  "help.actEntry.body": `Remplir une seule page à côté de l'image d'un acte : naissance, baptême, mariage, décès, sépulture, ou un recensement par foyer.
 
 - Ouvrez l'acte depuis **Sources**, **Médias** ou la fiche d'une personne, puis **Saisir cet acte** ; ou **Saisir un acte**, en haut de la liste des sources, pour partir d'un nouveau fichier.
 - L'image s'agrandit à la molette ou à deux doigts. Tirez son bord pour lui donner plus ou moins de place.
@@ -189,7 +189,18 @@ Si une source est citée par deux événements du même type pour des personnes 
 - **Vérifier avant d'enregistrer** montre tout ce qui sera créé ou modifié. Quand l'acte et l'arbre se contredisent, c'est vous qui choisissez. Rien n'est écrit avant **Enregistrer l'acte**.
 - Une naissance est estimée d'après l'âge quand l'arbre n'en a pas ; décochez-la pour la laisser vide.
 - L'acte est cité comme source sur chaque fait. **Annuler toute la saisie** retire tout d'un coup ; plus tard, passez par Suivi → Historique.
-- Votre page est gardée sur cet appareil tant qu'elle n'est pas enregistrée. L'image d'un nouveau fichier, elle, est à choisir à nouveau.`,
+- Votre page est gardée sur cet appareil tant qu'elle n'est pas enregistrée. L'image d'un nouveau fichier, elle, est à choisir à nouveau.
+
+## Un recensement, foyer par foyer
+1. Choisissez **Recensement**, puis l'année, la commune et l'adresse.
+2. Une ligne par personne, dans l'ordre de la liste ; la première est le chef de ménage. Dans « Âge ou année de naissance », tapez **35 ans** ou **1866**.
+3. Le chef et sa famille auront une fiche ; un domestique ou un pensionnaire est gardé par son nom, dans ce foyer. Chaque ligne peut être changée.
+4. **Le même foyer au recensement précédent** : choisissez-le pour voir les arrivées et les départs. Une raison n'est donnée que si l'arbre la connaît.
+5. **Vérifier avant d'enregistrer** propose les liens de parenté, cases vides : seuls ceux que vous cochez sont créés.
+
+- Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.
+- Pour corriger un foyer enregistré, annulez sa saisie puis recommencez.
+- Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image.`,
   "help.source.title": "La fiche d'une source",
   "help.source.body": `Tout ce que l'on sait d'une source : ses références, ses images, sa transcription, et qui la cite.
 

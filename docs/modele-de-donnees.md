@@ -31,6 +31,8 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 | `citations` | ce que chaque source prouve, avec une fiabilité de 0 à 3 (comme la balise GEDCOM QUAY) et le type de preuve (directe ou indirecte) |
 | `media`, `media_links` | les fichiers, leur empreinte, les annotations dessinées sur l'image d'un acte (JSON, le fichier restant intact), et les personnes ou événements qu'ils montrent |
 | `conclusions` | les conclusions des cas difficiles : question, preuves pour et contre (JSON, avec leurs sources), conclusion, degré (migration 027) |
+| `census_households` | les foyers recensés : source, date, adresse, note, et le même foyer au recensement précédent quand l'utilisateur l'a choisi (migration 028) |
+| `census_lines` | les lignes d'un foyer telles qu'elles sont écrites : nom, âge ou année de naissance, métier, lien avec le chef ; `person_id` vide pour un nom sans fiche, `event_id` = l'événement `CENS` de la fiche. Le lien est un texte, jamais une filiation (migration 028) |
 | `search_log` | le journal des dépouillements : commune (en clair), types d'actes, années, résultat ; rattaché à aucune personne (migration 026) |
 | `research_tasks` | les recherches à faire ; `repository_id` : le dépôt où chercher (migration 026) |
 | `corrections` | les anomalies et erreurs à corriger |

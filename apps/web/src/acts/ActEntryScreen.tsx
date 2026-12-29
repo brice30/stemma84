@@ -6,10 +6,15 @@
  * remplir, vérifier la liste de ce qui sera créé ou modifié, enregistrer. Tout part
  * en une seule modification, qui s'annule d'un clic.
  *
+ * Un recensement se saisit par foyer, dans la même page : une ligne par membre
+ * (HouseholdTable), le foyer du recensement précédent, et des liens de parenté à
+ * cocher. Une proposition de l'IA (`proposalId`) arrive ici préremplie : elle n'est
+ * acceptée que par l'enregistrement.
+ *
  * Ce qui est tapé est gardé sur l'appareil jusqu'à l'enregistrement.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { IconArrowBackUp, IconArrowRight, IconCheck, IconListCheck, IconPhotoPlus, IconPlus, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconCheck, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { ageText, dateForInput, errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -18,15 +23,20 @@ import { ACCEPTED_TYPES, fileUrl, MAX_BYTES, readAsDataUrl } from "../sources/So
 import { useFileDrop } from "../sources/fileDrop.ts";
 import { REPOSITORY_KINDS, useRepositories } from "../sources/forms.tsx";
 import { CheckPage, type Preview } from "./CheckPage.tsx";
-import { ACT_TYPES, emptyForm, emptyPerson, isFilled, isStarted, keepDraft, nextKey, OTHERS, PRINCIPALS, readDraft, toEntry, withType, type ActForm, type ActType, type PersonForm, type SourceRef } from "./form.ts";
+import { ACT_TYPES, emptyForm, emptyPerson, isFilled, isStarted, keepDraft, nextKey, OTHERS, PRINCIPALS, readDraft, toEntry, toHousehold, toHouseholdQuestion, withType, type ActForm, type ActType, type PersonForm, type SourceRef } from "./form.ts";
 import { ImagePane, type PaneImage } from "./ImagePane.tsx";
+import { emptyMember, isMemberFilled, nextMemberKey, proposedMembers, type MemberForm } from "./household.ts";
+import { HouseholdTable } from "./HouseholdTable.tsx";
+import { PreviousHousehold, type PreviousOption } from "./PreviousHousehold.tsx";
 import { PersonCard, type Candidate } from "./PersonCard.tsx";
 
 interface Start {
   source: { id: string; title: string; repositoryId: string | null; repository: string | null; callNumber: string | null; view: string | null; recordNumber: string | null; documentDate: string | null; transcription: string | null; citations: number };
   images: { id: string; fileName: string; mimeType: string; view: string | null }[];
   known: {
-    type: ActType | null;
+    type: ActType | "CENS" | null;
+    /** Un foyer a déjà été saisi d'après cette source. */
+    household?: boolean;
     event: { date: string | null; time: string | null; place: string | null; placeDetail: string | null; age: string | null; husbandAge: string | null; wifeAge: string | null } | null;
     people: { key: string; personId: string; surname: string; given: string; sex: string }[];
   };
@@ -34,7 +44,7 @@ interface Start {
 
 /** La page telle que l'arbre peut déjà la remplir. */
 function knownForm({ source, known }: Start): ActForm {
-  const form = emptyForm(known.type ?? "BIRT");
+  const form = { ...emptyForm(known.type === "CENS" ? "BIRT" : (known.type ?? "BIRT")), census: known.type === "CENS" };
   const ages: Record<string, string | null | undefined> = { deceased: known.event?.age, husband: known.event?.husbandAge, wife: known.event?.wifeAge };
   return {
     ...form,
@@ -50,16 +60,55 @@ function knownForm({ source, known }: Start): ActForm {
   };
 }
 /** Un autre acte de la même page : même registre, même vue. */
-const sameRegister = ({ source }: Start): ActForm => ({
+const sameRegister = ({ source, known }: Start): ActForm => ({
   ...emptyForm(),
+  // Un autre foyer de la même liste : même année, même commune.
+  ...(known.type === "CENS" ? { census: true, date: dateForInput(known.event?.date ?? source.documentDate), place: known.event?.place ?? "" } : {}),
   source: { repositoryId: source.repositoryId ?? "", newRepository: null, callNumber: source.callNumber ?? "", view: source.view ?? "", recordNumber: "", url: "" },
 });
+
+interface Proposal {
+  id: string;
+  body: Record<string, unknown>;
+  placeLabel: string | null;
+  summary: string;
+  reason: string;
+  doubt: string | null;
+}
+/** Le foyer lu par l'IA, dans les champs de la page. */
+function proposedForm(base: ActForm, { body, placeLabel }: Proposal): ActForm {
+  const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+  const source = (body.newSource ?? {}) as Record<string, unknown>;
+  const repository = source.newRepository as Record<string, unknown> | undefined;
+  return {
+    ...base,
+    census: true,
+    date: text(body.date),
+    place: placeLabel ?? "",
+    placeDetail: text(body.placeDetail),
+    notes: text(body.notes),
+    source: body.newSource
+      ? {
+          repositoryId: text(source.repositoryId),
+          newRepository: repository ? { name: text(repository.name), kind: text(repository.kind) || "AD", departmentCode: text(repository.departmentCode) } : null,
+          callNumber: text(source.callNumber),
+          view: text(source.view),
+          recordNumber: text(source.recordNumber),
+          url: text(source.url),
+        }
+      : base.source,
+    household: proposedMembers(body.members),
+  };
+}
 
 type Step = "form" | "check" | "saved";
 
 export function ActEntryScreen({
   sourceId,
   other = false,
+  proposalId,
+  onDecided,
+  onOpenProposals,
   onOpenAct,
   onOpenPerson,
   onOpenSource,
@@ -70,6 +119,10 @@ export function ActEntryScreen({
   sourceId?: string;
   /** Un autre acte de la page de cette source, et non le sien. */
   other?: boolean;
+  /** Foyer de recensement proposé par l'IA, à relire. */
+  proposalId?: string;
+  onDecided: () => void;
+  onOpenProposals: () => void;
   onOpenAct: (sourceId?: string, other?: boolean) => void;
   onOpenPerson: (id: string) => void;
   onOpenSource: (id: string) => void;
@@ -78,9 +131,14 @@ export function ActEntryScreen({
   /** L'arbre a changé (saisie enregistrée ou annulée). */
   onChanged: () => void;
 }) {
-  const draftId = sourceId && other ? `${sourceId}.other` : sourceId;
+  const draftId = proposalId ? `proposal.${proposalId}` : sourceId && other ? `${sourceId}.other` : sourceId;
   const [start, setStart] = useState<Start | null>(null);
   const [form, setForm] = useState<ActForm>(emptyForm);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  /** La proposition a été acceptée par un enregistrement : la page corrigée ensuite n'en dépend plus. */
+  const [proposalDone, setProposalDone] = useState(false);
+  const [links, setLinks] = useState<Record<string, boolean>>({});
+  const [previous, setPrevious] = useState<PreviousOption[]>([]);
   const [ready, setReady] = useState(false);
   const [resumed, setResumed] = useState<string | null>(null);
   const [kept, setKept] = useState(true);
@@ -94,31 +152,42 @@ export function ActEntryScreen({
   const [changed, setChanged] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [births, setBirths] = useState<Record<string, boolean>>({});
-  const [saved, setSaved] = useState<{ personId: string; sourceId: string; revisionId: string | null } | null>(null);
+  const [saved, setSaved] = useState<{ personId: string | null; sourceId: string; revisionId: string | null } | null>(null);
   const [undone, setUndone] = useState(false);
   const [suggestions, setSuggestions] = useState<Record<string, Candidate[]>>({});
   const places = usePlaces();
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  /** La page avant toute frappe : vide, déjà connue de l'arbre, ou proposée par l'IA. */
+  const blank = (s: Start | null, p: Proposal | null): ActForm => {
+    const base = s ? (other ? sameRegister(s) : knownForm(s)) : emptyForm();
+    return p ? proposedForm(base, p) : base;
+  };
+
   // -------------------------------------------------- Ouverture et brouillon
   useEffect(() => {
     let current = true;
-    const open = (s: Start | null) => {
+    const open = ([s, p]: [Start | null, Proposal | null]) => {
       if (!current) return;
       const draft = readDraft(draftId);
-      const fresh = s ? (other ? sameRegister(s) : knownForm(s)) : emptyForm();
+      const fresh = blank(s, p);
       setStart(s);
+      setProposal(p);
       setForm(draft?.form ?? fresh);
       setResumed(draft?.savedAt ?? null);
       setReady(true);
     };
-    if (!sourceId) open(null);
-    else api<Start>("GET", `/api/act-entry/start?sourceId=${encodeURIComponent(sourceId)}`).then(open, (e) => current && setError(errorText(e)));
+    if (!sourceId && !proposalId) open([null, null]);
+    else
+      Promise.all([
+        sourceId ? api<Start>("GET", `/api/act-entry/start?sourceId=${encodeURIComponent(sourceId)}`) : null,
+        proposalId ? api<Proposal>("GET", `/api/census/proposal/${encodeURIComponent(proposalId)}`) : null,
+      ]).then(open, (e) => current && setError(errorText(e)));
     return () => {
       current = false;
     };
-  }, [sourceId, other]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sourceId, other, proposalId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La page s'ouvre calée en haut de l'écran : l'image y tient en entier.
   useEffect(() => {
@@ -140,10 +209,11 @@ export function ActEntryScreen({
     if (!confirm(t("actEntry.confirmRestart"))) return;
     keepDraft(draftId, null);
     touched.current = false;
-    setForm(start ? (other ? sameRegister(start) : knownForm(start)) : emptyForm());
+    setForm(blank(start, proposal));
     setResumed(null);
     setChoices({});
     setBirths({});
+    setLinks({});
   };
 
   // ------------------------------------------------------------------ L'image
@@ -177,8 +247,12 @@ export function ActEntryScreen({
   const add = (role: string) => update((f) => ({ ...f, people: [...f.people, emptyPerson(role, nextKey(f))] }));
   const remove = (key: string) => update((f) => ({ ...f, people: f.people.filter((p) => p.key !== key) }));
 
-  // Fiches ressemblantes, relues un peu après la dernière frappe.
-  const asked = JSON.stringify({
+  const setMember = (key: string, patch: Partial<MemberForm>) => update((f) => ({ ...f, household: f.household.map((m) => (m.key === key ? { ...m, ...patch } : m)) }));
+  const read = (typed: string) => placeBody(places, typed);
+  const route = form.census ? "/api/census" : "/api/act-entry";
+
+  // Fiches ressemblantes (et foyers précédents), relues un peu après la dernière frappe.
+  const asked = JSON.stringify(form.census ? toHouseholdQuestion(form, read) : {
     type: form.type,
     date: form.date,
     people: form.people.filter((p) => !p.sameAs && (p.personId || p.given.trim() || p.surname.trim())).map(({ key, role, personId, surname, given, sex, age, birthDate }) => ({ key, role, personId, surname, given, sex, age, birthDate })),
@@ -187,8 +261,12 @@ export function ActEntryScreen({
     if (!ready || step !== "form") return;
     let current = true;
     const timer = setTimeout(() => {
-      api<{ suggestions: Record<string, Candidate[]> }>("POST", "/api/act-entry/suggest", JSON.parse(asked)).then(
-        (r) => current && setSuggestions(r.suggestions),
+      api<{ suggestions: Record<string, Candidate[]>; previous?: PreviousOption[] }>("POST", `${route}/suggest`, JSON.parse(asked)).then(
+        (r) => {
+          if (!current) return;
+          setSuggestions(r.suggestions);
+          setPrevious(r.previous ?? []);
+        },
         () => undefined,
       );
     }, 450);
@@ -196,14 +274,17 @@ export function ActEntryScreen({
       current = false;
       clearTimeout(timer);
     };
-  }, [asked, ready, step]);
+  }, [asked, ready, step, route]);
 
   const isPrincipal = (p: PersonForm) => PRINCIPALS[form.type].includes(p.key);
   const label = (key: string) => t(`actEntry.role.${key}` as TextKey);
   const named = form.people.filter((p) => isPrincipal(p) && (p.personId || p.given.trim() || p.surname.trim())).map((p) => ({ key: p.key, label: [label(p.key).toLowerCase(), [p.given, p.surname].filter(Boolean).join(" ")].filter(Boolean).join(", ") }));
 
   // -------------------------------------------- Vérifier, enregistrer, annuler
-  const entry = (f = form, c = choices, b = births) => toEntry(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: other ? (images[index]?.id ?? null) : null, choices: c, births: b }, (typed) => placeBody(places, typed));
+  const entry = (f = form, c = choices, b = births, l = links) =>
+    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: other ? (images[index]?.id ?? null) : null, choices: c, births: b, links: l }, read);
+  /** L'aperçu d'un foyer n'a pas de désaccords à trancher : l'arbre y garde toujours ce qu'il sait. */
+  const asPreview = (p: Preview): Preview => ({ ...p, choices: p.choices ?? [], undecided: p.undecided ?? 0 });
   const show = (next: Step) => {
     setStep(next);
     requestAnimationFrame(() => {
@@ -211,12 +292,12 @@ export function ActEntryScreen({
       document.getElementById(next === "check" ? "act-check-title" : "act-title")?.focus({ preventScroll: true });
     });
   };
-  const check = async (f = form, c = choices, b = births) => {
+  const check = async (f = form, c = choices, b = births, l = links) => {
     setBusy(true);
     setError("");
     setChanged(false);
     try {
-      setPreview(await api<Preview>("POST", "/api/act-entry/preview", entry(f, c, b)));
+      setPreview(asPreview(await api<Preview>("POST", `${route}/preview`, entry(f, c, b, l))));
       if (step !== "check") show("check");
     } catch (e) {
       setError(errorText(e));
@@ -233,7 +314,12 @@ export function ActEntryScreen({
     setError("");
     try {
       const upload = file && !sourceId ? { file: { data: await readAsDataUrl(file.file), fileName: file.file.name } } : {};
-      const result = await api<{ personId: string; sourceId: string; revisionId: string | null }>("POST", "/api/act-entry", { ...entry(), ...upload, fingerprint: preview.fingerprint });
+      const answered = proposal && !proposalDone ? { proposalId: proposal.id } : {};
+      const result = await api<{ personId: string | null; sourceId: string; revisionId: string | null }>("POST", route, { ...entry(), ...upload, ...answered, fingerprint: preview.fingerprint });
+      if (proposal) {
+        setProposalDone(true);
+        onDecided();
+      }
       keepDraft(draftId, null);
       forgetPlaces();
       setSaved(result);
@@ -242,7 +328,7 @@ export function ActEntryScreen({
       show("saved");
     } catch (e) {
       if (e instanceof ApiError && e.code === "act_changed" && e.details.preview) {
-        setPreview(e.details.preview as Preview);
+        setPreview(asPreview(e.details.preview as Preview));
         setChanged(true);
         show("check");
       } else setError(errorText(e));
@@ -267,6 +353,21 @@ export function ActEntryScreen({
       setError(errorText(e));
     }
     setBusy(false);
+  };
+  /** Refuser le foyer proposé : rien ne change dans l'arbre. */
+  const reject = async () => {
+    if (!proposal) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("POST", `/api/proposals/${proposal.id}/reject`, {});
+      keepDraft(draftId, null);
+      onDecided();
+      onOpenProposals();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
   };
   const setSource = (patch: Partial<SourceRef>) => update((f) => ({ ...f, source: { ...f.source, ...patch } }));
 
@@ -318,15 +419,17 @@ export function ActEntryScreen({
           {step === "saved" && saved && (
             <div className="act-saved card" role="status">
               <h2>
-                <IconCheck size={20} aria-hidden="true" /> {t("actEntry.saved")}
+                <IconCheck size={20} aria-hidden="true" /> {t(form.census ? "census.saved" : "actEntry.saved")}
               </h2>
               <p>{t("actEntry.savedHint")}</p>
               <div className="act-actions plain">
-                <button type="button" className="primary" onClick={() => onOpenPerson(saved.personId)}>
-                  {t("actEntry.openRecord")}
-                </button>
+                {saved.personId && (
+                  <button type="button" className="primary" onClick={() => onOpenPerson(saved.personId!)}>
+                    {t("actEntry.openRecord")}
+                  </button>
+                )}
                 <button type="button" className="secondary" onClick={() => onOpenAct(saved.sourceId, true)}>
-                  {t("actEntry.nextOnPage")} <IconArrowRight size={16} />
+                  {t(form.census ? "census.nextOnPage" : "actEntry.nextOnPage")} <IconArrowRight size={16} />
                 </button>
                 <button type="button" className="secondary" onClick={() => onOpenAct()}>
                   <IconPhotoPlus size={16} /> {t("actEntry.nextFile")}
@@ -358,6 +461,12 @@ export function ActEntryScreen({
               error={error}
               changed={changed}
               imageName={existing ? null : (images[index]?.fileName ?? null)}
+              census={form.census}
+              onLink={(id, accepted) => {
+                const next = { ...links, [id]: accepted };
+                setLinks(next);
+                void check(form, choices, births, next);
+              }}
               onChoose={(id, value) => {
                 const next = { ...choices, [id]: value };
                 setChoices(next);
@@ -369,7 +478,10 @@ export function ActEntryScreen({
                 void check(form, choices, next);
               }}
               onPick={(key, c) => {
-                const next = { ...form, people: form.people.map((p) => (p.key === key ? { ...p, personId: c.id, personName: `${c.surname.toUpperCase()} ${c.given}`.trim() } : p)) };
+                const picked = { personId: c.id, personName: `${c.surname.toUpperCase()} ${c.given}`.trim() };
+                const next = form.census
+                  ? { ...form, household: form.household.map((m) => (m.key === key ? { ...m, ...picked } : m)) }
+                  : { ...form, people: form.people.map((p) => (p.key === key ? { ...p, ...picked } : p)) };
                 update(() => next);
                 void check(next);
               }}
@@ -391,6 +503,25 @@ export function ActEntryScreen({
                 if (e.ctrlKey || e.metaKey) void check();
               }}
             >
+              {proposal && !proposalDone && (
+                <div className="notice household-proposal">
+                  <p>
+                    <IconRobot size={16} aria-hidden="true" /> <strong>{proposal.summary}</strong>
+                  </p>
+                  <p className="pre">{proposal.reason}</p>
+                  {proposal.doubt && (
+                    <p className="household-doubt">
+                      <IconAlertTriangle size={15} aria-hidden="true" /> {t("census.doubt", { text: proposal.doubt })}
+                    </p>
+                  )}
+                  <p>
+                    {t("census.proposalHint")}{" "}
+                    <button type="button" className="link" disabled={busy} onClick={() => void reject()}>
+                      {t("census.reject")}
+                    </button>
+                  </p>
+                </div>
+              )}
               {undone && <p className="notice">{t("actEntry.undone")}</p>}
               {resumed && (
                 <p className="notice">
@@ -414,29 +545,34 @@ export function ActEntryScreen({
                   </ul>
                 </div>
               )}
-              {existing && start && start.source.citations > 0 && (
-                <p className="notice">
-                  {t("actEntry.alreadyCited")}{" "}
+              {existing && start && (start.source.citations > 0 || start.known.household) && (
+                <p className={`notice${start.known.household ? " warn" : ""}`}>
+                  {t(start.known.household ? "census.alreadyEntered" : "actEntry.alreadyCited")}{" "}
                   <button type="button" className="link" onClick={() => onOpenAct(sourceId, true)}>
-                    {t("actEntry.enterOther")}
+                    {t(start.known.type === "CENS" ? "census.enterOther" : "actEntry.enterOther")}
                   </button>
                 </p>
               )}
 
               <div className="segmented act-types" role="group" aria-label={t("actEntry.type")}>
                 {ACT_TYPES.map((type) => (
-                  <button key={type} type="button" aria-pressed={form.type === type} onClick={() => update((f) => withType(f, type))}>
+                  <button key={type} type="button" aria-pressed={!form.census && form.type === type} disabled={Boolean(proposal)} onClick={() => update((f) => ({ ...withType(f, type), census: false }))}>
                     {t(`actEntry.type.${type}` as TextKey)}
                   </button>
                 ))}
+                <button type="button" aria-pressed={form.census} onClick={() => update((f) => ({ ...f, census: true }))}>
+                  {t("actEntry.type.CENS")}
+                </button>
               </div>
               <div className="act-fields">
-                <DateField label={t(`actEntry.date.${form.type}` as TextKey)} value={form.date} onChange={(date) => update((f) => ({ ...f, date }))} compact />
-                <Field label={t("edit.time")}>
-                  <input value={form.time} placeholder={t("edit.timeHint")} onChange={(e) => update((f) => ({ ...f, time: e.target.value }))} />
-                </Field>
-                <PlaceField label={t("edit.place")} value={form.place} onChange={(place) => update((f) => ({ ...f, place }))} />
-                <Field label={t("edit.placeDetail")} hint={t("edit.placeDetailHint")} wide>
+                <DateField label={t(form.census ? "census.date" : (`actEntry.date.${form.type}` as TextKey))} value={form.date} onChange={(date) => update((f) => ({ ...f, date }))} compact />
+                {!form.census && (
+                  <Field label={t("edit.time")}>
+                    <input value={form.time} placeholder={t("edit.timeHint")} onChange={(e) => update((f) => ({ ...f, time: e.target.value }))} />
+                  </Field>
+                )}
+                <PlaceField label={t(form.census ? "census.commune" : "edit.place")} value={form.place} onChange={(place) => update((f) => ({ ...f, place }))} />
+                <Field label={t(form.census ? "census.address" : "edit.placeDetail")} hint={t(form.census ? "census.addressHint" : "edit.placeDetailHint")} wide>
                   <input value={form.placeDetail} onChange={(e) => update((f) => ({ ...f, placeDetail: e.target.value }))} />
                 </Field>
               </div>
@@ -447,23 +583,40 @@ export function ActEntryScreen({
                 </details>
               )}
 
-              {form.people.filter(isPrincipal).map(person)}
-              {form.people.filter((p) => !isPrincipal(p)).map(person)}
-              <div className="act-add">
-                {OTHERS[form.type].map((role) => (
-                  <button key={role} type="button" className="add-button small" onClick={() => add(role)}>
-                    <IconPlus size={14} /> {t(`participant.${role}` as TextKey)}
-                  </button>
-                ))}
-              </div>
+              {form.census ? (
+                <>
+                  <HouseholdTable
+                    members={form.household}
+                    suggestions={suggestions}
+                    onChange={setMember}
+                    onAdd={() => update((f) => ({ ...f, household: [...f.household, emptyMember(nextMemberKey(f.household))] }))}
+                    onRemove={(key) => update((f) => ({ ...f, household: f.household.filter((m) => m.key !== key) }))}
+                  />
+                  {form.household.some(isMemberFilled) && (
+                    <PreviousHousehold options={previous} value={form.previous} year={Number(/\d{4}/.exec(form.date)?.[0]) || null} onChange={(key) => update((f) => ({ ...f, previous: key }))} />
+                  )}
+                </>
+              ) : (
+                <>
+                  {form.people.filter(isPrincipal).map(person)}
+                  {form.people.filter((p) => !isPrincipal(p)).map(person)}
+                  <div className="act-add">
+                    {OTHERS[form.type].map((role) => (
+                      <button key={role} type="button" className="add-button small" onClick={() => add(role)}>
+                        <IconPlus size={14} /> {t(`participant.${role}` as TextKey)}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
 
               {!existing && <SourceSection value={form.source} onChange={setSource} />}
-              <Field label={t("actEntry.notes")} wide className="act-notes">
+              <Field label={t(form.census ? "census.notes" : "actEntry.notes")} wide className="act-notes">
                 <textarea rows={2} value={form.notes} onChange={(e) => update((f) => ({ ...f, notes: e.target.value }))} />
               </Field>
 
               <div className="act-actions">
-                <button type="submit" className="primary" disabled={busy || !form.people.some(isFilled)} aria-keyshortcuts="Control+Enter">
+                <button type="submit" className="primary" disabled={busy || !(form.census ? form.household.some(isMemberFilled) : form.people.some(isFilled))} aria-keyshortcuts="Control+Enter">
                   <IconListCheck size={16} /> {busy ? t("actEntry.checking") : t("actEntry.check")}
                 </button>
                 {isStarted(form) && <span className="hint">{t(kept ? "actEntry.draftKept" : "actEntry.draftLost")}</span>}

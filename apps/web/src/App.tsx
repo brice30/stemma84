@@ -57,6 +57,8 @@ interface View {
   /** Saisir un acte : un autre acte de la page de cette source ; `entry` rouvre une page vide. */
   otherAct?: boolean;
   entry?: number;
+  /** Foyer de recensement proposé par l'IA, à relire sur la page de saisie. */
+  proposalId?: string;
   treePersonId?: string;
   /** Chronologie filtrée sur une personne ou un lieu. */
   chronoPersonId?: string;
@@ -117,6 +119,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const openScreen = (key: TextKey) => go({ screen: firstScreen(key) });
   const openSource = (id: string) => go({ screen: "nav.sources", sourceId: id });
   const openAct = (sourceId?: string, otherAct?: boolean) => go({ screen: "nav.actEntry", sourceId, otherAct, entry: Date.now() });
+  const openCensusProposal = (proposalId: string, sourceId?: string, otherAct?: boolean) => go({ screen: "nav.actEntry", sourceId, otherAct, proposalId, entry: Date.now() });
   setActOpener(canEditAll ? openAct : null);
   const openPersonId = view.personId;
   const openSourceId = view.sourceId;
@@ -204,6 +207,9 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             key={`${openSourceId ?? ""}-${view.otherAct ? 1 : 0}-${view.entry ?? ""}`}
             sourceId={openSourceId}
             other={view.otherAct}
+            proposalId={view.proposalId}
+            onDecided={() => setProposalsDecided((n) => n + 1)}
+            onOpenProposals={() => openScreen("nav.proposals")}
             onOpenAct={openAct}
             onOpenPerson={(id) => openPerson(id)}
             onOpenSource={openSource}
@@ -247,7 +253,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           </Suspense>
         );
       case "nav.proposals":
-        return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onDecided={() => setProposalsDecided((n) => n + 1)} />;
+        return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCensus={openCensusProposal} onDecided={() => setProposalsDecided((n) => n + 1)} />;
       case "nav.revisions":
         return <HistoryScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.corrections":

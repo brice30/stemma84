@@ -27,7 +27,7 @@ import { ServerBusy } from "../media/image-jobs.ts";
 import { applyAct, revisionSummary } from "../acts/apply.ts";
 import { ACT_TYPES, FILIATIONS, readEntry, SUBJECTS, type ActType, type Sex } from "../acts/entry.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
-import { previewAct, type ActPreview } from "../acts/preview.ts";
+import { previewAct, type ActPreview, type HouseholdPreview } from "../acts/preview.ts";
 import { actType, refreshSourceTitles } from "../sources/titles.ts";
 import { currentRevisionId } from "../tree/write.ts";
 import { edit, Invalid, text, type Body } from "./edit.ts";
@@ -38,18 +38,18 @@ import { readPreferences } from "./preferences.ts";
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
-const UPLOAD_LIMIT = Math.ceil(MAX_SOURCE_IMAGE_BYTES * 1.4) + 256 * 1024;
+export const UPLOAD_LIMIT = Math.ceil(MAX_SOURCE_IMAGE_BYTES * 1.4) + 256 * 1024;
 
 /** L'enregistrement attend une nouvelle vérification : la liste n'est plus la même. */
-class Changed extends Error {
-  readonly preview: ActPreview;
-  constructor(preview: ActPreview) {
+export class Changed extends Error {
+  readonly preview: ActPreview | HouseholdPreview;
+  constructor(preview: ActPreview | HouseholdPreview) {
     super("act_changed");
     this.preview = preview;
   }
 }
 
-function refuse(reply: FastifyReply, error: unknown) {
+export function refuse(reply: FastifyReply, error: unknown) {
   if (error instanceof Invalid) return reply.code(error.code === "not_found" ? 404 : error.code === "invalid" ? 400 : 422).send({ error: error.code });
   if (error instanceof Changed) return reply.code(409).send({ error: "act_changed", preview: error.preview });
   if (error instanceof ServerBusy) return reply.code(503).header("Retry-After", "15").send({ error: "server_busy" });
@@ -57,15 +57,26 @@ function refuse(reply: FastifyReply, error: unknown) {
 }
 
 /** Le lieu tel que l'écran l'écrit dans ses champs (« Vienne (38) »). */
-function placeLabel(db: DatabaseSync, id: string | null): string | null {
+export function placeLabel(db: DatabaseSync, id: string | null): string | null {
   const p = id ? (db.prepare("SELECT name, department_code, country FROM places WHERE id = ?").get(id) as Row | undefined) : undefined;
   return p ? placeShortLabel({ name: String(p.name), departmentCode: str(p.department_code) ?? undefined, country: str(p.country) ?? undefined }) : null;
+}
+
+/** Date et adresse d'un recensement déjà cité fiche par fiche. */
+function censusEvent(db: DatabaseSync, sourceId: string) {
+  const e = db
+    .prepare("SELECT e.* FROM citations c JOIN events e ON e.id = c.event_id AND e.deleted_at IS NULL WHERE c.source_id = ? AND c.deleted_at IS NULL AND e.type = 'CENS' ORDER BY e.date_sort IS NULL, c.created_at LIMIT 1")
+    .get(sourceId) as Row | undefined;
+  return e ? { date: str(e.date_gedcom), time: null, place: placeLabel(db, str(e.place_id)), placeDetail: str(e.place_detail), age: null, husbandAge: null, wifeAge: null } : null;
 }
 
 /** Ce que l'arbre sait déjà de l'acte d'une source : l'événement qu'elle cite et ses personnes. */
 function knownAct(db: DatabaseSync, sourceId: string) {
   const kind = String((db.prepare("SELECT kind FROM sources WHERE id = ?").get(sourceId) as Row).kind);
-  const type = actType(db, sourceId, kind);
+  // Un recensement : la liste entière se saisit par foyer (routes/census.ts).
+  const household = db.prepare("SELECT 1 FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId) !== undefined;
+  const type = kind === "census" || household ? "CENS" : actType(db, sourceId, kind);
+  if (type === "CENS") return { type, event: censusEvent(db, sourceId), people: [], household };
   if (!ACT_TYPES.includes(type as ActType)) return { type: null, event: null, people: [] };
   const act = type as ActType;
   const rows = db
@@ -188,16 +199,8 @@ export const actEntryRoutes =
         const prefs = readPreferences(store);
         const body = (request.body ?? {}) as Body;
         const entry = readEntry(body, prefs);
-        const file = body.file && typeof body.file === "object" ? (body.file as Body) : null;
-        if (file && (!entry.newSource || entry.mediaId)) throw new Invalid();
         // Le fichier d'abord : illisible, rien ne doit être enregistré.
-        let upload: { data: Buffer; type: { mime: string; ext: string }; name: string; pages: ReturnType<typeof preconvertedPages> } | null = null;
-        if (file) {
-          const data = decodeUpload(file.data, MAX_SOURCE_IMAGE_BYTES);
-          const type = documentType(data);
-          if (!type) throw new Invalid("not_document");
-          upload = { data, type, name: text(file.fileName, 300) ?? "", pages: preconvertedPages(await convertFirst(images, data)) };
-        }
+        const upload = await readUpload(images, body, entry);
         // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const preview = previewAct(store.realDb, entry, prefs);
         if (preview.fingerprint !== body.fingerprint) throw new Changed(preview);
@@ -208,13 +211,7 @@ export const actEntryRoutes =
           reply,
           (db) => {
             const { personId, sourceId } = applyAct(db, entry, prefs);
-            if (upload || entry.mediaId) {
-              // L'image prend son nom du titre de la source, donc des citations qui viennent d'être faites.
-              refreshSourceTitles(db, [sourceId]);
-              const view = str((db.prepare("SELECT view FROM sources WHERE id = ?").get(sourceId) as Row).view);
-              if (upload) storeSourceImage(db, mediaDir, sourceId, upload.data, upload.type, upload.name, view, upload.pages);
-              else reuseImage(db, mediaDir, sourceId, entry.mediaId!, view);
-            }
+            storeImage(db, mediaDir, sourceId, upload, entry.mediaId);
             return { personId, sourceId, revisionId: currentRevisionId() };
           },
           { kind: "edit", summary: revisionSummary(entry) },
@@ -224,6 +221,32 @@ export const actEntryRoutes =
       }
     });
   };
+
+interface Upload {
+  data: Buffer;
+  type: { mime: string; ext: string };
+  name: string;
+  pages: ReturnType<typeof preconvertedPages>;
+}
+/** Le nouveau fichier envoyé avec la saisie, lu et converti ; null s'il n'y en a pas. */
+export async function readUpload(images: ImageJobs, body: Body, entry: { newSource: Body | null; mediaId: string | null }): Promise<Upload | null> {
+  const file = body.file && typeof body.file === "object" ? (body.file as Body) : null;
+  if (!file) return null;
+  if (!entry.newSource || entry.mediaId) throw new Invalid();
+  const data = decodeUpload(file.data, MAX_SOURCE_IMAGE_BYTES);
+  const type = documentType(data);
+  if (!type) throw new Invalid("not_document");
+  return { data, type, name: text(file.fileName, 300) ?? "", pages: preconvertedPages(await convertFirst(images, data)) };
+}
+/** Range l'image avec sa source : le nouveau fichier, ou une image de l'arbre reprise. */
+export function storeImage(db: DatabaseSync, mediaDir: string, sourceId: string, upload: Upload | null, mediaId: string | null): void {
+  if (!upload && !mediaId) return;
+  // L'image prend son nom du titre de la source, donc des citations qui viennent d'être faites.
+  refreshSourceTitles(db, [sourceId]);
+  const view = str((db.prepare("SELECT view FROM sources WHERE id = ?").get(sourceId) as Row).view);
+  if (upload) storeSourceImage(db, mediaDir, sourceId, upload.data, upload.type, upload.name, view, upload.pages);
+  else reuseImage(db, mediaDir, sourceId, mediaId!, view);
+}
 
 /** Une page de registre porte souvent plusieurs actes : son image est copiée pour celui-ci. */
 function reuseImage(db: DatabaseSync, mediaDir: string, sourceId: string, mediaId: string, view: string | null): void {

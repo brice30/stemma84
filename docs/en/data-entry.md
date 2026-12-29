@@ -395,7 +395,7 @@ The iPad does not pass the other Apple Pencil gestures (squeezing, double tap, r
 
 ## Entering a record beside its image
 
-A single page to fill in, beside the image of a **birth**, **baptism**, **marriage**, **death** or **burial** record. For the owner and the editors of the whole tree.
+A single page to fill in, beside the image of a **birth**, **baptism**, **marriage**, **death** or **burial** record, or of a [census](#entering-a-census-by-household). For the owner and the editors of the whole tree.
 
 ### Opening the page
 
@@ -430,6 +430,33 @@ If the tree changes in the meantime, the list is rebuilt and shown to you again.
 **Save the record** writes everything at once. The record is cited as the source of every fact; occupations and residences become events dated from the record.
 
 Next: open the person, enter the **next record on this page** (the image and call number are carried over, the record has its own source), or **Undo the whole entry**. Undoing remains possible later in the [history](history.md). It removes the image from the tree, but its file stays on the server until the [clean-up](#clean-up).
+
+## Entering a census by household
+
+Same page and same rules as for [a record](#entering-a-record-beside-its-image): choose **Census** at the top of the page. A source of type census opens there directly.
+
+### Filling in the household
+
+Enter the year (or date), the town and the address, then **one line per person**, in the order of the list: surname, given names, age or year of birth ("35 years" or "1866"), occupation and relation to the head. The first line is the head of household.
+
+- People **already in the tree** are suggested under each line, with the reasons. Nothing is linked without your click.
+- With no record chosen, the head and their family get a **new person record**; a servant, worker or lodger is **kept by name**, in this household. Every line can be changed.
+
+### Comparing with the previous census
+
+Stemma84 looks for the same household in an earlier census, from the people in common or the address, including censuses entered person by person. **You choose** the right one, look for another, or answer "None of these households".
+
+The next page then shows the **arrivals**, the **departures** and those **in both**. A reason is given only if the tree knows it (birth, death, marriage, another household the same year); otherwise Stemma84 says it does not know.
+
+### Checking and saving
+
+- **Family links**: the census suggests them, it does not prove them. The boxes are empty, and only the links you tick are created. "Child of the wife" is offered separately, because the list does not say so. Nephew, mother-in-law, son-in-law… stay as text.
+- **Estimated births**: only for those whose birth the tree does not know; untick to refuse. A known birth is never changed; a discrepancy is pointed out.
+- Each record gets a **Census** event (date, address, age, relation as written) and the occupation, with the census as the source. A census of the same year and place already on the record is completed, not duplicated.
+
+**Undo the whole entry** removes everything at once. To correct a saved household, undo its entry and start again: it cannot be edited in place. To read it again, unfold the Census event on a person's record, then **Show the household**.
+
+In a GEDCOM export, a household containing names without a record becomes a note of its first person; imported again, it does not become a household.
 
 ## Conclusions on hard cases
 

@@ -14,6 +14,8 @@ import { memoryCopy } from "../privacy/reader-view.ts";
 import { settle } from "../routes/edit.ts";
 import { describeChanges, type RowChange } from "../routes/proposal-preview.ts";
 import { lastChangeSeq } from "../sources/titles.ts";
+import { applyHousehold, type HouseholdBirth, type HouseholdEntry, type HouseholdWarning, type KinLink } from "./household.ts";
+import { compareHouseholds, householdOf, readHouseholds, type Comparison } from "../census/households.ts";
 import { applyAct, type BirthEstimate, type Choice, type Warning } from "./apply.ts";
 import { PRINCIPALS, type ActEntry } from "./entry.ts";
 import { LIKELY, suggestPeople, type Candidate } from "./matching.ts";
@@ -31,8 +33,8 @@ export interface ActPreview {
 }
 
 /** Les identifiants des fiches à créer changent à chaque essai : remplacés par leur rang. */
-function fingerprintOf(preview: Omit<ActPreview, "fingerprint">): string {
-  let json = JSON.stringify([preview.changes, preview.choices, preview.births, preview.warnings]);
+function fingerprintOf(preview: { changes: RowChange[] }, ...shown: unknown[]): string {
+  let json = JSON.stringify([preview.changes, ...shown]);
   preview.changes.forEach((c, i) => {
     if (c.kind === "create") json = json.replaceAll(c.id, `#${i}`);
   });
@@ -54,7 +56,46 @@ export function previewAct(db: DatabaseSync, entry: ActEntry, prefs: Preferences
       .map((p) => ({ key: p.key, name: [p.given, p.surname].filter(Boolean).join(" "), candidates: found[p.key]!.filter((c) => c.score >= LIKELY) }))
       .filter((l) => l.candidates.length > 0);
     const preview = { changes, choices: applied.choices, births: applied.births, warnings: applied.warnings, lookalikes, undecided: applied.choices.filter((c) => c.chosen === null).length };
-    return { ...preview, fingerprint: fingerprintOf(preview) };
+    return { ...preview, fingerprint: fingerprintOf(preview, preview.choices, preview.births, preview.warnings) };
+  } finally {
+    copy.close();
+  }
+}
+
+export interface HouseholdPreview {
+  changes: RowChange[];
+  births: HouseholdBirth[];
+  warnings: HouseholdWarning[];
+  links: KinLink[];
+  lookalikes: ActPreview["lookalikes"];
+  /** Arrivées et départs depuis le recensement précédent choisi. */
+  comparison: Comparison | null;
+  fingerprint: string;
+}
+
+/** Le même essai à blanc pour un recensement saisi par foyer. */
+export function previewHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: Preferences): HouseholdPreview {
+  const copy = memoryCopy(db);
+  try {
+    const since = lastChangeSeq(copy);
+    const { householdId, births, warnings, links } = applyHousehold(copy, entry, prefs);
+    settle(copy, since);
+    const changes = describeChanges(db, copy, since);
+    const list = readHouseholds(copy);
+    const now = householdOf(list, `h:${householdId}`);
+    const before = householdOf(list, entry.previous);
+    const comparison = now && before ? compareHouseholds(copy, list, before, now) : null;
+    // Les fiches créées dans la copie n'existent pas encore : l'écran n'a que faire de leur identifiant.
+    const created = new Set(changes.filter((c) => c.kind === "create").map((c) => c.id));
+    for (const m of comparison ? [...comparison.present, ...comparison.arrivals, ...comparison.departures] : []) if (m.personId && created.has(m.personId)) m.personId = null;
+    const named = entry.members.map((m) => ({ key: m.key, role: m.kind, personId: m.personId, surname: m.surname, given: m.given, sex: m.sex, age: m.age, birthDate: m.birthYear ? String(m.birthYear) : null }));
+    const fresh = named.filter((_, i) => !entry.members[i]!.personId && entry.members[i]!.record);
+    const found = suggestPeople(db, "CENS", entry.date, named, fresh);
+    const lookalikes = fresh
+      .map((p) => ({ key: p.key, name: [p.given, p.surname].filter(Boolean).join(" "), candidates: found[p.key]!.filter((c) => c.score >= LIKELY) }))
+      .filter((l) => l.candidates.length > 0);
+    const preview = { changes, births, warnings, links, lookalikes, comparison };
+    return { ...preview, fingerprint: fingerprintOf(preview, births, warnings, links, comparison) };
   } finally {
     copy.close();
   }

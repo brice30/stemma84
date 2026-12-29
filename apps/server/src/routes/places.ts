@@ -406,10 +406,10 @@ export function replacePlace(db: DatabaseSync, id: string, by: string): { moved:
   const exists = (pid: string) => db.prepare("SELECT 1 FROM places WHERE id = ? AND deleted_at IS NULL").get(pid);
   if (!exists(id) || !exists(by)) throw new Invalid("not_found");
   let moved = 0;
-  for (const table of ["events", "research_tasks"]) {
+  for (const table of ["events", "research_tasks", "census_households"]) {
     for (const r of db.prepare(`SELECT id FROM ${table} WHERE place_id = ? AND deleted_at IS NULL`).all(id) as Row[]) {
       updateRow(db, table, String(r.id), { place_id: by });
-      moved++;
+      if (table !== "census_households") moved++;
     }
   }
   for (const r of db.prepare("SELECT id FROM places WHERE merged_into_id = ? AND deleted_at IS NULL").all(id) as Row[]) {
@@ -424,10 +424,11 @@ export function replacePlace(db: DatabaseSync, id: string, by: string): { moved:
 /** Supprime les lieux qui ne servent à aucun événement, recherche ni variante. */
 export function removeUnusedPlaces(db: DatabaseSync): { removed: number } {
   const uses = placeUses(db);
+  const counted = db.prepare("SELECT 1 FROM census_households WHERE place_id = ? AND deleted_at IS NULL LIMIT 1");
   let removed = 0;
   for (const p of db.prepare("SELECT id FROM places WHERE deleted_at IS NULL").all() as Row[]) {
     const id = String(p.id);
-    if (uses.events.has(id) || uses.research.has(id) || uses.variants.has(id)) continue;
+    if (uses.events.has(id) || uses.research.has(id) || uses.variants.has(id) || counted.get(id)) continue;
     deleteRow(db, "places", id);
     removed++;
   }
@@ -649,6 +650,7 @@ export const placeMapRoutes =
         const used =
           db.prepare("SELECT 1 FROM events WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id) ??
           db.prepare("SELECT 1 FROM research_tasks WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id) ??
+          db.prepare("SELECT 1 FROM census_households WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id) ??
           db.prepare("SELECT 1 FROM places WHERE merged_into_id = ? AND deleted_at IS NULL LIMIT 1").get(id);
         if (used) throw new Invalid("place_in_use");
         return deleteRow(db, "places", id) && { ok: true };

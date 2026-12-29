@@ -1,0 +1,346 @@
+// Recensement saisi par foyer : enregistrement, liens à cocher, comparaison, annulation, IA. Arbre fictif.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { householdKind, relationSex } from "@stemma84/core";
+import { browser, testServer } from "./helpers.ts";
+
+const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+let t: Awaited<ReturnType<typeof testServer>>;
+let owner: ReturnType<typeof browser>;
+beforeEach(async () => {
+  t = await testServer();
+  owner = browser(t.app);
+  await owner.request("POST", "/api/auth/setup", OWNER);
+});
+afterEach(async () => t.close());
+
+type Any = Record<string, any>;
+const db = () => t.store.realDb;
+const all = (sql: string, ...args: string[]) => db().prepare(sql).all(...args) as Any[];
+const count = (table: string) => Number(all(`SELECT COUNT(*) AS n FROM ${table} WHERE deleted_at IS NULL`)[0]!.n);
+const events = (id: string, type: string) => all("SELECT * FROM events WHERE person_id = ? AND type = ? AND deleted_at IS NULL ORDER BY created_at, rowid", id, type);
+const person = async (given: string, surname: string, sex: string) => (await owner.request("POST", "/api/persons", { given, surname, sex })).json.id as string;
+const idOf = (given: string) => String(all("SELECT person_id FROM person_names WHERE given = ? AND deleted_at IS NULL", given)[0]?.person_id);
+const TABLES = ["persons", "person_names", "families", "family_children", "events", "sources", "citations", "media", "places", "notes", "census_households", "census_lines"];
+const photo = () => JSON.stringify(TABLES.map((x) => all(`SELECT * FROM ${x} WHERE deleted_at IS NULL ORDER BY id`).map(({ version, updated_at, ...row }) => row)));
+
+const place = (detail = "Le Mas") => ({ placeName: "Villeneuve-Exemple", placeDepartment: "30", placeDetail: detail });
+const M = (key: string, given: string, surname: string, relation: string, more: Any = {}) => ({ key, given, surname, relation, ...more });
+const census = (more: Any = {}): Any => ({
+  date: "1891",
+  place: place(),
+  source: { new: { callNumber: "10 M 12", view: "4" } },
+  members: [
+    M("a", "Louis", "Dupont", "chef", { sex: "M", age: "40 ans", occupation: "cultivateur" }),
+    M("b", "Marie", "Lefèvre", "sa femme", { age: "35 ans" }),
+    M("c", "Jules", "Dupont", "leur fils", { birthYear: 1880 }),
+    M("d", "Rose", "Martin", "domestique", { age: "18 ans", occupation: "servante" }),
+  ],
+  ...more,
+});
+const preview = async (entry: Any) => {
+  const r = await owner.request("POST", "/api/census/preview", entry);
+  expect(r.json).not.toHaveProperty("error");
+  return r.json as Any;
+};
+const save = async (entry: Any, extra: Any = {}) => owner.request("POST", "/api/census", { ...entry, ...extra, fingerprint: (await preview(entry)).fingerprint });
+const saved = async (entry: Any, extra: Any = {}) => {
+  const r = await save(entry, extra);
+  expect(r.json).toEqual({ personId: expect.any(String), sourceId: expect.any(String), householdId: expect.any(String), revisionId: expect.any(String) });
+  return r.json as { personId: string; sourceId: string; householdId: string; revisionId: string };
+};
+const household = async (key: string) => (await owner.request("GET", `/api/census/household?key=${key}`)).json as Any;
+const LINKS = { "b.spouse": true, "c.head": true, "c.spouse": true };
+
+describe("le lien écrit avec le chef", () => {
+  it.each([
+    ["chef de ménage", "head"], ["sa femme", "spouse"], ["épouse", "spouse"], ["leur fils", "child"], ["fille", "child"],
+    ["beau-fils", "family"], ["belle-mère", "family"], ["petit-fils", "family"], ["neveu", "family"], ["femme de chambre", "other"],
+    ["domestique", "other"], ["garçon de ferme", "other"], ["pensionnaire", "other"], ["fils adoptif", "family"], ["son", "child"], ["son associé", "other"], ["", "other"],
+  ])("%s : %s", (text, kind) => expect(householdKind(text)).toBe(kind));
+  it("dit le sexe quand il le peut", () => {
+    expect([relationSex("sa femme"), relationSex("leur fils"), relationSex("enfant"), relationSex("son associé")]).toEqual(["F", "M", null, null]);
+  });
+});
+
+describe("saisir un foyer", () => {
+  it("montre tout avant, sans rien changer ni cocher de lien", async () => {
+    const before = photo();
+    const p = await preview(census());
+    expect(photo()).toBe(before);
+    expect(p.links.map((l: Any) => [l.id, l.weak, l.accepted])).toEqual([["b.spouse", false, false], ["c.head", false, false], ["c.spouse", true, false]]);
+    expect(p.births.map((b: Any) => [b.key, b.accepted])).toEqual([["a", true], ["b", true], ["c", true]]);
+    expect(p.changes.filter((c: Any) => c.table === "persons" && c.kind === "create")).toHaveLength(3);
+  });
+
+  it("n'enregistre aucun lien de parenté sans la case, et garde le domestique par son nom", async () => {
+    const { householdId, sourceId } = await saved(census());
+    expect([count("persons"), count("families"), count("family_children"), count("census_lines")]).toEqual([3, 0, 0, 4]);
+    const louis = idOf("Louis");
+    expect(events(louis, "CENS")[0]).toMatchObject({ date_gedcom: "1891", place_detail: "Le Mas", age: "40y" });
+    expect(events(louis, "OCCU")[0]).toMatchObject({ label: "cultivateur", date_gedcom: "1891" });
+    expect(events(idOf("Marie"), "CENS")[0]!.notes).toContain("sa femme");
+    expect(events(idOf("Jules"), "BIRT")[0]!.date_gedcom).toBe("1880");
+    expect(all("SELECT kind, title FROM sources WHERE id = ?", sourceId)[0]).toMatchObject({ kind: "census", title: expect.stringContaining("DUPONT") });
+    const h = await household(`h:${householdId}`);
+    expect(h.members[3]).toMatchObject({ given: "Rose", personId: null, relation: "domestique", occupation: "servante" });
+    // Rose n'apparaît dans aucun texte d'une autre fiche.
+    expect(JSON.stringify(all("SELECT notes FROM events"))).not.toMatch(/Rose|MARTIN/i);
+  });
+
+  it("crée les liens cochés : un couple, ses enfants", async () => {
+    const more = census();
+    more.members.push(M("e", "Anne", "Dupont", "leur fille", { age: "3 ans" }));
+    await saved({ ...more, links: { ...LINKS, "e.head": true, "e.spouse": true } });
+    expect([count("families"), count("family_children")]).toEqual([1, 2]);
+    expect(all("SELECT * FROM families")[0]).toMatchObject({ partner1_id: idOf("Louis"), partner2_id: idOf("Marie") });
+  });
+
+  it("garde ensemble les enfants d'un seul parent coché", async () => {
+    const more = census();
+    more.members.push(M("e", "Anne", "Dupont", "leur fille", { age: "3 ans" }));
+    await saved({ ...more, links: { "c.head": true, "e.head": true } });
+    expect([count("families"), count("family_children")]).toEqual([1, 2]);
+    expect(all("SELECT * FROM families")[0]!.partner2_id).toBeNull();
+  });
+
+  it("s'annule en entier", async () => {
+    await person("Paul", "Ancien", "M");
+    const before = photo();
+    const { revisionId } = await saved(census({ links: LINKS }), { file: { fileName: "liste.png", data: PNG } });
+    expect(count("media")).toBe(1);
+    const r = await owner.request("POST", `/api/revisions/${revisionId}/undo`, {});
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+    expect(photo()).toBe(before);
+  });
+
+  it("ne change jamais une naissance connue, et signale les désaccords", async () => {
+    const louis = await person("Louis", "Dupont", "M");
+    await owner.request("POST", "/api/events", { personId: louis, type: "BIRT", date: "12 mars 1845" });
+    await owner.request("POST", "/api/events", { personId: louis, type: "DEAT", date: "1889" });
+    const e = census();
+    e.members[0].personId = louis;
+    const p = await preview(e);
+    expect(p.warnings.map((w: Any) => w.code).sort()).toEqual(["age", "census_dead"]);
+    expect(p.births.map((b: Any) => b.key)).not.toContain("a");
+    await saved(e);
+    expect(events(louis, "BIRT").map((x) => x.date_gedcom)).toEqual(["12 MAR 1845"]);
+  });
+
+  it("refuse une naissance estimée décochée", async () => {
+    await saved(census({ births: { b: false } }));
+    expect(events(idOf("Marie"), "BIRT").every((e) => !e.date_gedcom)).toBe(true);
+  });
+
+  it("complète le recensement déjà sur la fiche, sans doublon", async () => {
+    const louis = await person("Louis", "Dupont", "M");
+    await owner.request("POST", "/api/events", { personId: louis, type: "CENS", date: "1891" });
+    const e = census();
+    e.members[0].personId = louis;
+    await saved(e);
+    expect(events(louis, "CENS")).toHaveLength(1);
+    expect(events(louis, "CENS")[0]).toMatchObject({ place_detail: "Le Mas", age: "40y" });
+  });
+
+  it("ne remplace pas un parent déjà connu", async () => {
+    const jules = await person("Jules", "Dupont", "M");
+    await owner.request("POST", `/api/persons/${jules}/relatives`, { relation: "father", newPerson: { given: "Autre", surname: "Dupont", sex: "M" } });
+    const e = census();
+    e.members[2].personId = jules;
+    const p = await preview(e);
+    expect(p.links.map((l: Any) => l.id)).toEqual(["b.spouse", "c.spouse"]);
+    expect(p.warnings).toEqual([expect.objectContaining({ code: "census_other_parent" })]);
+  });
+
+  it("donne à la source le nom du chef, même si son ancien titre ressemble à celui d'un autre", async () => {
+    const { sourceId } = (await owner.request("POST", "/api/citations", { personId: await person("Paul", "Ancien", "M"), newSource: { title: "Liste de Lefèvre-les-Bains", kind: "census" } })).json as { sourceId: string };
+    await saved(census({ source: { id: sourceId } }));
+    expect(all("SELECT title FROM sources WHERE id = ?", sourceId)[0]!.title).toBe("Recensement - DUPONT Louis");
+  });
+
+  it("refuse une saisie incomplète, une source déjà saisie, une liste qui a changé", async () => {
+    const error = async (e: Any) => (await owner.request("POST", "/api/census/preview", e)).json.error;
+    expect(await error(census({ date: "" }))).toBe("census_date_required");
+    expect(await error(census({ members: [] }))).toBe("census_members_required");
+    expect(await error(census({ members: [M("a", "Louis", "Dupont", "chef", { birthYear: 40 })] }))).toBe("census_birth_year");
+    const { sourceId } = await saved(census());
+    expect(await error(census({ source: { id: sourceId } }))).toBe("census_exists");
+    const other = census({ date: "1896" });
+    const p = await preview(other);
+    const stale = await owner.request("POST", "/api/census", { ...other, members: other.members.slice(0, 2), fingerprint: p.fingerprint });
+    expect([stale.status, stale.json.error]).toEqual([409, "act_changed"]);
+  });
+});
+
+describe("retrouver et comparer", () => {
+  /** 1891, puis 1896 : Jules mort, Rose partie, Anne née, un pensionnaire arrivé. */
+  async function two() {
+    const first = await saved(census({ links: LINKS }));
+    const [louis, marie, jules] = [idOf("Louis"), idOf("Marie"), idOf("Jules")];
+    await owner.request("POST", "/api/events", { personId: jules, type: "DEAT", date: "5 mai 1894" });
+    const anne = await person("Anne", "Dupont", "F");
+    await owner.request("POST", "/api/events", { personId: anne, type: "BIRT", date: "1893" });
+    const next = census({
+      date: "1896",
+      members: [
+        M("a", "Louis", "Dupont", "chef", { personId: louis, age: "45 ans" }),
+        M("b", "Marie", "Lefèvre", "femme", { personId: marie, age: "40 ans" }),
+        M("c", "Anne", "Dupont", "fille", { personId: anne, age: "3 ans" }),
+        M("d", "Émile", "Roux", "pensionnaire", { age: "60 ans" }),
+      ],
+    });
+    return { first, next, louis, marie, jules, anne };
+  }
+
+  it("propose le foyer précédent sans le choisir, puis dit qui arrive et qui part", async () => {
+    const { first, next } = await two();
+    const s = (await owner.request("POST", "/api/census/suggest", next)).json as Any;
+    expect(s.previous[0]).toMatchObject({ key: `h:${first.householdId}`, year: 1891, sameAddress: true });
+    expect(s.previous[0].shared).toHaveLength(2);
+    expect((await preview(next)).comparison).toBeNull();
+    const c = (await preview({ ...next, previous: s.previous[0].key })).comparison;
+    expect(c.present).toHaveLength(2);
+    expect(c.arrivals.map((x: Any) => [x.name, x.facts])).toEqual([["Anne DUPONT", [{ code: "born", date: "1893" }]], ["Émile ROUX", []]]);
+    expect(c.departures.map((x: Any) => [x.name, x.facts])).toEqual([["Jules DUPONT", [{ code: "died", date: "5 MAY 1894" }]], ["Rose MARTIN", []]]);
+    const { householdId } = await saved({ ...next, previous: s.previous[0].key });
+    expect((await household(`h:${householdId}`)).comparison.departures).toHaveLength(2);
+  });
+
+  it("compare aussi avec des recensements saisis fiche par fiche", async () => {
+    const louis = await person("Louis", "Dupont", "M");
+    const paul = await person("Paul", "Dupont", "M");
+    for (const id of [louis, paul]) await owner.request("POST", "/api/events", { personId: id, type: "CENS", date: "1886", ...place() });
+    const e = census();
+    e.members[0].personId = louis;
+    const s = (await owner.request("POST", "/api/census/suggest", e)).json as Any;
+    expect(s.previous[0]).toMatchObject({ key: expect.stringMatching(/^e:/), members: ["Louis DUPONT", "Paul DUPONT"] });
+    const { householdId } = await saved({ ...e, previous: s.previous[0].key });
+    expect((await household(`h:${householdId}`)).comparison.departures.map((x: Any) => x.name)).toEqual(["Paul DUPONT"]);
+  });
+
+  it("refuse un foyer précédent qui n'est pas antérieur", async () => {
+    const { first } = await two();
+    expect((await owner.request("POST", "/api/census/preview", census({ date: "1886", previous: `h:${first.householdId}` }))).json.error).toBe("census_previous");
+  });
+
+  it("montre les homonymes sans choisir, la fiche dont la famille concorde d'abord", async () => {
+    const { louis } = await two();
+    const other = await person("Louis", "Dupont", "M");
+    await owner.request("POST", "/api/events", { personId: other, type: "BIRT", date: "1850" });
+    const s = (await owner.request("POST", "/api/census/suggest", census({ date: "1901" }))).json as Any;
+    const ids = s.suggestions.a.map((c: Any) => c.id ?? c.personId);
+    expect(ids[0]).toBe(louis);
+    expect(ids).toContain(other);
+    expect((await preview(census({ date: "1901" }))).lookalikes.map((l: Any) => l.key)).toContain("a");
+  });
+
+  it("dit quels recensements manquent", async () => {
+    const { jules } = await two();
+    const r = (await owner.request("GET", `/api/census/missing?personId=${jules}`)).json as Any;
+    expect(r).toMatchObject({ birthKnown: true });
+    expect(r.missing.map((m: Any) => m.year)).toEqual([1881, 1886]);
+  });
+
+  it("cherche par nom, commune et année, et liste les recensements à saisir", async () => {
+    await two();
+    await owner.request("POST", "/api/citations", { personId: idOf("Louis"), newSource: { title: "Recensement à lire", kind: "census" } });
+    const find = async (q: string) => (await owner.request("GET", `/api/census?${q}`)).json as Any;
+    expect((await find("q=martin")).total).toBe(1);
+    expect((await find("commune=villeneuve&year=1891")).total).toBe(1);
+    expect((await find("year=1901")).total).toBe(0);
+    expect((await find("")).toEnter.map((s: Any) => s.title)).toHaveLength(1);
+  });
+});
+
+describe("suivre les autres outils", () => {
+  it("fusion, suppression d'une fiche et de la source", async () => {
+    const { householdId, sourceId } = await saved(census());
+    const twin = await person("Louis", "Dupont", "M");
+    const louis = String(all("SELECT person_id FROM census_lines WHERE position = 0")[0]!.person_id);
+    const differences = (await owner.request("GET", `/api/persons/${twin}/merge/${louis}`)).json.details as { key: string }[];
+    const merged = await owner.request("POST", `/api/persons/${twin}/merge/${louis}`, { confirm: true, choices: Object.fromEntries(differences.map((d) => [d.key, "b"])) });
+    expect(merged.status, JSON.stringify(merged.json)).toBe(200);
+    expect((await household(`h:${householdId}`)).members[0].personId).toBe(twin);
+    await owner.request("DELETE", `/api/persons/${idOf("Marie")}`, {});
+    expect((await household(`h:${householdId}`)).members[1]).toMatchObject({ personId: null, given: "Marie" });
+    await owner.request("DELETE", `/api/sources/${sourceId}`, {});
+    expect([count("census_households"), count("census_lines")]).toEqual([0, 0]);
+  });
+
+  it("écrit les noms sans fiche dans l'export GEDCOM", async () => {
+    await saved(census());
+    const r = await owner.request("GET", "/api/gedcom/export");
+    expect(r.response.body).toContain("Ménage au recensement de 1891");
+    expect(r.response.body).toContain("Rose MARTIN, domestique, 18 ans, servante");
+    // Le même fichier sans les vivants tait un recensement récent.
+    await saved(census({ date: "1990", members: [M("a", "Hector", "Vivant", "chef", { age: "20 ans" }), M("b", "Zoé", "Locataire", "pensionnaire")] }));
+    expect((await owner.request("GET", "/api/gedcom/export")).response.body).toContain("Zoé LOCATAIRE");
+    expect((await owner.request("GET", "/api/gedcom/export?living=without")).response.body).not.toMatch(/Zoé|Hector/);
+  });
+});
+
+describe("l'IA", () => {
+  const bearer = async (scope: "read" | "propose") => {
+    const token = (await owner.request("POST", "/api/tokens", { name: "Essai", scope })).json.token as string;
+    return async (method: "GET" | "POST", url: string, payload?: object) => {
+      const r = await t.app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, payload });
+      return { status: r.statusCode, json: r.json() as Any };
+    };
+  };
+  const proposal = (body: Any) => ({ operation: "enter_census", method: "POST", path: "/api/census", body, summary: "Saisir le foyer Dupont, 1891", reason: "Liste lue" });
+  const proposed = (): Any => {
+    const { source: _s, place: p, ...rest } = census();
+    return { ...rest, ...p, newSource: { callNumber: "10 M 12" }, members: rest.members.map(({ key: _k, ...m }: Any) => m) };
+  };
+
+  it("ne voit ni les vivants ni les noms sans fiche d'un recensement récent", async () => {
+    await saved(census());
+    await saved(census({ date: "1990", members: [M("a", "Hector", "Vivant", "chef", { age: "20 ans" }), M("b", "Zoé", "Locataire", "pensionnaire", { age: "20 ans" })] }));
+    const ai = await bearer("read");
+    const r = await ai("GET", "/api/census");
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.json)).not.toMatch(/Hector|Zoé|VIVANT|LOCATAIRE/i);
+    expect(JSON.stringify(r.json)).toContain("Rose MARTIN");
+    expect(r.json.households.every((h: Any) => h.year === 1891)).toBe(true);
+  });
+
+  it("n'écrit pas elle-même, et sa proposition ne s'accepte pas d'un clic", async () => {
+    const louis = await person("Louis", "Dupont", "M");
+    const ai = await bearer("propose");
+    for (const url of ["/api/census", "/api/census/preview", "/api/census/suggest"]) expect((await ai("POST", url, census())).status).toBe(403);
+    const body = proposed();
+    body.members[0] = { ...body.members[0], personId: louis, doubt: "âge effacé" };
+    const before = photo();
+    const sent = await ai("POST", "/api/proposals", proposal(body));
+    expect(sent.status, JSON.stringify(sent.json)).toBeLessThan(300);
+    const [p] = (await owner.request("GET", "/api/proposals?status=pending")).json as Any[];
+    const refused = await owner.request("POST", `/api/proposals/${p!.id}/accept`, {});
+    expect([refused.status, refused.json.error]).toEqual([409, "census_review_required"]);
+    expect((await ai("GET", `/api/census/proposal/${p!.id}`)).status).toBe(403);
+    expect(photo()).toBe(before);
+
+    // La page : la fiche reconnue vient en premier, sans être choisie.
+    const page = (await owner.request("GET", `/api/census/proposal/${p!.id}`)).json as Any;
+    expect(page.body.members[0]).toMatchObject({ personId: louis, doubt: "âge effacé" });
+    const entry = census();
+    entry.members[0].hintId = louis;
+    const s = (await owner.request("POST", "/api/census/suggest", entry)).json as Any;
+    expect(s.suggestions.a[0].reasons[0].code).toBe("ai");
+    entry.members[0].personId = louis;
+    const { revisionId } = await saved(entry, { proposalId: p!.id });
+    expect(all("SELECT status, decided_by FROM proposals")[0]).toMatchObject({ status: "accepted", decided_by: "proprietaire" });
+    expect((await save(census({ date: "1896" }), { proposalId: p!.id })).json.error).toBe("already_decided");
+    expect((await owner.request("POST", `/api/revisions/${revisionId}/undo`, {})).status).toBe(200);
+    expect(photo()).toBe(before);
+  });
+
+  it("reçoit une erreur claire quand la proposition ne tient pas", async () => {
+    const ai = await bearer("propose");
+    const error = async (body: Any) => (await ai("POST", "/api/proposals", proposal(body))).json.error;
+    expect(await error({ ...proposed(), newSource: undefined })).toBe("census_source_required");
+    expect(await error({ ...proposed(), members: [{ given: "Louis", surname: "Dupont", fatherId: "x" }] })).toBe("census_member_fields");
+    expect(await error({ ...proposed(), date: "" })).toBe("census_date_required");
+    expect(count("persons")).toBe(0);
+  });
+});

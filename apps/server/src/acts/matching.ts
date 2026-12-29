@@ -4,7 +4,8 @@
  * On compare le nom et les prénoms (graphies comprises, voir core/name-match.ts),
  * le sexe, les dates et l'âge, puis la famille : les parents, le conjoint ou les
  * enfants tapés à côté. Chaque piste dit ses raisons, pour que l'utilisateur
- * décide ; rien n'est relié ici.
+ * décide ; rien n'est relié ici. Le même calcul sert au recensement (type CENS), où
+ * le rôle est le lien avec le chef de ménage (householdKind de core).
  */
 import type { DatabaseSync } from "node:sqlite";
 import { birthFromAge, compareGivenNames, compareNames, parseGedcomDate, type NameLikeness } from "@stemma84/core";
@@ -16,7 +17,7 @@ type Row = Record<string, unknown>;
 
 /** Une raison, traduite par l'écran : code et valeurs. */
 export interface Reason {
-  code: "name" | "sound" | "close" | "birth" | "birth_far" | "death" | "father" | "mother" | "spouse" | "child";
+  code: "ai" | "name" | "sound" | "close" | "birth" | "birth_far" | "death" | "father" | "mother" | "spouse" | "child";
   year?: number;
   name?: string;
 }
@@ -44,6 +45,8 @@ export interface Named {
   sex: Sex;
   age: string | null;
   birthDate: string | null;
+  /** Fiche que l'IA pense reconnaître : montrée en premier, jamais choisie d'office. */
+  hintId?: string | null;
 }
 
 interface Known {
@@ -112,6 +115,15 @@ function readTree(db: DatabaseSync) {
 
 type Kin = "father" | "mother" | "spouse" | "child";
 
+/** Les proches d'une ligne du recensement, d'après les liens écrits avec le chef. */
+function relativesInHousehold(p: Named, people: Named[]): { key: string; kin: Kin }[] {
+  const as = (role: string, kin: (o: Named) => Kin) => people.filter((o) => o.role === role && o.key !== p.key).map((o) => ({ key: o.key, kin: kin(o) }));
+  const parent = (o: Named): Kin => (o.sex === "F" ? "mother" : "father");
+  if (p.role === "head") return [...as("spouse", () => "spouse"), ...as("child", () => "child")];
+  if (p.role === "spouse") return [...as("head", () => "spouse"), ...as("child", () => "child")];
+  return p.role === "child" ? [...as("head", parent), ...as("spouse", parent)] : [];
+}
+
 /** Les proches de `role` nommés dans le même acte. */
 function relativesInAct(type: ActType, role: string): { key: string; kin: Kin }[] {
   const out: { key: string; kin: Kin }[] = [];
@@ -137,7 +149,7 @@ export function alike(a: { surname: string | null; given: string | null }, b: { 
 const fullName = (p: { surname: string; given: string }) => `${p.given} ${p.surname}`.trim();
 
 /** Les pistes de chaque personne de `wanted`, d'après toutes celles de l'acte (`people`). */
-export function suggestPeople(db: DatabaseSync, type: ActType, date: string | null, people: Named[], wanted: Named[] = people): Record<string, Candidate[]> {
+export function suggestPeople(db: DatabaseSync, type: ActType | "CENS", date: string | null, people: Named[], wanted: Named[] = people): Record<string, Candidate[]> {
   const tree = readTree(db);
   const byKey = new Map(people.map((p) => [p.key, p]));
   const taken = new Set(people.map((p) => p.personId).filter((id): id is string => id !== null));
@@ -147,33 +159,36 @@ export function suggestPeople(db: DatabaseSync, type: ActType, date: string | nu
   for (const p of wanted) {
     out[p.key] = [];
     if (p.personId || (!p.surname && !p.given)) continue;
-    const principal = PRINCIPALS[type].includes(p.role);
-    const subject = SUBJECTS[type].includes(p.role);
+    // Au recensement, chaque ligne est quelqu'un qui vit ce jour-là : traité comme un sujet.
+    const principal = type === "CENS" || PRINCIPALS[type].includes(p.role);
+    const subject = type === "CENS" || SUBJECTS[type].includes(p.role);
     const sex = roleSex(p.role) ?? p.sex;
     const isChild = subject && (type === "BIRT" || type === "BAPM");
     const born = isChild ? actYear : (yearOfDate(p.birthDate) ?? yearOfDate(birthFromAge(p.age, date)));
-    const kin = principal ? relativesInAct(type, p.role) : [];
+    const kin = type === "CENS" ? relativesInHousehold(p, people) : principal ? relativesInAct(type, p.role) : [];
     const found: Candidate[] = [];
 
     for (const k of tree.persons.values()) {
       if (taken.has(k.id)) continue;
-      if (sex !== "U" && k.sex !== "U" && sex !== k.sex) continue;
+      const hinted = k.id === p.hintId;
+      if (sex !== "U" && k.sex !== "U" && sex !== k.sex && !hinted) continue;
       const surname = p.surname && k.surname ? compareNames(p.surname, k.surname) : null;
-      if (p.surname && k.surname && !surname) continue;
+      if (p.surname && k.surname && !surname && !hinted) continue;
       const given = p.given && k.given ? compareGivenNames(p.given, k.given) : null;
-      if (given && !given.likeness) continue;
-      if (!surname && !given) continue;
+      if (given && !given.likeness && !hinted) continue;
+      if (!surname && !given && !hinted) continue;
 
-      const reasons: Reason[] = [];
-      let score = surname ? points[surname] : 0;
+      const reasons: Reason[] = hinted ? [{ code: "ai" }] : [];
+      let score = hinted ? 1000 : 0;
+      score += surname ? points[surname] : 0;
       if (given?.likeness) score += (points[given.likeness] * (given.first ? 1 : 0.7)) | 0;
       const worst = [surname, given?.likeness ?? null].includes("close") ? "close" : [surname, given?.likeness ?? null].includes("sound") ? "sound" : "name";
-      reasons.push({ code: worst });
+      if (surname || given?.likeness) reasons.push({ code: worst });
 
       // Les dates : elles écartent autant qu'elles rapprochent.
       if (born !== null && k.birth !== null) {
         const gap = Math.abs(born - k.birth);
-        if (isChild ? gap > 2 : gap > 15) continue;
+        if (!hinted && (isChild ? gap > 2 : gap > 15)) continue;
         if (gap <= (isChild ? 1 : 3)) {
           score += 20;
           reasons.push({ code: "birth", year: k.birth });
@@ -184,10 +199,10 @@ export function suggestPeople(db: DatabaseSync, type: ActType, date: string | nu
       } else if (actYear !== null && k.birth !== null) {
         const age = actYear - k.birth;
         const [min, max] = isChild ? [-1, 2] : type === "MARR" && subject ? [12, 90] : type === "MARR" && principal ? [26, 160] : principal && !subject ? [14, 160] : subject ? [0, 110] : [12, 100];
-        if (age < min || age > max) continue;
+        if (!hinted && (age < min || age > max)) continue;
       }
       if (actYear !== null && k.death !== null) {
-        if (type === "DEAT" || type === "BURI" ? subject && Math.abs(k.death - actYear) > 1 : (subject || !principal) && k.death < actYear) continue;
+        if (type === "DEAT" || type === "BURI" ? subject && Math.abs(k.death - actYear) > 1 : (subject || !principal) && k.death < actYear && !hinted) continue;
         if (subject && (type === "DEAT" || type === "BURI")) {
           score += 20;
           reasons.push({ code: "death", year: k.death });
@@ -198,6 +213,8 @@ export function suggestPeople(db: DatabaseSync, type: ActType, date: string | nu
       for (const { key, kin: link } of kin) {
         const other = byKey.get(key);
         if (!other || (!other.personId && !other.surname && !other.given)) continue;
+        // Une famille nombreuse ne pèse pas plus qu'un lien.
+        if (type === "CENS" && reasons.some((r) => r.code === link)) continue;
         const relatives = [...((link === "spouse" ? tree.partners : link === "child" ? tree.children : tree.parents).get(k.id) ?? [])].map((id) => tree.persons.get(id)).filter((x): x is Known => x !== undefined);
         const linked = other.personId ? relatives.find((r) => r.id === other.personId) : undefined;
         const named = linked ?? (other.personId ? undefined : relatives.find((r) => alike(r, other) && (roleSex(key) === null || r.sex === "U" || r.sex === roleSex(key))));

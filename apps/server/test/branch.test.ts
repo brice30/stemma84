@@ -205,7 +205,7 @@ describe("ce qu'on modifie", () => {
     for (const [method, url] of [
       ["POST", "/api/gedcom/analyse"], ["POST", "/api/gedcom/import"], ["POST", "/api/persons"], ["PATCH", `/api/places/${placeId}`], ["DELETE", `/api/places/${placeId}`],
       ["POST", "/api/places/remove-unused"], ["POST", "/api/media/import/attach"], ["POST", "/api/media/delete"], ["POST", "/api/cleanup/delete"], ["POST", "/api/dictionaries/occupations/rename"],
-      ["POST", "/api/research/purge"], ["POST", "/api/research/generate"], ["POST", "/api/sync/push"], ["PUT", "/api/preferences"], ["POST", "/api/revisions/x/undo"], ["POST", `/api/persons/${f.jean}/merge/${f.luc}`],
+      ["POST", "/api/research/purge"], ["POST", "/api/research/generate"], ["POST", "/api/sync/push"], ["POST", "/api/census"], ["POST", "/api/census/preview"], ["POST", "/api/census/suggest"], ["PUT", "/api/preferences"], ["POST", "/api/revisions/x/undo"], ["POST", `/api/persons/${f.jean}/merge/${f.luc}`],
     ] as const) {
       expect((await b.request(method, url, {})).status, url).toBe(403);
     }

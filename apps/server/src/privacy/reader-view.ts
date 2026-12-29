@@ -10,6 +10,9 @@
  *   - les sources, médias, événements et notes privés ;
  *   - les sources qui ne servaient qu'aux personnes cachées (leur titre porte le
  *     nom de la personne) et leurs images ;
+ *   - dans les foyers recensés, les lignes des personnes cachées (vidées, pour dire
+ *     qu'il manque quelqu'un), et, tant que les vivants sont cachés, les noms sans
+ *     fiche et les notes d'un recensement trop récent pour que tous soient morts ;
  *   - les lieux où ne se passe plus rien de visible (le lieu d'un mariage caché) ;
  *   - les dictionnaires de saisie (noms, prénoms, métiers tapés), inutiles en lecture ;
  *   - tout ce qui a été supprimé (gardé d'ordinaire pour l'historique), le journal
@@ -26,7 +29,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { branchMembers, type Branch } from "./branch.ts";
-import { livingPersonIds } from "./living.ts";
+import { livingPersonIds, privacyRules } from "./living.ts";
 
 /** Ce que le propriétaire choisit de montrer à un lecteur ou par un lien ; masqué par défaut. */
 export interface ReaderShows {
@@ -46,7 +49,7 @@ const CLOSE_AFTER_MS = 60_000;
 const TREE_TABLES = [
   "persons", "person_names", "families", "family_children", "notes", "places", "dictionary_entries", "events",
   "event_participants", "repositories", "sources", "citations", "media", "media_links", "research_tasks",
-  "corrections", "gedcom_extras", "multiple_births", "conclusions", "preferences",
+  "corrections", "gedcom_extras", "multiple_births", "conclusions", "census_households", "census_lines", "preferences",
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
 const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
@@ -116,6 +119,9 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     const members = branchMembers(db, branch);
     for (const p of db.prepare("SELECT id FROM persons").all() as { id: string }[]) if (!members.has(p.id)) addHidden.run(p.id);
   }
+  /** Année du plus récent recensement dont tous les inscrits sont tenus pour morts. */
+  const oldCensus = shows.living ? 9999 : now.getFullYear() - privacyRules(db).livingYears;
+  const recent = `CAST(substr(date_sort, 1, 4) AS INTEGER) > ${oldCensus}`;
   db.exec(`
     INSERT OR IGNORE INTO hp SELECT id FROM persons WHERE ${privatePerson};
     INSERT INTO hf SELECT id FROM families WHERE partner1_id IN (SELECT id FROM hp) OR partner2_id IN (SELECT id FROM hp);
@@ -134,6 +140,12 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     DELETE FROM conclusions WHERE ${privateAct} OR person_id IN (SELECT id FROM hp);
     DELETE FROM corrections WHERE person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf) OR event_id IN (SELECT id FROM he);
     DELETE FROM gedcom_extras WHERE owner_id IN (SELECT id FROM hp UNION SELECT id FROM he UNION SELECT id FROM hf);
+    -- Foyers recensés : une ligne vidée reste, elle dit qu'une personne est masquée.
+    UPDATE census_lines SET person_id = NULL, event_id = NULL, surname = NULL, given = NULL, sex = 'U', age = NULL, birth_year = NULL, occupation = NULL, relation = NULL
+      WHERE person_id IN (SELECT id FROM hp) OR event_id IN (SELECT id FROM he)
+        OR (person_id IS NULL AND household_id IN (SELECT id FROM census_households WHERE ${recent}));
+    UPDATE census_households SET notes = NULL WHERE ${recent};
+    UPDATE census_households SET previous_event_id = NULL WHERE previous_event_id IN (SELECT id FROM he);
     DELETE FROM events WHERE id IN (SELECT id FROM he);
     -- Naissances multiples : sans les enfants cachés, et sans elles s'il n'en reste qu'un.
     UPDATE multiple_births SET member_ids = (SELECT json_group_array(value) FROM json_each(member_ids) WHERE value NOT IN (SELECT id FROM hp));
@@ -154,6 +166,10 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     UPDATE conclusions SET evidence = (SELECT json_group_array(json(value)) FROM json_each(evidence)
       WHERE json_extract(value, '$.sourceId') IS NULL OR json_extract(value, '$.sourceId') NOT IN (SELECT id FROM hs));
     DELETE FROM sources WHERE id IN (SELECT id FROM hs);
+    DELETE FROM census_households WHERE source_id IN (SELECT id FROM hs)
+      OR NOT EXISTS (SELECT 1 FROM census_lines l WHERE l.household_id = census_households.id AND ${branch ? "l.person_id IS NOT NULL" : "(l.surname IS NOT NULL OR l.given IS NOT NULL)"});
+    DELETE FROM census_lines WHERE household_id NOT IN (SELECT id FROM census_households);
+    UPDATE census_households SET previous_id = NULL WHERE previous_id NOT IN (SELECT id FROM census_households);
 
     -- Médias privés, images des sources retirées, photos des personnes cachées.
     INSERT INTO hm SELECT id FROM media WHERE ${privateAct} OR source_id IN (SELECT id FROM hs)
@@ -176,6 +192,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     -- Lieux qui ne servent plus à rien de visible (ni événement, ni recherche, ni commune absorbée).
     DELETE FROM places WHERE NOT EXISTS (SELECT 1 FROM events e WHERE e.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.place_id = places.id)
+      AND NOT EXISTS (SELECT 1 FROM census_households h WHERE h.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM places p2 WHERE p2.merged_into_id = places.id);
   `);
   if (branch) startFrom(db, branch.personId);

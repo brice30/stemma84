@@ -395,7 +395,7 @@ Les autres gestes de l'Apple Pencil (pression du corps du stylet, double touche,
 
 ## Saisir un acte à côté de son image
 
-Une seule page à remplir, à côté de l'image d'un acte de **naissance**, **baptême**, **mariage**, **décès** ou **sépulture**. Réservé au propriétaire et aux éditeurs de tout l'arbre.
+Une seule page à remplir, à côté de l'image d'un acte de **naissance**, **baptême**, **mariage**, **décès** ou **sépulture**, ou d'un [recensement](#saisir-un-recensement-par-foyer). Réservé au propriétaire et aux éditeurs de tout l'arbre.
 
 ### Ouvrir la page
 
@@ -430,6 +430,33 @@ Si l'arbre change pendant ce temps, la liste est refaite et vous est montrée à
 **Enregistrer l'acte** écrit tout en une fois. L'acte est cité comme source sur chaque fait ; les métiers et les domiciles deviennent des événements à la date de l'acte.
 
 Ensuite : ouvrir la fiche, saisir l'**acte suivant sur cette page** (l'image et la cote sont reprises, l'acte a sa propre source), ou **Annuler toute la saisie**. L'annulation reste possible plus tard dans [l'historique](historique.md). Elle retire l'image de l'arbre, mais son fichier reste sur le serveur jusqu'au [ménage](#le-ménage).
+
+## Saisir un recensement par foyer
+
+Même page, mêmes règles que pour [un acte](#saisir-un-acte-à-côté-de-son-image) : choisissez **Recensement** en haut de la page. Une source de type recensement s'y ouvre directement.
+
+### Remplir le foyer
+
+Indiquez l'année (ou la date), la commune et l'adresse, puis **une ligne par personne**, dans l'ordre de la liste : nom, prénoms, âge ou année de naissance (« 35 ans » ou « 1866 »), métier et lien avec le chef. La première ligne est le chef de ménage.
+
+- Les personnes **déjà dans l'arbre** sont proposées sous chaque ligne, avec les raisons. Rien n'est relié sans votre clic.
+- Sans fiche choisie, le chef et sa famille auront une **nouvelle fiche** ; un domestique, un ouvrier ou un pensionnaire est **gardé par son nom**, dans ce foyer. Chaque ligne peut être changée.
+
+### Comparer avec le recensement précédent
+
+Stemma84 cherche le même foyer dans un recensement plus ancien, d'après les personnes en commun ou l'adresse, y compris parmi les recensements saisis fiche par fiche. **C'est vous qui choisissez** le bon, en cherchez un autre, ou répondez « Aucun de ces foyers ».
+
+La page suivante montre alors les **arrivées**, les **départs** et les **présents aux deux**. Une raison n'est donnée que si l'arbre la connaît (naissance, décès, mariage, autre foyer la même année) ; sinon, Stemma84 dit qu'il ne la connaît pas.
+
+### Vérifier et enregistrer
+
+- **Liens de parenté** : le recensement les suggère, il ne les prouve pas. Les cases sont vides, et seuls les liens que vous cochez sont créés. « Enfant de l'épouse » est proposé à part, car la liste ne le dit pas. Neveu, belle-mère, gendre… restent du texte.
+- **Naissances estimées** : seulement pour ceux dont l'arbre ignore la naissance ; décochez pour refuser. Une naissance connue n'est jamais changée ; un écart est signalé.
+- Chaque fiche reçoit un événement **Recensement** (date, adresse, âge, lien écrit) et son métier, avec le recensement pour source. Un recensement de la même année et du même lieu déjà sur la fiche est complété, pas doublé.
+
+**Annuler toute la saisie** retire tout d'un coup. Pour corriger un foyer enregistré, annulez sa saisie puis recommencez : il ne se modifie pas sur place. Pour le relire, dépliez l'événement Recensement d'une fiche, puis **Voir le foyer**.
+
+Dans un export GEDCOM, un foyer qui contient des noms sans fiche devient une note de sa première personne ; réimporté, il ne redevient pas un foyer.
 
 ## Les conclusions des cas difficiles
 

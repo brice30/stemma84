@@ -1,0 +1,77 @@
+/**
+ * Le tableau d'un recensement tel qu'il est tapé, et ce qui part au serveur
+ * (/api/census). Il vit à côté des personnes de l'acte dans la page de saisie :
+ * passer d'un type d'acte au recensement, et retour, ne perd rien.
+ */
+import { householdKind, relationSex, type HouseholdKind } from "@stemma84/core";
+
+export interface MemberForm {
+  key: string;
+  personId: string | null;
+  personName: string;
+  given: string;
+  surname: string;
+  sex: string;
+  /** Tel qu'il est écrit : un âge (« 35 ans ») ou une année (« 1866 »). */
+  age: string;
+  occupation: string;
+  relation: string;
+  /** Sans fiche choisie : en créer une (vrai), garder le nom seul (faux), ou selon le lien (null). */
+  record: boolean | null;
+  /** Fiche que l'IA pense reconnaître : une piste à confirmer. */
+  hintId: string | null;
+  /** Ce que l'IA lit mal sur cette ligne. */
+  doubt: string;
+}
+
+export const emptyMember = (key: string): MemberForm => ({ key, personId: null, personName: "", given: "", surname: "", sex: "U", age: "", occupation: "", relation: "", record: null, hintId: null, doubt: "" });
+export const emptyHousehold = (): MemberForm[] => ["m1", "m2", "m3"].map(emptyMember);
+export const isMemberFilled = (m: MemberForm): boolean => Boolean(m.personId || [m.given, m.surname, m.age, m.occupation, m.relation].some((v) => v.trim()));
+export const isNamed = (m: MemberForm): boolean => Boolean(m.personId || m.given.trim() || m.surname.trim());
+/** La première ligne est le chef de ménage, quoi qu'on y écrive. */
+export const kindOf = (m: MemberForm, index: number): HouseholdKind => (index === 0 ? "head" : householdKind(m.relation));
+export const sexOfMember = (m: MemberForm): string => (m.sex !== "U" ? m.sex : (relationSex(m.relation) ?? "U"));
+/** Par défaut : une fiche pour le chef et sa famille, le nom seul pour les autres. */
+export const makesRecord = (m: MemberForm, index: number): boolean => m.record ?? kindOf(m, index) !== "other";
+export const nextMemberKey = (list: MemberForm[]): string => {
+  for (let n = 1; ; n++) if (!list.some((m) => m.key === `m${n}`)) return `m${n}`;
+};
+
+/** « 1866 » est une année de naissance ; tout le reste est un âge. */
+export function ageOrYear(typed: string): { age: string; birthYear: number | null } {
+  const v = typed.trim();
+  const year = /^\d{4}$/.test(v) ? Number(v) : 0;
+  return year >= 1000 && year <= 2200 ? { age: "", birthYear: year } : { age: v, birthYear: null };
+}
+
+export const memberBody = (m: MemberForm, index: number): Record<string, unknown> => ({
+  key: m.key,
+  personId: m.personId,
+  given: m.given,
+  surname: m.surname,
+  sex: sexOfMember(m),
+  ...ageOrYear(m.age),
+  occupation: m.occupation,
+  relation: m.relation,
+  record: makesRecord(m, index),
+});
+
+/** Les lignes remplies, avec leur rang d'origine : une première ligne vide laisse sa place à la suivante. */
+export const filledMembers = (list: MemberForm[]): MemberForm[] => list.filter(isMemberFilled);
+
+const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+/** Les lignes proposées par l'IA. Les fiches qu'elle reconnaît restent des pistes : aucune n'est choisie. */
+export function proposedMembers(raw: unknown): MemberForm[] {
+  const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+  return list.map((m, i) => ({
+    ...emptyMember(`m${i + 1}`),
+    given: text(m.given),
+    surname: text(m.surname),
+    sex: m.sex === "M" || m.sex === "F" ? m.sex : "U",
+    age: text(m.birthYear) || text(m.age),
+    occupation: text(m.occupation),
+    relation: text(m.relation),
+    hintId: text(m.personId) || null,
+    doubt: text(m.doubt),
+  }));
+}

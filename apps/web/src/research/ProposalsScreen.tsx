@@ -17,7 +17,9 @@
  * « Accepter » ouvre la comparaison des deux actes (DuplicateCompare), où un
  * second bouton supprime. Quand une image créerait un acte peut-être déjà dans
  * l'arbre (existing), il faut dire sur la carte lequel prendre avant d'accepter.
- * Un lot laisse ces deux sortes de propositions de côté.
+ * Un foyer de recensement (enter_census) ne s'accepte pas ici : « Ouvrir et vérifier »
+ * ouvre la page de saisie préremplie, et c'est son enregistrement qui l'accepte.
+ * Un lot laisse ces trois sortes de propositions de côté.
  *
  * Chaque proposition montre ce qu'elle fait (phrase de l'IA), pourquoi (l'acte
  * ou le raisonnement), l'acte lui-même (vignette, lien, visionneuse avec la
@@ -28,7 +30,7 @@
  */
 import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useState } from "react";
-import { IconCheck, IconEye, IconEyeOff, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
+import { IconCheck, IconEye, IconEyeOff, IconListCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
 import { ProposalAct, type ProposalActInfo } from "./ProposalAct.tsx";
 import { DuplicateCompare } from "./DuplicateCompare.tsx";
@@ -76,6 +78,7 @@ function personOf(p: Proposal): string | null {
 /** Valeur d'un champ, lisible (objets imbriqués : « clé : valeur, … »). */
 function show(value: unknown): string {
   if (value === null || value === undefined) return "";
+  if (Array.isArray(value)) return value.map(show).join(" ; ");
   if (typeof value === "object") {
     return Object.entries(value as Record<string, unknown>)
       .map(([k, v]) => `${k} : ${show(v)}`)
@@ -120,7 +123,7 @@ function ImportPreview({ file }: { file: string }) {
   );
 }
 
-export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit: boolean; onOpenPerson: (id: string) => void; onDecided?: () => void }) {
+export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided }: { canEdit: boolean; onOpenCensus: (proposalId: string, sourceId?: string, otherHousehold?: boolean) => void; onOpenPerson: (id: string) => void; onDecided?: () => void }) {
   const [list, setList] = useState<Proposal[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [purging, setPurging] = useState(false);
@@ -190,7 +193,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
   const decideSelected = async (action: "accept" | "reject") => {
     const picked = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed"));
     // Supprimer un acte, ou en créer un qui existe peut-être déjà, se décide un par un : ces propositions restent cochées et en attente.
-    const aside = action === "accept" ? picked.filter((p) => p.operation === "delete_source" || p.existing.length > 0) : [];
+    const aside = action === "accept" ? picked.filter((p) => p.operation === "delete_source" || p.operation === "enter_census" || p.existing.length > 0) : [];
     const ids = picked.filter((p) => !aside.includes(p)).map((p) => p.id);
     setLeftAside(aside.length);
     clearProposalBatch();
@@ -298,15 +301,23 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         <div className="form-buttons">
           {canEdit && (p.status === "pending" || failed) && comparing !== p.id && (
             <>
-              <button className="primary" disabled={working || (p.existing.length > 0 && !chosen[p.id])} onClick={() => void decide(p, "accept")}>
-                <IconCheck size={16} /> {failed ? t("proposals.retry") : t("proposals.accept")}
-              </button>
+              {p.operation === "enter_census" ? (
+                <button className="primary" disabled={working} onClick={() => onOpenCensus(p.id, typeof p.body.sourceId === "string" ? p.body.sourceId : undefined, p.body.otherHousehold === true)}>
+                  <IconListCheck size={16} /> {t("proposals.openCensus")}
+                </button>
+              ) : (
+                <button className="primary" disabled={working || (p.existing.length > 0 && !chosen[p.id])} onClick={() => void decide(p, "accept")}>
+                  <IconCheck size={16} /> {failed ? t("proposals.retry") : t("proposals.accept")}
+                </button>
+              )}
               <button className="secondary" disabled={working} onClick={() => void decide(p, "reject")}>
                 <IconX size={16} /> {t("proposals.reject")}
               </button>
-              <button className="secondary" onClick={() => togglePreview(p.id)} title={t("proposals.previewHint")}>
-                {previewing.has(p.id) ? <IconEyeOff size={16} /> : <IconEye size={16} />} {previewing.has(p.id) ? t("proposals.hidePreview") : t("proposals.preview")}
-              </button>
+              {p.operation !== "enter_census" && (
+                <button className="secondary" onClick={() => togglePreview(p.id)} title={t("proposals.previewHint")}>
+                  {previewing.has(p.id) ? <IconEyeOff size={16} /> : <IconEye size={16} />} {previewing.has(p.id) ? t("proposals.hidePreview") : t("proposals.preview")}
+                </button>
+              )}
             </>
           )}
           {person && (

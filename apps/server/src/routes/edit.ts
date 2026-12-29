@@ -237,6 +237,8 @@ function deletePerson(db: DatabaseSync, id: string): boolean {
   for (const table of ["person_names", "notes", "research_tasks", "citations", "media_links", "event_participants", "conclusions"]) {
     for (const row of ids(`SELECT id FROM ${table} WHERE person_id = ? AND deleted_at IS NULL`, id)) deleteRow(db, table, row);
   }
+  // La liste du recensement reste telle qu'elle est écrite : seulement sans fiche.
+  for (const line of ids("SELECT id FROM census_lines WHERE person_id = ? AND deleted_at IS NULL", id)) updateRow(db, "census_lines", line, { person_id: null });
   for (const link of ids("SELECT id FROM family_children WHERE child_id = ? AND deleted_at IS NULL", id)) deleteRow(db, "family_children", link);
   // The person leaves their couples; a couple left with nobody is deleted too.
   for (const f of db.prepare("SELECT id, partner1_id, partner2_id FROM families WHERE (partner1_id = ? OR partner2_id = ?) AND deleted_at IS NULL").all(id, id)) {
@@ -258,6 +260,8 @@ export function deleteEvent(db: DatabaseSync, id: string): boolean {
   for (const table of ["citations", "event_participants", "media_links"]) {
     for (const row of db.prepare(`SELECT id FROM ${table} WHERE event_id = ? AND deleted_at IS NULL`).all(id)) deleteRow(db, table, String(row.id));
   }
+  for (const row of db.prepare("SELECT id FROM census_lines WHERE event_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "census_lines", String(row.id), { event_id: null });
+  for (const row of db.prepare("SELECT id FROM census_households WHERE previous_event_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "census_households", String(row.id), { previous_event_id: null });
   return deleteRow(db, "events", id);
 }
 

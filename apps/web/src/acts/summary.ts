@@ -48,6 +48,8 @@ export function summarize(changes: RowChange[]): SummaryGroup[] {
     const id = field(c, column)?.after;
     return group(id ? String(id) : `name:${c.subject.name}`, c.subject.name);
   };
+  // La liste du recensement, telle qu'elle est écrite : une ligne par personne, les noms sans fiche compris.
+  const lines = changes.filter((c) => c.table === "census_lines" && c.kind === "create");
   const people = changes.filter((c) => c.table === "persons");
   for (const c of people) {
     const g = group(c.id, c.subject.name);
@@ -60,7 +62,17 @@ export function summarize(changes: RowChange[]): SummaryGroup[] {
   let sourceTitle = "";
   const source = () => group("source", t("actEntry.group.source"));
   for (const c of changes) {
-    if (c.table === "persons") continue;
+    if (c.table === "persons" || lines.includes(c)) continue;
+    if (c.table === "census_households" && c.kind === "create") {
+      group("household", t("census.group", { date: [after(c, "date_gedcom"), after(c, "place_detail"), after(c, "place_id")].filter(Boolean).join(", ") })).lines.push(
+        ...lines.map((l) => {
+          const said = [after(l, "relation"), after(l, "age"), after(l, "birth_year") && t("census.bornIn", { year: after(l, "birth_year") }), after(l, "occupation")].filter(Boolean);
+          return `${[l.subject.name, ...said].join(", ")}${field(l, "person_id")?.after ? "" : ` — ${t("census.nameOnlyShort")}`}`;
+        }),
+        ...(after(c, "notes") ? [after(c, "notes")] : []),
+      );
+      continue;
+    }
     if (c.table === "citations" && c.kind === "create") {
       const event = c.fields.find((f) => ["event_id", "person_id", "family_id"].includes(f.column) && f.afterRef)?.afterRef;
       sourceTitle ||= after(c, "source_id");

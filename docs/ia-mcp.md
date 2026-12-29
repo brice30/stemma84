@@ -155,6 +155,7 @@ Un avis paraît souvent quelques jours après l'événement : sans autre date, C
 
 - **Les conclusions et l'entourage** : Claude lit vos conclusions avec la fiche et s'en tient à leur degré de certitude ; les conclusions privées lui sont cachées. `get_entourage` lui donne les témoins et voisins qui reviennent, comme pistes, jamais comme preuve de parenté. Il ne peut ni écrire ni proposer de conclusion.
 - **Le journal des dépouillements** : Claude le lit (`list_search_log`) pour ne pas vous renvoyer vers un registre déjà parcouru. Dites-lui « j'ai parcouru les mariages de Saint-Fictif de 1793 à 1802, rien trouvé » : il propose la ligne (`create_search_log`) ou complète une ligne existante (`update_search_log`), que vous acceptez comme le reste.
+- **Les recensements** : `find_missing_censuses` dit à Claude dans quels recensements une personne devrait figurer et manque, `list_censuses` ce qui est déjà saisi et les images qui attendent, `get_census` lit un foyer. Demandez-lui par exemple « Lis le recensement de 1896 et propose le foyer Fictif » : il envoie le foyer entier en une proposition (`enter_census`). **Ouvrir et vérifier** ouvre la [page de saisie](saisie.md#saisir-un-recensement-par-foyer) préremplie à côté de l'image, ses doutes en orange. Vous choisissez les fiches, cochez les liens de parenté et enregistrez, ou refusez. Cette proposition ne s'accepte jamais d'un clic ni dans un lot. Ces outils cachent les personnes vivantes ou privées, et les noms sans fiche des recensements récents, même avec le jeton du propriétaire.
 
 L'outil **find_leads** donne à Claude les pistes que Stemma84 repère lui-même. Claude les vérifie dans les actes, puis propose :
 
@@ -259,7 +260,7 @@ Un même acte se retrouve parfois deux fois dans les sources, l'un des deux éta
 
 ## Ce qui part chez Anthropic
 
-Ce que Claude lit dans votre arbre (fiches, sources, transcriptions, images des actes qu'il ouvre) fait partie de la conversation et est donc envoyé à Anthropic, comme tout ce que vous tapez dans Claude. Le jeton agit au nom de la personne qui l'a créé, avec ses limites (une branche, s'il y a lieu). Celui du propriétaire voit tout : il voit aussi **les personnes vivantes** et les données privées. Pour un usage où cela ne convient pas, ne branchez pas Claude, ou demandez-lui de ne travailler que sur une branche ancienne.
+Ce que Claude lit dans votre arbre (fiches, sources, transcriptions, images des actes qu'il ouvre) fait partie de la conversation et est donc envoyé à Anthropic, comme tout ce que vous tapez dans Claude. Le jeton agit au nom de la personne qui l'a créé, avec ses limites (une branche, s'il y a lieu). Celui du propriétaire voit tout : il voit aussi **les personnes vivantes** et les données privées (seuls les outils de recensement les lui cachent). Pour un usage où cela ne convient pas, ne branchez pas Claude, ou demandez-lui de ne travailler que sur une branche ancienne.
 
 ## Pour les développeurs
 

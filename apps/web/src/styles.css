@@ -1841,6 +1841,29 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .act-option { display: flex; flex-direction: row; align-items: baseline; gap: 8px; padding: 5px 0; font-weight: 400; cursor: pointer; }
 .act-option input { flex: none; }
 .act-warnings { margin: 0; padding-left: 20px; }
+/* Recensement par foyer */
+.household { display: flex; flex-direction: column; gap: 10px; }
+.household > p { margin: 0; }
+.household > .add-button { align-self: flex-start; margin: 0; }
+.household-lines { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.household-line { gap: 8px; padding: 10px 12px; }
+.household-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
+.household-fields label { font-size: 0.88rem; min-width: 0; }
+.household-fields input, .household-fields select { width: 100%; box-sizing: border-box; min-width: 0; }
+.household-doubt { margin: 0; padding: 6px 10px; border-radius: var(--radius); background: color-mix(in srgb, #f59e0b 22%, transparent); color: var(--text); }
+.household-doubt .icon, .household-doubt svg { vertical-align: -3px; }
+.household-proposal p { margin: 0 0 6px; }
+.household-comparison > p { margin: 0 0 6px; }
+.household-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 16px; }
+.household-moves h4 { margin: 0 0 4px; font-size: 0.95rem; }
+.household-moves h4 svg { vertical-align: -3px; }
+.household-moves ul, .household-view ul { margin: 0; padding-left: 20px; }
+.household-moves p { margin: 0; }
+.household-view { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.household-view .household-comparison { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+@container (max-width: 430px) {
+  .household-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @container (max-width: 430px) {
   .act-candidates li { flex-direction: column; align-items: flex-start; }
 }

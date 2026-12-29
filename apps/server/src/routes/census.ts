@@ -1,0 +1,217 @@
+/**
+ * Recensements par foyer, sous /api/census.
+ *
+ *   GET  /?q=&commune=&year=&personId=   les foyers recensés, saisis ici ou fiche par fiche,
+ *                           et les recensements de l'arbre dont le foyer reste à saisir
+ *   GET  /missing?personId= recensements où cette personne devait figurer, absents de l'arbre
+ *   GET  /household?key=    un foyer, comparé au recensement précédent choisi
+ *   GET  /proposal/:id      un foyer proposé par l'IA, pour ouvrir la page préremplie
+ *   POST /suggest           personnes ressemblantes par ligne, et foyers précédents possibles
+ *   POST /preview           ce qui serait créé ou modifié, les liens à cocher, la comparaison
+ *   POST /        {…saisie, fingerprint, file?, proposalId?}   enregistre tout, en une révision
+ *
+ * Écrire : propriétaire et éditeurs de tout l'arbre. L'IA n'écrit pas ici : elle propose
+ * (enter_census, routes/proposals.ts), et seul l'enregistrement depuis cette page l'accepte.
+ *
+ * L'IA lit une copie sans les personnes vivantes ni privées, quel que soit le compte :
+ * un ménage récent nomme des gens sans fiche, dont rien ne dit s'ils vivent encore.
+ */
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
+import type { DatabaseSync } from "node:sqlite";
+import { householdKind, parseDateInput, type Preferences } from "@stemma84/core";
+import { audit } from "../auth/audit.ts";
+import { requireRole } from "../auth/guard.ts";
+import type { Store } from "../db/store.ts";
+import type { ImageJobs } from "../media/image-jobs.ts";
+import { applyHousehold, householdSummary, readHousehold, readMember, type HouseholdEntry } from "../acts/household.ts";
+import { suggestPeople, type Named } from "../acts/matching.ts";
+import { previewHousehold } from "../acts/preview.ts";
+import { compareHouseholds, householdOf, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, type Household, type Member } from "../census/households.ts";
+import { readerDatabase, SHOWS_NOTHING_MORE } from "../privacy/reader-view.ts";
+import { currentRevisionId, exists } from "../tree/write.ts";
+import { Changed, placeLabel, readUpload, refuse, storeImage, UPLOAD_LIMIT } from "./act-entry.ts";
+import { edit, Invalid, text, type Body } from "./edit.ts";
+import { readPreferences } from "./preferences.ts";
+
+type Row = Record<string, unknown>;
+const MAX_LISTED = 200;
+
+/** Champs d'une ligne proposée par l'IA. */
+const MEMBER_FIELDS = ["given", "surname", "sex", "age", "birthYear", "occupation", "relation", "personId", "doubt"];
+
+/**
+ * Un foyer proposé par l'IA (champs de l'opération enter_census), mis sous la forme de la
+ * saisie. Les fiches qu'elle croit reconnaître (personId) ne sont pas choisies : la page
+ * les montrera comme des pistes.
+ */
+export function proposedHousehold(db: DatabaseSync, body: Body, prefs: Preferences): HouseholdEntry {
+  const members = Array.isArray(body.members) ? (body.members as Body[]) : [];
+  for (const m of members) {
+    if (!m || typeof m !== "object") throw new Invalid();
+    if (Object.keys(m).some((k) => !MEMBER_FIELDS.includes(k))) throw new Invalid("census_member_fields");
+    const id = text(m.personId, 100);
+    if (id && !exists(db, "persons", id)) throw new Invalid("person_not_found");
+    text(m.doubt, 500);
+  }
+  const sourceId = text(body.sourceId, 100);
+  const other = body.otherHousehold === true;
+  if (sourceId && !exists(db, "sources", sourceId)) throw new Invalid("source_not_found");
+  if (sourceId && !other && db.prepare("SELECT 1 FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId)) throw new Invalid("census_exists");
+  if (!sourceId && (other || !body.newSource)) throw new Invalid("census_source_required");
+  const { placeId, placeName, placeDepartment, placeCountry, placeDetail } = body;
+  return readHousehold(
+    {
+      date: body.date,
+      place: { placeId, placeName, placeDepartment, placeCountry, placeDetail },
+      notes: body.notes,
+      source: sourceId && !other ? { id: sourceId } : { new: body.newSource ?? {} },
+      members: members.map(({ personId: _hint, doubt: _doubt, ...m }) => m),
+    },
+    prefs,
+  );
+}
+
+/** La commune proposée, écrite comme dans le champ de l'écran (« Vienne (38) »). */
+function proposedPlace(db: DatabaseSync, body: Body): string | null {
+  const id = text(body.placeId, 100);
+  if (id) return placeLabel(db, id);
+  const name = text(body.placeName, 200);
+  const where = text(body.placeDepartment, 20) ?? text(body.placeCountry, 100);
+  return name && where ? `${name} (${where})` : name;
+}
+
+export const censusRoutes =
+  (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
+  async (app) => {
+    /** L'arbre à lire : pour l'IA, sans les vivants ni les données privées. */
+    const treeOf = (request: FastifyRequest): DatabaseSync => (request.tokenScope ? readerDatabase(store.realDb, SHOWS_NOTHING_MORE, request.user!.branch) : store.db);
+    const detail = (db: DatabaseSync, list: Household[], h: Household) => {
+      const before = householdOf(list, h.previous);
+      return { ...h, comparison: before ? compareHouseholds(db, list, before, h) : null };
+    };
+
+    app.get<{ Querystring: { q?: string; commune?: string; year?: string; personId?: string } }>("/", async (request) => {
+      const db = treeOf(request);
+      const { q, commune, year, personId } = request.query;
+      const list = readHouseholds(db);
+      const found = searchHouseholds(list, { text: q, commune, year: Number(year) || undefined, personId });
+      const toEnter = db
+        .prepare(
+          `SELECT s.id, s.title, s.call_number, s.view, s.document_date_gedcom AS date, (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images
+           FROM sources s WHERE s.kind = 'census' AND s.deleted_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM census_households h WHERE h.source_id = s.id AND h.deleted_at IS NULL) ORDER BY s.document_date_sort, s.title LIMIT ${MAX_LISTED}`,
+        )
+        .all() as Row[];
+      return {
+        total: found.length,
+        households: found.slice(0, MAX_LISTED).map((h) => ({ key: h.key, date: h.date, year: h.year, place: h.place, placeDetail: h.placeDetail, sourceId: h.sourceId, sourceTitle: h.sourceTitle, members: h.members.map(memberName), hidden: h.hidden })),
+        toEnter: toEnter.map((s) => ({ sourceId: String(s.id), title: String(s.title), callNumber: s.call_number, view: s.view, date: s.date, images: Number(s.images) })),
+      };
+    });
+
+    app.get<{ Querystring: { personId?: string } }>("/missing", async (request, reply) => {
+      const db = treeOf(request);
+      const id = request.query.personId ?? "";
+      if (!exists(db, "persons", id)) return reply.code(404).send({ error: "not_found" });
+      const missing = missingCensuses(db, id);
+      return { birthKnown: missing !== null, missing: missing ?? [] };
+    });
+
+    app.get<{ Querystring: { key?: string } }>("/household", async (request, reply) => {
+      const db = treeOf(request);
+      const list = readHouseholds(db);
+      const key = request.query.key ?? "";
+      // Un événement CENS d'une fiche ouvre le ménage où il est.
+      const h = householdOf(list, key);
+      return h ? detail(db, list, h) : reply.code(404).send({ error: "not_found" });
+    });
+
+    app.get<{ Params: { id: string } }>("/proposal/:id", async (request, reply) => {
+      if (request.tokenScope) return reply.code(403).send({ error: "forbidden" });
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      const p = store.realDb.prepare("SELECT * FROM proposals WHERE id = ? AND operation = 'enter_census'").get(request.params.id) as Row | undefined;
+      if (!p || request.user!.branch) return reply.code(404).send({ error: "not_found" });
+      if (p.status !== "pending" && p.status !== "failed") return reply.code(409).send({ error: "already_decided" });
+      return { id: String(p.id), body: JSON.parse(String(p.body)) as Body, summary: String(p.summary), reason: String(p.reason), placeLabel: proposedPlace(store.realDb, JSON.parse(String(p.body)) as Body), doubt: (p.doubt as string | null) ?? null };
+    });
+
+    app.post("/suggest", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      const body = (request.body ?? {}) as Body;
+      try {
+        if (!Array.isArray(body.members) || body.members.length > 100) throw new Invalid();
+        const order = readPreferences(store).entry.dateOrder;
+        const db = store.realDb;
+        const date = parseDateInput(text(body.date, 100) ?? "", order) || null;
+        const named: Named[] = [];
+        const members: Member[] = [];
+        (body.members as Body[]).forEach((raw, i) => {
+          // On tape encore : un âge ou une année pas finis ne comptent simplement pas.
+          const year = Number(raw.birthYear);
+          let m;
+          try {
+            m = readMember({ ...raw, birthYear: Number.isInteger(year) && year >= 1000 && year <= 2200 ? year : null }, i);
+          } catch {
+            m = readMember({ ...raw, birthYear: null, age: null }, i);
+          }
+          named.push({ key: m.key, role: i === 0 ? "head" : householdKind(m.relation), personId: m.personId, surname: m.surname, given: m.given, sex: m.sex, age: m.age, birthDate: m.birthYear ? String(m.birthYear) : null, hintId: text(raw.hintId, 100) });
+          members.push({ ...m, eventId: null });
+        });
+        const suggestions = suggestPeople(db, "CENS", date, named);
+        const place = (body.place ?? {}) as Body;
+        const year = date ? Number(/\d{4}/.exec(date)?.[0] ?? NaN) : NaN;
+        const previous = Number.isNaN(year)
+          ? []
+          : previousCandidates(readHouseholds(db), { date: date!, year, placeId: text(place.placeId, 100), placeName: text(place.placeName, 200), placeDetail: text(place.placeDetail, 200), members });
+        return { suggestions, previous };
+      } catch (error) {
+        return refuse(reply, error);
+      }
+    });
+
+    app.post("/preview", { bodyLimit: 1024 * 1024 }, async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      try {
+        const prefs = readPreferences(store);
+        return previewHousehold(store.realDb, readHousehold((request.body ?? {}) as Body, prefs), prefs);
+      } catch (error) {
+        return refuse(reply, error);
+      }
+    });
+
+    app.post("/", { bodyLimit: UPLOAD_LIMIT }, async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      try {
+        const prefs = readPreferences(store);
+        const body = (request.body ?? {}) as Body;
+        const entry = readHousehold(body, prefs);
+        const proposalId = text(body.proposalId, 100);
+        const upload = await readUpload(images, body, entry);
+        // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
+        const proposal = proposalId ? (store.realDb.prepare("SELECT id, summary, status FROM proposals WHERE id = ? AND operation = 'enter_census'").get(proposalId) as Row | undefined) : undefined;
+        if (proposalId && !proposal) throw new Invalid("not_found");
+        if (proposal && proposal.status !== "pending" && proposal.status !== "failed") throw new Invalid("already_decided");
+        const preview = previewHousehold(store.realDb, entry, prefs);
+        if (preview.fingerprint !== body.fingerprint) throw new Changed(preview);
+        return await edit(
+          store,
+          request,
+          reply,
+          (db) => {
+            const { personId, sourceId, householdId } = applyHousehold(db, entry, prefs);
+            storeImage(db, mediaDir, sourceId, upload, entry.mediaId);
+            const result = { personId, sourceId, householdId, revisionId: currentRevisionId() };
+            if (proposal) {
+              // Dans la même transaction : la proposition n'est acceptée que si tout est enregistré.
+              db.prepare("UPDATE proposals SET status = 'accepted', decided_at = ?, decided_by = ?, result = ? WHERE id = ?").run(new Date().toISOString(), request.user!.username, JSON.stringify(result), String(proposal.id));
+              audit(db, { action: "proposal_accepted", userId: request.user!.id, username: request.user!.username, ip: request.ip, detail: { id: proposal.id, operation: "enter_census", summary: proposal.summary } });
+            }
+            return result;
+          },
+          { kind: proposal ? "proposal" : "edit", summary: householdSummary(entry) },
+        );
+      } catch (error) {
+        return refuse(reply, error);
+      }
+    });
+  };

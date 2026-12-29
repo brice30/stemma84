@@ -17,6 +17,8 @@ const TREE_TABLES_DELETE_ORDER = [
   "gedcom_extras",
   "multiple_births",
   "conclusions",
+  "census_lines",
+  "census_households",
   "change_log",
   "corrections",
   "research_tasks",

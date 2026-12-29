@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.38.0
+
+- **Saisir un recensement par foyer** : dans **Saisir un acte**, choisissez **Recensement**, puis une adresse, une année et une ligne par personne (nom, âge ou année de naissance, métier, lien avec le chef). Les personnes déjà connues sont proposées.
+- **Arrivées et départs** : choisissez le même foyer au recensement précédent, et Stemma84 montre qui est arrivé, qui est parti et qui est resté, avec la raison quand l'arbre la connaît.
+- **Aucun lien de parenté sans vous** : ils sont proposés cases vides. Domestiques et pensionnaires sont gardés par leur nom, sans fiche, sauf si vous en décidez autrement. Tout s'annule d'un clic.
+- **Avec Claude** : il cherche les recensements qui manquent, lit une image et propose un foyer entier. Vous le relisez à côté de l'image avant de l'enregistrer ; il ne s'accepte ni d'un clic, ni dans un lot.
+
 ## 0.37.0
 
 - **Saisir un acte à côté de son image** : une seule page pour une naissance, un baptême, un mariage, un décès ou une sépulture, avec les parents, témoins, âges, métiers et domiciles. Depuis Sources, Médias ou une fiche (**Saisir cet acte**), ou à partir d'un nouveau fichier. Sur PC et sur tablette.

@@ -120,6 +120,24 @@ describe("synchronisation", () => {
     expect((await onLaptop("GET", `/api/persons/${jean}`)).json.events[0].date).toBe("13 MAR 1825");
   });
 
+  it("envoie au serveur un foyer recensé saisi sur le portable, avec son foyer précédent", async () => {
+    await connect();
+    const enter = async (date: string, previous = "") => {
+      const entry = { date, previous, source: { new: {} }, members: [{ key: "a", given: "Louis", surname: "Fictif", relation: "chef" }, { key: "b", given: "Rose", surname: "Essai", relation: "domestique" }] };
+      const { fingerprint } = (await onLaptop("POST", "/api/census/preview", entry)).json;
+      const saved = await onLaptop("POST", "/api/census", { ...entry, fingerprint });
+      expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+      return saved.json.householdId as string;
+    };
+    const first = await enter("1891");
+    const second = await enter("1896", `h:${first}`);
+    await onLaptop("POST", "/api/desktop/sync/run", {});
+    expect((await finished()).job.error).toBeNull();
+    const onServer = (await onHub("GET", `/api/census/household?key=h:${second}`)).json;
+    expect(onServer.members).toHaveLength(2);
+    expect(onServer.comparison.previous.key).toBe(`h:${first}`);
+  });
+
   it("envoie au serveur les images ajoutées sur le portable", async () => {
     const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
     const birth = (await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825" })).json.id as string;

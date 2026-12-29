@@ -31,6 +31,8 @@ A single marriage record can thus prove the marriage, the spouses' ages and thei
 | `citations` | what each source proves, with a reliability from 0 to 3 (like the GEDCOM QUAY tag) and the type of evidence |
 | `media`, `media_links` | the files, their fingerprint, the annotations drawn on a record's image (JSON, the file staying intact), and the people or events they show |
 | `conclusions` | conclusions on hard cases: question, evidence for and against (JSON, with their sources), conclusion, degree (migration 027) |
+| `census_households` | census households: source, date, address, note, and the same household in the previous census when the user has chosen it (migration 028) |
+| `census_lines` | the lines of a household as written: name, age or year of birth, occupation, relation to the head; `person_id` empty for a name without a record, `event_id` = the `CENS` event of the person. The relation is text, never parentage (migration 028) |
 | `search_log` | the archive log: town (plain text), record types, years, result; tied to no person (migration 026) |
 | `research_tasks` | research to do; `repository_id`: the repository to search in (migration 026) |
 | `corrections` | anomalies and errors to correct |

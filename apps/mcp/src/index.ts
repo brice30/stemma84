@@ -59,6 +59,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
   · note « ${PHYSICAL_NOTE.fr} » : ${rubrics(PHYSICAL_FIELDS)}.
   Une rubrique par ligne, son nom en gras suivi de « : », dans cet ordre ; une rubrique de plusieurs lignes (détail des services, localités) continue sur les lignes suivantes, sans ligne vide ; omettez une rubrique que la fiche ne donne pas. Recopiez les mentions comme elles sont écrites. Gardez ce qu'une note existante contient d'autre. Proposez aussi l'événement MILI (date d'incorporation, corps dans details) s'il manque, avec la source citée, et signalez dans la raison les résidences (RESI) et la profession que la fiche apporte, sans les créer sans les vérifier.
+- Recensements : find_missing_censuses dit quelles listes chercher pour une personne, list_censuses ce qui est déjà saisi et les images qui attendent (toEnter). Pour saisir un foyer : ouvrez l'image (view_image, puis agrandissez ligne par ligne), lisez tout le ménage, cherchez chaque personne avec search_persons, puis une seule proposition enter_census avec le ménage entier. Recopiez le lien avec le chef comme il est écrit, sans en déduire de parenté ; dites dans doubt, ligne par ligne, ce qui se lit mal. Une image trouvée en ligne se récupère avec fetch_media, une fois la source créée.
 - Articles de presse (source de type press) : document = titre du journal, documentDate = date du numéro, page, pressColumn (colonne), articleGenre (birth, marriage, death, obituary, news, legal, military, honour, other), url = lien Gallica ou RetroNews, transcription = le texte de l'article recopié tel qu'il est imprimé. Titre : « Genre - Journal - date » (« Avis de décès - Le Petit Exemple - 14 juillet 1934 »). Sur une page entière de journal, cherchez d'abord l'article (view_image puis zoom par zones) et transcrivez seulement lui. Ensuite :
   · chaque personne nommée déjà dans l'arbre : cite_source avec personId, sourceId = l'article, evidence direct, note = son rôle dans l'article comme il est écrit (« le défunt », « sa veuve », « son gendre ») ; l'article apparaît alors sur sa fiche et sur la frise chronologique ;
   · une personne nommée absente de l'arbre : create_research (ce qu'il faut chercher pour la relier, l'acte attendu), pas create_person ; l'utilisateur la crée s'il le veut ;
@@ -209,6 +210,13 @@ export const OPERATIONS = {
     target: true,
     fields: "les mêmes que create_search_log ; targetId = la ligne (list_search_log). Par exemple terminer un registre « à reprendre »",
   },
+  enter_census: {
+    method: "POST",
+    path: () => "/api/census",
+    target: false,
+    fields:
+      "un foyer de recensement en entier, en une seule proposition : date (« 1901 », obligatoire), placeName ou placeId (commune), placeDepartment ou placeCountry, placeDetail (adresse, hameau, numéro de ménage), members (obligatoire : toutes les lignes du ménage dans l'ordre de la liste, le chef en premier), notes, puis la source : sourceId (le recensement déjà dans l'arbre), ou sourceId avec otherHousehold: true (un autre foyer de la même page : il aura sa propre source et la même image), ou newSource {repositoryId, callNumber, view, url}. Chaque ligne de members : given, surname, sex (M, F), age (« 35 ans ») ou birthYear (1866), selon ce qui est écrit, occupation, relation (le lien avec le chef, tel qu'il est écrit), personId (la personne de l'arbre que vous pensez reconnaître), doubt (ce que vous lisez mal sur cette ligne). L'utilisateur ouvre la page préremplie à côté de l'image, corrige, choisit les fiches et les liens de parenté, puis enregistre : ne proposez à part ni ces personnes, ni leurs événements, ni leurs liens",
+  },
   create_correction: {
     method: "POST",
     path: () => "/api/corrections",
@@ -302,6 +310,7 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   delete_research: ["ids"],
   create_search_log: SEARCH_LOG_FIELDS,
   update_search_log: SEARCH_LOG_FIELDS,
+  enter_census: ["date", "placeId", "placeName", "placeDepartment", "placeCountry", "placeDetail", "members", "notes", "sourceId", "otherHousehold", "newSource"],
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
   fetch_media: ["url", "urls", "sourceId", "eventId", "newSource", "view", "callNumber", "title", "pageUrl", "newRepository"],
@@ -590,6 +599,47 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
   );
 
   server.registerTool(
+    "list_censuses",
+    {
+      title: "Foyers recensés",
+      description:
+        "Les foyers des recensements de l'arbre : clé (key, pour get_census), date, commune, adresse, membres, source. toEnter : les recensements (sources) dont le foyer n'est pas encore saisi, avec leur nombre d'images. Filtres facultatifs : query (noms, adresse), commune, year, personId. Les personnes vivantes ou privées sont masquées et comptées dans hidden, comme les noms sans fiche des recensements récents.",
+      inputSchema: {
+        query: z.string().max(200).optional(),
+        commune: z.string().max(200).optional(),
+        year: z.number().int().min(1000).max(2100).optional(),
+        personId: z.string().optional(),
+      },
+      annotations: readOnly,
+    },
+    async ({ query, commune, year, personId }) => call("GET", `/api/census?${q({ q: query, commune, year, personId })}`),
+  );
+
+  server.registerTool(
+    "get_census",
+    {
+      title: "Un foyer recensé",
+      description:
+        "Un foyer en entier : chaque membre avec son âge, son métier et le lien avec le chef tel qu'il est écrit (relation), et la comparaison avec le recensement précédent quand l'utilisateur l'a choisi : présents, arrivées, départs, avec ce que l'arbre en sait (facts). Le lien écrit n'est pas une filiation établie, et une absence n'est pas un décès : n'en déduisez rien, ce sont des pistes. hidden : des lignes sont masquées, la comparaison peut être incomplète.",
+      inputSchema: { key: z.string().max(110).describe("La clé donnée par list_censuses") },
+      annotations: readOnly,
+    },
+    async ({ key }) => call("GET", `/api/census/household?${q({ key })}`),
+  );
+
+  server.registerTool(
+    "find_missing_censuses",
+    {
+      title: "Recensements manquants d'une personne",
+      description:
+        "Les recensements français (1836 à 1946) où une personne devait figurer d'après sa naissance et son décès, et que l'arbre n'a pas : année, âge, famille en vie cette année-là, dernier lieu connu. Pour savoir quelle liste chercher. Toutes les listes n'ont pas été conservées ; consultez list_search_log avant de conseiller un registre. birthKnown false : sans naissance connue, rien ne peut être calculé.",
+      inputSchema: { personId: z.string() },
+      annotations: readOnly,
+    },
+    async ({ personId }) => call("GET", `/api/census/missing?${q({ personId })}`),
+  );
+
+  server.registerTool(
     "find_leads",
     {
       title: "Pistes de recherches et de corrections",
@@ -811,7 +861,10 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
         return call("POST", "/api/proposals", { operation, method: op.method, path, body, summary, reason, sourceId, doubt }, (p: { id: string }) => ({
           proposal: p.id,
           status: "pending",
-          message: "Proposition enregistrée : elle s'appliquera quand l'utilisateur l'aura acceptée dans Stemma84.",
+          message:
+            operation === "enter_census"
+              ? "Proposition enregistrée : l'utilisateur ouvrira la page préremplie dans Stemma84 (Propositions de l'IA), la corrigera et l'enregistrera."
+              : "Proposition enregistrée : elle s'appliquera quand l'utilisateur l'aura acceptée dans Stemma84.",
         }));
       },
     );

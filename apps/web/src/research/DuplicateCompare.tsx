@@ -40,6 +40,7 @@ interface Remaining {
   notes: boolean;
   research: number;
   conclusions: number;
+  households: number;
 }
 interface Comparison {
   remove: Summary | null;
@@ -79,6 +80,7 @@ const remainingText = (r: Remaining) =>
     r.notes && t("duplicate.left.notes"),
     r.research && t("duplicate.left.research", { count: r.research }),
     r.conclusions && t("duplicate.left.conclusions", { count: r.conclusions }),
+    r.households && t("duplicate.left.households", { count: r.households }),
   ]
     .filter(Boolean)
     .join(", ");

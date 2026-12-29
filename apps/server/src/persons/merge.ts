@@ -214,6 +214,8 @@ function repoint(db: DatabaseSync, table: string, column: string, from: string, 
 
 /** Les liens d'un événement (sources, médias, témoins, corrections) passent à un autre. */
 function moveEventLinks(db: DatabaseSync, from: string, to: string) {
+  repoint(db, "census_lines", "event_id", from, to);
+  repoint(db, "census_households", "previous_event_id", from, to);
   const sources = new Set(
     (db.prepare("SELECT source_id FROM citations WHERE event_id = ? AND deleted_at IS NULL").all(to) as Row[]).map((r) => String(r.source_id)),
   );
@@ -350,7 +352,7 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
   }
 
   // 3. Ce qui appartient à la personne.
-  for (const table of ["notes", "research_tasks", "corrections", "event_participants", "conclusions"]) repoint(db, table, "person_id", b, a);
+  for (const table of ["notes", "research_tasks", "corrections", "event_participants", "conclusions", "census_lines"]) repoint(db, table, "person_id", b, a);
   const sources = new Set((db.prepare("SELECT source_id FROM citations WHERE person_id = ? AND deleted_at IS NULL").all(a) as Row[]).map((r) => String(r.source_id)));
   for (const c of db.prepare("SELECT id, source_id FROM citations WHERE person_id = ? AND deleted_at IS NULL").all(b) as Row[]) {
     if (sources.has(String(c.source_id))) deleteRow(db, "citations", String(c.id));

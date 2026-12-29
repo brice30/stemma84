@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.38.0
+
+- **Entering a census by household**: in **Enter a record**, choose **Census**, then an address, a year and one line per person (name, age or year of birth, occupation, relation to the head). People already known are suggested.
+- **Arrivals and departures**: choose the same household in the previous census, and Stemma84 shows who arrived, who left and who stayed, with the reason when the tree knows it.
+- **No family link without you**: they are offered with empty boxes. Servants and lodgers are kept by name, without a record, unless you decide otherwise. Everything can be undone in one click.
+- **With Claude**: it looks for missing censuses, reads an image and proposes a whole household. You check it beside the image before saving; it cannot be accepted in one click or in a batch.
+
 ## 0.37.0
 
 - **Entering a record beside its image**: a single page for a birth, baptism, marriage, death or burial, with the parents, witnesses, ages, occupations and residences. From Sources, Media or a person's record (**Enter this record**), or starting from a new file. On a computer and on a tablet.

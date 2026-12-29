@@ -17,9 +17,11 @@
  * (sinon dans le titre actuel) ; si rien ne permet de choisir, son titre ne
  * change plus (voir sourceTitleParts). Les citations sont lues dans l'ordre de
  * saisie : date de création, puis ordre d'enregistrement.
+ *
+ * Un recensement saisi par foyer porte toujours le nom de son chef de ménage.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { documentFromTitle, documentProves, eventTypeOfDocument, sourceTitleParts, standardSourceTitle, type CitationSubject } from "@stemma84/core";
+import { DOCUMENT_WORDS, documentFromTitle, documentProves, eventTypeOfDocument, sourceTitleParts, standardSourceTitle, suggestSourceTitle, type CitationSubject } from "@stemma84/core";
 import { updateRow } from "../tree/write.ts";
 
 /** Toutes les citations d'une source, dans l'ordre de saisie : événement cité et personnes. */
@@ -52,6 +54,19 @@ export function citationSubjects(db: DatabaseSync, sourceId: string): CitationSu
   });
 }
 
+/** Le chef du ménage saisi d'après cette source, sous le nom de sa fiche s'il en a une ; null si elle n'a pas de ménage. */
+function headOfHousehold(db: DatabaseSync, sourceId: string): { surname: string; given: string } | null {
+  const head = db
+    .prepare(
+      `SELECT COALESCE(n.surname, l.surname) AS surname, COALESCE(n.given, l.given) AS given FROM census_households h
+       JOIN census_lines l ON l.household_id = h.id AND l.deleted_at IS NULL
+       LEFT JOIN person_names n ON n.person_id = l.person_id AND n.position = 0 AND n.deleted_at IS NULL
+       WHERE h.source_id = ? AND h.deleted_at IS NULL ORDER BY l.position LIMIT 1`,
+    )
+    .get(sourceId) as { surname: string | null; given: string | null } | undefined;
+  return head && (head.surname || head.given) ? { surname: head.surname ?? "", given: head.given ?? "" } : null;
+}
+
 const titlesOf = (db: DatabaseSync, sourceId: string) =>
   db.prepare("SELECT title, title_original FROM sources WHERE id = ?").get(sourceId) as { title: string; title_original: string | null } | undefined;
 
@@ -64,6 +79,8 @@ export function sourceSubject(
   db: DatabaseSync,
   sourceId: string,
 ): { eventType: string | null; people: { surname: string; given: string }[]; ambiguous: boolean } {
+  const head = headOfHousehold(db, sourceId);
+  if (head) return { eventType: "CENS", people: [head], ambiguous: false };
   const titles = titlesOf(db, sourceId);
   const all = citationSubjects(db, sourceId);
   const parts = sourceTitleParts(titles?.title, all, titles?.title_original);
@@ -92,6 +109,8 @@ export function actType(db: DatabaseSync, sourceId: string, kind: string | null)
 export function standardTitleOf(db: DatabaseSync, sourceId: string, title?: string): string | null {
   // Un article de presse a son propre titre (genre, journal, date) : la règle des actes ne s'y applique pas.
   if (db.prepare("SELECT kind FROM sources WHERE id = ?").get(sourceId)?.kind === "press") return null;
+  const head = headOfHousehold(db, sourceId);
+  if (head) return suggestSourceTitle(DOCUMENT_WORDS.CENS!, [head]);
   const titles = titlesOf(db, sourceId);
   return standardSourceTitle(title ?? titles?.title, citationSubjects(db, sourceId), titles?.title_original);
 }

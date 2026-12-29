@@ -49,6 +49,7 @@ const CODES: Record<string, (v: string) => string | null> = {
   "person_names.type": (v) => maybe(`preview.nameType.${v}`),
   "events.research_state": (v) => maybe(`edit.research.${v}`),
   "events.age": (v) => ageText(v),
+  "census_lines.age": (v) => ageText(v),
   "events.husband_age": (v) => ageText(v),
   "events.wife_age": (v) => ageText(v),
   "event_participants.role": (v) => maybe(`participant.${v}`),

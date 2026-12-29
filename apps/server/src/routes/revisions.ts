@@ -35,9 +35,9 @@ import { describe, describeLog, type LogEntry, type Ref } from "./proposal-previ
 
 type Row = Record<string, unknown>;
 /** Tables dont les lignes appartiennent à une personne (colonne person_id). */
-const PERSON_TABLES = ["person_names", "events", "notes", "research_tasks", "corrections", "event_participants", "media_links", "conclusions"];
+const PERSON_TABLES = ["person_names", "events", "notes", "research_tasks", "corrections", "event_participants", "media_links", "conclusions", "census_lines"];
 /** Ce qui désigne le mieux une révision, dans l'ordre : la personne, l'événement, la source… */
-const SUBJECT_ORDER = ["persons", "events", "families", "sources", "citations", "event_participants", "notes", "places", "media", "research_tasks", "corrections", "multiple_births", "search_log", "conclusions"];
+const SUBJECT_ORDER = ["persons", "events", "families", "sources", "citations", "event_participants", "notes", "places", "media", "research_tasks", "corrections", "multiple_births", "search_log", "conclusions", "census_households"];
 
 function entriesOf(db: DatabaseSync, id: string): LogEntry[] {
   return db.prepare("SELECT seq, table_name, row_id, payload, previous FROM change_log WHERE revision_id = ? ORDER BY seq").all(id) as unknown as LogEntry[];

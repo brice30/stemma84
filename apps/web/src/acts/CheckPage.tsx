@@ -7,8 +7,18 @@ import { IconAlertTriangle, IconArrowLeft, IconCheck } from "@tabler/icons-react
 import { ageText, dateText, t, type TextKey } from "../i18n.ts";
 import { ChangeList, type RowChange } from "../research/ChangeList.tsx";
 import { summarize } from "./summary.ts";
+import { ComparisonView, type Comparison } from "./HouseholdView.tsx";
 import { CandidateLine, type Candidate } from "./PersonCard.tsx";
 
+/** Lien de parenté suggéré par un recensement ; décoché tant que l'utilisateur ne l'a pas confirmé. */
+interface KinLink {
+  id: string;
+  kind: "spouse" | "child";
+  weak: boolean;
+  name: string;
+  of: string;
+  accepted: boolean;
+}
 export interface Preview {
   changes: RowChange[];
   choices: {
@@ -22,10 +32,13 @@ export interface Preview {
     suggested: string | null;
     chosen: string | null;
   }[];
-  births: { key: string; name: string; age: string; date: string; accepted: boolean }[];
+  births: { key: string; name: string; age: string | null; date: string; accepted: boolean }[];
   warnings: { code: string; name: string; age?: string; birth?: string; names?: string[] }[];
   lookalikes: { key: string; name: string; candidates: Candidate[] }[];
   undecided: number;
+  /** Pour un recensement : liens à cocher, et comparaison avec le foyer précédent choisi. */
+  links?: KinLink[];
+  comparison?: Comparison | null;
   fingerprint: string;
 }
 
@@ -38,8 +51,10 @@ export function CheckPage({
   error,
   changed,
   imageName,
+  census,
   onChoose,
   onBirth,
+  onLink,
   onPick,
   onBack,
   onSave,
@@ -51,6 +66,8 @@ export function CheckPage({
   changed: boolean;
   /** Image qui sera rangée avec la nouvelle source. */
   imageName: string | null;
+  census: boolean;
+  onLink: (id: string, accepted: boolean) => void;
   onChoose: (id: string, value: string) => void;
   onBirth: (key: string, accepted: boolean) => void;
   onPick: (key: string, candidate: Candidate) => void;
@@ -128,14 +145,37 @@ export function CheckPage({
         </section>
       )}
 
+      {preview.comparison && (
+        <section>
+          <h3>{t("census.comparison")}</h3>
+          <ComparisonView comparison={preview.comparison} />
+        </section>
+      )}
+
+      {preview.links && preview.links.length > 0 && (
+        <section>
+          <h3>{t("census.links")}</h3>
+          <p className="hint">{t("census.linksHint")}</p>
+          {preview.links.map((l) => (
+            <label key={l.id} className="checkbox">
+              <input type="checkbox" checked={l.accepted} disabled={busy} onChange={(e) => onLink(l.id, e.target.checked)} />
+              <span>
+                {t(`census.link.${l.kind}`, { name: l.name, of: l.of })}
+                {l.weak && <span className="hint"> — {t("census.linkWeak")}</span>}
+              </span>
+            </label>
+          ))}
+        </section>
+      )}
+
       {preview.births.length > 0 && (
         <section>
-          <h3>{t("actEntry.births")}</h3>
+          <h3>{t(census ? "census.births" : "actEntry.births")}</h3>
           <p className="hint">{t("actEntry.birthsHint")}</p>
           {preview.births.map((b) => (
             <label key={b.key} className="checkbox">
               <input type="checkbox" checked={b.accepted} disabled={busy} onChange={(e) => onBirth(b.key, e.target.checked)} />
-              {t("actEntry.birth", { name: b.name, date: dateText(b.date) ?? b.date, age: ageText(b.age) })}
+              {b.age ? t("actEntry.birth", { name: b.name, date: dateText(b.date) ?? b.date, age: ageText(b.age) }) : t("census.birthYear", { name: b.name, date: dateText(b.date) ?? b.date })}
             </label>
           ))}
         </section>
@@ -170,7 +210,7 @@ export function CheckPage({
           <IconArrowLeft size={16} /> {t("actEntry.back")}
         </button>
         <button type="button" className="primary" onClick={onSave} disabled={busy || preview.undecided > 0 || preview.changes.length === 0}>
-          <IconCheck size={16} /> {busy ? t("edit.saving") : t("actEntry.save")}
+          <IconCheck size={16} /> {busy ? t("edit.saving") : t(census ? "census.save" : "actEntry.save")}
         </button>
         {preview.undecided > 0 && <span className="hint">{t("actEntry.undecided", { count: preview.undecided })}</span>}
         {error && (

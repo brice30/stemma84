@@ -59,6 +59,9 @@ const REFS: Record<string, string> = {
   merged_into_id: "places",
   source_id: "sources",
   result_source_id: "sources",
+  household_id: "census_households",
+  previous_id: "census_households",
+  previous_event_id: "events",
   repository_id: "repositories",
   media_id: "media",
   portrait_media_id: "media",
@@ -126,6 +129,12 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
       };
     case "conclusions":
       return { name: `${personName(db, str(r.person_id))} : ${short(r.question, 60)}` };
+    case "census_lines":
+      return { name: `${str(r.given)} ${str(r.surname)}`.trim() || "?", ...(r.person_id ? { ownerId: str(r.person_id) } : {}) };
+    case "census_households": {
+      const head = db.prepare("SELECT given, surname FROM census_lines WHERE household_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as Row | undefined;
+      return { name: [`${str(head?.given)} ${str(head?.surname)}`.trim(), str(r.date_sort).slice(0, 4)].filter(Boolean).join(", ") };
+    }
     case "search_log":
       return { name: `${str(r.commune)} ${str(r.year_from)}-${str(r.year_to)}` };
     case "corrections":

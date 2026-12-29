@@ -3,6 +3,8 @@
  * brouillon gardé sur l'appareil, et ce qui part au serveur (/api/act-entry).
  */
 import { TREE_BASE } from "../treeBase.ts";
+import { emptyHousehold, emptyMember, filledMembers, isMemberFilled, memberBody, type MemberForm } from "./household.ts";
+import { NO_PREVIOUS } from "./PreviousHousehold.tsx";
 
 export const ACT_TYPES = ["BIRT", "BAPM", "MARR", "DEAT", "BURI"] as const;
 export type ActType = (typeof ACT_TYPES)[number];
@@ -62,6 +64,11 @@ export interface ActForm {
   notes: string;
   source: SourceRef;
   people: PersonForm[];
+  /** La page est un recensement : elle montre `household`, et garde `people` pour un retour à un acte. */
+  census: boolean;
+  household: MemberForm[];
+  /** Foyer du recensement précédent : sa clé, « none » (aucun), ou vide (pas de réponse). */
+  previous: string;
 }
 
 export const NO_SOURCE: SourceRef = { repositoryId: "", newRepository: null, callNumber: "", view: "", recordNumber: "", url: "" };
@@ -84,12 +91,12 @@ export const emptyPerson = (role: string, key = role): PersonForm => ({
   deathDate: "",
   note: "",
 });
-export const emptyForm = (type: ActType = "BIRT"): ActForm => ({ type, date: "", time: "", place: "", placeDetail: "", notes: "", source: NO_SOURCE, people: PRINCIPALS[type].map((r) => emptyPerson(r)) });
+export const emptyForm = (type: ActType = "BIRT"): ActForm => ({ type, date: "", time: "", place: "", placeDetail: "", notes: "", source: NO_SOURCE, people: PRINCIPALS[type].map((r) => emptyPerson(r)), census: false, household: emptyHousehold(), previous: "" });
 
 /** Ce que l'on a commencé à taper sur une personne. */
 export const isFilled = (p: PersonForm): boolean =>
   Boolean(p.personId || p.sameAs || [p.given, p.surname, p.age, p.occupation, p.place, p.placeDetail, p.birthDate, p.birthPlace, p.deathDate, p.note].some((v) => v.trim()));
-export const isStarted = (f: ActForm): boolean => Boolean(f.date.trim() || f.notes.trim() || f.people.some(isFilled));
+export const isStarted = (f: ActForm): boolean => Boolean(f.date.trim() || f.notes.trim() || f.people.some(isFilled) || f.household.some(isMemberFilled));
 
 /** Changer de type garde ce qui est tapé : le sujet et les parents passent à leur nouvelle place. */
 export function withType(form: ActForm, type: ActType): ActForm {
@@ -129,21 +136,49 @@ export interface EntryContext {
   mediaId: string | null;
   choices: Record<string, string>;
   births: Record<string, boolean>;
+  /** Liens de parenté cochés sur la page de vérification d'un recensement. */
+  links?: Record<string, boolean>;
 }
+
+function sourceBody(form: ActForm, context: EntryContext) {
+  const { newRepository, ...source } = form.source;
+  return {
+    source: context.sourceId
+      ? { id: context.sourceId }
+      : { new: { ...source, repositoryId: source.repositoryId || null, ...(newRepository?.name.trim() ? { newRepository } : {}) } },
+    mediaId: context.sourceId ? null : context.mediaId,
+  };
+}
+
+/** Un foyer à envoyer à /api/census ; les lignes vides n'y sont pas. */
+export function toHousehold(form: ActForm, context: EntryContext, read: PlaceReader): Record<string, unknown> {
+  return {
+    date: form.date,
+    place: place(read, form.place, form.placeDetail),
+    notes: form.notes,
+    ...sourceBody(form, context),
+    previous: form.previous === NO_PREVIOUS ? "" : form.previous,
+    births: context.births,
+    links: context.links ?? {},
+    members: filledMembers(form.household).map(memberBody),
+  };
+}
+/** Ce qu'il faut au serveur pour chercher les fiches et le foyer précédent. */
+export const toHouseholdQuestion = (form: ActForm, read: PlaceReader): Record<string, unknown> => ({
+  date: form.date,
+  place: place(read, form.place, form.placeDetail),
+  members: filledMembers(form.household).map((m, i) => ({ ...memberBody(m, i), hintId: m.hintId })),
+});
 
 /** La saisie à envoyer ; les lignes vides n'y sont pas. */
 export function toEntry(form: ActForm, context: EntryContext, read: PlaceReader): Record<string, unknown> {
-  const { newRepository, ...source } = form.source;
   return {
     type: form.type,
     date: form.date,
     time: form.time,
     place: place(read, form.place, form.placeDetail),
     notes: form.notes,
-    source: context.sourceId
-      ? { id: context.sourceId }
-      : { new: { ...source, repositoryId: source.repositoryId || null, ...(newRepository?.name.trim() ? { newRepository } : {}) } },
-    mediaId: context.sourceId ? null : context.mediaId,
+    ...sourceBody(form, context),
     choices: context.choices,
     births: context.births,
     people: form.people.filter(isFilled).map((p) =>
@@ -186,7 +221,7 @@ export function readDraft(sourceId: string | undefined): Draft | null {
     const d = JSON.parse(localStorage.getItem(draftKey(sourceId)) ?? "null") as Draft | null;
     if (!d || !ACT_TYPES.includes(d.form?.type) || !Array.isArray(d.form.people)) return null;
     // Un brouillon d'une version précédente peut ne pas avoir tous les champs.
-    return { ...d, form: { ...emptyForm(d.form.type), ...d.form, source: { ...NO_SOURCE, ...d.form.source }, people: d.form.people.map((p) => ({ ...emptyPerson(p.role, p.key), ...p })) } };
+    return { ...d, form: { ...emptyForm(d.form.type), ...d.form, source: { ...NO_SOURCE, ...d.form.source }, people: d.form.people.map((p) => ({ ...emptyPerson(p.role, p.key), ...p })), household: (d.form.household ?? emptyHousehold()).map((m) => ({ ...emptyMember(m.key), ...m })) } };
   } catch {
     return null;
   }

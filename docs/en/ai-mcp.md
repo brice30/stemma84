@@ -157,6 +157,7 @@ A notice often appears a few days after the event: without another date, Claude 
 
 - **Conclusions and associates**: Claude reads your conclusions with the person's record and keeps to their degree of certainty; private conclusions are hidden from it. `get_entourage` gives it the recurring witnesses and neighbours, as leads, never as proof of kinship. It can neither write nor propose a conclusion.
 - **The archive log**: Claude reads it (`list_search_log`) so as not to send you back to a register already gone through. Tell it "I went through the Saint-Fictif marriages from 1793 to 1802, nothing found": it proposes the entry (`create_search_log`) or completes an existing one (`update_search_log`), which you accept like the rest.
+- **Censuses**: `find_missing_censuses` tells Claude which censuses a person should appear in and is missing from, `list_censuses` what is already entered and the images still waiting, `get_census` reads a household. Ask it for example "Read the 1896 census and propose the Fictif household": it sends the whole household as one proposal (`enter_census`). **Open and check** opens the [entry page](data-entry.md#entering-a-census-by-household) filled in beside the image, its doubts in orange. You choose the records, tick the family links and save, or reject. This proposal is never accepted in one click or in a batch. These tools hide living or private people, and names without a record in recent censuses, even with the owner's token.
 
 The **find_leads** tool gives Claude the leads that Stemma84 spots by itself. Claude checks them in the records, then proposes:
 
@@ -271,7 +272,7 @@ The same record is sometimes in the sources twice, one of the two having stayed 
 
 ## What goes to Anthropic
 
-What Claude reads in your tree (records, sources, transcriptions, the record images it opens) is part of the conversation and is therefore sent to Anthropic, like everything you type in Claude. The token acts on behalf of the person who created it, with their limits (one branch, if any). The owner's token sees everything: it also sees **living people** and private data. Where that does not suit you, do not connect Claude, or ask it to work only on an old branch.
+What Claude reads in your tree (records, sources, transcriptions, the record images it opens) is part of the conversation and is therefore sent to Anthropic, like everything you type in Claude. The token acts on behalf of the person who created it, with their limits (one branch, if any). The owner's token sees everything: it also sees **living people** and private data (only the census tools hide them). Where that does not suit you, do not connect Claude, or ask it to work only on an old branch.
 
 ## For developers
 

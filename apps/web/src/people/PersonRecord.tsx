@@ -14,6 +14,7 @@
  * la commande qui l'avait ouvert.
  */
 import { HistoryList } from "../research/HistoryScreen.tsx";
+import { HouseholdView } from "../acts/HouseholdView.tsx";
 import { looksFinished } from "./finished.ts";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
@@ -24,6 +25,7 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconExternalLink,
+  IconHome,
   IconLinkOff,
   IconLock,
   IconMapPin,
@@ -539,6 +541,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                 <EventRow
                   key={e.id}
                   event={e}
+                  onOpenPerson={onOpen}
                   open={expanded.has(e.id)}
                   onToggle={() => toggle(e.id)}
                   mentions={
@@ -1104,6 +1107,7 @@ interface InlineHandlers {
  */
 function EventRow({
   event: e,
+  onOpenPerson,
   open,
   onToggle,
   inline,
@@ -1114,6 +1118,7 @@ function EventRow({
   mentions,
 }: {
   event: RecordEvent;
+  onOpenPerson: (id: string) => void;
   open: boolean;
   onToggle: () => void;
   /** Personnes nommées dans l'acte (témoin, parrain…). */
@@ -1127,6 +1132,7 @@ function EventRow({
   citations: ReactNode;
 }) {
   const detailId = useId();
+  const [household, setHousehold] = useState(false);
   const name = eventName(e.type, e.label);
   const shortDate = e.date ? dateText(e.date, false) : e.dateText;
   // Sur la ligne : l'âge de la personne (celui de l'acte, sinon le calculé, en plus discret).
@@ -1296,6 +1302,14 @@ function EventRow({
           {mentions}
           {e.details && <p className="pre">{e.details}</p>}
           {e.notes && <NoteText text={e.notes} className="hint" />}
+          {e.type === "CENS" && e.date && (
+            <>
+              <button type="button" className="link" aria-expanded={household} onClick={() => setHousehold((v) => !v)}>
+                <IconHome size={15} aria-hidden="true" /> {t(household ? "census.hideHousehold" : "census.showHousehold")}
+              </button>
+              {household && <HouseholdView eventId={e.id} onOpenPerson={onOpenPerson} />}
+            </>
+          )}
           {media}
           {citations}
         </div>

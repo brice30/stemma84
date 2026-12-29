@@ -27,6 +27,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)), par type d'acte et département ; médiathèque filtrée par type d'acte ; écran **Ménage** pour les sources et les images qui ne servent à rien.
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
 - **Saisie à partir de l'acte** : une seule page à côté de l'image, doublons évités, liste à valider avant d'enregistrer, annulation en entier.
+- **Recensements par foyer** : une ligne par personne, arrivées et départs depuis le recensement précédent, aucun lien de parenté sans votre accord.
 - **Conclusions des cas difficiles** (preuves pour et contre, degré de certitude, reprises par le récit) et **entourage** : témoins qui reviennent et voisins, comme pistes.
 - **Journal des dépouillements** et **feuille de route** : ce qui a déjà été lu aux archives, et les recherches à faire rangées par dépôt, commune et registre, à imprimer ou à emporter sur la tablette.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.

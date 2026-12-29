@@ -168,10 +168,18 @@ function personName(db: DatabaseSync, id: string | null): string {
   return n ? `${n.given} ${n.surname}`.trim() : "";
 }
 
+/** Le ménage saisi d'après une source part avec elle ; les événements des fiches restent. */
+function deleteHousehold(db: DatabaseSync, id: string): void {
+  for (const l of db.prepare("SELECT id FROM census_lines WHERE household_id = ? AND deleted_at IS NULL").all(id)) deleteRow(db, "census_lines", String(l.id));
+  for (const h of db.prepare("SELECT id FROM census_households WHERE previous_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "census_households", String(h.id), { previous_id: null });
+  deleteRow(db, "census_households", id);
+}
+
 export function deleteSource(db: DatabaseSync, id: string): boolean {
   if (!exists(db, "sources", id)) return false;
   for (const c of db.prepare("SELECT id FROM citations WHERE source_id = ? AND deleted_at IS NULL").all(id)) deleteRow(db, "citations", String(c.id));
   for (const m of db.prepare("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "media", String(m.id), { source_id: null });
+  for (const h of db.prepare("SELECT id FROM census_households WHERE source_id = ? AND deleted_at IS NULL").all(id)) deleteHousehold(db, String(h.id));
   return deleteRow(db, "sources", id);
 }
 

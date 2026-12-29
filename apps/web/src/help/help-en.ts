@@ -172,7 +172,7 @@ The record's images are renamed along with the title; their original name is kep
 If a source is cited by two events of the same type for different people (two marriages for a single record), its title keeps the people of its original title, or no longer changes. **Data check** flags it: remove the wrong citation.`,
 
   "help.actEntry.title": "Entering a record",
-  "help.actEntry.body": `Fill in a single page beside the image of a record: birth, baptism, marriage, death or burial.
+  "help.actEntry.body": `Fill in a single page beside the image of a record: birth, baptism, marriage, death, burial, or a census household.
 
 - Open the record from **Sources**, **Media** or a person's page, then **Enter this record**; or **Enter a record**, at the top of the source list, to start from a new file.
 - Zoom the image with the wheel or two fingers. Drag its edge to give it more or less room.
@@ -181,7 +181,18 @@ If a source is cited by two events of the same type for different people (two ma
 - **Check before saving** shows everything that will be created or changed. When the record and the tree disagree, you choose. Nothing is written before **Save the record**.
 - A birth is estimated from the age when the tree has none; untick it to leave it empty.
 - The record is cited as the source of every fact. **Undo the whole entry** removes everything at once; later, go to Follow-up → History.
-- Your page is kept on this device until it is saved. The image of a new file has to be chosen again.`,
+- Your page is kept on this device until it is saved. The image of a new file has to be chosen again.
+
+## A census, household by household
+1. Choose **Census**, then the year, the town and the address.
+2. One line per person, in the order of the list; the first is the head of household. In "Age or year of birth", type **35 years** or **1866**.
+3. The head and their family get a person record; a servant or lodger is kept by name, in this household. Every line can be changed.
+4. **The same household in the previous census**: choose it to see who arrived and who left. A reason is given only if the tree knows it.
+5. **Check before saving** offers the family links, with empty boxes: only those you tick are created.
+
+- On a person's record, unfold the Census event, then **Show the household**.
+- To correct a saved household, undo its entry and start again.
+- A household read by the AI opens here from **AI proposals**: compare each line with the image.`,
   "help.source.title": "A source's record",
   "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.
 

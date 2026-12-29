@@ -7,6 +7,8 @@
  *   GET  /?status=pending  les propositions, les plus récentes d'abord (propriétaire, éditeurs, jetons)
  *   POST /:id/accept       applique la proposition (propriétaire, éditeurs) ; supprimer un acte en
  *                          double demande en plus { confirmed: true }, sinon confirmation_required
+ *                          enter_census ne s'accepte pas ici (census_review_required) : le ménage se
+ *                          relit et s'enregistre sur la page de saisie (routes/census.ts)
  *   GET  /:id/duplicate    pour delete_source : l'acte à supprimer et l'acte à garder, à comparer,
  *                          et ce qui empêche la suppression s'il y a lieu (propriétaire, éditeurs)
  *   POST /:id/reject       la refuse (propriétaire, éditeurs)
@@ -52,6 +54,9 @@ import { memoryCopy } from "../privacy/reader-view.ts";
 import { lastChangeSeq } from "../sources/titles.ts";
 import { duplicateRefusal, sourceSummary } from "../sources/duplicates.ts";
 import { describe, describeChanges } from "./proposal-preview.ts";
+import { proposedHousehold } from "./census.ts";
+import { Invalid } from "./edit.ts";
+import { readPreferences } from "./preferences.ts";
 
 /** Opérations qui écrivent un fichier d'image : pas d'essai à blanc (voir proposal-preview.ts). */
 const NOT_SIMULATED = new Set(["attach_media", "fetch_media", "reuse_image"]);
@@ -199,6 +204,15 @@ export const proposalRoutes =
         const refusal = duplicateRefusal(tree, duplicateId(path), (body as Record<string, unknown>).keepSourceId);
         if (refusal) return reply.code(400).send(refusal);
       }
+      // Un ménage : relu dès maintenant comme il le sera à la saisie, pour que l'assistant corrige.
+      if (operation === "enter_census") {
+        try {
+          proposedHousehold(tree, body as Record<string, unknown>, readPreferences(store));
+        } catch (error) {
+          if (error instanceof Invalid) return reply.code(400).send({ error: error.code });
+          throw error;
+        }
+      }
       // Retirer une image : elle doit être dans un acte.
       if (operation === "remove_image" && !tree.prepare("SELECT 1 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(/^\/api\/media\/([^/]+)/.exec(path)?.[1] ?? ""))
         return reply.code(400).send({ error: "image_not_found" });
@@ -274,6 +288,8 @@ export const proposalRoutes =
       const p = row(found);
       if (p.status !== "pending" && p.status !== "failed") return reply.code(409).send({ error: "already_decided" });
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
+      // Un ménage se relit ligne par ligne : jamais accepté d'un clic, ni dans un lot.
+      if (p.operation === "enter_census") return reply.code(409).send({ error: "census_review_required" });
       // Un acte supprimé se confirme deux fois, après comparaison : jamais d'un seul geste, ni dans un lot.
       if (p.operation === "delete_source" && (request.body as { confirmed?: unknown } | null)?.confirmed !== true) return reply.code(409).send({ error: "confirmation_required" });
       // L'acte à créer est peut-être déjà dans l'arbre : la personne dit laquelle prendre, ou d'en créer une autre.
@@ -336,6 +352,7 @@ export const proposalRoutes =
       if (!found) return reply.code(404).send({ error: "not_found" });
       const p = row(found);
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
+      if (p.operation === "enter_census") return reply.code(409).send({ error: "census_review_required" });
       if (NOT_SIMULATED.has(p.operation)) {
         // Où l'image serait rangée : la source donnée, ou celle de l'acte visé.
         const sourceId = p.operation === "reuse_image" ? p.path.split("/")[3] : typeof p.body.sourceId === "string" ? p.body.sourceId : null;

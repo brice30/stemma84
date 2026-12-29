@@ -26,7 +26,7 @@
  *     e-mail des dépôts (EMAIL).
  */
 import { OWN_EVENTS, type Row } from "./import.ts";
-import { gedcomAge } from "../ages.ts";
+import { ageText, gedcomAge } from "../ages.ts";
 import { parseGedcom } from "./parse.ts";
 import { DATE_PHRASE, DECLARANT, ROLE_OF_PARTICIPANT, ROLE_WORDS } from "./v7-common.ts";
 import { toGedcom7 } from "./v7-write.ts";
@@ -46,6 +46,8 @@ export type ExportTables = Partial<
     | "notes"
     | "research_tasks"
     | "conclusions"
+    | "census_households"
+    | "census_lines"
     | "gedcom_extras"
     | "media",
     Row[]
@@ -203,7 +205,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   const repositories = on("sources") ? all("repositories") : [];
   const places = new Map(all("places").map((p) => [s(p.id), p]));
   const citations = shownCitations.filter((c) => sourceSet.has(s(c.source_id)));
-  const notes = [...all("notes"), ...conclusionNotes(all("conclusions"), all("sources"))].filter((n) => visible(n) && !ownerHidden(n) && (n.kind === "research" ? on("research") : on("notes")));
+  const notes = [...all("notes"), ...conclusionNotes(all("conclusions"), all("sources")), ...censusNotes(all("census_households"), all("census_lines"), hiddenSet, options.hiddenPersons ? now.getFullYear() - 100 : null)].filter((n) => visible(n) && !ownerHidden(n) && (n.kind === "research" ? on("research") : on("notes")));
   const research = on("research") ? all("research_tasks").filter((r) => (r.status === "todo" || r.status === "in_progress") && !ownerHidden(r)) : [];
   const media = on("media") ? all("media") : [];
   const written = new Set<string>();
@@ -581,6 +583,25 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     text: version7 ? toGedcom7(parseGedcom(w.lines.join("\n")).records) : `${w.lines.join("\r\n")}\r\n`,
     counts: { persons: persons.length, families: keptFamilies.length, sources: sources.length, repositories: repositories.length, events: events.filter((e) => personSet.has(s(e.person_id)) || keptFamilySet.has(s(e.family_id))).length },
   };
+}
+
+/**
+ * Un ménage recensé, en note de la première personne qui y a une fiche : seulement quand il
+ * nomme des gens sans fiche, que rien d'autre dans le fichier ne garderait. Sans les personnes
+ * cachées ; sans les vivants (`recentAfter`), un recensement récent n'est pas écrit du tout.
+ */
+function censusNotes(households: Row[], lines: Row[], hidden: ReadonlySet<string>, recentAfter: number | null): Row[] {
+  const out: Row[] = [];
+  for (const h of households) {
+    const year = Number(s(h.date_sort).slice(0, 4));
+    if (recentAfter !== null && year > recentAfter) continue;
+    const members = lines.filter((l) => s(l.household_id) === s(h.id) && !hidden.has(s(l.person_id))).sort((a, b) => Number(a.position) - Number(b.position));
+    const owner = members.find((l) => l.person_id);
+    if (!owner || members.every((l) => l.person_id)) continue;
+    const text = members.map((l) => [[s(l.given), s(l.surname)].filter(Boolean).join(" "), s(l.relation), l.age ? ageText(s(l.age), "fr") : l.birth_year ? `né(e) en ${l.birth_year}` : "", s(l.occupation)].filter(Boolean).join(", "));
+    out.push({ id: `census-${s(h.id)}`, person_id: owner.person_id as Row[string], family_id: null, kind: "general", title: `Ménage au recensement de ${year}`, text: [...text, s(h.notes)].filter(Boolean).join("\n"), is_private: 0 });
+  }
+  return out;
 }
 
 /**

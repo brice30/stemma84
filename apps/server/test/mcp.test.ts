@@ -54,6 +54,45 @@ async function family() {
 }
 
 describe("serveur MCP", () => {
+  it("cherche un recensement, le lit, puis propose un foyer entier que l'utilisateur vérifie", async () => {
+    const { jean } = await family();
+    const client = await connect(await token("propose"));
+    const read = async (name: string, args: object) => JSON.parse(textOf(await client.callTool({ name, arguments: args as Record<string, unknown> })));
+    expect(client.getInstructions()).toContain("find_missing_censuses");
+    expect((await read("find_missing_censuses", { personId: jean })).missing.map((m: { year: number }) => m.year)).toContain(1851);
+
+    const fields = {
+      date: "1851",
+      placeName: "Villeneuve-Exemple",
+      placeDepartment: "30",
+      placeDetail: "Le Mas",
+      newSource: { callNumber: "10 M 5" },
+      members: [
+        { given: "Jean", surname: "Fictif", sex: "M", age: "26 ans", relation: "chef", personId: jean },
+        { given: "Rose", surname: "Essai", age: "20 ans", relation: "domestique", doubt: "prénom peu lisible" },
+      ],
+    };
+    const propose = (more: object) => client.callTool({ name: "propose_change", arguments: { operation: "enter_census", fields: { ...fields, ...more }, summary: "Saisir le foyer Fictif, 1851", reason: "Liste lue sur l'image" } });
+    expect(textOf(await propose({ fatherId: "x" }))).toContain("fatherId");
+    const sent = await propose({});
+    expect(sent.isError, textOf(sent)).toBeFalsy();
+    expect(textOf(sent)).toContain("page préremplie");
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    expect((await owner.request("POST", `/api/proposals/${proposal!.id}/accept`, {})).json.error).toBe("census_review_required");
+    expect((await read("list_censuses", {})).total).toBe(0);
+
+    const { placeName, placeDepartment, placeDetail, newSource, members, date } = fields;
+    const entry = { date, place: { placeName, placeDepartment, placeDetail }, source: { new: newSource }, members: members.map(({ doubt: _d, personId: _p, ...m }: Record<string, unknown>, i) => ({ ...m, key: `m${i}`, personId: i === 0 ? jean : null })) };
+    const { fingerprint } = (await owner.request("POST", "/api/census/preview", entry)).json;
+    expect((await owner.request("POST", "/api/census", { ...entry, fingerprint, proposalId: proposal!.id })).status).toBe(200);
+
+    const found = await read("list_censuses", { commune: "villeneuve", year: 1851 });
+    expect(found.households).toEqual([expect.objectContaining({ members: ["Jean FICTIF", "Rose ESSAI"] })]);
+    expect((await read("get_census", { key: found.households[0].key })).members[1]).toMatchObject({ personId: null, relation: "domestique" });
+    expect((await read("find_missing_censuses", { personId: jean })).missing.map((m: { year: number }) => m.year)).not.toContain(1851);
+    await client.close();
+  });
+
   it("donne les couples apparentés et les naissances multiples, avec les noms", async () => {
     const add = async (given: string, surname: string, sex: string, birth?: string) => {
       const id = (await owner.request("POST", "/api/persons", { given, surname, sex })).json.id as string;
