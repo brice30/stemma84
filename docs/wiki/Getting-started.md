@@ -13,7 +13,7 @@ You can start on the PC and [link it to a server](Syncing-a-laptop) later. Caref
 
 ## 2. Create the owner account
 
-When first opened, Stemma84 asks for a username and a password. There is no default password. If the server is to be opened to the Internet, first read [Backups and security](Backups-and-security).
+When first opened, Stemma84 asks for a username and a password. There is no default password. The Windows application alone on a PC opens without an account or a password: go on to the next step. If the server is to be opened to the Internet, first read [Backups and security](Backups-and-security).
 
 ## 3. Bring your tree in
 

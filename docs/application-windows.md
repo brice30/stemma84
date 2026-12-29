@@ -58,7 +58,9 @@ Sans `/D=`, l'application va dans `%LOCALAPPDATA%\Programs\Stemma84`. Le raccour
 
 ### Seul sur ce PC
 
-L'application demande de **créer un compte**, comme sur un serveur neuf. Ce compte local protège l'arbre si le PC est perdu ou volé ; choisissez un vrai mot de passe. Il ne passe par aucun service en ligne.
+L'arbre s'ouvre directement : **ni compte à créer, ni mot de passe**. Rien ne passe par un service en ligne.
+
+L'arbre est protégé par votre session Windows : toute personne qui l'utilise peut l'ouvrir. Mettez donc un mot de passe à Windows, et activez BitLocker si le PC peut être perdu ou volé. Une version plus ancienne demandait un mot de passe : il est retiré à la première ouverture.
 
 - Saisir l'arbre directement, ou importer un fichier GEDCOM (écran **Import / export GEDCOM**) venu d'un autre logiciel ou d'une clé USB.
 - Les sauvegardes automatiques se font sur le PC, dans le dossier des données (voir plus bas). Copiez-les de temps en temps sur un autre support (clé USB, disque externe) : si le disque du PC lâche, elles disparaissent avec lui.

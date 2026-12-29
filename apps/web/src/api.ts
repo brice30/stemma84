@@ -96,6 +96,11 @@ export interface User {
   hasResetKey: boolean;
 }
 
+/** Vrai quand l'application Windows a ouvert l'arbre sans mot de passe : rien à déconnecter ni à changer. */
+let withoutPassword = false;
+export const isWithoutPassword = (): boolean => withoutPassword;
+export const setWithoutPassword = (value: boolean): void => void (withoutPassword = value);
+
 export interface AuthStatus {
   setupRequired: boolean;
   /** Version du serveur, connue avant la connexion. */
@@ -104,6 +109,8 @@ export interface AuthStatus {
   existingBackups?: number;
   /** Application Windows : seule, ou reliée à un serveur. Absent sur un serveur. */
   desktop?: "alone" | "server";
+  /** Application Windows qui travaille seule : elle ouvre l'arbre elle-même, sans mot de passe. */
+  opensAlone?: boolean;
   user: User | null;
   csrfToken: string | null;
   obligation: Obligation;

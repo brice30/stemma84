@@ -207,15 +207,54 @@ export function usernameProblem(username: string): string | null {
 
 export async function createUser(
   db: DatabaseSync,
-  input: { username: string; displayName: string; password: string; role: Role },
+  /** password null : compte d'un PC qui travaille seul, ouvert par l'application elle-même. */
+  input: { username: string; displayName: string; password: string | null; role: Role },
 ): Promise<UserRow> {
   const now = new Date().toISOString();
   const id = randomUUID();
   db.prepare(
     `INSERT INTO users (id, username, display_name, password_hash, role, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, input.username.trim(), input.displayName.trim(), await hashPassword(input.password), input.role, now, now);
+  ).run(id, input.username.trim(), input.displayName.trim(), input.password === null ? NO_PASSWORD : await hashPassword(input.password), input.role, now, now);
   return findUserById(db, id)!;
+}
+
+/** À la place de l'empreinte : aucun mot de passe n'ouvre ce compte (verifyPassword refuse toujours). */
+export const NO_PASSWORD = "none";
+
+/** Retire le mot de passe, et ce qui va avec, d'un compte que l'application Windows ouvre seule. */
+export function removePassword(db: DatabaseSync, userId: string): void {
+  db.prepare(
+    `UPDATE users SET password_hash = ?, must_change_password = 0, totp_enabled = 0, totp_secret = NULL, totp_last_step = NULL,
+     recovery_codes = NULL, reset_key = NULL, updated_at = ? WHERE id = ?`,
+  ).run(NO_PASSWORD, new Date().toISOString(), userId);
+}
+
+/**
+ * Archive d'un PC sans mot de passe, restaurée ici : son propriétaire prend
+ * l'identifiant et le mot de passe de celui d'avant, sinon personne ne pourrait plus se connecter.
+ */
+export function keepCredentials(db: DatabaseSync, before: UserRow | null): void {
+  const owner = findOwner(db);
+  if (!owner || owner.passwordHash !== NO_PASSWORD || !before || before.passwordHash === NO_PASSWORD) return;
+  const taken = db.prepare("SELECT 1 FROM users WHERE username = ? COLLATE NOCASE AND id <> ?").get(before.username, owner.id);
+  db.prepare(
+    `UPDATE users SET username = ?, display_name = ?, password_hash = ?, must_change_password = ?, totp_enabled = ?, totp_secret = ?,
+     totp_last_step = ?, recovery_codes = ?, reset_key = ?, updated_at = ? WHERE id = ?`,
+  ).run(
+    taken ? owner.username : before.username,
+    before.displayName,
+    before.passwordHash,
+    before.mustChangePassword ? 1 : 0,
+    before.totpEnabled ? 1 : 0,
+    before.totpSecret,
+    before.totpLastStep,
+    JSON.stringify(before.recoveryCodes),
+    before.resetKey,
+    new Date().toISOString(),
+    owner.id,
+  );
+  deleteAllSessions(db, owner.id);
 }
 
 export async function setPassword(db: DatabaseSync, userId: string, password: string, mustChange = false): Promise<void> {

@@ -58,7 +58,9 @@ Without `/D=`, the application goes to `%LOCALAPPDATA%\Programs\Stemma84`. The d
 
 ### On this PC only
 
-The application asks you to **create an account**, as on a new server. This local account protects the tree if the PC is lost or stolen; choose a real password. It goes through no online service.
+The tree opens directly: **no account to create, no password**. Nothing goes through an online service.
+
+The tree is protected by your Windows session: anyone using it can open the tree. So set a Windows password, and turn on BitLocker if the PC may be lost or stolen. Older versions asked for a password: it is removed the first time the tree is opened.
 
 - Enter the tree directly, or import a GEDCOM file (**GEDCOM import / export** screen) from another program or a USB stick.
 - Automatic backups are made on the PC, in the data folder (see below). Copy them from time to time to another device (USB stick, external disk): if the PC's disk fails, they go with it.

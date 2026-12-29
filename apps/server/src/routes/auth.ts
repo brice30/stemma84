@@ -4,6 +4,7 @@
  *   GET  /status           who is signed in, and whether the first account must be created
  *   POST /setup            creates the owner account (only while there is no account)
  *   POST /login            signs in (password, then the 6-digit code if 2FA is on)
+ *   POST /open             application Windows qui travaille seule : ouvre l'arbre sans mot de passe
  *   POST /link             ouvre une session de lecture avec le jeton d'un lien de partage
  *   POST /logout
  *   POST /password         changes one's password (signs out the other devices)
@@ -36,6 +37,7 @@ import {
   deleteSession,
   disableTotp,
   enableTotp,
+  findOwner,
   findUserById,
   findUserByName,
   findShareLink,
@@ -43,8 +45,10 @@ import {
   listSessions,
   lockedFor,
   publicUser,
+  NO_PASSWORD,
   recordFailure,
   recordTotpStep,
+  removePassword,
   resetWithKey,
   setPassword,
   setPendingTotpSecret,
@@ -54,7 +58,8 @@ import {
   type UserRow,
 } from "../auth/accounts.ts";
 import { pendingObligation, requireRole } from "../auth/guard.ts";
-import { passwordProblem, spendPasswordTime, verifyPassword } from "../security/crypto.ts";
+import { getMeta } from "../sync/common.ts";
+import { passwordProblem, sameSecret, spendPasswordTime, verifyPassword } from "../security/crypto.ts";
 import { checkTotp, newTotpSecret, otpauthUrl } from "../security/totp.ts";
 
 /** Reads a string field of the JSON body, or "" when missing. */
@@ -109,6 +114,35 @@ export const authRoutes =
     /** Copie d'un serveur (application Windows) : le mot de passe est celui du serveur, il ne se change pas ici. */
     const onServer = config.desktop && config.desktopMode === "server";
 
+    /**
+     * L'application Windows ouvre-t-elle cet arbre sans mot de passe ? Oui quand elle travaille
+     * seule : les fichiers sont sur ce PC, non chiffrés, et c'est la session Windows qui les protège.
+     * Relié à un serveur, la copie s'ouvre avec le compte du serveur ; tant que l'arbre n'est
+     * pas encore relié, il n'y a pas d'autre mot de passe à demander.
+     */
+    const opensAlone = (): boolean => {
+      if (!config.desktop || !config.desktopToken) return false;
+      if (config.desktopMode === "alone") return true;
+      const owner = findOwner(store.db);
+      return owner !== null && (owner.passwordHash === NO_PASSWORD || !getMeta(store.db, "remote_url"));
+    };
+
+    app.post("/open", async (request, reply) => {
+      const secret = request.headers["x-stemma-desktop"];
+      if (!opensAlone() || typeof secret !== "string" || !sameSecret(secret, config.desktopToken!)) return reply.code(401).send({ error: "not_signed_in" });
+      let owner = findOwner(store.db);
+      if (!owner) {
+        if (countUsers(store.db) > 0) return reply.code(409).send({ error: "already_set_up" });
+        owner = await createUser(store.db, { username: "proprietaire", displayName: field(request, "displayName").trim() || "Propriétaire", password: null, role: "owner" });
+        audit(store.db, { action: "account_created", userId: owner.id, username: owner.username, ip: request.ip, detail: { role: "owner" } });
+      } else if (config.desktopMode === "alone" && owner.passwordHash !== NO_PASSWORD && !getMeta(store.db, "remote_url")) {
+        // Mot de passe d'une version précédente : il ne sert plus, et bloquerait une archive restaurée ailleurs s'il est oublié.
+        removePassword(store.db, owner.id);
+        owner = findUserById(store.db, owner.id)!;
+      }
+      return signIn(request, reply, owner, false);
+    });
+
     app.get("/status", async (request) => {
       const user = request.user ?? null;
       const setupRequired = countUsers(store.db) === 0;
@@ -119,7 +153,7 @@ export const authRoutes =
         // Base vide mais des sauvegardes existent : le dossier de données n'est sans
         // doute pas branché (conteneur recréé). L'écran de création le signale.
         // Application Windows : seule (« alone ») ou reliée à un serveur (« server »).
-        ...(config.desktop ? { desktop: config.desktopMode } : {}),
+        ...(config.desktop ? { desktop: config.desktopMode, opensAlone: opensAlone() } : {}),
         existingBackups: setupRequired ? countSnapshots(config.backupDir) : 0,
         user,
         csrfToken: request.session?.csrfToken ?? null,

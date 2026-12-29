@@ -1,7 +1,7 @@
 // Application Windows reliée à un serveur : se connecter avec le compte du serveur,
 // échanger sans être connecté dans la fenêtre, et décider quoi faire selon la
 // connexion (desktop/linked.cjs). Données fictives.
-import { writeFileSync } from "node:fs";
+import { cpSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -71,6 +71,70 @@ const copied = async () => {
   }
   throw new Error("copie trop longue");
 };
+
+describe("application qui travaille seule", () => {
+  const open = async (t: typeof laptop, secret?: string) => {
+    const r = await t.app.inject({ method: "POST", url: "/api/auth/open", headers: { "content-type": "application/json", ...(secret ? { "x-stemma-desktop": secret } : {}) }, payload: { displayName: "Propriétaire" } });
+    return { status: r.statusCode, json: r.json(), cookie: String(r.headers["set-cookie"] ?? "").split(";")[0]! };
+  };
+  const persons = async (t: typeof laptop, cookie: string) => (await t.app.inject({ method: "GET", url: "/api/persons", headers: { cookie } })).statusCode;
+  const onPc = () => testServer({ STEMMA_DESKTOP: "1", STEMMA_DESKTOP_MODE: "alone", STEMMA_DESKTOP_TOKEN: TOKEN });
+
+  it("ouvre l'arbre sans mot de passe, mais seulement à la fenêtre de l'application", async () => {
+    const pc = await onPc();
+    expect((await browser(pc.app).request("GET", "/api/auth/status")).json).toMatchObject({ setupRequired: true, opensAlone: true });
+    expect((await open(pc)).status).toBe(401);
+    expect((await open(pc, "autre")).status).toBe(401);
+    const first = await open(pc, TOKEN);
+    expect(first.json).toMatchObject({ user: { username: "proprietaire", role: "owner" }, obligation: null });
+    expect(await persons(pc, first.cookie)).toBe(200);
+    // La fois suivante : le même compte, et aucun mot de passe ne l'ouvre.
+    expect((await open(pc, TOKEN)).json.user.id).toBe(first.json.user.id);
+    for (const password of ["", "none"]) expect((await browser(pc.app).request("POST", "/api/auth/login", { username: "proprietaire", password })).status).toBe(401);
+    await pc.close();
+  });
+
+  it("retire le mot de passe d'une version précédente, même oublié", async () => {
+    const pc = await onPc();
+    const own = { username: "portable", displayName: "Portable", password: "marmite horloge girouette" };
+    await browser(pc.app).request("POST", "/api/auth/setup", own);
+    expect((await open(pc, TOKEN)).json.user.username).toBe("portable");
+    expect((await browser(pc.app).request("POST", "/api/auth/login", own)).status).toBe(401);
+    await pc.close();
+  });
+
+  it("reste fermée sur un serveur, et sur la copie d'un serveur", async () => {
+    expect((await open(hub, TOKEN)).status).toBe(401);
+    expect((await open(laptop, TOKEN)).status).toBe(401);
+    await signIn();
+    await copied();
+    expect((await browser(laptop.app).request("GET", "/api/auth/status")).json.opensAlone).toBe(false);
+    expect((await open(laptop, TOKEN)).status).toBe(401);
+  });
+
+  it("s'ouvre encore après le passage au mode relié, tant que l'arbre n'est pas relié", async () => {
+    await l.request("POST", "/api/auth/setup", { username: "portable", displayName: "Portable", password: "marmite horloge girouette" });
+    const before = await open(laptop, TOKEN);
+    expect(before.status).toBe(200);
+    // Ici le mot de passe est gardé : seul le mode « seul » le retire.
+    expect((await browser(laptop.app).request("POST", "/api/auth/login", { username: "portable", password: "marmite horloge girouette" })).status).toBe(200);
+    expect((await signIn()).json).toEqual({ ok: true });
+  });
+
+  it("restaurée sur un serveur, garde l'identifiant et le mot de passe du serveur", async () => {
+    const pc = await onPc();
+    await open(pc, TOKEN);
+    const saved = await pc.backups.backup("manual", "essai");
+    const target = await testServer();
+    await browser(target.app).request("POST", "/api/auth/setup", OWNER);
+    cpSync(pc.config.backupDir, target.config.backupDir, { recursive: true });
+    await target.backups.restore(saved.id);
+    expect((await browser(target.app).request("POST", "/api/auth/login", OWNER)).status).toBe(200);
+    expect(target.store.db.prepare("SELECT COUNT(*) AS n FROM users").get()?.n).toBe(1);
+    await target.close();
+    await pc.close();
+  });
+});
 
 describe("compte du serveur sur le PC", () => {
   it("relie le PC avec l'identifiant et le mot de passe du serveur, puis suit leurs changements", async () => {

@@ -14,7 +14,7 @@
 
 **How do I update?** On a NAS or a server: [Updating](Installing-the-server#updating). On Windows: the application lets you know; run the installer of the new version, your data stays in place.
 
-**I lost my password.** See [Lost password](Installing-the-server#lost-password).
+**I lost my password.** See [Lost password](Installing-the-server#lost-password). The Windows application alone on a PC does not ask for one.
 
 **How do I switch to English?** **Réglages → Affichage** (Settings → Display), or the "English" link below the sign-in screen.
 

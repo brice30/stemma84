@@ -39,6 +39,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { ServerConfig, BackupRetention } from "../config.ts";
 import type { Store } from "../db/store.ts";
+import { findOwner, keepCredentials } from "../auth/accounts.ts";
 import { audit } from "../auth/audit.ts";
 import { knownMigrations } from "../db/database.ts";
 import { extractEntry, readTarIndex } from "./archive.ts";
@@ -655,7 +656,9 @@ export class BackupService {
 
       const safetyBackup = await this.#backupNow("before-restore", `avant restauration de la sauvegarde du ${manifest.createdAt}`, by);
 
+      const ownerBefore = findOwner(this.#store.realDb);
       this.#store.swap((file) => copyFileSync(path.join(this.snapshotDir(id), "stemma84.db"), file));
+      keepCredentials(this.#store.realDb, ownerBefore);
 
       const media = this.#config.mediaDir;
       mkdirSync(media, { recursive: true });

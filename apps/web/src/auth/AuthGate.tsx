@@ -1,5 +1,6 @@
 /**
  * Shows the right screen before the application itself:
+ * - Windows app working alone: no screen at all, the app opens the tree itself;
  * - first start: creation of the owner account (Windows app linked to a server:
  *   sign-in with the server's account instead);
  * - not signed in: the sign-in form (with the 2FA code when needed);
@@ -16,6 +17,7 @@ import {
   api,
   onSignedOut,
   setCsrfToken,
+  setWithoutPassword,
   type AuthStatus,
   type SignedIn,
   type User,
@@ -57,7 +59,13 @@ export function AuthGate({
     setOAuthRequest(null);
   };
   const refresh = useCallback(async () => {
-    const s = await api<AuthStatus>("GET", "/api/auth/status");
+    let s = await api<AuthStatus>("GET", "/api/auth/status");
+    if (s.opensAlone && !s.user) {
+      // Refusé hors de la fenêtre de l'application (navigateur ouvert sur la même adresse) : la connexion s'affiche.
+      const opened = await api<SignedIn>("POST", "/api/auth/open", { displayName: t("auth.openAlone.owner") }).catch(() => null);
+      s = opened ? { ...s, ...opened, setupRequired: false } : { ...s, opensAlone: false };
+    }
+    setWithoutPassword(Boolean(s.opensAlone));
     setCsrfToken(s.csrfToken);
     setStatus(s);
   }, []);

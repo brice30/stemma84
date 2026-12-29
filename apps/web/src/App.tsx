@@ -30,7 +30,7 @@ import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
-import { api } from "./api.ts";
+import { api, isWithoutPassword } from "./api.ts";
 import { NAV, Sidebar } from "./Sidebar.tsx";
 import { TreeSwitcher } from "./settings/TreeSwitcher.tsx";
 import { HoverCard } from "./people/HoverCard.tsx";
@@ -259,15 +259,15 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           <span className="user-chip" title={user.kind === "link" ? t("links.visitor") : user.displayName}>
             <IconUserCircle size={18} /> <span className="topbar-label">{user.kind === "link" ? t("links.visitor") : user.displayName}</span>
           </span>
-          <button className="link" onClick={signOut} title={t("auth.logout")} aria-label={t("auth.logout")}>
+          {!isWithoutPassword() && <button className="link" onClick={signOut} title={t("auth.logout")} aria-label={t("auth.logout")}>
             <IconLogout size={18} style={{ verticalAlign: -4 }} /> <span className="topbar-label">{t("auth.logout")}</span>
-          </button>
+          </button>}
         </span>
       </header>
       {user.role === "owner" && (
         <div className="alerts">
           <BackupAlert onOpen={() => openSettings("backups")} />
-          {!localCopy && <ResetKeyReminder user={user} onOpen={() => openSettings("security")} />}
+          {!localCopy && !isWithoutPassword() && <ResetKeyReminder user={user} onOpen={() => openSettings("security")} />}
         </div>
       )}
       <Sidebar

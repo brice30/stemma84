@@ -85,6 +85,8 @@ const PUBLIC_ROUTES = new Set([
   "POST /api/auth/setup",
   "POST /api/auth/login",
   "POST /api/auth/reset",
+  // Refusée sans le secret de l'application Windows (routes/auth.ts).
+  "POST /api/auth/open",
   "POST /api/auth/link",
 ]);
 

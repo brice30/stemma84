@@ -3,7 +3,7 @@
  * Dictionnaires (prénoms, professions, dépôts d'archives) : propriétaire et éditeurs.
  */
 import { useState } from "react";
-import type { User } from "../api.ts";
+import { isWithoutPassword, type User } from "../api.ts";
 import { t, type TextKey } from "../i18n.ts";
 import { AccountsSettings } from "./AccountsSettings.tsx";
 import { BackupSettings } from "./BackupSettings.tsx";
@@ -23,13 +23,15 @@ export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "dictiona
 export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User; initialTab?: SettingsTab; onUserChanged: () => void }) {
   const owner = user.role === "owner";
   // Un lien de partage n'a ni mot de passe ni appareils à gérer.
-  const tabs: SettingsTab[] = owner
+  const all: SettingsTab[] = owner
     ? ["backups", "trees", "sync", "accounts", "tokens", "dictionaries", "places", "display", "security", "devices", "activity", "about"]
     : user.kind === "link"
       ? ["display", "about"]
       : user.role === "editor"
         ? ["display", "dictionaries", "sync", "security", "devices", "about"]
         : ["display", "security", "devices", "about"];
+  // Application Windows seule : pas de mot de passe, donc rien à y régler.
+  const tabs = isWithoutPassword() ? all.filter((name) => name !== "security" && name !== "devices") : all;
   const [tab, setTab] = useState<SettingsTab>(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]!);
   return (
     <>

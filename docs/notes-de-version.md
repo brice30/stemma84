@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.32.2
+
+- **Application Windows seule sur un PC : plus de mot de passe.** L'arbre s'ouvre directement, sans compte à créer. Un mot de passe choisi auparavant est retiré à la première ouverture, même s'il est oublié. C'est la session Windows qui protège l'arbre : mettez-lui un mot de passe si d'autres personnes utilisent le PC.
+- Rien ne change sur un serveur, ni dans l'application reliée à un serveur : le mot de passe reste demandé.
+- **Passer d'un PC à un serveur** : une sauvegarde faite sur un PC sans mot de passe, restaurée sur un serveur, garde l'identifiant et le mot de passe du serveur.
+
 ## 0.32.1
 
 - **Mot de passe oublié ?** Un lien sur l'écran de connexion permet d'en choisir un nouveau avec une **clé de secours**. Créez cette clé d'avance dans **Réglages → Sécurité** et notez-la : elle n'est affichée qu'une fois et ne sert qu'une fois. Un message le rappelle au propriétaire tant qu'il n'en a pas. Le code du téléphone, s'il est activé, reste demandé.

@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.32.2
+
+- **Windows application alone on a PC: no more password.** The tree opens directly, with no account to create. A password chosen earlier is removed the first time the tree is opened, even if it was forgotten. The Windows session protects the tree: give it a password if other people use the PC.
+- Nothing changes on a server, nor in the application linked to a server: the password is still asked for.
+- **Moving from a PC to a server**: a backup made on a PC without a password, restored on a server, keeps the server's username and password.
+
 ## 0.32.1
 
 - **Forgotten your password?** A link on the sign-in screen lets you choose a new one with a **recovery key**. Create this key beforehand in **Settings → Security** and write it down: it is shown only once and works only once. A message reminds the owner until there is one. The phone code, if turned on, is still asked for.

@@ -15,7 +15,7 @@
  *   le journal du serveur dans donnees\stemma84.log.
  * - Fermer la fenêtre arrête proprement le serveur (sauvegarde en cours terminée).
  */
-const { app, BrowserWindow, Menu, dialog, net: webNet, shell, utilityProcess } = require("electron");
+const { app, BrowserWindow, Menu, dialog, net: webNet, session, shell, utilityProcess } = require("electron");
 const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
@@ -117,6 +117,12 @@ async function startServer() {
     }
   });
   origin = `http://127.0.0.1:${port}`;
+  // Seule sur ce PC, l'application ouvre l'arbre sans mot de passe : elle joint son secret à cette
+  // seule demande, et seulement si elle vient de ses propres pages (apps/server/src/routes/auth.ts).
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: [`${origin}/*`] }, (details, done) => {
+    const ours = details.method === "POST" && new URL(details.url).pathname.endsWith("/api/auth/open") && details.frame?.url.startsWith(`${origin}/`);
+    done(ours ? { requestHeaders: { ...details.requestHeaders, "x-stemma-desktop": desktopToken } } : {});
+  });
   await waitForServer(origin);
 }
 

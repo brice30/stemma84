@@ -5,7 +5,7 @@
  * like any other backup).
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, uploadFile } from "../api.ts";
+import { api, isWithoutPassword, uploadFile } from "../api.ts";
 import { errorText, formatBytes, formatDateTime, t, type TextKey } from "../i18n.ts";
 
 export interface BackupStatus {
@@ -110,7 +110,7 @@ export function BackupSettings() {
   const restore = (b: BackupSummary) => {
     const question = t("backup.restore.confirm", { date: formatDateTime(b.createdAt) });
     // Une archive venue d'ailleurs apporte ses propres comptes et mots de passe.
-    if (!confirm(b.kind === "imported" ? `${question}\n\n${t("backup.import.accountsWarning")}` : question)) return;
+    if (!confirm(b.kind === "imported" && !isWithoutPassword() ? `${question}\n\n${t("backup.import.accountsWarning")}` : question)) return;
     void run(b.id, async () => {
       await api("POST", `/api/backups/${b.id}/restore`, {});
       return t("backup.restore.done");

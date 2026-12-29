@@ -14,7 +14,7 @@
 
 **Comment mettre à jour ?** Sur un NAS ou un serveur : [Mettre à jour](Installation#mettre-à-jour). Sur Windows : l'application vous prévient ; lancez l'installateur de la nouvelle version, vos données restent en place.
 
-**J'ai perdu mon mot de passe.** Voir [Mot de passe perdu](Installation#mot-de-passe-perdu).
+**J'ai perdu mon mot de passe.** Voir [Mot de passe perdu](Installation#mot-de-passe-perdu). L'application Windows seule sur un PC n'en demande pas.
 
 ## Mes données
 
