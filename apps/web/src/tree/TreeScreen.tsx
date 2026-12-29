@@ -8,12 +8,13 @@
  *   ouvre sa fiche (le bouton « Ouvrir la fiche » fait de même au clavier).
  * - On déplace l'arbre en le faisant glisser (souris ou doigt), on zoome à la
  *   molette, en pinçant, ou avec les boutons − et +.
+ * - « Personne précédente » revient à celle qui était au centre avant (voir trail.ts).
  * - Les cases « + » en pointillés ajoutent un père ou une mère ; sous la barre,
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
-import { api } from "../api.ts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
+import { api, ApiError } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
@@ -28,6 +29,7 @@ import { BOX_H, BOX_W, compactRelations, layoutCompact, lifeText, type CompactDa
 import { fold } from "@stemma84/core";
 import { FullTree, fullMatches } from "./FullTree.tsx";
 import { FULL_H, FULL_W, layoutFull, type FullData } from "./fullTree.ts";
+import { PanelResizer, usePanelWidth } from "./PanelResizer.tsx";
 import { TimelineView } from "./TimelineView.tsx";
 import { CardDetails } from "./CardDetails.tsx";
 import { DETAIL_FROM, type PersonDetails } from "./cardDetails.ts";
@@ -37,6 +39,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { PersonMarks } from "../related/Badges.tsx";
 import { useMarks, type Marks } from "../related/marks.ts";
 import type { TreeLine } from "./lines.ts";
+import { canMove, currentStop, forget, move, NO_TRAIL, readTrail, visit, type Trail } from "./trail.ts";
 
 const UP_KEY = "stemma84.tree.up";
 const MODE_KEY = "stemma84.tree.mode";
@@ -83,8 +86,18 @@ export function TreeScreen({
 }) {
   // Fiche ouverte à côté de l'arbre (clic sur une carte).
   const [panelId, setPanelId] = useState<string | null>(null);
+  const [panelWidth, setPanelWidth] = usePanelWidth();
+  const resizing = useRef(false);
   const symbols = useMemo(readSymbols, []);
-  const [rootId, setRootId] = useState<string | undefined>(initialId);
+  // Personnes mises au centre l'une après l'autre. Gardées avec l'écran dans l'historique du navigateur.
+  const [trail, setTrail] = useState<Trail>(() => readTrail(history.state));
+  useEffect(() => {
+    if (trail !== NO_TRAIL) history.replaceState({ ...history.state, treeTrail: trail }, "");
+  }, [trail]);
+  /** Affichage complet, où personne n'est au centre : les personnes regardées l'une après l'autre. */
+  const [seen, setSeen] = useState<Trail>(NO_TRAIL);
+  const [startId, setStartId] = useState<string | undefined>(initialId);
+  const rootId = currentStop(trail)?.id ?? startId;
   const [up, setUp] = useState(() => clamp(Number(localStorage.getItem(UP_KEY)) || 4, 1, MAX_UP));
   const [tree, setTree] = useState<TreeData | null>(null);
   const [mode, setMode] = useState<Mode>(() => (MODES as readonly string[]).includes(localStorage.getItem(MODE_KEY) ?? "") ? (localStorage.getItem(MODE_KEY) as Mode) : "cards");
@@ -116,7 +129,7 @@ export function TreeScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, [canEdit, editMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState("");
-  const [unionIndex, setUnionIndex] = useState(0);
+  const [unionIndex, setUnionIndex] = useState(currentStop(trail)?.union ?? 0);
   const [adding, setAdding] = useState<Adding | null>(null);
   /** Menu « + » d'une carte : la personne et la position du menu à l'écran. */
   const [addMenu, setAddMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -155,7 +168,13 @@ export function TreeScreen({
         setTree(data);
         setError("");
       })
-      .catch((e) => setError(errorText(e)));
+      .catch((e) => {
+        // Personne du parcours supprimée entre-temps : on passe à l'étape voisine.
+        if (e instanceof ApiError && e.status === 404 && rootId && currentStop(trail)) {
+          setUnionIndex(0);
+          setTrail(forget(trail, rootId));
+        } else setError(errorText(e));
+      });
   }, [rootId, up, version, wantsDown, down]);
 
   const cardLayout = useMemo(() => {
@@ -277,7 +296,8 @@ export function TreeScreen({
         last = size;
         setViewSize({ w: el.clientWidth, h: el.clientHeight });
         // Ouvrir une fiche rétrécit la zone : l'arbre complet reste où il est.
-        if (mode !== "full") centre(!wide);
+        // Régler la largeur de la fiche ne déplace pas non plus l'arbre sous les yeux.
+        if (mode !== "full" && !resizing.current) centre(!wide);
       }
     });
     observer.observe(el);
@@ -372,6 +392,17 @@ export function TreeScreen({
 
   // Un clic centre, un double-clic ouvre la fiche : le clic attend un instant de savoir s'il est double.
   const clickTimer = useRef<number | undefined>(undefined);
+  /** Met une personne au centre et l'ajoute au parcours. */
+  const goTo = (id: string) => {
+    if (id === tree?.rootId) return;
+    setTrail(visit(trail, tree?.rootId ? { id: tree.rootId, union: unionIndex } : null, id));
+    setUnionIndex(0);
+  };
+  /** Affichage complet : ajoute au parcours la personne choisie. */
+  const look = (id: string) => {
+    const from = panelId ?? tree?.rootId;
+    setSeen(visit(seen, from ? { id: from, union: 0 } : null, id));
+  };
   const showPerson = (id: string) => {
     const b = fullDrawing?.boxes.find((x) => x.id === id);
     const box = viewport.current?.getBoundingClientRect();
@@ -385,12 +416,26 @@ export function TreeScreen({
     if (drag.current.moved) return;
     window.clearTimeout(clickTimer.current);
     clickTimer.current = window.setTimeout(() => {
-      if (mode !== "full" && id !== tree?.rootId) {
-        setUnionIndex(0);
-        setRootId(id);
-      }
+      if (mode === "full") look(id);
+      else goTo(id);
       setPanelId(id);
     }, 250);
+  };
+  const steps = mode === "full" ? seen : trail;
+  /** Revient à la personne précédente du parcours, ou à la suivante ; une fiche ouverte la suit. */
+  const step = (by: -1 | 1) => {
+    window.clearTimeout(clickTimer.current);
+    const next = move(steps, by, mode === "full" ? 0 : unionIndex);
+    const stop = currentStop(next);
+    if (!stop || next === steps) return;
+    if (mode === "full") {
+      setSeen(next);
+      showPerson(stop.id);
+      return;
+    }
+    setTrail(next);
+    setUnionIndex(stop.union);
+    if (panelId) setPanelId(stop.id);
   };
   /** Toucher le fond de l'arbre referme la fiche, sauf après un glissement ou si une saisie y est en cours. */
   const onBackgroundClick = (e: ReactMouseEvent) => {
@@ -406,6 +451,7 @@ export function TreeScreen({
   useEffect(() => () => window.clearTimeout(clickTimer.current), []);
 
   const changeMode = (value: Mode) => {
+    setSeen(NO_TRAIL);
     setMode(value);
     localStorage.setItem(MODE_KEY, value);
   };
@@ -491,10 +537,7 @@ export function TreeScreen({
               value={null}
               onChange={(p: PersonListItem | null) => {
                 setChoosing(false);
-                if (p) {
-                  setUnionIndex(0);
-                  setRootId(p.id);
-                }
+                if (p) goTo(p.id);
               }}
             />
           ) : (
@@ -502,16 +545,23 @@ export function TreeScreen({
               {t("tree.choose")}
             </button>
           )}
+          {steps.stops.length > 1 && (
+            <span className="tree-steps" role="group" aria-label={t("tree.steps")}>
+              <button type="button" className="secondary" onClick={() => step(-1)} disabled={!canMove(steps, -1)} title={t("tree.previousHint")}>
+                <IconArrowBackUp size={18} /> {t("tree.previous")}
+              </button>
+              <button type="button" className="secondary" onClick={() => step(1)} disabled={!canMove(steps, 1)} title={t("tree.nextHint")} aria-label={t("tree.nextHint")}>
+                <IconArrowForwardUp size={18} />
+              </button>
+            </span>
+          )}
         </div>
         <span className="tree-actions">
           {tree.mainId && tree.mainId !== root.id && (
             <button
               type="button"
               className="secondary"
-              onClick={() => {
-                setUnionIndex(0);
-                setRootId(tree.mainId!);
-              }}
+              onClick={() => goTo(tree.mainId!)}
               title={t("tree.backToMainHint")}
             >
               <IconHome size={16} /> {t("tree.backToMain")}
@@ -649,7 +699,7 @@ export function TreeScreen({
                     const p = full.people[id]!;
                     return (
                       <li key={id}>
-                        <button type="button" className="link" onClick={() => showPerson(id)}>
+                        <button type="button" className="link" onClick={() => { look(id); showPerson(id); }}>
                           {[p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName")}{" "}
                           <span className="hint">{lifeText(p, (n) => t("tree.compactAge", { n }))}</span>
                         </button>
@@ -830,8 +880,9 @@ export function TreeScreen({
         </div>
       </div>
       )}
+      {panelId && <PanelResizer panel={panelElement} onChange={setPanelWidth} resizing={resizing} />}
       {panelId && (
-        <aside ref={panelElement} className="tree-panel card" aria-label={t("tree.panel")}>
+        <aside ref={panelElement} className="tree-panel card" aria-label={t("tree.panel")} style={panelWidth ? ({ "--panel-width": `${panelWidth}px` } as CSSProperties) : undefined}>
           <div className="tree-panel-bar">
             <button type="button" className="secondary" onClick={() => onOpenPerson(panelId, false)} title={t("tree.fullScreenHint")}>
               <IconArrowsMaximize size={15} /> {t("tree.fullScreen")}
@@ -845,12 +896,18 @@ export function TreeScreen({
             id={panelId}
             canEdit={canEdit}
             onOpen={(id) => {
-              setRootId(id);
-              if (mode === "full") showPerson(id);
+              if (mode === "full") {
+                look(id);
+                showPerson(id);
+              } else goTo(id);
               setPanelId(id);
             }}
             onChanged={() => setVersion((v) => v + 1)}
             onDeleted={() => {
+              if (panelId === rootId) setUnionIndex(0);
+              if (panelId === startId) setStartId(undefined);
+              setTrail(forget(trail, panelId));
+              setSeen(forget(seen, panelId));
               setPanelId(null);
               setVersion((v) => v + 1);
             }}

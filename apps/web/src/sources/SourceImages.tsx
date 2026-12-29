@@ -7,6 +7,7 @@
  * s'ouvrent dans un nouvel onglet ; un TIFF ou un BMP ajouté fait afficher un
  * conseil de conversion en JPEG.
  */
+import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
@@ -39,9 +40,9 @@ export interface PageSuggestion {
   title: string;
 }
 
-export const fileUrl = (id: string) => `/api/media/${id}/file`;
+export const fileUrl = (id: string) => apiUrl(`/api/media/${id}/file`);
 /** Petite copie de l'image, pour les vignettes ; l'original ne sert qu'à l'ouvrir en grand. */
-export const thumbUrl = (id: string) => `/api/media/${id}/thumb`;
+export const thumbUrl = (id: string) => apiUrl(`/api/media/${id}/thumb`);
 const isPdf = (image: SourceImage) => image.mimeType === "application/pdf";
 
 /** PDF ou TIFF : ouvert comme un fichier, pas d'aperçu ni de visionneuse. */

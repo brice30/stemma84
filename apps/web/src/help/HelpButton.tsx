@@ -34,6 +34,8 @@ export type HelpTopic =
   | "gedcom"
   | "calendar"
   | "settings.backups"
+  | "settings.trees"
+  | "settings.about"
   | "settings.accounts"
   | "settings.tokens"
   | "settings.dictionaries"

@@ -3,6 +3,7 @@
  * sinon les initiales. En mode « Modifier », de quoi choisir une photo ou la
  * retirer. Un clic sur la photo l'ouvre en grand dans un nouvel onglet.
  */
+import { apiUrl } from "../treeBase.ts";
 import { useRef, useState } from "react";
 import { IconPhotoPlus, IconTrash } from "@tabler/icons-react";
 import { api } from "../api.ts";
@@ -12,8 +13,8 @@ import { errorText, t } from "../i18n.ts";
 const MAX_BYTES = 10 * 1024 * 1024;
 
 /** Photo d'origine, puis sa petite copie (partout où elle est montrée en vignette). */
-const originalUrl = (mediaId: string) => `/api/media/${mediaId}/file`;
-export const portraitUrl = (mediaId: string) => `/api/media/${mediaId}/thumb`;
+const originalUrl = (mediaId: string) => apiUrl(`/api/media/${mediaId}/file`);
+export const portraitUrl = (mediaId: string) => apiUrl(`/api/media/${mediaId}/thumb`);
 
 /** Lit un fichier choisi en « data URL » (base64), comme le serveur l'attend. */
 const readAsDataUrl = (file: File) =>

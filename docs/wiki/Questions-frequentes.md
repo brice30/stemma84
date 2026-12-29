@@ -10,7 +10,7 @@
 
 **Windows affiche « Windows a protégé votre ordinateur ».** L'installateur n'est pas signé. Vérifiez qu'il vient bien de la [page des versions](https://github.com/brice30/stemma84/releases), puis **Informations complémentaires** et **Exécuter quand même**.
 
-**Comment mettre à jour ?** Sur un NAS ou un serveur : [Mettre à jour](Installation#mettre-à-jour). Sur Windows : lancez l'installateur de la nouvelle version, vos données restent en place.
+**Comment mettre à jour ?** Sur un NAS ou un serveur : [Mettre à jour](Installation#mettre-à-jour). Sur Windows : l'application vous prévient ; lancez l'installateur de la nouvelle version, vos données restent en place.
 
 **J'ai perdu mon mot de passe.** Voir [Mot de passe perdu](Installation#mot-de-passe-perdu).
 
@@ -21,6 +21,8 @@
 **Puis-je repartir vers un autre logiciel ?** Oui, par un export GEDCOM 5.5.1 ou 7.0, avec les images si vous le souhaitez. Voir [Import et export GEDCOM](Import-et-export-GEDCOM).
 
 **J'ai fait une erreur.** Presque tout s'annule dans **Suivi → Historique des modifications**. Voir [L'historique des modifications](L'historique-des-modifications).
+
+**Puis-je avoir plusieurs arbres ?** Oui, complètement séparés : **Réglages → Arbres**. Voir [Plusieurs arbres](Plusieurs-arbres).
 
 **L'IA est-elle obligatoire ?** Non. Rien ne part chez Anthropic tant que vous n'avez pas branché Claude vous-même. Ensuite, Claude propose et vous décidez. Voir [Ce qui part chez Anthropic](Travailler-avec-Claude#ce-qui-part-chez-anthropic).
 

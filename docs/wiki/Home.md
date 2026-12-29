@@ -36,4 +36,6 @@ Les mêmes explications sont dans l'application : le bouton **?** à côté du t
 
 Un problème, une idée ? Ouvrez une [issue](https://github.com/brice30/stemma84/issues), en décrivant ce que vous attendiez et ce qui s'est passé. **Aucune donnée réelle** (noms, actes, GEDCOM de votre arbre) : un exemple inventé suffit.
 
+Stemma84 est gratuit et le restera. Pour aider à le faire avancer : [participer et soutenir le projet](https://github.com/brice30/stemma84#participer-et-soutenir-le-projet).
+
 *In English: see the [English pages](English).*

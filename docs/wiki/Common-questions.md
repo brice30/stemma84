@@ -10,7 +10,7 @@
 
 **Windows shows "Windows protected your PC".** The installer is not signed. Check that it does come from the [releases page](https://github.com/brice30/stemma84/releases), then **More info** and **Run anyway**.
 
-**How do I update?** On a NAS or a server: [Updating](Installing-the-server#updating). On Windows: run the installer of the new version, your data stays in place.
+**How do I update?** On a NAS or a server: [Updating](Installing-the-server#updating). On Windows: the application lets you know; run the installer of the new version, your data stays in place.
 
 **I lost my password.** See [Lost password](Installing-the-server#lost-password).
 
@@ -23,6 +23,8 @@
 **Can I move to another program?** Yes, with a GEDCOM 5.5.1 or 7.0 export, with the images if you wish. See [GEDCOM import and export](GEDCOM-import-and-export).
 
 **I made a mistake.** Almost everything can be undone in **Follow-up → Change history**. See [Change history](Change-history).
+
+**Can I have several trees?** Yes, completely separate: **Settings → Trees**. See [Several trees](Several-trees).
 
 **Is the AI mandatory?** No. Nothing goes to Anthropic until you connect Claude yourself. After that, Claude proposes and you decide. See [What goes to Anthropic](Working-with-Claude#what-goes-to-anthropic).
 

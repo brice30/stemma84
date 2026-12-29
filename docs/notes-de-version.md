@@ -8,6 +8,18 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.31.0
+
+- **Plusieurs arbres** : créez dans **Réglages → Arbres** des arbres complètement séparés, sur le serveur comme dans l'application Windows, même sans serveur. Personnes, images, comptes, partages, accès de l'IA et sauvegardes ne se mélangent jamais ; seul votre compte de propriétaire est commun. Votre arbre actuel ne change pas de place ni d'adresse.
+- **Passer d'un arbre à l'autre** : une liste apparaît en haut de l'écran dès qu'il y en a deux. L'application Windows rouvre le dernier utilisé.
+- **Supprimer un arbre** : il est d'abord mis de côté et peut être remis. L'effacer pour de bon demande une deuxième confirmation.
+- **À propos** : un nouvel onglet des réglages, ouvert aussi d'un clic sur le numéro de version, avec la documentation, le code source et les façons de participer ou de soutenir le projet.
+- **Application Windows à jour** : elle vérifie une fois par jour si une nouvelle version est parue et propose de la télécharger. On peut aussi le demander par le menu **Aide** ou dans **À propos**, et couper la vérification automatique.
+- **Revenir en arrière dans l'arbre** : après avoir changé de personne centrale, **Personne précédente** ramène à celle d'avant, et une flèche repart dans l'autre sens. Le parcours est gardé quand on ouvre une fiche en plein écran puis qu'on revient.
+- **Largeur de la fiche à côté de l'arbre** : elle se règle en faisant glisser la barre qui les sépare, et le choix est retenu. Sur un grand écran, la fiche peut passer sur deux colonnes.
+- **Installateur Windows** : la dernière page rappelle sobrement comment participer ou soutenir le projet.
+- **Onglets des réglages** : ils passent à la ligne au lieu de déborder.
+
 ## 0.30.1
 
 - **Affichage complet plus lisible** : les dates et lieux d'union ne se recouvrent plus, les cases et les traits sont plus espacés, et les branches sont rangées pour que les traits se croisent moins. Quand vous choisissez une personne, les traits des autres familles s'atténuent.

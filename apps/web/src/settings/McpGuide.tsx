@@ -7,6 +7,7 @@
  * « Discussion » (Claude Desktop, par le relais mcp-remote) ou « Code »
  * (Claude Code, par un fichier .mcp.json dans le dossier de travail).
  */
+import { apiUrl } from "../treeBase.ts";
 import { useState } from "react";
 import { IconCopy, IconCheck } from "@tabler/icons-react";
 import { t } from "../i18n.ts";
@@ -54,7 +55,7 @@ export function codeConfig(url: string, token: string): string {
 
 export function McpGuide({ token }: { token: string | null }) {
   const [tab, setTab] = useState<"chat" | "code">("chat");
-  const url = `${location.origin}/api/mcp`;
+  const url = `${location.origin}${apiUrl("/api/mcp")}`;
   const value = token ?? PLACEHOLDER;
   return (
     <section className="mcp-guide" aria-labelledby="mcp-guide-title">

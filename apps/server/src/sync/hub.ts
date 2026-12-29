@@ -184,7 +184,7 @@ export function applyPush(db: DatabaseSync, mediaDir: string, device: SyncDevice
     if (Object.keys(apply).length === 0) continue;
     if (c.table === "media" && "path" in apply) followMediaPath(mediaDir, existing.path as string | null, apply.path as string | null);
     const names = Object.keys(apply);
-    const rowVersion = version > String(existing.version) ? version : nextVersion();
+    const rowVersion = version > String(existing.version) ? version : nextVersion(db);
     db.prepare(`UPDATE ${c.table} SET ${names.map((n) => `${n} = ?`).join(", ")}, updated_at = ?, version = ? WHERE id = ?`).run(
       ...names.map((n) => apply[n]!),
       now,

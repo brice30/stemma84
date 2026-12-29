@@ -17,6 +17,8 @@ The aim: take the tree away on a Windows laptop, work on it without a connection
 
 The key only allows synchronisation: it gives access to the copy of the tree, the exchange of changes and the download of images. It gives access neither to accounts, nor to backups, nor to settings. The server refuses it at any other address (`sync_key_only`). It acts on behalf of the account that created it, which must be allowed to edit the tree. **Remove**, next to the laptop in the list, cancels the key at once.
 
+**Several trees**: each is linked separately, with its own key. The address to paste is the one shown with the key, for example `https://genealogy.example.org/arbres/cousins`. On the laptop, first create an empty tree in **Settings → Trees**, open it, then link it: the open tree is the one that is replaced.
+
 ## Synchronising
 
 The **Synchronise** button is in Settings → Synchronisation and in the application's left bar, with the number of changes to send. It does, in order:

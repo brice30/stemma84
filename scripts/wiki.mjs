@@ -50,6 +50,7 @@ const HELP = [
     ["calendar", "Le-calendrier-républicain", "The-republican-calendar"],
   ]],
   ["Réglages", "Settings", [
+    ["settings.trees", "Plusieurs-arbres", "Several-trees"],
     ["settings.accounts", "Comptes-et-partage", "Accounts-and-sharing"],
     ["settings.backups", "Les-sauvegardes", "Backups"],
     ["settings.tokens", "Brancher-Claude", "Connecting-Claude"],
@@ -60,6 +61,7 @@ const HELP = [
     ["settings.sync", "Synchroniser-un-portable", "Syncing-a-laptop"],
     ["settings.devices", "Les-appareils-connectés", "Connected-devices"],
     ["settings.activity", "Le-journal-d'activité", "Activity-log"],
+    ["settings.about", "À-propos", "About"],
   ]],
 ];
 /** Document de docs/ → page. Les autres (architecture…) restent des liens vers le dépôt. */

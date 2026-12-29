@@ -132,6 +132,8 @@ Everything else of person 2 moves to person 1: other events, notes, sources, med
 ## Moving around
 - **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; the third button shows everything.
 - **One click** on a card centres the tree on it and opens its record alongside; **a double click** opens the record full size, in edit mode. The **cross** on the record, or a click on the **background of the tree**, closes it.
+- **Record width**: drag the small bar between the tree and the record; a double click on it restores the original width. The choice is remembered on the device.
+- **Previous person**, below the name, goes back to the person who was in the centre before; the arrow next to it goes forward again. In the whole tree, they bring you back to the people you looked at. The arrows at the very top of the screen change screens instead.
 - **Main person** recentres the tree on you; the person in the centre can also be set as the main person (Sosa 1).
 
 ## Adding relatives
@@ -602,6 +604,35 @@ On top of the password, a 6-digit code given by an app on your phone. Essential 
 
 From then on, Stemma84 asks for the current code at each sign-in.`,
 
+  "help.settings.trees.title": "Several trees",
+  "help.settings.trees.body": `Stemma84 can hold several unrelated trees, on the server as well as in the Windows app. For example yours and your in-laws'.
+
+## Adding a tree
+1. Type its name in **Add a tree**, then **Create the tree**.
+2. **Open**: the tree is empty, ready for data entry or a GEDCOM import.
+3. As soon as there are two trees, a list at the top of the screen lets you move from one to the other.
+
+## What is separate
+Nothing goes from one tree to another:
+- people, records, images, places and research;
+- family accounts and share links: a cousin invited to one tree does not see the others;
+- AI access: one connector or token per tree;
+- settings, backups and the synchronisation of a laptop.
+
+Only **your owner account** is the same everywhere, with the same password. Downloaded countries are shared too, so as not to download them twice.
+
+## Deleting a tree
+**Delete** asks you to type the name of the tree, then sets it aside: **Put back** brings it back. **Erase for good** removes it from the disk, with its images; only its backups remain. The main tree cannot be deleted.
+
+Trees are managed with the owner account of the main tree.`,
+  "help.settings.about.title": "About",
+  "help.settings.about.body": `The installed version, the documentation and the source code of Stemma84.
+
+In the Windows app, **Check for updates** tells whether a more recent version exists. The app also checks once a day; turn this off in the **Help → Check every day** menu.
+
+Stemma84 is free and open source. To take part:
+- **Report a problem, suggest an idea** opens the requests page on GitHub. Put no real data there (names, records, GEDCOM file).
+- **Support the project** opens the page that explains how to help. Nothing is ever asked for using Stemma84.`,
   "help.settings.sync.title": "Synchronising a laptop (offline work)",
   "help.settings.sync.body": `The **Windows app** keeps a full copy of the tree and the images on a laptop, to work without a connection (at the archives), then send everything back to the server.
 
@@ -617,6 +648,8 @@ Synchronising is **optional**: without a server, the Windows app works on its ow
 3. Work, even offline. Back online, click **Synchronise**: your changes go out, the server's come in.
 
 **Conflicts**: if the same field was changed on both sides between two synchronisations, the most recent change wins, and the other one is kept in **Conflicts** (on the server), where **Restore** puts it back.
+
+**Several trees**: each tree is linked separately. Use the address shown with the key, it points to the right tree.
 
 If the server's tree is replaced (restore, GEDCOM import), the laptop offers to **copy the tree again**.`,
 

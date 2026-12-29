@@ -17,6 +17,8 @@ Le but : emporter l'arbre sur un portable Windows, y travailler sans connexion (
 
 La clé ne permet que la synchronisation : elle ouvre la copie de l'arbre, l'échange des modifications et le téléchargement des images. Elle ne donne accès ni aux comptes, ni aux sauvegardes, ni aux réglages. Le serveur la refuse sur toute autre adresse (`sync_key_only`). Elle agit au nom du compte qui l'a créée, qui doit avoir le droit de modifier l'arbre. **Retirer** le portable dans la liste annule la clé aussitôt.
 
+**Plusieurs arbres** : chacun se relie à part, avec sa clé. L'adresse à coller est celle affichée avec la clé, par exemple `https://genealogie.example.org/arbres/cousins`. Sur le portable, créez d'abord un arbre vide dans **Réglages → Arbres**, ouvrez-le, puis reliez-le : l'arbre ouvert est celui qui est remplacé.
+
 ## Synchroniser
 
 Le bouton **Synchroniser** se trouve dans Réglages → Synchronisation et dans la barre de gauche de l'application, avec le nombre de modifications à envoyer. Il fait, dans l'ordre :

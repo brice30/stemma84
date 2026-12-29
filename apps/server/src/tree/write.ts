@@ -22,10 +22,14 @@ import type { DatabaseSync, SQLInputValue } from "node:sqlite";
  * « desktop-… » dans l'application Windows une fois reliée (voir sync/client.ts).
  */
 let DEVICE = "server";
-export const currentDevice = () => DEVICE;
-export function setDevice(name: string): void {
+/** Plusieurs arbres dans le même programme : chacun peut être relié sous un autre nom. */
+const devices = new WeakMap<DatabaseSync, string>();
+export const deviceOf = (db: DatabaseSync): string => devices.get(db) ?? DEVICE;
+/** Donne le nom de l'appareil pour une base, ou pour toutes celles qui n'ont pas le leur. */
+export function setDevice(name: string, db?: DatabaseSync): void {
   if (!/^[a-z0-9-]{1,40}$/.test(name)) throw new Error(`Bad device name: ${name}`);
-  DEVICE = name;
+  if (db) devices.set(db, name);
+  else DEVICE = name;
 }
 
 let lastTime = "";
@@ -36,14 +40,14 @@ let counter = 0;
  * millisecond (or while the clock went back), then the device. Versions sort
  * as text in the order the changes were made.
  */
-export function nextVersion(now = new Date().toISOString()): string {
+export function nextVersion(db: DatabaseSync, now = new Date().toISOString()): string {
   if (now > lastTime) {
     lastTime = now;
     counter = 0;
   } else {
     counter++;
   }
-  return `${lastTime}-${String(counter).padStart(8, "0")}-${DEVICE}`;
+  return `${lastTime}-${String(counter).padStart(8, "0")}-${deviceOf(db)}`;
 }
 
 export type Values = Record<string, SQLInputValue>;
@@ -91,7 +95,7 @@ function currentRevision(db: DatabaseSync): string | null {
   return revision.id;
 }
 
-function log(db: DatabaseSync, table: string, id: string, version: string, payload: Values | null, device = DEVICE, previous: Values | null = null): void {
+function log(db: DatabaseSync, table: string, id: string, version: string, payload: Values | null, device = deviceOf(db), previous: Values | null = null): void {
   db.prepare("INSERT INTO change_log (table_name, row_id, version, device_id, payload, revision_id, previous) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
     table,
     id,
@@ -116,7 +120,7 @@ function columns(values: Values): string[] {
 export function insertRow(db: DatabaseSync, table: string, values: Values): string {
   const now = new Date().toISOString();
   const id = typeof values.id === "string" ? values.id : randomUUID();
-  const version = nextVersion(now);
+  const version = nextVersion(db, now);
   const row: Values = { ...values, id, created_at: now, updated_at: now, version, deleted_at: null };
   const names = columns(row);
   db.prepare(`INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`).run(...names.map((n) => row[n]!));
@@ -132,19 +136,19 @@ export function updateRow(db: DatabaseSync, table: string, id: string, changes: 
   const before = db.prepare(`SELECT ${names.join(", ")} FROM ${table} WHERE id = ? AND deleted_at IS NULL`).get(id) as Values | undefined;
   if (!before) return false;
   const now = new Date().toISOString();
-  const version = nextVersion(now);
+  const version = nextVersion(db, now);
   const result = db
     .prepare(`UPDATE ${table} SET ${names.map((n) => `${n} = ?`).join(", ")}, updated_at = ?, version = ? WHERE id = ? AND deleted_at IS NULL`)
     .run(...names.map((n) => changes[n]!), now, version, id);
   if (result.changes === 0) return false;
-  log(db, table, id, version, changes, DEVICE, { ...before });
+  log(db, table, id, version, changes, deviceOf(db), { ...before });
   return true;
 }
 
 /** Marks a row as deleted. Returns false when there is no such living row. */
 export function deleteRow(db: DatabaseSync, table: string, id: string): boolean {
   const now = new Date().toISOString();
-  const version = nextVersion(now);
+  const version = nextVersion(db, now);
   const result = db.prepare(`UPDATE ${table} SET deleted_at = ?, updated_at = ?, version = ? WHERE id = ? AND deleted_at IS NULL`).run(now, now, version, id);
   if (result.changes === 0) return false;
   log(db, table, id, version, null);
@@ -156,9 +160,9 @@ export function restoreRow(db: DatabaseSync, table: string, id: string): boolean
   const before = db.prepare(`SELECT deleted_at FROM ${table} WHERE id = ? AND deleted_at IS NOT NULL`).get(id) as Values | undefined;
   if (!before) return false;
   const now = new Date().toISOString();
-  const version = nextVersion(now);
+  const version = nextVersion(db, now);
   db.prepare(`UPDATE ${table} SET deleted_at = NULL, updated_at = ?, version = ? WHERE id = ?`).run(now, version, id);
-  log(db, table, id, version, { deleted_at: null }, DEVICE, { ...before });
+  log(db, table, id, version, { deleted_at: null }, deviceOf(db), { ...before });
   return true;
 }
 

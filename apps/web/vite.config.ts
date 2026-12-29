@@ -11,6 +11,6 @@ export default defineConfig({
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(version) },
   server: {
-    proxy: { "/api": "http://127.0.0.1:8484" },
+    proxy: { "/api": "http://127.0.0.1:8484", "^/arbres/[a-z0-9-]+/api": "http://127.0.0.1:8484" },
   },
 });

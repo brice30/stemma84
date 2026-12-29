@@ -3,6 +3,7 @@
  * screen in the middle. Everything is behind AuthGate: nothing is shown
  * before signing in. Style: "clair et moderne" (see styles.css).
  */
+import { apiUrl } from "./treeBase.ts";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { IconArrowLeft, IconArrowRight, IconBinaryTree, IconLogout, IconUserCircle } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
@@ -30,6 +31,7 @@ import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
 import { api } from "./api.ts";
 import { NAV, Sidebar } from "./Sidebar.tsx";
+import { TreeSwitcher } from "./settings/TreeSwitcher.tsx";
 import { HoverCard } from "./people/HoverCard.tsx";
 import type { ListQuery } from "./people/peopleLists.ts";
 import { readDesktopSync } from "./settings/SyncSettings.tsx";
@@ -108,7 +110,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   // Version installée sur le serveur ; si la page en cache est plus ancienne, on propose de la recharger.
   const [serverVersion, setServerVersion] = useState("");
   useEffect(() => {
-    fetch("/api/health")
+    fetch(apiUrl("/api/health"))
       .then(async (r) => {
         setServer(r.ok ? "online" : "offline");
         if (r.ok) setServerVersion(String((await r.json()).version ?? ""));
@@ -225,10 +227,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             <IconBinaryTree size={18} />
           </span>
           {t("app.title")}
-          <span className="app-version" title={t("app.versionTitle", { version: serverVersion || __APP_VERSION__ })}>
+          <button className="app-version" onClick={() => openSettings("about")} title={t("app.versionTitle", { version: serverVersion || __APP_VERSION__ })}>
             {t("app.version", { version: serverVersion || __APP_VERSION__ })}
-          </span>
+          </button>
         </span>
+        <TreeSwitcher onManage={() => openSettings("trees")} />
         {stalePage && (
           <button className="stale-page" onClick={() => location.reload()}>
             {t("app.reload", { version: serverVersion })}

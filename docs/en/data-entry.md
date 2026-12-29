@@ -405,6 +405,8 @@ The **Tree** screen opens on the **main person** (Sosa 1, see below). It shows o
 - A small arrow at the top of a card says that the parents are known: clicking the card moves the tree up.
 - For the owner and editors, unknown parents appear as **dotted "+" boxes** (over two generations): a click opens the form to create the person or choose someone from the tree. The "Add a child" and "Add a spouse" buttons are above the tree.
 - When the person had several unions, all are drawn; the list above the tree chooses the one "Add a child" adds to.
+- The **width of the record** is set by hand: drag the small bar between the tree and the record, with the mouse or a finger (or with the left and right arrow keys when the bar is selected). When wide enough, the record switches to two columns. A double-click on the bar restores the original width. The choice is remembered on the device. On a narrow screen, the record stays below the tree and takes the full width.
+- **Previous person**, below the central person's name, goes back to the one who was in the centre before, as many times as needed; the arrow next to it goes forward again. These buttons appear as soon as you have changed person. Your path is still there when you come back from a record opened full screen. In the whole tree, they bring you back to the people you looked at. The arrows at the very top of the screen move between screens instead.
 - After moving around, the **Main person** button centres the tree on them again.
 - From a record, the **Tree** button or the **A key** opens the tree centred on the person. From the menu, the tree always starts from the main person (or the first person in the list as long as none is chosen).
 

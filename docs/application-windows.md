@@ -13,9 +13,17 @@ C'est la même interface et le même serveur que sur le NAS : rien à réapprend
 1. Ouvrir la page des versions du dépôt : <https://github.com/brice30/stemma84/releases>.
 2. Télécharger `Stemma84-Setup-<version>.exe` dans la dernière version.
 3. Le lancer. L'installateur n'est **pas signé** : Windows affiche « Windows a protégé votre ordinateur ». Cliquer sur **Informations complémentaires** puis **Exécuter quand même**.
-4. L'installation se fait pour l'utilisateur courant (pas besoin d'être administrateur). Un raccourci « Stemma84 » est créé sur le bureau.
+4. L'installation se fait pour l'utilisateur courant (pas besoin d'être administrateur). Un raccourci « Stemma84 » est créé sur le bureau. La dernière page propose de lancer l'application et rappelle, avec un lien, comment participer au projet ou le soutenir ; rien ne s'ouvre sans un clic.
 
 Pour mettre à jour, on télécharge et on lance l'installateur de la nouvelle version. Les données restent en place.
+
+### Savoir si l'application est à jour
+
+- **Toute seule** : au lancement, une fois par jour au plus, l'application regarde si une nouvelle version est parue. Elle ne le dit que s'il y en a une, et propose de la télécharger, de voir les nouveautés, d'y revenir plus tard ou d'ignorer cette version.
+- **À la demande** : menu **Aide → Rechercher une mise à jour**, ou le bouton de **Réglages → À propos**.
+- Pour couper la vérification automatique : décocher **Aide → Vérifier chaque jour**.
+
+Rien ne s'installe sans vous : le fichier se télécharge dans le navigateur, et vous le lancez après avoir fermé Stemma84. L'application lit seulement le numéro de la dernière version sur GitHub ; elle n'envoie rien de votre arbre ni de votre compte. Sans connexion, la vérification est passée sans message.
 
 ### Sur un PC sans connexion Internet
 
@@ -60,11 +68,16 @@ Ensuite, au choix :
 
 Il faut que la version du serveur sache synchroniser (0.18.0 ou plus récente).
 
+## Plusieurs arbres
+
+L'application peut contenir plusieurs arbres indépendants, avec ou sans serveur : **Réglages → Arbres**, puis **Ajouter un arbre**. On passe de l'un à l'autre par la liste en haut de l'écran, et l'application rouvre le dernier utilisé. Chaque arbre a ses images et ses sauvegardes, et peut être relié à un serveur séparément des autres (un arbre seul, un autre synchronisé).
+
 ## Ce qui demande Internet
 
 Tout le reste marche sans connexion. Seuls ces points en ont besoin :
 - les **fonds de carte** de l'écran Lieux (OpenStreetMap, IGN) : hors ligne, le fond reste vide, un message le dit, et les lieux restent placés ;
 - la **synchronisation** avec un serveur ;
+- la **recherche de mise à jour** ;
 - **Claude** (IA), qui travaille depuis Internet ;
 - les liens vers les sites d'archives et le menu **Aide → Documentation en ligne** (l'aide de chaque écran, elle, est dans l'application).
 
@@ -73,6 +86,8 @@ Tout le reste marche sans connexion. Seuls ces points en ont besoin :
 Dans `%APPDATA%\Stemma84\donnees` :
 - `stemma84.db` : la base ;
 - `media\` : les images ;
+- `arbres\<nom>\` : les autres arbres, chacun avec sa base et ses images ;
+- `arbres-supprimes\` : les arbres supprimés, tant qu'on ne les efface pas ;
 - les sauvegardes automatiques ;
 - `stemma84.log` : le journal.
 

@@ -43,9 +43,21 @@ Everything that belongs to the user is in **a single folder** (`/data` in Docker
 data/
   stemma84.db        SQLite database
   media/             files, filed by type then by department (see media-naming.md)
+  arbres/<id>/       another tree: its database, its media, its name (arbre.json)
+  arbres-supprimes/  trees set aside, to put back or erase
 ```
 
 Backing up this folder is enough to back up everything.
+
+## Several trees
+
+A single process serves all the trees, on a single port. `TreeHost` (`apps/server/src/trees/host.ts`) opens a full instance for each: configuration, database, backups, Fastify server. No request can therefore mix two trees.
+
+- The main tree stays at the root (`/`), in the data folder itself: an existing installation does not change. The others are at `/arbres/<id>/`, interface and API included.
+- Each tree has its own session cookie, accounts, tokens and synchronisation keys. Only the owner's account is copied from one tree to another (same username, same password).
+- Shared: downloaded countries and the image processing queue, to spare memory. Daily backups are staggered by 10 minutes per tree.
+- A tree that does not open (damaged database) is reported and does not stop the others from starting.
+- The `/api/trees` API is reserved for the owner of the main tree and refused to AI tokens.
 
 ## Access rights
 

@@ -6,6 +6,18 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.31.0
+
+- **Several trees**: in **Settings → Trees**, create completely separate trees, on the server as well as in the Windows application, even without a server. People, images, accounts, shares, AI access and backups never mix; only your owner account is common. Your current tree keeps its place and address.
+- **Moving between trees**: a list appears at the top of the screen as soon as there are two. The Windows application reopens the last one used.
+- **Deleting a tree**: it is first set aside and can be put back. Erasing it for good asks for a second confirmation.
+- **About**: a new settings tab, also opened by clicking the version number, with the documentation, the source code and the ways to take part in or support the project.
+- **Up-to-date Windows application**: once a day it checks whether a new version is out and offers to download it. You can also ask from the **Help** menu or in **About**, and turn the automatic check off.
+- **Going back in the tree**: after changing the central person, **Previous person** returns to the one before, and an arrow goes forward again. Your path is kept when you open a record full screen and come back.
+- **Width of the record next to the tree**: set it by dragging the bar between them; the choice is remembered. On a large screen, the record can switch to two columns.
+- **Windows installer**: the last page soberly recalls how to take part in or support the project.
+- **Settings tabs**: they wrap instead of overflowing.
+
 ## 0.30.1
 
 - **Clearer whole tree**: union dates and places no longer cover each other, boxes and lines have more room, and branches are arranged so that lines cross less. When you choose a person, the lines of other families fade.

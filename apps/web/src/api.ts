@@ -6,6 +6,8 @@
  * - Errors come back as ApiError with the server's stable code
  *   ("invalid_credentials"...), translated by the screens with t("error.<code>").
  */
+import { apiUrl } from "./treeBase.ts";
+
 let csrfToken: string | null = null;
 
 export function setCsrfToken(token: string | null): void {
@@ -39,7 +41,7 @@ export function onSignedOut(listener: () => void): () => void {
 export function uploadFile<T>(url: string, file: Blob, onProgress: (fraction: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open("POST", url);
+    request.open("POST", apiUrl(url));
     request.setRequestHeader("Content-Type", "application/octet-stream");
     if (csrfToken) request.setRequestHeader("X-CSRF-Token", csrfToken);
     request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
@@ -62,7 +64,7 @@ export async function api<T = unknown>(method: "GET" | "POST" | "PUT" | "PATCH" 
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
-  const response = await fetch(url, {
+  const response = await fetch(apiUrl(url), {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),

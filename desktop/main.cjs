@@ -10,10 +10,11 @@
  *   le journal du serveur dans donnees\stemma84.log.
  * - Fermer la fenêtre arrête proprement le serveur (sauvegarde en cours terminée).
  */
-const { app, BrowserWindow, Menu, dialog, shell, utilityProcess } = require("electron");
+const { app, BrowserWindow, Menu, dialog, net: webNet, shell, utilityProcess } = require("electron");
 const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
+const { isDue, isNewer, latestRelease } = require("./update.cjs");
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -23,6 +24,14 @@ if (!app.requestSingleInstanceLock()) {
 const resources = app.isPackaged ? process.resourcesPath : path.join(__dirname, "build");
 const dataDir = path.join(app.getPath("userData"), "donnees");
 const logFile = path.join(dataDir, "stemma84.log");
+/** Chemin du dernier arbre ouvert (« /arbres/cousins/ »), rouvert au prochain lancement. */
+const lastTreeFile = path.join(app.getPath("userData"), "dernier-arbre.txt");
+const TREE_PATH = /^\/arbres\/[a-z0-9-]+(?=\/|$)/;
+
+/** Recherche de mise à jour : { auto, lastCheck, skipped }. */
+const updateFile = path.join(app.getPath("userData"), "mise-a-jour.json");
+/** Adresse ouverte par le bouton de Réglages → À propos : elle ne mène à aucune page. */
+const UPDATE_LINK = "stemma84:mise-a-jour";
 
 let server = null;
 let window = null;
@@ -110,6 +119,7 @@ function createWindow() {
   window.once("ready-to-show", () => window.show());
   // Images et PDF des actes : dans une fenêtre de l'application. Sites extérieurs : dans le navigateur.
   window.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === UPDATE_LINK) void checkForUpdate(true);
     if (url.startsWith(`${origin}/`)) return { action: "allow" };
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
     return { action: "deny" };
@@ -119,6 +129,11 @@ function createWindow() {
       event.preventDefault();
       if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
     }
+  });
+  window.webContents.on("did-navigate", (_event, url) => {
+    if (!origin || !url.startsWith(`${origin}/`)) return;
+    const tree = TREE_PATH.exec(new URL(url).pathname)?.[0];
+    fs.writeFile(lastTreeFile, tree ? `${tree}/` : "/", () => {});
   });
   // La langue se choisit dans l'application (Réglages → Affichage) : les menus la suivent.
   window.webContents.on("did-finish-load", async () => {
@@ -131,6 +146,86 @@ function createWindow() {
   });
   window.loadFile(path.join(__dirname, "loading.html"), { hash: tr("fr", "en") });
 }
+
+function lastTree() {
+  try {
+    const tree = TREE_PATH.exec(fs.readFileSync(lastTreeFile, "utf8"))?.[0];
+    return tree ? `${tree}/` : "/";
+  } catch {
+    return "/";
+  }
+}
+
+function updateSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(updateFile, "utf8")) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUpdateSettings(changes) {
+  try {
+    fs.writeFileSync(updateFile, JSON.stringify({ ...updateSettings(), ...changes }));
+  } catch {
+    // Sans ce fichier, on vérifie simplement à chaque lancement.
+  }
+}
+
+let checking = false;
+/** Fenêtre fermée pendant la vérification : plus rien à afficher. */
+const gone = () => quitting || !window || window.isDestroyed();
+
+/**
+ * Cherche une nouvelle version. À la demande (asked), la réponse est toujours donnée ;
+ * sinon on ne dit quelque chose que s'il y a du nouveau, et jamais une erreur (hors ligne).
+ */
+async function checkForUpdate(asked) {
+  if (checking) return;
+  checking = true;
+  try {
+    const say = (options) => dialog.showMessageBox(window, { type: "info", title: "Stemma84", noLink: true, ...options });
+    const current = app.getVersion();
+    let release;
+    try {
+      release = await latestRelease((url, options) => webNet.fetch(url, options));
+    } catch {
+      if (asked && !gone())
+        await say({
+          type: "warning",
+          message: tr("Impossible de vérifier.", "Could not check."),
+          detail: tr("La page des versions ne répond pas. Vérifiez la connexion Internet, puis réessayez.", "The releases page does not answer. Check the Internet connection, then try again."),
+        });
+      return;
+    }
+    saveUpdateSettings({ lastCheck: Date.now() });
+    if (gone()) return;
+    if (!release || !isNewer(release.version, current)) {
+      if (asked) await say({ message: tr("Stemma84 est à jour.", "Stemma84 is up to date."), detail: tr(`Version installée : ${current}`, `Installed version: ${current}`) });
+      return;
+    }
+    if (!asked && updateSettings().skipped === release.version) return;
+    const { response } = await say({
+      message: tr(`Stemma84 ${release.version} est disponible.`, `Stemma84 ${release.version} is available.`),
+      detail: tr(
+        `Version installée : ${current}\n\nLe téléchargement s'ouvre dans votre navigateur. Fermez ensuite Stemma84 et lancez le fichier : vos arbres restent en place.`,
+        `Installed version: ${current}\n\nThe download opens in your browser. Then close Stemma84 and run the file: your trees stay in place.`,
+      ),
+      buttons: [tr("Télécharger", "Download"), tr("Voir les nouveautés", "See what's new"), tr("Plus tard", "Later"), tr("Ignorer cette version", "Skip this version")],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    if (response === 0) void shell.openExternal(release.download);
+    if (response === 1) void shell.openExternal(release.page);
+    if (response === 3) saveUpdateSettings({ skipped: release.version });
+  } finally {
+    checking = false;
+  }
+}
+
+/** Comment aider le projet, dons compris (page du dépôt). */
+const openSupport = () =>
+  void shell.openExternal(tr("https://github.com/brice30/stemma84#participer-et-soutenir-le-projet", "https://github.com/brice30/stemma84/blob/main/README.en.md#contribute-and-support-the-project"));
 
 function buildMenu() {
   const template = [
@@ -171,15 +266,32 @@ function buildMenu() {
       label: tr("Aide", "Help"),
       submenu: [
         { label: tr("Documentation en ligne", "Online documentation"), click: () => void shell.openExternal(tr("https://github.com/brice30/stemma84/wiki", "https://github.com/brice30/stemma84/wiki/English")) },
+        { type: "separator" },
+        { label: tr("Rechercher une mise à jour…", "Check for updates…"), click: () => void checkForUpdate(true) },
+        {
+          label: tr("Vérifier chaque jour", "Check every day"),
+          type: "checkbox",
+          checked: updateSettings().auto !== false,
+          click: (item) => saveUpdateSettings({ auto: item.checked }),
+        },
+        { type: "separator" },
+        { label: tr("Participer ou soutenir le projet", "Take part or support the project"), click: openSupport },
+        { type: "separator" },
         {
           label: tr("À propos de Stemma84", "About Stemma84"),
           click: () =>
-            void dialog.showMessageBox(window, {
+            void dialog
+              .showMessageBox(window, {
               type: "info",
+              buttons: [tr("Fermer", "Close"), tr("Soutenir le projet", "Support the project")],
+              defaultId: 0,
+              cancelId: 0,
+              noLink: true,
               title: "Stemma84",
               message: `Stemma84 ${app.getVersion()}`,
               detail: tr(`Logiciel de généalogie libre (licence AGPL-3.0).\n\nDonnées : ${dataDir}`, `Free genealogy software (AGPL-3.0 licence).\n\nData: ${dataDir}`),
-            }),
+              })
+              .then(({ response }) => response === 1 && openSupport()),
         },
       ],
     },
@@ -199,7 +311,11 @@ app.whenReady().then(async () => {
   createWindow();
   try {
     await startServer();
-    await window.loadURL(origin);
+    await window.loadURL(origin + lastTree());
+    // Au lancement, puis d'heure en heure si l'application reste ouverte : une fois par jour au plus.
+    const automatic = () => isDue(updateSettings()) && void checkForUpdate(false);
+    setTimeout(automatic, 5000);
+    setInterval(automatic, 60 * 60 * 1000);
   } catch (error) {
     dialog.showErrorBox("Stemma84", tr(`L'application n'a pas pu démarrer : ${error.message}\n\nJournal : ${logFile}`, `The application could not start: ${error.message}\n\nLog: ${logFile}`));
     quitting = true;

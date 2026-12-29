@@ -34,6 +34,10 @@ A tree represents years of research: it must never be lost. It also holds data a
 - Media missing from the restored backup are never erased: they are moved to a `media-retires-<date>` folder.
 - **Restore test**: the **Check** button verifies that a backup can be fully read, without replacing anything.
 
+### Several trees
+
+Each tree has its own backups, in `arbres/<name>` of the backup folder, and is restored without touching the others. The main tree's backup does not contain the other trees: to download an archive of each, open it, then go to **Settings → Backups**. A deleted tree is set aside, and its backups remain even after **Erase for good**.
+
 ### Offline Windows application
 
 The laptop's local copy is itself backed up on the laptop, and the server keeps the history of the synchronised changes: losing a laptop only loses what was never synchronised.
@@ -49,6 +53,7 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 - **Other people's accounts**: the owner creates them in **Settings → Accounts and sharing**, with the editor or reader role. The server gives a **temporary password**, shown only once, which the person must change at their first sign-in. The owner can change the role, disable the account (its devices are signed out at once), enable it again or delete it. There is only one owner, who cannot be changed from this screen.
 - **Forgotten password**: nothing is sent by email (there is no mail server to set up); the owner gives the member a new temporary password (**New password** button), and the owner does it for themself with a command on the server (see [installation.md](installation.md#lost-password)).
 - **Changing your password** signs out the other devices.
+- **Several trees**: accounts and share links exist only in the tree where they were created. Only the owner's account is the same everywhere; changing its password or signing out applies everywhere at once.
 
 ### Signing in
 

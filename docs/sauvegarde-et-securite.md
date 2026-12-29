@@ -34,6 +34,10 @@ Un arbre représente des années de recherches : il ne doit jamais pouvoir être
 - Les médias absents de la sauvegarde restaurée ne sont jamais effacés : ils sont déplacés dans un dossier `media-retires-<date>`.
 - **Test de restauration** : un bouton vérifie qu'une sauvegarde se relit entièrement sans rien remplacer.
 
+### Plusieurs arbres
+
+Chaque arbre a ses propres sauvegardes, dans `arbres/<nom>` du dossier des sauvegardes, et se restaure sans toucher aux autres. La sauvegarde de l'arbre principal ne contient pas les autres arbres : pour télécharger une archive de chacun, ouvrez-le puis allez dans **Réglages → Sauvegardes**. Un arbre supprimé est mis de côté, et ses sauvegardes restent même après **Effacer pour de bon**.
+
 ### Application Windows hors ligne
 
 La copie locale du portable est elle-même sauvegardée sur le portable, et le serveur garde l'historique des modifications synchronisées : un portable perdu ne fait perdre que ce qui n'a jamais été synchronisé.
@@ -49,6 +53,7 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 - **Comptes des autres personnes** : le propriétaire les crée dans **Réglages → Comptes et partage**, avec le rôle éditeur ou lecteur. Le serveur donne un **mot de passe provisoire**, montré une seule fois, que la personne doit changer à sa première connexion. Le propriétaire peut changer le rôle, désactiver le compte (ses appareils sont aussitôt déconnectés), le réactiver ou le supprimer. Il n'y a qu'un propriétaire, qui ne peut pas être modifié depuis cet écran.
 - **Mot de passe oublié** : pas d'envoi par courriel (pas de serveur de messagerie à configurer) ; le propriétaire donne au membre un nouveau mot de passe provisoire (bouton « Nouveau mot de passe »), et le propriétaire lui-même le fait par une commande sur le serveur (voir [installation.md](installation.md)).
 - **Changer de mot de passe** déconnecte les autres appareils.
+- **Plusieurs arbres** : les comptes et les liens de partage n'existent que dans l'arbre où ils ont été créés. Seul le compte du propriétaire est le même partout ; il change de mot de passe ou se déconnecte partout à la fois.
 
 ### Connexion
 

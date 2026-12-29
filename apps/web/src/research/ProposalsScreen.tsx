@@ -20,6 +20,7 @@
  * si la saisie est refusée (date illisible…), la proposition passe « à revoir »
  * avec l'erreur, et peut être réessayée ou refusée.
  */
+import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useState } from "react";
 import { IconCheck, IconEye, IconEyeOff, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
@@ -71,7 +72,7 @@ function show(value: unknown): string {
 /** Aperçu d'un fichier du dossier d'import, chargé quand on le demande. */
 function ImportPreview({ file }: { file: string }) {
   const [shown, setShown] = useState(false);
-  const url = `/api/media/import/file?path=${encodeURIComponent(file)}`;
+  const url = apiUrl(`/api/media/import/file?path=${encodeURIComponent(file)}`);
   // TIFF : la plupart des navigateurs ne l'affichent pas, on l'ouvre comme un fichier.
   const tiff = /\.tiff?$/i.test(file);
   if (/\.pdf$/i.test(file) || tiff) {
@@ -219,7 +220,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
               </p>
             ))}
         {p.operation === "reuse_image" && (p.status === "pending" || failed) && typeof p.body.mediaId === "string" && (
-          <a href={`/api/media/${p.body.mediaId}/file`} target="_blank" rel="noreferrer">
+          <a href={apiUrl(`/api/media/${p.body.mediaId}/file`)} target="_blank" rel="noreferrer">
             <IconPhoto size={16} /> {t("proposals.showImage")}
           </a>
         )}

@@ -24,8 +24,14 @@ export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file);
   // WAL lets the web app read while an import writes; foreign keys are off by
   // default in SQLite.
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-  migrate(db);
+  try {
+    db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+    migrate(db);
+  } catch (error) {
+    // Fichier abîmé : le rendre, pour pouvoir le remplacer sans arrêter le serveur.
+    db.close();
+    throw error;
+  }
   return db;
 }
 

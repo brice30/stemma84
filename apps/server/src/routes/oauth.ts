@@ -48,7 +48,7 @@ export function publicBase(
   request: FastifyRequest,
   config: ServerConfig,
 ): string {
-  return config.publicUrl ?? `${request.protocol}://${request.host}`;
+  return `${config.publicUrl ?? `${request.protocol}://${request.host}`}${config.basePath}`;
 }
 
 /** Adresse du serveur MCP, telle qu'un connecteur doit la saisir. */
@@ -364,7 +364,7 @@ export const oauthRoutes =
           later(CODE_MINUTES * 60),
         );
       // L'écran « Autoriser » de l'application, qui demande d'abord de se connecter si besoin.
-      return reply.redirect(`/#/autoriser/${id}`);
+      return reply.redirect(`${config.basePath}/#/autoriser/${id}`);
     });
 
     // Échange d'un code, ou renouvellement (RFC 6749 §4.1.3 et §6).

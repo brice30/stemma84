@@ -46,6 +46,8 @@ The wording on claude.ai may vary slightly. With a Team or Enterprise plan, an a
 
 What happens behind the scenes (OAuth 2.1, as the MCP protocol requires): Claude reads the server's description (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`), registers (`/oauth/register`), sends you to the authorisation page (`/oauth/authorize`), then exchanges the code received (PKCE proof) for a one-hour access token and a 90-day refresh token (`/oauth/token`). These tokens have the same limits as one created by hand. The **Authorised connectors** box lists them; **Remove** cuts the access at once. Each authorisation and each removal is noted in the activity log.
 
+**Several trees**: a connector or a token opens a single tree. To connect another one, open it and use the address in its box, for example `https://genealogy.example.org/arbres/cousins/api/mcp`. Give the connector a name that tells them apart ("Stemma84 cousins").
+
 ### With a token (Claude app on a computer)
 
 **Settings → AI access**, **Connecting Claude, step by step** box. Just after a token is created, the texts to copy are **already filled in** there with your server's address and the token; you only have to follow the numbered steps. The screen's "?" button says it all again.

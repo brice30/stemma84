@@ -23,3 +23,5 @@ The same explanations are in the application: the **?** button next to the title
 ## Taking part
 
 A problem, an idea? Open an [issue](https://github.com/brice30/stemma84/issues), in English or French, describing what you expected and what happened. **No real data** (names, records, a GEDCOM of your tree): a made-up example is enough.
+
+Stemma84 is free and will stay so. To help it move forward: [contribute and support the project](https://github.com/brice30/stemma84/blob/main/README.en.md#contribute-and-support-the-project).

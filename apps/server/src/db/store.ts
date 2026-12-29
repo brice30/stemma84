@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "./database.ts";
+import { deviceOf, setDevice } from "../tree/write.ts";
 
 /** Base à utiliser pendant la requête en cours, quand ce n'est pas la vraie (lecteurs). */
 export const requestDatabase = new AsyncLocalStorage<DatabaseSync>();
@@ -45,6 +46,7 @@ export class Store {
    */
   swap(replace: (file: string) => void): void {
     if (this.file === ":memory:") throw new Error("An in-memory database cannot be replaced");
+    const device = deviceOf(this.#db);
     this.#db.close();
     try {
       // WAL side files belong to the old database: they must not be replayed on the new one.
@@ -53,6 +55,7 @@ export class Store {
       replace(this.file);
     } finally {
       this.#db = openDatabase(this.file);
+      setDevice(device, this.#db);
       // Arbre remplacé d'un bloc : le portable devra le recopier (voir sync/hub.ts).
       this.#db
         .prepare("INSERT INTO sync_meta (key, value) VALUES ('epoch', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")

@@ -15,6 +15,7 @@
  * leur avancement sur GET /api/desktop/sync.
  */
 import { createHash } from "node:crypto";
+import { TREE_PATH } from "../trees/paths.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FastifyPluginAsync } from "fastify";
@@ -23,7 +24,7 @@ import type { ServerConfig } from "../config.ts";
 import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
-import { currentDevice, setDevice, transaction } from "../tree/write.ts";
+import { deviceOf, setDevice, transaction } from "../tree/write.ts";
 import { SYNC_KEY_PREFIX, SYNC_TABLES, followMediaPath, getMeta, isSyncTable, lastSeq, mediaFile, setMeta, treeEpoch, upsertRow, type Row, type SyncTable } from "./common.ts";
 
 /** Appel au serveur de référence ; remplacé dans les tests. */
@@ -88,7 +89,7 @@ export const syncClientRoutes =
     const db = () => store.realDb;
     // Le portable déjà relié signe ses modifications de son nom d'appareil.
     const tag = getMeta(db(), "device_tag");
-    if (tag) setDevice(tag);
+    if (tag) setDevice(tag, db());
     let job: SyncJob | null = null;
 
     const remote = async (pathAndQuery: string, init: { method?: string; body?: unknown } = {}) => {
@@ -179,7 +180,7 @@ export const syncClientRoutes =
           setMeta(d, "last_sync_at", new Date().toISOString());
         }),
       );
-      setDevice(snapshot.device.tag);
+      setDevice(snapshot.device.tag, db());
       const files = await fetchMissingFiles(j, url, key);
       const received = Object.values(snapshot.tables).reduce((n, rows) => n + rows.length, 0);
       return { sent: 0, received, conflicts: 0, filesSent: 0, filesReceived: files.received, missingFiles: files.failed };
@@ -294,7 +295,7 @@ export const syncClientRoutes =
         connected: Boolean(getMeta(d, "remote_url")),
         server: getMeta(d, "remote_url"),
         deviceName: getMeta(d, "device_name"),
-        device: currentDevice(),
+        device: deviceOf(d),
         lastSyncAt: getMeta(d, "last_sync_at"),
         pending,
         needsCopy: Boolean(getMeta(d, "needs_copy")) || (Boolean(getMeta(d, "remote_url")) && getMeta(d, "local_epoch") !== treeEpoch(d)),
@@ -310,7 +311,8 @@ export const syncClientRoutes =
       try {
         const parsed = new URL(String(body.url ?? "").trim());
         if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
-        url = parsed.origin;
+        // L'adresse d'un autre arbre du serveur garde son chemin (« https://…/arbres/cousins »).
+        url = parsed.origin + (TREE_PATH.exec(parsed.pathname)?.[0] ?? "");
       } catch {
         return reply.code(400).send({ error: "bad_url" });
       }

@@ -5,6 +5,7 @@
  * disk first, and its images are stored after the tree, with their progress.
  * Below, the export: GEDCOM 5.5.1 or 7.0, alone or with the images, with a choice of what goes in.
  */
+import { apiUrl } from "../treeBase.ts";
 import { useState, type DragEvent } from "react";
 import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
 import { api, uploadFile } from "../api.ts";
@@ -257,7 +258,7 @@ function ExportPanel() {
       for (const part of ["private", "living", "notes", "sources", "research"] as const) if (!parts[part]) query.set(part, "without");
       if (version === "7") query.set("version", "7");
       query.set("media", parts.media ? mediaAs : "none");
-      const response = await fetch(`/api/gedcom/export?${query}`, { credentials: "same-origin" });
+      const response = await fetch(apiUrl(`/api/gedcom/export?${query}`), { credentials: "same-origin" });
       if (!response.ok) throw new Error(String(response.status));
       const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "stemma84.ged";
       const url = URL.createObjectURL(await response.blob());

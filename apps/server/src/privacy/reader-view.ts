@@ -46,7 +46,7 @@ const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_lo
 const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 
 /** Une copie par combinaison de choix utilisée, toutes tirées du même état de l'arbre. */
-let cache: { source: DatabaseSync; fingerprint: string; copies: Map<string, DatabaseSync> } | null = null;
+const caches = new WeakMap<DatabaseSync, { fingerprint: string; copies: Map<string, DatabaseSync> }>();
 
 /** Empreinte de l'état de l'arbre : nombre de lignes et dernière modification de chaque table. */
 function fingerprint(db: DatabaseSync): string {
@@ -59,9 +59,11 @@ function fingerprint(db: DatabaseSync): string {
 /** La copie pour un lecteur, refaite seulement si l'arbre a changé depuis la dernière. */
 export function readerDatabase(db: DatabaseSync, shows: ReaderShows = SHOWS_NOTHING_MORE): DatabaseSync {
   const f = fingerprint(db);
-  if (!cache || cache.source !== db || cache.fingerprint !== f) {
+  let cache = caches.get(db);
+  if (!cache || cache.fingerprint !== f) {
     for (const old of cache?.copies.values() ?? []) old.close();
-    cache = { source: db, fingerprint: f, copies: new Map() };
+    cache = { fingerprint: f, copies: new Map() };
+    caches.set(db, cache);
   }
   const key = [shows.living, shows.privatePeople, shows.privateActs].map(Number).join("");
   let copy = cache.copies.get(key);

@@ -23,6 +23,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
 - **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
+- **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.
 - Automatic **backups**, accounts, two-factor authentication.
 - **Windows application**, usable on a PC without the Internet, on its own or synchronised with the server.
@@ -59,7 +60,11 @@ The project's working notes (interface design, roadmap, technical decisions, con
 
 Stemma84 is developed by an amateur genealogist, in their spare time, with the help of **Claude**, Anthropic's AI assistant. The author is not a professional developer: they define the software and check each screen and rule, and Claude writes the code.
 
-**Feedback is welcome**: bug reports, ideas, feature requests. Open an *issue*, in English or French, describing what you expected and what happened. Please attach **no real personal data** (names, records, a GEDCOM of your tree): a made-up example is enough. Donations are welcome too: they pay for the Claude subscription that keeps the project moving.
+## Contribute and support the project
+
+**Feedback is welcome**: bug reports, ideas, feature requests. Open an *issue*, in English or French, describing what you expected and what happened. Please attach **no real personal data** (names, records, a GEDCOM of your tree): a made-up example is enough.
+
+**Supporting the project**: Stemma84 is free and will stay so. Donations are welcome: they pay for the Claude subscription that keeps the project moving.
 
 ## Reference data
 

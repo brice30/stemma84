@@ -76,4 +76,5 @@ Puis :
 - [x] **Interface en anglais** : langue choisie par appareil (Réglages → Affichage, écran de connexion), dates et liens de parenté en anglais, dates tapées dans les deux langues.
 - [x] **Registres matricules** : formulaire qui suit la fiche matricule, rangé dans deux notes (service militaire, description physique) ; Claude sait les lire. Voir [saisie.md](saisie.md#le-registre-matricule).
 - [x] **Articles de presse** : journal, date du numéro, page, colonne, genre ; indices lus dans les liens Gallica et RetroNews ; personnes nommées reliées avec leur rôle ; articles sur la chronologie ; consignes de lecture pour Claude. Voir [saisie.md](saisie.md#les-articles-de-presse).
+- [x] **Plusieurs arbres indépendants** sur le même serveur ou dans l'application Windows : personnes, images, comptes, partages, accès de l'IA et sauvegardes séparés. Voir [architecture.md](architecture.md), « Plusieurs arbres ».
 - [ ] Articles de presse en PDF (numéro entier) : ouvrir la bonne page et en tirer l'article.

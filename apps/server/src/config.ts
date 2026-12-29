@@ -23,6 +23,17 @@ export interface ServerConfig {
   host: string;
   /** Folder holding the database and the media files. Must be persistent (a Docker volume). */
   dataDir: string;
+  /**
+   * Chemin de cet arbre dans l'adresse : "" pour le premier, « /arbres/cousins »
+   * pour un autre (trees/host.ts).
+   */
+  basePath: string;
+  /** Ce que tous les arbres partagent : pays téléchargés, cache des images. Le dossier de données du premier. */
+  sharedDir: string;
+  /** Cookie de session, propre à chaque arbre : ouvrir l'un ne déconnecte pas de l'autre. */
+  sessionCookie: string;
+  /** Décalage de la sauvegarde quotidienne, en minutes : les arbres se sauvegardent l'un après l'autre. */
+  backupOffsetMinutes: number;
   /** Folder of the media files (inside dataDir). */
   mediaDir: string;
   /**
@@ -126,6 +137,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     port,
     host: env.STEMMA_HOST ?? "127.0.0.1",
     dataDir,
+    basePath: "",
+    sharedDir: dataDir,
+    sessionCookie: "stemma84_session",
+    backupOffsetMinutes: 0,
     mediaDir: path.join(dataDir, "media"),
     importDir: path.join(dataDir, "import"),
     webDir: env.STEMMA_WEB_DIR ? path.resolve(env.STEMMA_WEB_DIR) : null,

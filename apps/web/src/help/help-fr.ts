@@ -138,6 +138,8 @@ Tout le reste de la personne 2 passe à la personne 1 : autres événements, not
 ## Se déplacer
 - **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; le troisième bouton montre tout.
 - **Un clic** sur une carte centre l'arbre sur elle et ouvre sa fiche à côté ; **un double-clic** ouvre la fiche en grand, en mode Modifier. La **croix** de la fiche, ou un clic sur le **fond de l'arbre**, la referme.
+- **Largeur de la fiche** : faites glisser la petite barre entre l'arbre et la fiche ; un double-clic dessus rend la largeur d'origine. Le choix est retenu sur l'appareil.
+- **Personne précédente**, sous le nom, revient à la personne qui était au centre avant ; la flèche à côté repart dans l'autre sens. Dans l'affichage complet, elles ramènent aux personnes que vous avez regardées. Les flèches tout en haut de l'écran, elles, changent d'écran.
 - **Individu principal** recentre l'arbre sur vous ; **Définir comme individu principal** fait de la personne au centre le point de départ (Sosa 1).
 
 ## Ajouter des proches
@@ -624,6 +626,35 @@ En plus du mot de passe, un code à 6 chiffres donné par une application de vot
 À chaque connexion, Stemma84 demandera ensuite le code du moment.`,
 
   // ---------------------------------------------------------------------------
+  "help.settings.trees.title": "Plusieurs arbres",
+  "help.settings.trees.body": `Stemma84 peut contenir plusieurs arbres sans rapport entre eux, sur le serveur comme dans l'application Windows. Par exemple le vôtre et celui d'une belle-famille.
+
+## Ajouter un arbre
+1. Écrivez son nom dans **Ajouter un arbre**, puis **Créer l'arbre**.
+2. **Ouvrir** : l'arbre est vide, prêt pour la saisie ou l'import d'un fichier GEDCOM.
+3. Dès qu'il y a deux arbres, une liste en haut de l'écran permet de passer de l'un à l'autre.
+
+## Ce qui est séparé
+Rien ne passe d'un arbre à l'autre :
+- les personnes, les actes, les images, les lieux et les recherches ;
+- les comptes de la famille et les liens de partage : un cousin invité dans un arbre ne voit pas les autres ;
+- l'accès de l'IA : un connecteur ou un jeton par arbre ;
+- les réglages, les sauvegardes et la synchronisation d'un portable.
+
+Seul **votre compte de propriétaire** est le même partout, avec le même mot de passe. Les pays téléchargés sont partagés aussi, pour ne pas les télécharger deux fois.
+
+## Supprimer un arbre
+**Supprimer** demande de taper le nom de l'arbre, puis le met de côté : **Remettre** le fait revenir. **Effacer pour de bon** l'enlève du disque, avec ses images ; seules ses sauvegardes restent. L'arbre principal ne se supprime pas.
+
+Les arbres se gèrent avec le compte propriétaire de l'arbre principal.`,
+  "help.settings.about.title": "À propos",
+  "help.settings.about.body": `La version installée, la documentation et le code source de Stemma84.
+
+Dans l'application Windows, **Rechercher une mise à jour** dit si une version plus récente existe. L'application le vérifie aussi une fois par jour ; cela se coupe dans le menu **Aide → Vérifier chaque jour**.
+
+Stemma84 est libre et gratuit. Pour participer :
+- **Signaler un problème, proposer une idée** ouvre la page des demandes sur GitHub. N'y mettez aucune donnée réelle (noms, actes, fichier GEDCOM).
+- **Soutenir le projet** ouvre la page qui explique comment aider. Rien n'est jamais demandé pour utiliser Stemma84.`,
   "help.settings.sync.title": "Synchroniser un portable (travail hors ligne)",
   "help.settings.sync.body": `L'**application Windows** garde sur un portable une copie complète de l'arbre et des images, pour travailler sans connexion (en salle d'archives), puis tout renvoyer au serveur.
 
@@ -639,6 +670,8 @@ La synchronisation est **facultative** : sans serveur, l'application Windows fon
 3. Travaillez, même hors ligne. De retour en ligne, cliquez sur **Synchroniser** : vos modifications partent, celles du serveur arrivent.
 
 **Conflits** : si un même champ a été modifié des deux côtés entre deux synchronisations, la modification la plus récente l'emporte, et l'autre est rangée dans **Conflits** (sur le serveur), où **Rétablir** la remet.
+
+**Plusieurs arbres** : chaque arbre se relie à part. Utilisez l'adresse affichée avec la clé, elle désigne le bon arbre.
 
 Si l'arbre du serveur est remplacé (restauration, import GEDCOM), le portable propose de **recopier** l'arbre.`,
 

@@ -56,9 +56,8 @@ const TOKEN_FORBIDDEN = [
   "/api/tokens",
   "/api/oauth",
   "/api/backups",
+  "/api/trees",
 ];
-
-export const SESSION_COOKIE = "stemma84_session";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -151,7 +150,7 @@ export function identify(
     }
     return;
   }
-  const cookie = readCookie(request, SESSION_COOKIE);
+  const cookie = readCookie(request, config.sessionCookie);
   if (!cookie) return;
   const session = findSession(db, cookie);
   const user = session ? findUserById(db, session.userId) : null;

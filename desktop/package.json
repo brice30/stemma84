@@ -1,6 +1,6 @@
 {
   "name": "stemma84-desktop",
-  "version": "0.30.1",
+  "version": "0.31.0",
   "productName": "Stemma84",
   "private": true,
   "description": "Stemma84 pour Windows : le serveur et l'interface sur le portable, pour travailler hors ligne et synchroniser.",
@@ -22,7 +22,7 @@
     "productName": "Stemma84",
     "copyright": "Stemma84 — licence AGPL-3.0-or-later",
     "directories": { "output": "release" },
-    "files": ["main.cjs", "loading.html", "package.json"],
+    "files": ["main.cjs", "update.cjs", "loading.html", "package.json"],
     "extraResources": [
       { "from": "build/server", "to": "server" },
       { "from": "build/web", "to": "web" },
@@ -33,6 +33,7 @@
       "artifactName": "Stemma84-Setup-${version}.exe"
     },
     "nsis": {
+      "include": "installer.nsh",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

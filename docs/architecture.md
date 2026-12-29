@@ -43,9 +43,21 @@ Tout ce qui appartient à l'utilisateur est dans **un seul dossier** (`/data` da
 data/
   stemma84.db        base SQLite
   media/             fichiers, classés par type puis par département (voir nommage-des-medias.md)
+  arbres/<id>/       un autre arbre : sa base, ses médias, son nom (arbre.json)
+  arbres-supprimes/  arbres mis de côté, à remettre ou à effacer
 ```
 
 Sauvegarder ce dossier suffit à tout sauvegarder.
+
+## Plusieurs arbres
+
+Un seul processus sert tous les arbres, sur un seul port. `TreeHost` (`apps/server/src/trees/host.ts`) ouvre pour chacun une instance complète : configuration, base, sauvegardes, serveur Fastify. Aucune requête ne peut donc mélanger deux arbres.
+
+- L'arbre principal reste à la racine (`/`), dans le dossier de données lui-même : une installation existante ne change pas. Les autres sont à `/arbres/<id>/`, interface et API comprises.
+- Chaque arbre a son cookie de session, ses comptes, ses jetons et ses clés de synchronisation. Seul le compte du propriétaire est recopié d'un arbre à l'autre (même identifiant, même mot de passe).
+- Sont partagés : les pays téléchargés et la file de traitement des images, pour ménager la mémoire. Les sauvegardes quotidiennes sont décalées de 10 minutes par arbre.
+- Un arbre qui ne s'ouvre pas (base abîmée) est signalé et n'empêche pas les autres de démarrer.
+- L'API `/api/trees` est réservée au propriétaire de l'arbre principal et refusée aux jetons de l'IA.
 
 ## Droits d'accès
 

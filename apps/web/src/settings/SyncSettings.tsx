@@ -6,6 +6,7 @@
  * Dans l'application Windows : relier le portable au serveur, puis « Synchroniser ».
  * Fonctionnement : docs/synchronisation.md.
  */
+import { TREE_BASE } from "../treeBase.ts";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { IconRefresh } from "@tabler/icons-react";
 import { ApiError, api, type User } from "../api.ts";
@@ -231,6 +232,9 @@ function DevicesPanel() {
     <div className="card">
       <h2>{t("sync.devicesTitle")}</h2>
       <p className="hint">{t("sync.devicesHint")}</p>
+      <p>
+        {t("sync.addressToEnter")} <code>{`${location.origin}${TREE_BASE}`}</code>
+      </p>
       {devices.length > 0 && (
         <table className="table accounts-table">
           <thead>

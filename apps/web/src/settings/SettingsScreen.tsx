@@ -14,20 +14,22 @@ import { ActivitySettings, DevicesSettings, SecuritySettings } from "./SecurityS
 import { HelpButton } from "../help/HelpButton.tsx";
 import { SyncSettings } from "./SyncSettings.tsx";
 import { DictionariesSettings } from "./DictionariesSettings.tsx";
+import { TreesSettings } from "./TreesSettings.tsx";
+import { AboutSettings } from "./AboutSettings.tsx";
 import { CountrySettings } from "./CountrySettings.tsx";
 
-export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "dictionaries" | "places" | "security" | "devices" | "activity" | "display";
+export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "dictionaries" | "places" | "security" | "devices" | "activity" | "display" | "trees" | "about";
 
 export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User; initialTab?: SettingsTab; onUserChanged: () => void }) {
   const owner = user.role === "owner";
   // Un lien de partage n'a ni mot de passe ni appareils à gérer.
   const tabs: SettingsTab[] = owner
-    ? ["backups", "sync", "accounts", "tokens", "dictionaries", "places", "display", "security", "devices", "activity"]
+    ? ["backups", "trees", "sync", "accounts", "tokens", "dictionaries", "places", "display", "security", "devices", "activity", "about"]
     : user.kind === "link"
-      ? ["display"]
+      ? ["display", "about"]
       : user.role === "editor"
-        ? ["display", "dictionaries", "sync", "security", "devices"]
-        : ["display", "security", "devices"];
+        ? ["display", "dictionaries", "sync", "security", "devices", "about"]
+        : ["display", "security", "devices", "about"];
   const [tab, setTab] = useState<SettingsTab>(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]!);
   return (
     <>
@@ -42,6 +44,8 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
         ))}
       </div>
       {tab === "backups" && <BackupSettings />}
+      {tab === "trees" && <TreesSettings />}
+      {tab === "about" && <AboutSettings />}
       {tab === "sync" && <SyncSettings user={user} />}
       {tab === "accounts" && <AccountsSettings />}
       {tab === "tokens" && (

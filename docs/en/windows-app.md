@@ -13,9 +13,17 @@ It is the same interface and the same server as on the NAS: nothing new to learn
 1. Open the repository's releases page: <https://github.com/brice30/stemma84/releases>.
 2. Download `Stemma84-Setup-<version>.exe` from the latest version.
 3. Run it. The installer is **not signed**: Windows shows "Windows protected your PC". Click **More info**, then **Run anyway**.
-4. It is installed for the current user (no need to be an administrator). A "Stemma84" shortcut is created on the desktop.
+4. It is installed for the current user (no need to be an administrator). A "Stemma84" shortcut is created on the desktop. The last page offers to start the application and recalls, with a link, how to take part in the project or support it; nothing opens without a click.
 
 To update, download and run the installer of the new version. The data stays in place.
+
+### Knowing whether the application is up to date
+
+- **By itself**: at launch, once a day at most, the application looks for a new version. It only speaks up if there is one, and offers to download it, see what's new, come back later or skip that version.
+- **On request**: **Help → Check for updates** menu, or the button in **Settings → About**.
+- To turn the automatic check off: untick **Help → Check every day**.
+
+Nothing is installed without you: the file is downloaded in the browser, and you run it after closing Stemma84. The application only reads the number of the latest version on GitHub; it sends nothing about your tree or your account. Without a connection, the check is skipped silently.
 
 ### On a PC without an Internet connection
 
@@ -60,11 +68,16 @@ Then, as you prefer:
 
 The server's version must know how to synchronise (0.18.0 or later).
 
+## Several trees
+
+The application can hold several independent trees, with or without a server: **Settings → Trees**, then **Add a tree**. You move from one to another with the list at the top of the screen, and the application reopens the last one used. Each tree has its own images and backups, and can be linked to a server separately from the others (one tree on its own, another one synchronised).
+
 ## What needs the Internet
 
 Everything else works without a connection. Only these need one:
 - the **base maps** of the Places screen (OpenStreetMap, IGN): offline, the background stays empty, a message says so, and the places are still shown;
 - **synchronising** with a server;
+- **checking for updates**;
 - **Claude** (AI), which works from the Internet;
 - links to archive websites and the **Help → Online documentation** menu (the help of each screen is inside the application).
 
@@ -73,6 +86,8 @@ Everything else works without a connection. Only these need one:
 In `%APPDATA%\Stemma84\donnees`:
 - `stemma84.db`: the database;
 - `media\`: the images;
+- `arbres\<name>\`: the other trees, each with its database and images;
+- `arbres-supprimes\`: deleted trees, until they are erased;
 - the automatic backups;
 - `stemma84.log`: the log.
 

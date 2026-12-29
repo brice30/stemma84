@@ -102,7 +102,7 @@ Les anniversaires et toute tuile qui touche aux personnes vivantes ne sont montr
 
 ## Vue arbre
 
-Navigation : **un clic centre** l'arbre sur la personne, **un double-clic ouvre** sa fiche. Zoom et déplacement libres, à la souris comme au doigt (iPad).
+Navigation : **un clic centre** l'arbre sur la personne, **un double-clic ouvre** sa fiche. Zoom et déplacement libres, à la souris comme au doigt (iPad). **Personne précédente** revient à celle qui était au centre avant, sans quitter l'arbre.
 
 Deux affichages, au choix :
 
@@ -123,6 +123,10 @@ Deux affichages, au choix :
 - La date et le lieu du mariage sur le trait qui relie le couple.
 
 Les deux affichages suivent le thème clair ou sombre du système.
+
+## Plusieurs arbres
+
+Réglages → **Arbres** : liste, ajout, nom, suppression (confirmée en tapant le nom, et réversible). La liste de choix dans la barre du haut n'apparaît qu'à partir de deux arbres, pour ne rien ajouter à qui n'en a qu'un. Le nom de l'arbre est aussi dans le titre de l'onglet du navigateur.
 
 ## L'aide intégrée
 

@@ -47,6 +47,8 @@ import { placeMapRoutes } from "./routes/places.ts";
 import { dictionaryRoutes } from "./routes/dictionaries.ts";
 import { familyRoutes, relativeRoutes } from "./routes/family.ts";
 import { citationRoutes, repositoryRoutes, sourceRoutes } from "./routes/sources.ts";
+import { treesRoutes, shareOwnerAccount } from "./routes/trees.ts";
+import type { TreeHost } from "./trees/host.ts";
 import { syncHubRoutes } from "./sync/hub.ts";
 import { syncClientRoutes } from "./sync/client.ts";
 
@@ -54,6 +56,10 @@ export interface AppDependencies {
   config: ServerConfig;
   store: Store;
   backups: BackupService;
+  /** Les autres arbres du serveur (trees/host.ts) ; absent : un seul arbre, sans écran pour en ajouter. */
+  trees?: TreeHost;
+  /** File des images, commune à tous les arbres : la machine n'en traite pas plus parce qu'il y a plus d'arbres. */
+  images?: ImageJobs;
 }
 
 /**
@@ -77,7 +83,7 @@ function registerErrorHandler(app: FastifyInstance): void {
   });
 }
 
-export async function buildApp({ config, store, backups }: AppDependencies): Promise<FastifyInstance> {
+export async function buildApp({ config, store, backups, trees, images: sharedImages }: AppDependencies): Promise<FastifyInstance> {
   // Titres standard des sources : rattrape les bases d'avant cette règle (sans effet ensuite).
   transaction(store.db, () => refreshSourceTitles(store.db));
   // Noms des images d'actes : suivent ce que montre leur source (rattrape aussi les anciens noms).
@@ -154,12 +160,12 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(citationRoutes(store), { prefix: "/api/citations" });
   await app.register(noteRoutes(store), { prefix: "/api/notes" });
   await app.register(placeRoutes(store), { prefix: "/api/places" });
-  await app.register(placeMapRoutes(store, undefined, config.dataDir), { prefix: "/api/places" });
+  await app.register(placeMapRoutes(store, undefined, config.sharedDir), { prefix: "/api/places" });
   await app.register(portraitRoutes(store, config.mediaDir), { prefix: "/api/persons" });
   // Une image à la fois, dans un processus à part, avec un cache sur disque (media/image-jobs.ts).
-  const images = new ImageJobs({ cacheDir: path.join(config.dataDir, "cache", "images"), cacheMb: config.imageCacheMb });
-  app.addHook("onClose", async () => images.close());
-  if (process.env.NODE_ENV !== "test") {
+  const images = sharedImages ?? new ImageJobs({ cacheDir: path.join(config.sharedDir, "cache", "images"), cacheMb: config.imageCacheMb });
+  if (!sharedImages) app.addHook("onClose", async () => images.close());
+  if (process.env.NODE_ENV !== "test" && !config.basePath) {
     const c = images.capacity;
     app.log.info(`Images : ${c.memoryMb} Mo de mémoire (${c.memorySource === "container" ? "limite du conteneur" : c.memorySource === "setting" ? "STEMMA_IMAGE_MEMORY_MB" : "machine"}), ${c.cpus} cœur(s) ; moteur ${c.engine}, ${images.slots} image(s) à la fois, ${c.maxMegapixels} millions de pixels au plus.`);
   }
@@ -184,6 +190,11 @@ export async function buildApp({ config, store, backups }: AppDependencies): Pro
   await app.register(syncHubRoutes(store, config.mediaDir), { prefix: "/api/sync" });
   // Application Windows : relier le portable au serveur et synchroniser (sync/client.ts).
   if (config.desktop) await app.register(syncClientRoutes(store, config, backups), { prefix: "/api/desktop" });
+
+  if (trees) {
+    await app.register(treesRoutes(trees, config), { prefix: "/api/trees" });
+    shareOwnerAccount(app, trees, config);
+  }
 
   if (config.webDir) {
     // Production: the same server delivers the web app, so only one port is

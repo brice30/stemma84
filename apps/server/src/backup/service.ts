@@ -697,8 +697,14 @@ export class BackupService {
   start(): void {
     const s = this.#readStatus();
     const last = s.lastSuccessAt ? Date.parse(s.lastSuccessAt) : 0;
-    if (Date.now() - last > 26 * 3600_000) this.#schedule(new Date(Date.now() + 60_000), true);
-    else this.#schedule(nextDailyRun(new Date(), this.#config.backupTime));
+    if (Date.now() - last > 26 * 3600_000) this.#schedule(new Date(Date.now() + 60_000 + this.#config.backupOffsetMinutes * 60_000), true);
+    else this.#schedule(this.#nextDaily());
+  }
+
+  /** L'heure réglée, plus le décalage de cet arbre. */
+  #nextDaily(): Date {
+    const offset = this.#config.backupOffsetMinutes * 60_000;
+    return new Date(nextDailyRun(new Date(Date.now() - offset), this.#config.backupTime).getTime() + offset);
   }
 
   #schedule(at: Date, catchUp = false): void {
@@ -707,12 +713,12 @@ export class BackupService {
       const last = this.#readStatus().lastSuccessAt;
       if (catchUp && last && Date.now() - Date.parse(last) < 26 * 3600_000) {
         // A backup was made in the meantime (by hand): no need to catch up.
-        this.#schedule(nextDailyRun(new Date(), this.#config.backupTime));
+        this.#schedule(this.#nextDaily());
         return;
       }
       this.backup("daily", "sauvegarde quotidienne")
         .catch(() => {}) // recorded in status.json and the activity log
-        .finally(() => this.#schedule(nextDailyRun(new Date(), this.#config.backupTime)));
+        .finally(() => this.#schedule(this.#nextDaily()));
     }, Math.max(0, at.getTime() - Date.now()));
     this.#timer.unref();
   }

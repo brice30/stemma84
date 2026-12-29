@@ -1,28 +1,16 @@
 /**
- * Entry point: reads the configuration, opens the database, starts the daily
- * backup and listens. Run with `npm run dev:server` (development) or
+ * Entry point: reads the configuration, opens the family trees, listens and
+ * starts the daily backups. Run with `npm run dev:server` (development) or
  * `node src/index.ts`. Node.js 24 runs TypeScript files directly, so there is
  * no build step.
  */
-import path from "node:path";
 import { loadConfig } from "./config.ts";
-import { Store } from "./db/store.ts";
-import { BackupService } from "./backup/service.ts";
-import { buildApp } from "./app.ts";
-import { copyBeforeUpgrade, rememberVersion } from "./db/before-upgrade.ts";
-import { SERVER_VERSION } from "./routes/health.ts";
-import { mkdirSync } from "node:fs";
+import { TreeHost } from "./trees/host.ts";
 
 const config = loadConfig();
-// Nouvelle version : copie de la base avant que les migrations ne la modifient.
-mkdirSync(config.dataDir, { recursive: true });
-const copy = copyBeforeUpgrade(config.dataDir, SERVER_VERSION);
-if (copy) console.log(`Nouvelle version ${SERVER_VERSION} : base copiée dans ${copy}`);
-const store = new Store(path.join(config.dataDir, "stemma84.db"));
-let log: (message: string) => void = console.log;
-const backups = new BackupService(store, config, (message) => log(message));
-const app = await buildApp({ config, store, backups });
-log = (message) => app.log.info(message);
+// Tous les arbres du serveur : le premier, dans le dossier de données, et ceux de arbres/.
+const trees = await TreeHost.start(config);
+const { app } = trees.main;
 
 if (!config.trustProxy && config.host !== "127.0.0.1") {
   app.log.warn("STEMMA_TRUST_PROXY is not set: if the server is reached through a reverse proxy, set it to the proxy's address.");
@@ -43,19 +31,9 @@ async function stop(signal: string): Promise<void> {
     process.exit(1);
   }, STOP_LIMIT_MS).unref();
   try {
-    await app.close();
+    await trees.close();
   } catch (error) {
-    app.log.error(error, "Erreur à la fermeture du serveur web.");
-  }
-  try {
-    await backups.stop();
-  } catch (error) {
-    app.log.error(error, "Erreur à l'arrêt des sauvegardes.");
-  }
-  try {
-    store.close();
-  } catch (error) {
-    app.log.error(error, "Erreur à la fermeture de la base.");
+    app.log.error(error, "Erreur à la fermeture des arbres.");
   }
   process.exit(0);
 }
@@ -66,6 +44,5 @@ parentPort?.on("message", (e) => {
   if (e.data === "stop") void stop("Fermeture de l'application");
 });
 
-backups.start();
 await app.listen({ port: config.port, host: config.host });
-rememberVersion(config.dataDir, SERVER_VERSION);
+trees.started();

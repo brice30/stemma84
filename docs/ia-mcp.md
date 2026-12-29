@@ -44,6 +44,8 @@ Les libellés de claude.ai peuvent varier un peu. Avec un abonnement Team ou Ent
 
 Ce qui se passe derrière (OAuth 2.1, comme le demande le protocole MCP) : Claude lit la description du serveur (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`), s'inscrit (`/oauth/register`), vous envoie sur la page d'autorisation (`/oauth/authorize`), puis échange le code reçu (preuve PKCE) contre un jeton d'accès d'une heure et un jeton de renouvellement de 90 jours (`/oauth/token`). Ces jetons ont les mêmes limites qu'un jeton créé à la main. Le cadre **Connecteurs autorisés** les liste ; **Retirer** coupe l'accès aussitôt. Chaque autorisation et chaque retrait sont notés dans le journal d'activité.
 
+**Plusieurs arbres** : un connecteur ou un jeton n'ouvre qu'un seul arbre. Pour en brancher un autre, ouvrez-le et reprenez l'adresse de son cadre, par exemple `https://genealogie.example.org/arbres/cousins/api/mcp`. Donnez au connecteur un nom qui les distingue (« Stemma84 cousins »).
+
 ### Avec un jeton (application Claude sur ordinateur)
 
 **Réglages → Accès de l'IA**, cadre **Brancher Claude, étape par étape**. Juste après la création d'un jeton, les textes à copier y sont **déjà remplis** avec l'adresse de votre serveur et le jeton ; il n'y a plus qu'à suivre les étapes numérotées. Le bouton « ? » de l'écran redit tout cela.

@@ -48,7 +48,7 @@ import {
   type Session,
   type UserRow,
 } from "../auth/accounts.ts";
-import { pendingObligation, requireRole, SESSION_COOKIE } from "../auth/guard.ts";
+import { pendingObligation, requireRole } from "../auth/guard.ts";
 import { passwordProblem, spendPasswordTime, verifyPassword } from "../security/crypto.ts";
 import { checkTotp, newTotpSecret, otpauthUrl } from "../security/totp.ts";
 
@@ -59,8 +59,8 @@ function field(request: FastifyRequest, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-function setSessionCookie(request: FastifyRequest, reply: FastifyReply, token: string, maxAgeSeconds: number | null) {
-  const parts = [`${SESSION_COOKIE}=${token}`, "Path=/", "HttpOnly", "SameSite=Strict"];
+export function setSessionCookie(request: FastifyRequest, reply: FastifyReply, name: string, token: string, maxAgeSeconds: number | null) {
+  const parts = [`${name}=${token}`, "Path=/", "HttpOnly", "SameSite=Strict"];
   // Secure cookies are only sent over HTTPS; on a plain-HTTP local network
   // the browser would drop them, so the flag follows the actual protocol.
   if (request.protocol === "https") parts.push("Secure");
@@ -68,8 +68,8 @@ function setSessionCookie(request: FastifyRequest, reply: FastifyReply, token: s
   void reply.header("Set-Cookie", parts.join("; "));
 }
 
-function clearSessionCookie(reply: FastifyReply) {
-  void reply.header("Set-Cookie", `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+function clearSessionCookie(reply: FastifyReply, name: string) {
+  void reply.header("Set-Cookie", `${name}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
 }
 
 function describeSession(s: Session, current?: Session) {
@@ -95,7 +95,7 @@ export const authRoutes =
         userAgent: request.headers["user-agent"],
         ip: request.ip,
       });
-      setSessionCookie(request, reply, token, remember ? config.sessionDays * 24 * 3600 : null);
+      setSessionCookie(request, reply, config.sessionCookie, token, remember ? config.sessionDays * 24 * 3600 : null);
       audit(store.db, { action: "login", userId: user.id, username: user.username, ip: request.ip, detail: { remember } });
       const u = publicUser(user);
       return { user: u, csrfToken: session.csrfToken, obligation: pendingObligation(u, config) };
@@ -184,7 +184,7 @@ export const authRoutes =
     app.post("/logout", async (request, reply) => {
       if (request.session) deleteSession(store.db, request.session.id, request.session.userId);
       if (request.user) audit(store.db, { action: "logout", userId: request.user.id, username: request.user.username, ip: request.ip });
-      clearSessionCookie(reply);
+      clearSessionCookie(reply, config.sessionCookie);
       return { ok: true };
     });
 

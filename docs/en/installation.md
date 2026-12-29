@@ -157,6 +157,14 @@ If sharp cannot load (unexpected machine), or with `STEMMA_IMAGE_ENGINE=js`, Ste
 
 Open the server's address: the application asks you to create the **owner account**. There is no default password.
 
+## Several trees
+
+A single container can hold several independent trees: **Settings → Trees → Add a tree**. Nothing needs changing in the container or the reverse proxy: the port and the address stay the same, and each added tree is at `https://genealogy.example.org/arbres/<name>/`.
+
+- Data: `<data>/arbres/<name>/`, and `<data>/arbres-supprimes/` for those you delete.
+- Backups: `<backups>/arbres/<name>/`.
+- Each open tree takes a little memory. On a small NAS a few trees are no problem; avoid creating dozens.
+
 ## On a Windows laptop (offline)
 
 To work without a connection, install the Windows application on the laptop and link it to the server: see [windows-app.md](windows-app.md) and [synchronisation.md](synchronisation.md). The server must be version 0.18.0 or later.
