@@ -540,7 +540,7 @@ Un compte ou un lien peut n'ouvrir qu'une partie de l'arbre : choisissez **Une b
 
 Le reste est invisible et interdit. Un éditeur limité modifie les fiches, les événements, les sources et les images de sa branche, et y ajoute des parents, conjoints et enfants, qui entrent d'eux-mêmes dans la branche. Il n'a pas l'import GEDCOM, l'historique, les fusions, ni les réglages communs (lieux, dictionnaires). Vous retrouvez et annulez ses modifications dans **Suivi → Historique des modifications**.
 
-À savoir : un acte commun à deux branches se lit en entier, avec les noms qu'il contient. Si la personne de départ est supprimée de l'arbre, l'accès ne montre plus rien : choisissez-en une autre. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
+À savoir : un acte commun à deux branches se lit en entier, avec les noms qu'il contient. Si la personne de départ est supprimée de l'arbre, ou si vous remplacez tout l'arbre par un import GEDCOM, l'accès ne montre plus rien : choisissez de nouveau une personne. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
 
 ## Laisser un éditeur brancher son IA
 La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.
@@ -560,7 +560,7 @@ Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni
 ## Le connecteur, étape par étape
 1. Mettez Stemma84 en ligne en https (reverse proxy du NAS) et indiquez son adresse dans la variable \`STEMMA_PUBLIC_URL\` du conteneur. Le cadre affiche alors l'adresse du connecteur, en https.
 2. Sur **claude.ai** : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**. Nom « Stemma84 », adresse copiée depuis le cadre, puis **Ajouter**.
-3. Cliquez sur **Connecter** : la page de Stemma84 s'ouvre. Connectez-vous avec le compte du propriétaire, choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**.
+3. Cliquez sur **Connecter** : la page de Stemma84 s'ouvre. Connectez-vous avec le compte du propriétaire (ou celui d'un éditeur à qui il a permis de brancher son IA), choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**.
 4. Le connecteur apparaît dans la liste **Connecteurs autorisés**. **Retirer** lui coupe l'accès aussitôt.
 
 ## Le jeton, étape par étape

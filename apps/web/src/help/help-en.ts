@@ -522,7 +522,7 @@ An account or a link can open only part of the tree: choose **One branch only** 
 
 Everything else is invisible and off limits. A limited editor changes the records, events, sources and images of their branch, and adds parents, spouses and children, who join the branch by themselves. They have no GEDCOM import, history, merging or shared settings (places, dictionaries). You find and undo their changes in **Follow-up → Change history**.
 
-Good to know: a record shared by two branches can be read in full, with the names it contains. If the starting person is deleted from the tree, the access shows nothing any more: choose another one. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
+Good to know: a record shared by two branches can be read in full, with the names it contains. If the starting person is deleted from the tree, or if you replace the whole tree with a GEDCOM import, the access shows nothing any more: choose a person again. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
 
 ## Letting an editor connect their AI
 The **May connect their own AI** box, unticked at first, opens the **AI access** tab in an editor's settings. Their assistant has the same limits as their account, and its proposals bear their name in your list. Untick the box and the access stops at once.
@@ -541,7 +541,7 @@ A person is deemed living without any sign of death (no death, no birth over 100
 ## The connector, step by step
 1. Put Stemma84 online over https (the NAS reverse proxy) and set its address in the container's \`STEMMA_PUBLIC_URL\` variable. The box then shows the connector address, in https.
 2. On **claude.ai**: **Settings → Connectors → Add custom connector**. Name "Stemma84", address copied from the box, then **Add**.
-3. Click **Connect**: the Stemma84 page opens. Sign in with the owner account, choose **read and propose** or **read only**, then **Allow**.
+3. Click **Connect**: the Stemma84 page opens. Sign in with the owner account (or that of an editor allowed to connect their AI), choose **read and propose** or **read only**, then **Allow**.
 4. The connector appears in the **Authorised connectors** list. **Remove** cuts its access at once.
 
 ## The token, step by step

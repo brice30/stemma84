@@ -8,6 +8,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.33.1
+
+- **Aide complétée** : après avoir remplacé tout l'arbre par un import GEDCOM, il faut choisir de nouveau la personne de départ des accès limités à une branche. L'aide de l'accès de l'IA précise qu'un éditeur autorisé par le propriétaire peut aussi connecter son assistant.
+
 ## 0.33.0
 
 - **Correction de sécurité, à installer sans attendre.** Une adresse écrite d'une façon particulière permettait de lire l'arbre et ses images sans se connecter, personnes vivantes comprises. Rien ne pouvait être modifié ainsi, et les mots de passe et les sauvegardes n'étaient pas accessibles. Si votre serveur est ouvert sur Internet, mettez-le à jour dès maintenant. Toutes les versions précédentes sont concernées.

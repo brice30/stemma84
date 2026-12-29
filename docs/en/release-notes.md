@@ -6,6 +6,10 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.33.1
+
+- **Help completed**: after replacing the whole tree with a GEDCOM import, the starting person of accesses limited to one branch must be chosen again. The AI access help states that an editor allowed by the owner can also connect their assistant.
+
 ## 0.33.0
 
 - **Security fix, to install without delay.** An address written in a particular way made it possible to read the tree and its images without signing in, living people included. Nothing could be changed this way, and passwords and backups could not be reached. If your server is open to the Internet, update it now. All previous versions are affected.
