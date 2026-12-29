@@ -10,14 +10,15 @@
  *
  * `from` et `to` (années, facultatives) limitent à une période ce qui est daté :
  * nombre d'événements, naissances et décès par période, âge à la première union,
- * écart d'âge entre conjoints (année de l'union), origine des ancêtres (année de
+ * écart d'âge entre conjoints (année de l'union), grandes fratries (première
+ * naissance connue), origine des ancêtres (année de
  * naissance) et communes les plus présentes. Sans dates, rien n'est compté dans
  * une période choisie. Les tuiles de synthèse (individus, sources…) restent
  * sur tout l'arbre.
  *
  * Tuiles de synthèse (progression, individus, événements, lieux, sources, noms,
  * médias), prénoms les plus originaux (persons/rare-names.ts), graphiques (naissances et décès par période, âge à la première
- * union, écart d'âge entre conjoints, ascendants par génération, origine des
+ * union, écart d'âge entre conjoints, grandes fratries, ascendants par génération, origine des
  * ancêtres par région), suivi (recherches par département, actes
  * non sourcés par génération, corrections), anniversaires et éphéméride.
  *
@@ -32,7 +33,7 @@ import type { BackupService } from "../backup/service.ts";
 import { readPreferences } from "./preferences.ts";
 import { livingPersonIds } from "../privacy/living.ts";
 import { allGivenNames, rareNames } from "../persons/rare-names.ts";
-import { ancestorActs, ancestorOrigins, ancestry, firstUnionAges, FIRST_GIVEN, FREE_UNION, inList, PACS, periodSql, readPeriod, recentSince, spouseGaps, UNION_EVENT, within as inPeriod, yearOf, type Period } from "../persons/tree-figures.ts";
+import { ancestorActs, ancestorOrigins, ancestry, firstUnionAges, FIRST_GIVEN, FREE_UNION, inList, LARGE_SIBLINGS, PACS, periodSql, readPeriod, recentSince, siblingGroups, spouseGaps, UNION_EVENT, within as inPeriod, yearOf, type Period } from "../persons/tree-figures.ts";
 import { peopleList } from "../persons/people-lists.ts";
 import { relatedSummary } from "./related.ts";
 
@@ -232,6 +233,14 @@ export const dashboardRoutes =
           sameYear: list.filter((g) => g === 0).length,
         }));
 
+      // Grandes fratries : les dix plus nombreuses, et combien l'arbre en compte.
+      const large = siblingGroups(db).filter((g) => g.children.length >= LARGE_SIBLINGS && ((period.from === null && period.to === null) || within(g.from)));
+      const siblings = {
+        total: large.length,
+        minimum: LARGE_SIBLINGS,
+        top: large.slice(0, 10).map((g) => ({ familyId: g.familyId, parents: g.parents.map((id) => ({ id, name: nameOf(db, id) })), children: g.children.length, from: g.from, to: g.to })),
+      };
+
       // --- Ancêtres de la personne de référence ---------------------------------
       const root = rootOf(db);
       let ancestors: {
@@ -358,6 +367,7 @@ export const dashboardRoutes =
         periods,
         unionAge,
         spouseGap,
+        siblings,
         period,
         ancestors,
         research,

@@ -35,6 +35,7 @@ import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { recentSince } from "../persons/tree-figures.ts";
+import { duplicateRefusal, originOf } from "../sources/duplicates.ts";
 import { mentionsOfSource, namedInTranscription } from "../persons/mentions.ts";
 import { actType, standardTitleOf } from "../sources/titles.ts";
 import { pageSuggestions, samePage, sourceImages } from "./media.ts";
@@ -261,6 +262,9 @@ export const sourceRoutes =
         articleGenre: str(s.article_genre),
         isPrivate: s.is_private === 1,
         notes: str(s.notes),
+        createdAt: String(s.created_at),
+        // D'où elle vient, quand l'historique le dit : utile pour savoir laquelle de deux sources est le doublon.
+        origin: originOf(db, String(s.id)),
         citations,
         // Personnes reliées à l'acte sans en être le sujet : témoins, parrains, déclarants…
         mentions: mentionsOfSource(db, request.params.id),
@@ -291,6 +295,14 @@ export const sourceRoutes =
     app.post("/", async (request, reply) => edit(store, request, reply, (db, body, prefs) => ({ id: createSource(db, body, prefs) })));
     app.patch<WithId>("/:id", async (request, reply) =>
       edit(store, request, reply, (db, body, prefs) => updateRow(db, "sources", request.params.id, sourceValues(db, body, prefs)) && { ok: true }),
+    );
+    // Supprime un acte en double, seulement s'il est vide (opération MCP delete_source) : { keepSourceId }.
+    app.post<WithId>("/:id/delete-duplicate", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const refusal = duplicateRefusal(db, request.params.id, body.keepSourceId);
+        if (refusal) throw new Invalid(refusal.error);
+        return deleteSource(db, request.params.id) && { ok: true };
+      }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteSource(db, request.params.id) && { ok: true }));
   };

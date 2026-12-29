@@ -126,6 +126,54 @@ export function firstUnionAges(db: DatabaseSync): { id: string; sex: "M" | "F"; 
   });
 }
 
+/** Une fratrie est grande à partir de ce nombre d'enfants. */
+export const LARGE_SIBLINGS = 5;
+
+export interface Siblings {
+  familyId: string;
+  parents: string[];
+  /** Les enfants, du premier né au dernier ; ceux sans date de naissance à la fin. */
+  children: { id: string; year: number | null }[];
+  /** Années de la première et de la dernière naissance connues. */
+  from: number | null;
+  to: number | null;
+}
+
+/**
+ * Les enfants connus de chaque couple (ou d'un parent seul), les fratries les
+ * plus nombreuses d'abord. Les enfants recueillis ne comptent pas ; les
+ * demi-frères et demi-sœurs, nés d'une autre union, font une autre fratrie.
+ */
+export function siblingGroups(db: DatabaseSync, familyId?: string): Siblings[] {
+  const rows = db
+    .prepare(
+      `SELECT f.id AS family, a.id AS a, b.id AS b, p.id AS child,
+              (SELECT MIN(e.date_sort) FROM events e WHERE e.person_id = p.id AND e.deleted_at IS NULL AND e.type = 'BIRT') AS birth,
+              (SELECT MIN(e.date_sort) FROM events e WHERE e.person_id = p.id AND e.deleted_at IS NULL AND e.type IN ('BAPM', 'CHR')) AS baptism
+       FROM family_children c
+         JOIN families f ON f.id = c.family_id AND f.deleted_at IS NULL
+         JOIN persons p ON p.id = c.child_id AND p.deleted_at IS NULL
+         LEFT JOIN persons a ON a.id = f.partner1_id AND a.deleted_at IS NULL
+         LEFT JOIN persons b ON b.id = f.partner2_id AND b.deleted_at IS NULL
+       WHERE c.deleted_at IS NULL AND c.relation <> 'foster'${familyId === undefined ? "" : " AND f.id = ?"}
+       GROUP BY f.id, p.id ORDER BY COALESCE(birth, baptism) IS NULL, COALESCE(birth, baptism), MIN(c.position)`,
+    )
+    .all(...(familyId === undefined ? [] : [familyId])) as Row[];
+  const groups = new Map<string, Siblings>();
+  for (const r of rows) {
+    const id = String(r.family);
+    const g = groups.get(id) ?? { familyId: id, parents: [r.a, r.b].filter(Boolean).map(String), children: [], from: null, to: null };
+    const year = yearOf(r.birth ?? r.baptism);
+    g.children.push({ id: String(r.child), year });
+    if (year !== null) {
+      g.from = Math.min(g.from ?? year, year);
+      g.to = Math.max(g.to ?? year, year);
+    }
+    groups.set(id, g);
+  }
+  return [...groups.values()].sort((x, y) => y.children.length - x.children.length || (x.from ?? 9999) - (y.from ?? 9999));
+}
+
 /** Écart d'âge des couples homme-femme : de combien d'années l'homme est l'aîné. */
 export function spouseGaps(db: DatabaseSync): { man: string; woman: string; year: number; gap: number }[] {
   const rows = db

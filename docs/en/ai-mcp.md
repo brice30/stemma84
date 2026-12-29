@@ -177,6 +177,8 @@ For a large number of record images (downloaded from the archives, scanned), the
    The files of **one record** (front and back, successive views) go in **a single proposal**, with `files` instead of `file`, in order. They all go to the same source, and each image takes its place there according to its name.
 
    An `eventId` whose event **already has a source** is refused as soon as it is proposed, with the list of its sources: Claude must then choose the right one with `sourceId`. It can also add `newSource: true` to create another source all the same, when the existing one is not the record itself (a census cited for a birth, for example). Once the proposal is accepted, the reply gives the source where the image was stored (`sourceId`) and whether it has just been created (`sourceCreated`).
+
+   When the record **may already be in the tree** without being cited on the event (same call number and view, or a title that names the person), the proposal is refused too (`source_may_exist`), with the possible sources, so that Claude checks. If it still proposes a new source (`newSource: true`), **you are the one who chooses**: the card shows the possible records, and **Accept** waits until you say which one to use, or to create a new one. The record chosen receives the image and is cited on the event. **Accept selection** leaves these proposals aside. The same goes for a downloaded image (`fetch_media`).
 4. In **AI proposals**, **Show the image** displays the file before you decide. When you accept, the image is stored and renamed in the media like the others ([media-naming.md](media-naming.md)), then removed from the import folder.
 
 Checks on acceptance: if the file is no longer in the folder, or if the target source already has this image (same content, whatever its name), the proposal is marked "to review" and nothing is added. An identical image stored for **another record** is accepted: a register page often carries several records, and each has its own copy, under its own name. The import folder is not backed up: keep your originals until they are attached.
@@ -236,12 +238,24 @@ Each operation accepts only its own fields, listed in the description of **propo
   - The same proposal is never applied twice, even when accepted at the same time from two tabs: the second request is refused until the first is finished.
 - **Purging the history**: **Purge…**, next to the proposals already handled, deletes accepted or rejected proposals, all of them or only those decided more than 30, 90, 180 or 365 days ago. The number concerned is shown before you confirm. To delete only some, each handled proposal has its own **Delete** button. Nothing changes in the tree: what they changed stays, with its trace in the activity log. Proposals waiting or to review cannot be deleted: reject them. The assistant no longer sees deleted proposals and might make again one that was rejected then purged.
 
-The owner and the editors can accept or reject. Proposals delete almost nothing: only everyday entry operations are possible (create or change a person, an event, a note, a source, a citation, research, a correction, add a parent, a spouse or a child, attach an image from the import folder). Only four deletions are possible:
+The owner and the editors can accept or reject. Proposals delete almost nothing: only everyday entry operations are possible (create or change a person, an event, a note, a source, a citation, research, a correction, add a parent, a spouse or a child, attach an image from the import folder). Only five deletions are possible:
 
 - a **wrong citation** (`delete_citation`): the event and the source stay; this is what is needed to correct a source cited by unrelated events, which the data check reports;
 - the **link of a person named in a record** (`remove_participant`): the person and the record stay;
 - a **record's image** (`remove_image`, `targetId` = the image): it leaves that record only, its file is kept, and the removal can be undone from the history; the proposal shows the image concerned;
-- **research** (`delete_research`): a single item (`targetId`) or a list (`ids`, 500 at most) in one proposal; the event, the source and the citations stay, and the deletion can be undone from the history. Claude is instructed not to propose those marked "Not found", unless you ask.
+- **research** (`delete_research`): a single item (`targetId`) or a list (`ids`, 500 at most) in one proposal; the event, the source and the citations stay, and the deletion can be undone from the history. Claude is instructed not to propose those marked "Not found", unless you ask;
+- an **empty duplicate record** (`delete_source`), see below.
+
+### Deleting a duplicate record
+
+The same record is sometimes in the sources twice, one of the two having stayed empty. Claude can propose deleting that one (`delete_source`: `targetId` = the duplicate, `keepSourceId` = the record to keep), one proposal per duplicate. Ask it for example "Look for duplicate records": the data check reports them to it.
+
+1. **Accept** deletes nothing: it opens the comparison, "Will be deleted" and "Will be kept", with the title, type, date, call number, view, images, citations, people named, creation date, and the origin when the history knows it. Differences stand out in colour.
+2. **Yes, delete this duplicate** deletes it. The record kept is not changed, and the deletion can be undone from the history.
+
+- The record to delete must be **empty**: if it still has an image, a citation, a transcription, notes or research that found it, the proposal is refused, saying what is left. Claude then first proposes moving that content. The check is done again at the second confirmation.
+- **Accept selection** leaves these proposals aside and says so: each is confirmed separately.
+- The server checks the second confirmation (`confirmation_required` otherwise), and an assistant's token can give neither of the two.
 
 ## What goes to Anthropic
 

@@ -13,6 +13,12 @@
  * par champ (avant / après), ou qu'elle échouerait : elle est jouée à blanc sur
  * une copie de l'arbre, rien n'est enregistré (ProposalPreview).
  *
+ * Supprimer un acte en double (delete_source) demande deux confirmations :
+ * « Accepter » ouvre la comparaison des deux actes (DuplicateCompare), où un
+ * second bouton supprime. Quand une image créerait un acte peut-être déjà dans
+ * l'arbre (existing), il faut dire sur la carte lequel prendre avant d'accepter.
+ * Un lot laisse ces deux sortes de propositions de côté.
+ *
  * Chaque proposition montre ce qu'elle fait (phrase de l'IA), pourquoi (l'acte
  * ou le raisonnement), l'acte lui-même (vignette, lien, visionneuse avec la
  * transcription ; ProposalAct) et ce qui reste douteux dans la lecture, qui l'a faite (nom du jeton) et le détail des champs.
@@ -25,11 +31,16 @@ import { useCallback, useEffect, useState } from "react";
 import { IconCheck, IconEye, IconEyeOff, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
 import { ProposalAct, type ProposalActInfo } from "./ProposalAct.tsx";
+import { DuplicateCompare } from "./DuplicateCompare.tsx";
+import { existingSourceText, type ExistingSource } from "../sources/existing.ts";
 import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { clearProposalBatch, runProposalBatch, useProposalBatch, decideProposal } from "./proposalBatch.ts";
+
+/** Choix « créer un nouvel acte ». */
+const NEW = "new";
 
 interface Proposal {
   id: string;
@@ -44,6 +55,8 @@ interface Proposal {
   doubt: string | null;
   /** L'acte d'où vient la proposition, quand on le connaît. */
   act: ProposalActInfo | null;
+  /** Sources qui sont peut-être déjà l'acte que la proposition créerait. */
+  existing: ExistingSource[];
   status: "pending" | "accepted" | "rejected" | "failed";
   createdAt: string;
   decidedAt: string | null;
@@ -121,6 +134,12 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** Suppression d'un doublon en attente de sa seconde confirmation. */
+  const [comparing, setComparing] = useState<string | null>(null);
+  /** Acte choisi quand il existe peut-être déjà : sa source, ou NEW pour en créer une. */
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  /** Propositions à décider une par une, cochées mais laissées de côté par « Accepter la sélection ». */
+  const [leftAside, setLeftAside] = useState(0);
   /** Décision groupée : menée en arrière-plan (proposalBatch.ts), elle continue si l'on change d'écran. */
   const batch = useProposalBatch();
   const progress = batch && !batch.finished ? batch : null;
@@ -132,14 +151,22 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
   // La liste suit l'avancement du lot (en revenant sur l'écran aussi).
   useEffect(load, [load, batch?.done]);
 
-  const decide = async (p: Proposal, action: "accept" | "reject") => {
+  const decide = async (p: Proposal, action: "accept" | "reject", confirmed = false) => {
+    if (action === "accept" && p.operation === "delete_source" && !confirmed) {
+      setErrors((e) => ({ ...e, [p.id]: "" }));
+      setComparing(p.id);
+      return;
+    }
+    const choice = p.existing.length ? chosen[p.id] : undefined;
     setBusy(p.id);
     setErrors((e) => ({ ...e, [p.id]: "" }));
     try {
       // Réessaie seul après une coupure ; renvoyer une proposition déjà appliquée n'est pas une erreur.
-      const result = await decideProposal(p.id, action);
+      const result = await decideProposal(p.id, action, action === "reject" ? {} : confirmed ? { confirmed: true } : choice ? (choice === NEW ? { newSource: true } : { sourceId: choice }) : {});
       if (result.outcome === "error") setErrors((all) => ({ ...all, [p.id]: errorText(result.error) }));
     } finally {
+      setComparing(null);
+      setLeftAside(0);
       setBusy(null);
       load();
       onDecided?.();
@@ -159,10 +186,14 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
 
   /** Accepte ou refuse les propositions cochées, l'une après l'autre. */
   const decideSelected = async (action: "accept" | "reject") => {
-    const ids = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed")).map((p) => p.id);
-    if (ids.length === 0) return;
+    const picked = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed"));
+    // Supprimer un acte, ou en créer un qui existe peut-être déjà, se décide un par un : ces propositions restent cochées et en attente.
+    const aside = action === "accept" ? picked.filter((p) => p.operation === "delete_source" || p.existing.length > 0) : [];
+    const ids = picked.filter((p) => !aside.includes(p)).map((p) => p.id);
+    setLeftAside(aside.length);
     clearProposalBatch();
-    setSelected(new Set());
+    if (ids.length === 0) return;
+    setSelected(new Set(aside.map((p) => p.id)));
     await runProposalBatch(ids, action, onDecided);
   };
 
@@ -249,10 +280,23 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
         )}
         {/* Une proposition « à revoir » montre déjà l'erreur enregistrée : pas de doublon. */}
         {(errors[p.id] || batchErrors[p.id]) && !failed && <p className="error">{errors[p.id] || batchErrors[p.id]}</p>}
+        {canEdit && p.existing.length > 0 && (
+          <fieldset className="proposal-existing" disabled={working}>
+            <legend>{t("existing.title")}</legend>
+            <p className="hint">{t("existing.hint")}</p>
+            {[...p.existing.map((s) => [s.sourceId, t("existing.use", { source: existingSourceText(s) })]), [NEW, t("existing.createNew")]].map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name={`existing-${p.id}`} checked={chosen[p.id] === value} onChange={() => setChosen((c) => ({ ...c, [p.id]: value! }))} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {comparing === p.id && <DuplicateCompare id={p.id} busy={working} onConfirm={() => void decide(p, "accept", true)} onCancel={() => setComparing(null)} />}
         <div className="form-buttons">
-          {canEdit && (p.status === "pending" || failed) && (
+          {canEdit && (p.status === "pending" || failed) && comparing !== p.id && (
             <>
-              <button className="primary" disabled={working} onClick={() => void decide(p, "accept")}>
+              <button className="primary" disabled={working || (p.existing.length > 0 && !chosen[p.id])} onClick={() => void decide(p, "accept")}>
                 <IconCheck size={16} /> {failed ? t("proposals.retry") : t("proposals.accept")}
               </button>
               <button className="secondary" disabled={working} onClick={() => void decide(p, "reject")}>
@@ -304,6 +348,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onDecided }: { canEdit:
           {progress && <span className="hint">{t("proposals.progress", { done: progress.done, total: progress.total })}</span>}
         </div>
       )}
+      {leftAside > 0 && <p className="notice">{t(leftAside === 1 ? "proposals.leftAsideOne" : "proposals.leftAside", { count: leftAside })}</p>}
       {batchResult && (
         <div className="batch-result">
           <p className="notice">

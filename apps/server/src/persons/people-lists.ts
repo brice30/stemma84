@@ -21,13 +21,14 @@
  *   spouseGap    value : all, man, woman (l'aîné des deux)
  *   births       value : all, boys, girls, mixed, unknown, father, mother, own,
  *                other, repeated ou un demi-siècle (« 1800 », « undated »)
+ *   siblings     value : l'identifiant du couple, pour ses enfants
  */
 import type { DatabaseSync } from "node:sqlite";
 import { fold } from "@stemma84/core";
 import { livingPersonIds } from "../privacy/living.ts";
 import { describeBirths, multipleBirths } from "./births.ts";
 import { words } from "./rare-names.ts";
-import { ancestorActs, ancestorOrigins, ancestry, firstUnionAges, FIRST_GIVEN, FREE_UNION, inList, PACS, periodSql, recentSince, spouseGaps, UNION_EVENT, within, yearOf, type Period } from "./tree-figures.ts";
+import { ancestorActs, ancestorOrigins, ancestry, firstUnionAges, FIRST_GIVEN, FREE_UNION, inList, PACS, periodSql, recentSince, siblingGroups, spouseGaps, UNION_EVENT, within, yearOf, type Period } from "./tree-figures.ts";
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
@@ -201,6 +202,11 @@ export function peopleList(db: DatabaseSync, { kind, value, period, rootId, livi
         .sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999) || a.couple.localeCompare(b.couple));
       return { order: "list", people: kept.flatMap(({ birth }) => birth.members.map((id) => ({ id, withIds: birth.members.filter((x) => x !== id) }))) };
     }
+    case "siblings":
+      return {
+        order: "list",
+        people: (siblingGroups(db, value)[0]?.children ?? []).map((c) => ({ id: c.id, events: c.year === null ? [] : [{ type: "BIRT", label: null, year: c.year, place: null }] })),
+      };
     default:
       return null;
   }

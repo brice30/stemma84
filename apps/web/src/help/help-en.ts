@@ -17,6 +17,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 - **Ancestors per generation** gives the **pedigree collapse**: the share of ancestors already counted elsewhere, because two lines meet.
 - **Related couples**: spouses who share an ancestor, sorted by degree, period or place. **Crossings between branches**: two of your blood relatives who formed a couple without being related to each other, for instance an uncle on the father's side and a cousin on the mother's side.
 - **Multiple births**: twins, triplets…, their share of all deliveries, sexes, periods, branches and survival at one year.
+- **Large families**: the ten couples with the most known children (five at least). Click the number to see the children, or a name to open a parent's record.
 
 ## Limiting to a period
 1. At the top right, type the first and last year (for example 1700 and 1850).
@@ -226,7 +227,7 @@ Records are filed by type, then by département number: **naissances/30**, **mar
 If you already have a folder of record images named like "AD30_5E1234_0071_birth_DUPONT_Jean.jpg":
 1. Click **Attach a folder**, then choose the folder. Nothing is sent at this point: only the file names are read.
 2. Stemma84 reads the département, reference, image number, record type and person from each name, and suggests the matching source (or one to create).
-3. Check the table: untick what does not fit, choose when several sources are possible.
+3. Check the table: untick what does not fit, choose when several sources are possible. **Already in the tree?**: the record may already exist; say whether to use it or create a new one, to avoid a duplicate.
 4. Click **Attach the … ticked files**: the files are sent one by one and stored. The order of each record's images is checked at the end.
 
 ## The order of a record's images
@@ -368,6 +369,12 @@ The history starts with version 0.22: earlier changes, and those of a GEDCOM imp
 4. **Reject** discards it; it stays visible among the processed proposals, and the assistant sees it.
 5. If Stemma84 refuses the change (an unreadable date, for example), the proposal is marked **to review** with the reason: fix and retry, or reject it.
 
+## A record that may already be in the tree
+When a proposed image would create a record that may already exist, the card shows the possible records. Choose the one to use, or **create a new record**, then accept.
+
+## Deleting a duplicate record
+When a record exists twice and one of them is empty, the AI can propose deleting it. You confirm twice: **Accept** shows the two records side by side, then **Yes, delete this duplicate** deletes it. A record that still holds something is never deleted. **Accept selection** leaves these proposals aside. The deletion can be undone in the change history.
+
 ## Several at once
 Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others. You can switch screens meanwhile: the menu shows the progress (“3/10”). Do not close the tab before the end.
 
@@ -386,7 +393,7 @@ The number of pending proposals is shown next to the menu. To connect Claude, se
   "help.checks.body": `Stemma84 re-reads the whole tree each time this screen opens and lists what looks wrong, each time with **why** it is a problem. Nothing is changed automatically: it reports, you decide.
 
 ## Tabs
-- **Duplicates**: the same person entered twice, duplicate couple or event. For two persons, **Merge** opens the merge: choose detail by detail what to keep, then confirm twice. For a couple entered twice, **Join** makes them one, with the children and events of both.
+- **Duplicates**: the same person entered twice, duplicate couple or event. For two persons, **Merge** opens the merge: choose detail by detail what to keep, then confirm twice. For a couple entered twice, **Join** makes them one, with the children and events of both. For a record possibly entered twice, open both sources: a page often holds several records.
 - **Family links**: isolated people or branches, same-sex parents, impossible links.
 - **Inconsistent dates**: death before birth, parent too young, child born after the mother's death…
 - **Fields**: record without a name, unknown sex, unreadable date, empty event.

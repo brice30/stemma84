@@ -317,6 +317,36 @@ describe("serveur MCP", () => {
     expect(accepted.json.result).toMatchObject({ sourceId: existing, sourceCreated: false });
   });
 
+  it("un acte peut-être déjà dans l'arbre : l'utilisateur choisit avant que l'image soit rangée", async () => {
+    const { jean } = await family();
+    const event = (await owner.request("POST", "/api/events", { personId: jean, type: "BAPM", date: "13 mars 1825" })).json.id as string;
+    const existing = (await owner.request("POST", "/api/sources", { title: "Acte de baptême", kind: "parish", callNumber: "GG 1", view: "12" })).json.id as string;
+    writeFileSync(path.join(t.config.importDir, "a.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+    const client = await connect(await token("propose"));
+    const propose = (more: object) =>
+      client.callTool({ name: "propose_change", arguments: { operation: "attach_media", fields: { file: "a.png", eventId: event, callNumber: "GG 1", view: "12", ...more }, summary: "Rattacher", reason: "Essai" } });
+    const refused = textOf(await propose({}));
+    expect(refused).toContain("source_may_exist");
+    expect(refused).toContain(existing);
+    expect((await propose({ newSource: true })).isError).toBeFalsy();
+    await client.close();
+
+    const pending = async () => (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; existing: { sourceId: string }[] }[];
+    const [p] = await pending();
+    expect(p!.existing.map((s) => s.sourceId)).toEqual([existing]);
+    // Même demandée par l'assistant, une nouvelle source attend le choix de l'utilisateur.
+    for (const body of [{}, { sourceId: "inconnue" }]) {
+      const blind = await owner.request("POST", `/api/proposals/${p!.id}/accept`, body);
+      expect([blind.status, blind.json.error]).toEqual([409, "source_choice_required"]);
+    }
+    expect(await pending()).toHaveLength(1);
+    const accepted = await owner.request("POST", `/api/proposals/${p!.id}/accept`, { sourceId: existing });
+    expect(accepted.json.result).toMatchObject({ sourceId: existing, sourceCreated: false });
+    const shown = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { id: string }) => e.id === event);
+    expect(shown.citations.map((c: { sourceId: string }) => c.sourceId)).toEqual([existing]);
+    expect((await owner.request("GET", "/api/sources")).json).toHaveLength(1);
+  });
+
   it("donne les pistes de recherches et de corrections", async () => {
     const { jean, marie } = await family();
     const acte = (await owner.request("POST", "/api/sources", { title: "Acte de naissance - FICTIF Jean", kind: "civil", transcription: "Fils de Pierre Fictif et d'Anne Exemple" })).json.id as string;
@@ -502,6 +532,70 @@ describe("serveur MCP", () => {
     expect((await owner.request("POST", `/api/proposals/${removal!.id}/accept`, {})).status).toBe(200);
     expect((await owner.request("GET", `/api/sources/${burial}`)).json.images).toEqual([]);
     expect((await owner.request("GET", `/api/sources/${baptism}`)).json.images.map((i: { id: string }) => i.id)).toEqual([page.mediaId]);
+    await client.close();
+  });
+
+  it("supprime un acte en double après deux confirmations, jamais s'il contient quelque chose", async () => {
+    const { jean } = await family();
+    const event = (await owner.request("POST", "/api/events", { personId: jean, type: "BAPM", date: "13 mars 1825" })).json.id as string;
+    const make = async (title: string, more = {}) => (await owner.request("POST", "/api/sources", { title, callNumber: "GG 1", view: "12", ...more })).json.id as string;
+    const keep = await make("Acte de baptême de Jean FICTIF");
+    const citation = (await owner.request("POST", "/api/citations", { eventId: event, sourceId: keep })).json.id as string;
+    expect(citation).toBeTruthy();
+    const empty = await make("Acte de baptême - FICTIF Jean");
+    const client = await connect(await token("propose"));
+    const propose = (targetId: string, fields: Record<string, unknown>) =>
+      client.callTool({ name: "propose_change", arguments: { operation: "delete_source", targetId, fields, summary: "Supprimer le doublon", reason: "Même cote, même vue (essai)" } });
+
+    // Refus dès l'envoi.
+    expect(textOf(await propose(empty, {}))).toContain("keepSourceId");
+    expect(textOf(await propose("inconnue", { keepSourceId: keep }))).toContain("source_not_found");
+    expect(textOf(await propose(empty, { keepSourceId: "inconnue" }))).toContain("keep_source_not_found");
+    expect(textOf(await propose(empty, { keepSourceId: empty }))).toContain("same_source");
+    const cited = textOf(await propose(keep, { keepSourceId: empty }));
+    expect(cited).toContain("source_not_empty");
+    expect(cited).toContain('"citations":1');
+    for (const content of [{ transcription: "L'an mil huit cent" }, { notes: "À relire" }]) {
+      expect(textOf(await propose(await make("Acte rempli", content), { keepSourceId: keep }))).toContain("source_not_empty");
+    }
+    // L'assistant sait laquelle est la plus récente, et d'où elle vient.
+    const read = JSON.parse(textOf(await client.callTool({ name: "get_source", arguments: { id: empty } })));
+    expect(read.origin).toBe("app");
+    expect(Date.parse(read.createdAt)).toBeGreaterThan(0);
+
+    expect((await propose(empty, { keepSourceId: keep })).isError).toBeFalsy();
+    const pending = async () => (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; act: { id: string } }[];
+    const [first] = await pending();
+    expect(first!.act.id).toBe(empty);
+
+    const before = (await owner.request("GET", `/api/sources/${keep}`)).json;
+    // Une seule confirmation (ou un lot) ne supprime rien.
+    const once = await owner.request("POST", `/api/proposals/${first!.id}/accept`, {});
+    expect([once.status, once.json.error]).toEqual([409, "confirmation_required"]);
+    expect(await pending()).toHaveLength(1);
+    const compare = (await owner.request("GET", `/api/proposals/${first!.id}/duplicate`)).json;
+    expect(compare).toMatchObject({ refusal: null, remove: { id: empty, citations: [], images: 0 }, keep: { id: keep, callNumber: "GG 1", citations: [{ eventType: "BAPM", people: ["FICTIF Jean"] }] } });
+    // Un jeton d'assistant ne peut ni comparer ni confirmer.
+    const bearer = { authorization: `Bearer ${await token("propose")}` };
+    const byToken = await t.app.inject({ method: "POST", url: `/api/proposals/${first!.id}/accept`, headers: bearer, payload: { confirmed: true } });
+    expect(byToken.statusCode).toBeGreaterThanOrEqual(401);
+
+    // Remplie entre-temps : refusée à la seconde confirmation, et gardée.
+    await owner.request("PATCH", `/api/sources/${empty}`, { notes: "Ajoutée depuis" });
+    const filled = await owner.request("POST", `/api/proposals/${first!.id}/accept`, { confirmed: true });
+    expect([filled.status, filled.json.error]).toEqual([422, "source_not_empty"]);
+    expect((await owner.request("GET", `/api/proposals/${first!.id}/duplicate`)).json.refusal).toMatchObject({ error: "source_not_empty", remaining: { notes: true } });
+    expect((await owner.request("GET", `/api/sources/${empty}`)).status).toBe(200);
+    await owner.request("PATCH", `/api/sources/${empty}`, { notes: "" });
+
+    expect((await owner.request("POST", `/api/proposals/${first!.id}/accept`, { confirmed: true })).status).toBe(200);
+    expect((await owner.request("GET", `/api/sources/${empty}`)).status).toBe(404);
+    expect((await owner.request("GET", `/api/sources/${keep}`)).json).toEqual(before);
+    // Dans l'historique, au nom de l'IA, et annulable.
+    const [revision] = (await owner.request("GET", "/api/revisions")).json.revisions as { id: string; kind: string }[];
+    expect(revision!.kind).toBe("proposal");
+    expect((await owner.request("POST", `/api/revisions/${revision!.id}/undo`, {})).status).toBe(200);
+    expect((await owner.request("GET", `/api/sources/${empty}`)).status).toBe(200);
     await client.close();
   });
 

@@ -15,12 +15,16 @@
  * - « known »     : un fichier du même nom et de la même taille est déjà dans l'arbre ;
  * - « source »    : une seule source trouvée, l'image y sera ajoutée ;
  * - « event »     : un seul événement trouvé, sans source : une source sera créée et citée ;
+ * - « confirm »   : un seul événement trouvé, sans source, mais l'acte est peut-être déjà
+ *                   dans l'arbre (existing.ts) : l'utilisateur choisit entre cette source
+ *                   et une nouvelle ;
  * - « ambiguous » : plusieurs sources possibles, l'utilisateur choisit ;
  * - « none »      : rien trouvé.
  * Rien n'est modifié ici : l'utilisateur valide, puis l'écran envoie les fichiers.
  */
 import type { DatabaseSync } from "node:sqlite";
 import { DOCUMENT_WORDS, fold, readMediaFileName } from "@stemma84/core";
+import { compact, existingSourceFinder, viewMatches, type ExistingSource } from "./existing.ts";
 
 export interface FileToMatch {
   /** Chemin relatif dans le dossier choisi (« naissances/AD30/x.jpg »). */
@@ -29,34 +33,24 @@ export interface FileToMatch {
 }
 
 export interface MatchResult {
-  status: "known" | "source" | "event" | "ambiguous" | "none";
+  status: "known" | "source" | "event" | "confirm" | "ambiguous" | "none";
   sourceId: string | null;
   sourceTitle: string | null;
   eventId: string | null;
   eventType: string | null;
   person: string | null;
   view: string | null;
-  /** Titre et genre de la source à créer (status « event »). */
+  /** Titre et genre de la source à créer (status « event » et « confirm »). */
   newSourceTitle: string | null;
   newSourceKind: string | null;
-  candidates: { sourceId: string; title: string }[];
+  candidates: (Pick<ExistingSource, "sourceId" | "title"> & Partial<ExistingSource>)[];
 }
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
-const compact = (s: string) => fold(s).replace(/[^a-z0-9]/g, "");
 
 /** Genre de source selon l'acte (pour une source créée). */
 export const KIND_OF: Record<string, string> = { CENS: "census", MILI: "military", WILL: "notarial", PROB: "notarial", MARC: "notarial" };
-
-/** Les vues d'une source : « 71 », « 71, 73 », « 13-18 » ou « 13 à 18 » couvrent les vues dites. */
-function viewMatches(sourceView: string | null, view: string | null): boolean {
-  if (!sourceView || !view) return true;
-  // Un fichier de deux vues (« 12-13 ») se reconnaît à la première.
-  const n = Number.parseInt(view, 10);
-  const ranges = [...sourceView.matchAll(/(\d+)(?:\s*(?:-|à|a)\s*(\d+))?/g)];
-  return ranges.length === 0 || ranges.some((r) => n >= Number(r[1]) && n <= Number(r[2] ?? r[1]));
-}
 
 export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchResult[] {
   // Tout est lu une fois : quelques milliers de lignes au plus.
@@ -66,12 +60,14 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
   const sources = (
     db
       .prepare(
-        `SELECT s.id, s.title, s.call_number, s.view, r.department_code
+        `SELECT s.id, s.title, s.call_number, s.view, r.department_code,
+                (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images,
+                EXISTS (SELECT 1 FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL) AS cited
          FROM sources s LEFT JOIN repositories r ON r.id = s.repository_id
          WHERE s.deleted_at IS NULL`,
       )
       .all() as Row[]
-  ).map((s) => ({ id: String(s.id), title: String(s.title), call: compact(str(s.call_number) ?? ""), view: str(s.view), department: str(s.department_code) }));
+  ).map((s) => ({ id: String(s.id), title: String(s.title), callNumber: str(s.call_number), images: Number(s.images), cited: Boolean(s.cited), call: compact(str(s.call_number) ?? ""), view: str(s.view), department: str(s.department_code) }));
   const titleOf = new Map(sources.map((s) => [s.id, s.title]));
 
   // Les personnes, rangées par NOM replié.
@@ -100,6 +96,8 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
     )
     .all() as Row[];
   const sourcesOfEvent = db.prepare("SELECT DISTINCT source_id FROM citations WHERE event_id = ? AND deleted_at IS NULL");
+
+  const existingSources = existingSourceFinder(db);
 
   return files.map((file): MatchResult => {
     const clues = readMediaFileName(file.path);
@@ -161,6 +159,27 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
     const both = byCall.filter((s) => byEvent.includes(s.id)).map((s) => s.id);
     const one = (id: string): MatchResult => ({ ...result, status: "source", sourceId: id, sourceTitle: titleOf.get(id) ?? null });
     if (both.length === 1) return one(both[0]!);
+    // L'événement est trouvé et n'a pas de source : la créer, sauf si l'acte est peut-être déjà là.
+    if (events.length === 1 && byEvent.length === 0) {
+      const e = events[0]!;
+      const candidates: ExistingSource[] = existingSources({ eventId: e.id, fileName: clues.compact, view: clues.view, departmentCode: clues.departmentCode });
+      // Une source de cette cote sans vue vaut peut-être pour tout le registre : on la propose aussi.
+      for (const s of byCall) {
+        if (candidates.length >= 8) break;
+        if (s.view || candidates.some((c) => c.sourceId === s.id)) continue;
+        candidates.push({ sourceId: s.id, title: s.title, callNumber: s.callNumber, view: null, images: s.images, cited: s.cited });
+      }
+      return {
+        ...result,
+        status: candidates.length ? "confirm" : "event",
+        eventId: e.id,
+        eventType: e.type,
+        person: e.person,
+        newSourceTitle: `${DOCUMENT_WORDS[e.type] ?? "Document"} - ${e.person}`,
+        newSourceKind: KIND_OF[e.type] ?? "civil",
+        candidates,
+      };
+    }
     if (byCall.length === 1) return one(byCall[0]!.id);
     if (byEvent.length === 1) return one(byEvent[0]!);
     // Plusieurs sources pour la personne : celle dont la vue est celle du fichier.
@@ -170,18 +189,6 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
         return v !== null && viewMatches(v, clues.view);
       });
       if (sameView.length === 1) return one(sameView[0]!);
-    }
-    if (events.length === 1 && byEvent.length === 0) {
-      const e = events[0]!;
-      return {
-        ...result,
-        status: "event",
-        eventId: e.id,
-        eventType: e.type,
-        person: e.person,
-        newSourceTitle: `${DOCUMENT_WORDS[e.type] ?? "Document"} - ${e.person}`,
-        newSourceKind: KIND_OF[e.type] ?? "civil",
-      };
     }
     const possible = [...new Set([...both, ...byEvent, ...byCall.map((s) => s.id)])].slice(0, 8);
     if (possible.length > 1) return { ...result, status: "ambiguous", candidates: possible.map((id) => ({ sourceId: id, title: titleOf.get(id) ?? "" })) };

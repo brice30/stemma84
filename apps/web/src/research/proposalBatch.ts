@@ -31,11 +31,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  *   - sinon l'erreur, à montrer.
  * « already_deciding » (le serveur applique encore l'envoi perdu) : on attend et on redemande.
  */
-export async function decideProposal(id: string, action: "accept" | "reject"): Promise<{ outcome: "ok" | "skipped" } | { outcome: "error"; error: unknown }> {
+export async function decideProposal(id: string, action: "accept" | "reject", body: Record<string, unknown> = {}): Promise<{ outcome: "ok" | "skipped" } | { outcome: "error"; error: unknown }> {
   let resent = false;
   for (let attempt = 0; ; attempt++) {
     try {
-      await api("POST", `/api/proposals/${id}/${action}`, {});
+      await api("POST", `/api/proposals/${id}/${action}`, body);
       return { outcome: "ok" };
     } catch (e) {
       const code = e instanceof ApiError ? e.code : null;

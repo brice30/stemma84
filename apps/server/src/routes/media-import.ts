@@ -15,7 +15,11 @@
  *   POST /api/media/import/attach
  *                       {file | files, sourceId | eventId, view?, callNumber?, title?}
  *                       range le fichier dans une source existante, ou dans une
- *                       source créée et citée sur l'événement. « files » : les
+ *                       source créée et citée sur l'événement. Refusé
+ *                       (source_may_exist) si l'acte est peut-être déjà dans
+ *                       l'arbre, sauf « newSource: true » ; « citeEvent: true »,
+ *                       avec sourceId et eventId, range dans la source existante
+ *                       et la cite sur l'événement. « files » : les
  *                       images d'un même acte (recto, verso, vues successives),
  *                       toutes dans la même source et dans cet ordre, sauf si
  *                       leurs noms en disent un autre (propriétaire,
@@ -40,11 +44,12 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, 
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyPluginAsync } from "fastify";
-import { DOCUMENT_WORDS, imageOrderIssue, viewFromFileName } from "@stemma84/core";
+import { DOCUMENT_WORDS, imageOrderIssue, readMediaFileName, viewFromFileName } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { insideFolder } from "../backup/service.ts";
 import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
+import { existingSourceFinder, type ExistingSource } from "../sources/existing.ts";
 import { insertRow, exists } from "../tree/write.ts";
 import { edit, Invalid, PROPOSAL_HEADER, text } from "./edit.ts";
 import { createSource } from "./sources.ts";
@@ -120,6 +125,36 @@ export function sourcesOfEvent(db: DatabaseSync, eventId: string): { id: string;
        WHERE c.event_id = ? AND c.deleted_at IS NULL ORDER BY s.created_at`,
     )
     .all(eventId) as { id: string; title: string }[];
+}
+
+/**
+ * Sources qui sont peut-être déjà l'acte que ce rattachement créerait : celles
+ * de l'événement, puis celles que trouve existing.ts. Vide si une source est
+ * donnée : rien ne serait créé.
+ */
+export function possibleSources(db: DatabaseSync, body: Record<string, unknown>, find = existingSourceFinder(db)): ExistingSource[] {
+  const eventId = loose(body.sourceId, 100) ? null : loose(body.eventId, 100);
+  if (!eventId) return [];
+  const names = (Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)]).filter((n): n is string => typeof n === "string");
+  const file = names[0] ? readMediaFileName(names[0].replace(/\\/g, "/")) : null;
+  const repository = body.newRepository && typeof body.newRepository === "object" ? (body.newRepository as Record<string, unknown>) : {};
+  const found = find({
+    eventId,
+    callNumber: loose(body.callNumber, 100),
+    fileName: file?.compact ?? null,
+    view: loose(body.view, 50) ?? (names[0] ? viewFromFileName(path.basename(names[0])) : null),
+    departmentCode: loose(repository.departmentCode, 10) ?? file?.departmentCode ?? null,
+  });
+  const cited = sourcesOfEvent(db, eventId).filter((s) => !found.some((f) => f.sourceId === s.id));
+  return [
+    ...cited.map((s) => {
+      const r = db
+        .prepare("SELECT call_number, view, (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images FROM sources s WHERE id = ?")
+        .get(s.id) as Record<string, unknown>;
+      return { sourceId: s.id, title: s.title, callNumber: (r.call_number as string | null) ?? null, view: (r.view as string | null) ?? null, images: Number(r.images), cited: true };
+    }),
+    ...found,
+  ];
 }
 
 /**
@@ -334,10 +369,18 @@ export const mediaImportRoutes =
         let created = false;
         if (sourceId) {
           if (!exists(db, "sources", sourceId)) throw new Invalid("not_found");
+          // L'acte était déjà là, sans que l'événement le cite : l'utilisateur l'a choisi plutôt qu'une nouvelle source.
+          const cite = body.citeEvent === true ? loose(body.eventId, 100) : null;
+          if (cite) {
+            if (!exists(db, "events", cite)) throw new Invalid("not_found");
+            if (!sourcesOfEvent(db, cite).some((s) => s.id === sourceId))
+              insertRow(db, "citations", { source_id: sourceId, event_id: cite, quality: 3, evidence: prefs.entry.citation.evidence });
+          }
         } else {
           const event = db.prepare("SELECT type FROM events WHERE id = ? AND deleted_at IS NULL").get(eventId!);
           if (!event) throw new Invalid("not_found");
           if (body.newSource !== true && sourcesOfEvent(db, eventId!).length) throw new Invalid("event_has_source");
+          if (body.newSource !== true && possibleSources(db, body).length) throw new Invalid("source_may_exist");
           const type = String(event.type);
           // Titre provisoire : sans titre donné, il est recalculé d'après l'événement cité (sources/titles.ts).
           const title = loose(body.title, 300);

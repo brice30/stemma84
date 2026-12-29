@@ -4,7 +4,7 @@
  * En haut, les chiffres clés en tuiles, chacune avec un bouton « Détail » vers
  * l'écran correspondant. Puis les graphiques et tableaux : naissances et décès
  * par période, ascendants par génération (avec les implexes), actes non sourcés
- * par génération, âge à la première union, recherches par département, noms,
+ * par génération, âge à la première union, grandes fratries, recherches par département, noms,
  * prénoms, professions et communes les plus fréquents, prénoms les plus originaux, anniversaires à venir et
  * éphéméride du jour.
  *
@@ -76,6 +76,8 @@ interface Dashboard {
   periods: { from: number; to: number; births: number; deaths: number }[];
   unionAge: { from: number; to: number; men: number | null; menCount: number; women: number | null; womenCount: number }[];
   spouseGap: { from: number; to: number; count: number; average: number | null; manOlder: number; womanOlder: number; sameYear: number }[];
+  /** Couples de `minimum` enfants connus ou plus, et les dix plus grandes fratries. */
+  siblings: { total: number; minimum: number; top: { familyId: string; parents: { id: string; name: string }[]; children: number; from: number | null; to: number | null }[] };
   period: { from: number | null; to: number | null };
   ancestors: {
     rootId: string;
@@ -98,7 +100,7 @@ interface Dashboard {
 
 /** Tuiles (chiffres clés) et tableaux, dans l'ordre par défaut. */
 const TILES = ["people", "ancestors", "events", "sources", "places", "media", "research", "corrections", "backup"] as const;
-const PANELS = ["periods", "generations", "relatedCouples", "crossings", "multipleBirths", "origins", "unsourced", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "rareGiven", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
+const PANELS = ["periods", "generations", "relatedCouples", "crossings", "multipleBirths", "largeSiblings", "origins", "unsourced", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "rareGiven", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
 type BlockId = (typeof TILES)[number] | (typeof PANELS)[number];
 const LAYOUT_KEY = "stemma84.dashboard.layout";
 const PERIOD_KEY = "stemma84.dashboard.period";
@@ -531,6 +533,30 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
             <MultipleBirths version={data} onOpen={onOpenPerson} onList={(value) => people("births", value)()} />
           </Panel>
         );
+      case "largeSiblings":
+        return data.siblings.top.length > 0 ? (
+          <Panel title={t("dashboard.largeSiblings", { n: nf.format(data.siblings.total) })} hint={t("dashboard.largeSiblingsHint", { n: data.siblings.minimum })}>
+            <ul className="plain-list dash-list">
+              {data.siblings.top.map((s) => (
+                <li key={s.familyId}>
+                  <strong>
+                    <Go onClick={people("siblings", s.familyId)}>{t("dashboard.childrenCount", { n: s.children })}</Go>
+                  </strong>{" "}
+                  {s.from !== null && <span className="hint">{s.from === s.to ? s.from : `${s.from}–${s.to}`}</span>}
+                  <br />
+                  {s.parents.map((p, i) => (
+                    <span key={p.id}>
+                      {i > 0 && t("common.and")}
+                      <button type="button" className="link" onClick={() => onOpenPerson(p.id)}>
+                        {p.name || t("dashboard.unnamed")}
+                      </button>
+                    </span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null;
       case "unsourced":
         return a ? (
           <Panel title={t("dashboard.unsourced")} hint={t("dashboard.unsourcedHint")}>

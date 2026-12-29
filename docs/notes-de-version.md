@@ -8,6 +8,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.31.1
+
+- **Actes en double, avec l'IA** : quand un même acte existe deux fois et que l'un est vide, Claude peut proposer de le supprimer. Vous confirmez deux fois : **Accepter** montre les deux actes côte à côte, puis **Oui, supprimer ce doublon** le supprime. Un acte qui contient encore une image, une citation, une transcription, des notes ou une recherche liée est toujours gardé, et **Accepter la sélection** laisse ces propositions de côté. La suppression s'annule depuis l'historique.
+- **Contrôle des données** : l'onglet **Doublons** signale les actes peut-être en double (même dépôt, même cote, même vue), avec un lien vers chacun. Le lien vers l'acte existe aussi pour les sources citées par des événements sans rapport.
+- **Tableau de bord : grandes fratries**. Les dix couples qui ont le plus d'enfants connus, avec les années des naissances. Un clic sur le nombre ouvre la liste des enfants.
+- **Pas de doublon à l'import** : avant de créer un acte pour une image (**Rattacher un dossier**, ou une proposition de l'IA), Stemma84 cherche s'il est déjà dans l'arbre. Si c'est possible, il vous le demande : utiliser l'acte existant, qui reçoit l'image et est cité sur l'événement, ou en créer un nouveau. Rien n'est rangé sans votre choix.
+- **Propositions de l'IA** : les cases à cocher sont de nouveau sur la même ligne que leur texte.
+
 ## 0.31.0
 
 - **Plusieurs arbres** : créez dans **Réglages → Arbres** des arbres complètement séparés, sur le serveur comme dans l'application Windows, même sans serveur. Personnes, images, comptes, partages, accès de l'IA et sauvegardes ne se mélangent jamais ; seul votre compte de propriétaire est commun. Votre arbre actuel ne change pas de place ni d'adresse.

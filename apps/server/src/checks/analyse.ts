@@ -12,6 +12,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { checkFamily, checkPerson, parseGedcomDate, sourceTitleParts, type CheckedPerson, type ConsistencyThresholds } from "@stemma84/core";
 import { multipleBirths } from "../persons/births.ts";
 import { citationSubjects } from "../sources/titles.ts";
+import { duplicateSources } from "../sources/duplicates.ts";
 
 export type CheckCategory = "duplicates" | "links" | "dates" | "data";
 export type CheckSeverity = "error" | "warning" | "info";
@@ -25,6 +26,8 @@ export interface Finding {
   /** Personnes concernées, la première étant la plus probablement à corriger. */
   personIds: string[];
   sourceId?: string;
+  /** Sources concernées, à ouvrir depuis l'écran. */
+  sources?: { id: string; title: string }[];
   familyId?: string;
   /** Couple saisi deux fois : le premier des deux, celui qu'on garde en les réunissant. */
   otherFamilyId?: string;
@@ -232,6 +235,17 @@ export function analyse(db: DatabaseSync, thresholds: ConsistencyThresholds, mai
   findDuplicates(persons, families, add);
   findIsolated(persons, families, mainPersonId, add);
   findUnrelatedCitations(db, add);
+  for (const d of duplicateSources(db)) {
+    add({
+      code: "duplicate_sources",
+      category: "duplicates",
+      severity: "warning",
+      personIds: d.personIds,
+      sources: d.sources,
+      values: { callNumber: d.callNumber, view: d.view, count: d.sources.length },
+      key: key("duplicate_sources", ...d.sources.map((s) => s.id)),
+    });
+  }
   return findings;
 }
 
@@ -293,6 +307,7 @@ function findUnrelatedCitations(db: DatabaseSync, add: Add) {
       severity: "warning",
       personIds: personIds.slice(0, 12),
       sourceId: s.id,
+      sources: [{ id: s.id, title: s.title }],
       values: { source: s.title, type, count: parts.conflict.length, chosen: parts.citation ? "yes" : "no" },
       key: key("unrelated_citations", s.id),
     });

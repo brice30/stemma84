@@ -88,6 +88,40 @@ describe("personnes derrière un chiffre du tableau de bord", () => {
     expect((await ids("anyGiven", "claude")).sort()).toEqual([jean, louis].sort());
   });
 
+  it("classe les grandes fratries, sans les demi-frères ni les enfants recueillis", async () => {
+    const siblings = async (more = "") => (await b.request("GET", `/api/dashboard${more}`)).json.siblings;
+    // Jean, Paul et Marie : trois enfants, ce n'est pas encore une grande fratrie.
+    expect(await siblings()).toEqual({ total: 0, minimum: 5, top: [] });
+    const rose = (await relative(jean, "sibling", { given: "Rose", surname: "Dupont", sex: "F" })).personId;
+    const half = await relative(pierre, "partner", { given: "Louise", surname: "Exemple", sex: "F" });
+    const child = async (familyId: string, given: string) =>
+      (await b.request("POST", `/api/persons/${pierre}/relatives`, { relation: "child", familyId, newPerson: { given, surname: "Dupont" } })).json as { personId: string; familyId: string };
+    const demi = await child(half.familyId, "Demi");
+    expect(demi.familyId).toBe(half.familyId);
+    const last = (await relative(jean, "sibling", { given: "Luc", surname: "Dupont", sex: "M" })).personId;
+    await event({ personId: last, type: "BAPM", date: "1835" });
+
+    const found = await siblings();
+    expect(found.total).toBe(1);
+    const [group] = found.top;
+    expect(group.children).toBe(5);
+    // Un enfant recueilli par le couple ne change rien.
+    const foster = await child(group.familyId, "Recueilli");
+    t.store.realDb.prepare("UPDATE family_children SET relation = 'foster' WHERE child_id = ?").run(foster.personId);
+    expect((await siblings()).top[0].children).toBe(5);
+    expect(group).toMatchObject({ from: 1825, to: 1835, parents: [{ id: pierre, name: "DUPONT Pierre" }, { id: anne, name: "MARTIN Anne" }] });
+    // Du premier né au dernier, celle sans date à la fin ; autant de personnes que le chiffre.
+    const children = await ids("siblings", group.familyId);
+    expect(children).toHaveLength(group.children);
+    expect(children[0]).toBe(jean);
+    expect(children.slice(1, 3).sort()).toEqual([paul, marie].sort());
+    expect(children.slice(3)).toEqual([last, rose]);
+    // Dans une période, par la première naissance.
+    expect((await siblings("?from=1820&to=1830")).total).toBe(1);
+    expect((await siblings("?from=1830&to=1840")).total).toBe(0);
+    expect(await ids("siblings", "inconnu")).toEqual([]);
+  });
+
   it("refuse une liste inconnue", async () => {
     expect((await b.request("GET", "/api/dashboard/people?kind=autre")).status).toBe(400);
     expect((await b.request("GET", "/api/dashboard/people?kind=event&value=DROP")).status).toBe(400);

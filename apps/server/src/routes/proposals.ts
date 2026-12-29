@@ -5,7 +5,10 @@
  *                          enregistre une proposition (jeton « lecture et propositions » seulement) ;
  *                          sourceId : l'acte lu ; doubt : ce qui reste douteux dans la lecture
  *   GET  /?status=pending  les propositions, les plus récentes d'abord (propriétaire, éditeurs, jetons)
- *   POST /:id/accept       applique la proposition (propriétaire, éditeurs)
+ *   POST /:id/accept       applique la proposition (propriétaire, éditeurs) ; supprimer un acte en
+ *                          double demande en plus { confirmed: true }, sinon confirmation_required
+ *   GET  /:id/duplicate    pour delete_source : l'acte à supprimer et l'acte à garder, à comparer,
+ *                          et ce qui empêche la suppression s'il y a lieu (propriétaire, éditeurs)
  *   POST /:id/reject       la refuse (propriétaire, éditeurs)
  *   POST /:id/preview      ce que l'accepter changerait, sans rien enregistrer : la proposition
  *                          est jouée sur une copie de l'arbre (voir proposal-preview.ts)
@@ -22,8 +25,8 @@
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
  * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ou
- * d'un site d'archives ; quatre suppressions seulement : une citation erronée, des recherches,
- * l'image d'un acte, le lien d'une personne nommée dans un acte). L'acceptation rejoue
+ * d'un site d'archives ; cinq suppressions seulement : une citation erronée, des recherches,
+ * l'image d'un acte, le lien d'une personne nommée dans un acte, un acte vide en double). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la
  * modification est versionnée et inscrite au journal comme les autres.
@@ -34,19 +37,23 @@ import type { DatabaseSync } from "node:sqlite";
 import { OPERATIONS, unknownFields, type Operation } from "@stemma84/mcp";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
-import { cleanImportPath, importFileOf, MAX_FETCHED, sourcesOfEvent } from "./media-import.ts";
+import { existingSourceFinder } from "../sources/existing.ts";
+import { cleanImportPath, importFileOf, MAX_FETCHED, possibleSources, sourcesOfEvent } from "./media-import.ts";
 import { imageUrl } from "../media/remote-image.ts";
 import { requireRole } from "../auth/guard.ts";
 import { PROPOSAL_HEADER } from "./edit.ts";
 import { requestDatabase } from "../db/store.ts";
 import { memoryCopy } from "../privacy/reader-view.ts";
 import { lastChangeSeq } from "../sources/titles.ts";
+import { duplicateRefusal, sourceSummary } from "../sources/duplicates.ts";
 import { describe, describeChanges } from "./proposal-preview.ts";
 
 /** Opérations qui écrivent un fichier d'image : pas d'essai à blanc (voir proposal-preview.ts). */
 const NOT_SIMULATED = new Set(["attach_media", "fetch_media", "reuse_image"]);
 
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
+/** L'acte que delete_source supprimerait. */
+const duplicateId = (path: string) => decodeURIComponent(/^\/api\/sources\/([^/]+)/.exec(path)?.[1] ?? "");
 /** Morceau de chemin : un identifiant (UUID, ou ce qu'un import a pu créer). */
 const ID = "[A-Za-z0-9_-]{1,100}";
 
@@ -93,6 +100,8 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
   // Pour un retrait, toujours l'acte de l'image, même si l'IA en a nommé un autre.
   const mediaId = /^\/api\/media\/([^/]+)\/(?:remove|place)$/.exec(path)?.[1] ?? null;
   if (mediaId && (!id || path.endsWith("/remove"))) id = (db.prepare("SELECT source_id FROM media WHERE id = ?").get(mediaId)?.source_id as string | undefined) ?? null;
+  // Suppression d'un doublon : l'acte montré est celui qui partirait.
+  if (r.operation === "delete_source") id = duplicateId(path);
   if (!id) return null;
   const s = db.prepare("SELECT id, title, call_number, view, url, transcription, repository_id FROM sources WHERE id = ? AND deleted_at IS NULL").get(decodeURIComponent(id));
   if (!s) return null;
@@ -115,7 +124,12 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
   };
 }
 
-function row(r: Record<string, unknown>, db?: DatabaseSync) {
+/** Sources qui sont peut-être déjà l'acte que cette proposition créerait : la personne qui l'accepte choisit. */
+function existingFor(db: DatabaseSync, operation: string, body: Record<string, unknown>, find?: ReturnType<typeof existingSourceFinder>) {
+  return (operation === "attach_media" || operation === "fetch_media") && !body.sourceId ? possibleSources(db, body, find) : [];
+}
+
+function row(r: Record<string, unknown>, db?: DatabaseSync, find?: ReturnType<typeof existingSourceFinder>) {
   const body = JSON.parse(String(r.body)) as Record<string, unknown>;
   return {
     id: String(r.id),
@@ -128,6 +142,7 @@ function row(r: Record<string, unknown>, db?: DatabaseSync) {
     reason: String(r.reason),
     doubt: (r.doubt as string | null) || null,
     act: db ? actOf(db, r, body) : null,
+    existing: db && (r.status === "pending" || r.status === "failed") ? existingFor(db, String(r.operation), body, find) : [],
     status: String(r.status),
     createdAt: String(r.created_at),
     decidedAt: (r.decided_at as string | null) ?? null,
@@ -166,6 +181,11 @@ export const proposalRoutes =
         const missing = (ids as string[]).filter((x) => !alive.get(x));
         if (missing.length) return reply.code(400).send({ error: "research_not_found", ids: missing });
       }
+      // Supprimer un doublon : l'acte à garder doit exister, et l'autre être vide.
+      if (operation === "delete_source") {
+        const refusal = duplicateRefusal(db(), duplicateId(path), (body as Record<string, unknown>).keepSourceId);
+        if (refusal) return reply.code(400).send(refusal);
+      }
       // Retirer une image : elle doit être dans un acte.
       if (operation === "remove_image" && !db().prepare("SELECT 1 FROM media WHERE id = ? AND source_id IS NOT NULL AND deleted_at IS NULL").get(/^\/api\/media\/([^/]+)/.exec(path)?.[1] ?? ""))
         return reply.code(400).send({ error: "image_not_found" });
@@ -196,6 +216,9 @@ export const proposalRoutes =
         if (!f.sourceId && typeof f.eventId === "string" && f.newSource !== true) {
           const sources = sourcesOfEvent(db(), f.eventId);
           if (sources.length) return reply.code(400).send({ error: "event_has_source", sources });
+          // L'acte est peut-être déjà dans l'arbre, sans être cité : l'assistant vérifie avant d'en proposer un second.
+          const existing = possibleSources(db(), f);
+          if (existing.length) return reply.code(400).send({ error: "source_may_exist", sources: existing });
         }
       }
       const json = JSON.stringify(body);
@@ -222,7 +245,9 @@ export const proposalRoutes =
         .all(...(status ? [status] : []));
       // L'acte de chaque proposition se lit dans l'arbre tel que la personne le voit.
       const tree = store.db;
-      return rows.map((r) => row(r, tree));
+      // Les sources ne sont lues qu'une fois pour toute la liste.
+      const find = existingSourceFinder(tree);
+      return rows.map((r) => row(r, tree, find));
     });
 
     app.post<{ Params: { id: string } }>("/:id/accept", async (request, reply) => {
@@ -232,6 +257,17 @@ export const proposalRoutes =
       const p = row(found);
       if (p.status !== "pending" && p.status !== "failed") return reply.code(409).send({ error: "already_decided" });
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
+      // Un acte supprimé se confirme deux fois, après comparaison : jamais d'un seul geste, ni dans un lot.
+      if (p.operation === "delete_source" && (request.body as { confirmed?: unknown } | null)?.confirmed !== true) return reply.code(409).send({ error: "confirmation_required" });
+      // L'acte à créer est peut-être déjà dans l'arbre : la personne dit laquelle prendre, ou d'en créer une autre.
+      let payload = p.body;
+      const existing = existingFor(db(), p.operation, p.body);
+      if (existing.length) {
+        const choice = (request.body ?? {}) as { sourceId?: unknown; newSource?: unknown };
+        const chosen = existing.find((s) => s.sourceId === choice.sourceId);
+        if (!chosen && choice.newSource !== true) return reply.code(409).send({ error: "source_choice_required" });
+        payload = chosen ? { ...p.body, sourceId: chosen.sourceId, citeEvent: true } : { ...p.body, newSource: true };
+      }
       if (applying.has(p.id)) return reply.code(409).send({ error: "already_deciding" });
       applying.add(p.id);
       try {
@@ -246,7 +282,7 @@ export const proposalRoutes =
             // L'historique dira « proposition de l'IA », avec son résumé.
             [PROPOSAL_HEADER]: p.id,
           },
-          payload: JSON.stringify(p.body),
+          payload: JSON.stringify(payload),
         });
         const result = response.headers["content-type"]?.toString().includes("json") ? (response.json() as unknown) : null;
         const ok = response.statusCode < 300;
@@ -265,6 +301,16 @@ export const proposalRoutes =
       } finally {
         applying.delete(p.id);
       }
+    });
+
+    app.get<{ Params: { id: string } }>("/:id/duplicate", async (request, reply) => {
+      if (request.tokenScope || !requireRole(request, reply, "owner", "editor")) return request.tokenScope ? reply.code(403).send({ error: "forbidden" }) : undefined;
+      const found = db().prepare("SELECT * FROM proposals WHERE id = ? AND operation = 'delete_source'").get(request.params.id);
+      if (!found) return reply.code(404).send({ error: "not_found" });
+      const p = row(found);
+      const id = duplicateId(p.path);
+      const keep = typeof p.body.keepSourceId === "string" ? p.body.keepSourceId : "";
+      return { remove: sourceSummary(db(), id), keep: sourceSummary(db(), keep), refusal: duplicateRefusal(db(), id, keep) };
     });
 
     app.post<{ Params: { id: string } }>("/:id/preview", async (request, reply) => {

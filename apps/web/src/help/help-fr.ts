@@ -20,6 +20,7 @@ export const helpFr = {
 - **Ascendants par génération** donne l'**implexe** : la part des ancêtres déjà comptés ailleurs, parce que deux lignées se rejoignent.
 - **Couples apparentés** : les conjoints qui ont un ancêtre commun, à trier par degré, période ou lieu. **Croisements entre branches** : deux de vos parents par le sang qui se sont unis sans être parents entre eux, par exemple un oncle paternel et une cousine maternelle.
 - **Naissances multiples** : jumeaux, triplés…, leur part dans les accouchements, les sexes, les périodes, les branches et la survie à un an.
+- **Grandes fratries** : les dix couples qui ont le plus d'enfants connus (cinq au moins). Cliquez sur le nombre pour voir les enfants, sur un nom pour ouvrir la fiche d'un parent.
 
 ## Limiter à une période
 1. En haut à droite, tapez la première et la dernière année (par exemple 1700 et 1850).
@@ -235,7 +236,7 @@ Les actes sont rangés par type, puis par numéro de département : **naissances
 Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_0071_naissance_DUPONT_Jean.jpg ») :
 1. Cliquez sur **Rattacher un dossier**, puis **Choisir le dossier…**. Rien n'est envoyé à ce stade : seuls les noms des fichiers sont lus.
 2. Stemma84 lit dans chaque nom le département, la cote, la vue, le type d'acte et la personne, et propose la source qui correspond (ou une source à créer).
-3. Vérifiez le tableau : décochez ce qui ne convient pas, choisissez quand plusieurs sources sont possibles.
+3. Vérifiez le tableau : décochez ce qui ne convient pas, choisissez quand plusieurs sources sont possibles. **Déjà dans l'arbre ?** : l'acte existe peut-être déjà ; dites s'il faut l'utiliser ou en créer un nouveau, pour éviter un doublon.
 4. Cliquez sur **Rattacher les … fichiers cochés** : les fichiers sont envoyés un par un et rangés. L'ordre des images de chaque acte est vérifié à la fin.
 
 ## L'ordre des images d'un acte
@@ -381,6 +382,12 @@ L'historique commence avec la version 0.22 : les changements d'avant, et ceux d'
 4. **Refuser** l'écarte ; elle reste visible dans les propositions déjà traitées, et l'assistant le voit.
 5. Si Stemma84 refuse la saisie (une date illisible, par exemple), la proposition passe **à revoir** avec la raison : corrigez puis réessayez, ou refusez-la.
 
+## Un acte peut-être déjà dans l'arbre
+Quand une image proposée créerait un acte qui existe peut-être déjà, la carte montre les actes possibles. Choisissez celui à utiliser, ou **créer un nouvel acte**, puis acceptez.
+
+## Supprimer un acte en double
+Quand un acte existe deux fois et que l'un est vide, l'IA peut proposer de le supprimer. Il faut confirmer deux fois : **Accepter** montre les deux actes côte à côte, puis **Oui, supprimer ce doublon** le supprime. Un acte qui contient encore quelque chose n'est jamais supprimé. **Accepter la sélection** laisse ces propositions de côté. La suppression s'annule dans **Suivi → Historique des modifications**.
+
 ## Plusieurs à la fois
 Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres. Vous pouvez changer d'écran pendant ce temps : le menu montre l'avancement (« 3/10 »). Ne fermez pas l'onglet avant la fin.
 
@@ -400,7 +407,7 @@ Le nombre de propositions en attente s'affiche à côté du menu. Pour brancher 
   "help.checks.body": `Stemma84 relit tout l'arbre à chaque ouverture de cet écran et liste ce qui semble faux, chaque fois avec **pourquoi** c'est un problème. Rien n'est modifié automatiquement : il signale, vous décidez.
 
 ## Les onglets
-- **Doublons** : même personne saisie deux fois, couple ou événement en double. Pour deux personnes, **Fusionner** ouvre la fusion : on choisit détail par détail ce qu'on garde, puis on confirme deux fois. Pour un couple saisi deux fois, **Réunir** n'en fait plus qu'un, avec les enfants et les événements des deux.
+- **Doublons** : même personne saisie deux fois, couple ou événement en double. Pour deux personnes, **Fusionner** ouvre la fusion : on choisit détail par détail ce qu'on garde, puis on confirme deux fois. Pour un couple saisi deux fois, **Réunir** n'en fait plus qu'un, avec les enfants et les événements des deux. Pour un acte peut-être en double, ouvrez les deux sources : une page porte souvent plusieurs actes.
 - **Liens de famille** : personnes ou branches isolées, parents de même sexe, liens impossibles.
 - **Dates incohérentes** : décès avant la naissance, parent trop jeune, enfant né après la mort de sa mère…
 - **Rubriques** : fiche sans nom, sexe inconnu, date illisible, événement vide.

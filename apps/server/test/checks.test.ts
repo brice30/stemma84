@@ -94,4 +94,31 @@ describe("contrôle des données", () => {
     await b.request("DELETE", "/api/checks/ignore");
     expect((await findings()).ignored).toBe(0);
   });
+
+  it("signale les actes peut-être en double, pas les différents actes d'une même page", async () => {
+    const jean = await person("Jean", "Fictif");
+    const marie = await person("Marie", "Exemple", "F");
+    const act = async (title: string, more: object = {}, eventId?: string) => {
+      const id = (await b.request("POST", "/api/sources", { title, callNumber: "GG 1", view: "12", ...more })).json.id as string;
+      if (eventId) await b.request("POST", "/api/citations", { eventId, sourceId: id });
+      return id;
+    };
+    const found = async () =>
+      ((await findings()).findings as (Finding & { sources: { id: string }[] })[]).filter((f) => f.code === "duplicate_sources").map((f) => f.sources.map((s) => s.id).sort());
+    const birth = await event({ personId: jean }, "BAPM", "3 mars 1750");
+    const first = await act("Acte de baptême", {}, birth);
+    // Deux baptêmes de la même page, une autre vue, un autre type d'acte : rien à signaler.
+    await act("Acte de baptême", {}, await event({ personId: marie }, "BAPM", "4 mars 1750"));
+    await act("Acte de baptême", { view: "13" });
+    await act("Acte de sépulture");
+    expect(await found()).toEqual([]);
+
+    // Un acte vide de la même page, puis un second acte pour le même baptême.
+    const empty = await act("Acte de baptême", { callNumber: "gg 1" });
+    expect(await found()).toHaveLength(1);
+    expect((await found())[0]).toEqual(expect.arrayContaining([first, empty]));
+    await b.request("DELETE", `/api/sources/${empty}`);
+    const again = await act("Acte de baptême", {}, birth);
+    expect(await found()).toEqual([[first, again].sort()]);
+  });
 });

@@ -7,6 +7,9 @@
  * - Source trouvée : l'image y est ajoutée (rangée et renommée comme les autres).
  * - Événement trouvé sans source : une source est créée, citée sur l'événement,
  *   et l'image y est ajoutée.
+ * - Événement trouvé sans source, mais l'acte est peut-être déjà dans l'arbre
+ *   (« à confirmer ») : la ligne n'est pas cochée tant qu'on n'a pas choisi entre
+ *   cet acte, qui sera cité sur l'événement, et une nouvelle source.
  * - Plusieurs sources possibles : on choisit dans la liste.
  * - Déjà présente ou rien trouvé : la ligne n'est pas cochée.
  *
@@ -20,9 +23,13 @@ import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
 import { formatNotices, readAsDataUrl } from "../sources/SourceImages.tsx";
+import { existingSourceText, type ExistingSource } from "../sources/existing.ts";
+
+/** Choix « créer une nouvelle source » d'une ligne à confirmer. */
+const NEW = "new";
 
 interface Match {
-  status: "known" | "source" | "event" | "ambiguous" | "none";
+  status: "known" | "source" | "event" | "confirm" | "ambiguous" | "none";
   sourceId: string | null;
   sourceTitle: string | null;
   eventId: string | null;
@@ -31,13 +38,13 @@ interface Match {
   view: string | null;
   newSourceTitle: string | null;
   newSourceKind: string | null;
-  candidates: { sourceId: string; title: string }[];
+  candidates: ExistingSource[];
 }
 interface Row {
   file: File;
   path: string;
   match: Match;
-  /** Source choisie pour une ligne « à choisir ». */
+  /** Source choisie pour une ligne « à choisir » ou « à confirmer » (NEW : en créer une). */
   chosen: string;
   checked: boolean;
   result?: "done" | "error";
@@ -47,7 +54,7 @@ interface Row {
 const ACCEPTED = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
 /** Taille maximale d'une image d'acte acceptée par le serveur (30 Mo). */
 const MAX_BYTES = 30 * 1024 * 1024;
-const STATUS_ORDER: Match["status"][] = ["source", "event", "ambiguous", "none", "known"];
+const STATUS_ORDER: Match["status"][] = ["confirm", "source", "event", "ambiguous", "none", "known"];
 
 export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -81,12 +88,20 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
   };
 
   const counts = useMemo(() => {
-    const c: Record<Match["status"], number> = { source: 0, event: 0, ambiguous: 0, none: 0, known: 0 };
+    const c: Record<Match["status"], number> = { source: 0, event: 0, confirm: 0, ambiguous: 0, none: 0, known: 0 };
     for (const r of rows ?? []) c[r.match.status]++;
     return c;
   }, [rows]);
-  const toSend = (rows ?? []).filter((r) => r.checked && !r.result && (r.match.status !== "ambiguous" || r.chosen));
+  /** Ligne qui attend un choix : rien n'est envoyé sans lui. */
+  const undecided = (r: Row) => (r.match.status === "ambiguous" || r.match.status === "confirm") && !r.chosen;
+  const toSend = (rows ?? []).filter((r) => r.checked && !r.result && !undecided(r));
   const update = (index: number, patch: Partial<Row>) => setRows((list) => list!.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+
+  /** Les images d'un même acte (recto, verso) vont ensemble : un seul choix pour toutes. */
+  const confirmAct = (row: Row, chosen: string) =>
+    setRows((list) =>
+      list!.map((r) => (r === row || (r.match.status === "confirm" && r.match.eventId === row.match.eventId && !r.result) ? { ...r, chosen, checked: Boolean(chosen) && r.file.size <= MAX_BYTES } : r)),
+    );
 
   const send = async () => {
     if (!rows) return;
@@ -97,6 +112,8 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
     const received = new Set<string>();
     // Source créée pour un événement : les autres images du même acte (verso, vue suivante) y vont aussi.
     const createdFor = new Map<string, string>();
+    /** Sources existantes déjà citées sur leur événement pendant cet envoi. */
+    const citedOn = new Set<string>();
     setProgress({ done: 0, total: toSend.length });
     let done = 0;
     const next = [...rows];
@@ -104,9 +121,15 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
       const r = next[i]!;
       if (!toSend.includes(r)) continue;
       try {
-        let sourceId = r.match.status === "ambiguous" ? r.chosen : r.match.sourceId;
-        if (r.match.status === "event" && createdFor.has(r.match.eventId!)) sourceId = createdFor.get(r.match.eventId!)!;
-        else if (r.match.status === "event") {
+        const create = r.match.status === "event" || (r.match.status === "confirm" && r.chosen === NEW);
+        let sourceId = r.match.status === "ambiguous" || r.match.status === "confirm" ? r.chosen : r.match.sourceId;
+        if (r.match.status === "confirm" && !create && !citedOn.has(`${sourceId}|${r.match.eventId}`)) {
+          // L'acte était déjà là : l'événement le cite, comme il aurait cité une source neuve.
+          await api("POST", "/api/citations", { eventId: r.match.eventId, sourceId });
+          citedOn.add(`${sourceId}|${r.match.eventId}`);
+        }
+        if (create && createdFor.has(r.match.eventId!)) sourceId = createdFor.get(r.match.eventId!)!;
+        else if (create) {
           // Une source neuve, citée sur l'événement ; son titre se met ensuite à la norme tout seul.
           const cited = await api<{ sourceId: string }>("POST", "/api/citations", {
             eventId: r.match.eventId,
@@ -159,6 +182,21 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
             <span className="chip task-in_progress">{t("folder.newSource")}</span> {m.newSourceTitle}
           </>
         );
+      case "confirm":
+        return (
+          <div className="folder-confirm">
+            <span className="chip task-in_progress">{t("folder.maybeExists")}</span>
+            <select value={r.chosen} disabled={busy} onChange={(e) => confirmAct(r, e.target.value)} aria-label={t("folder.confirmChoose")}>
+              <option value="">{t("folder.confirmChoose")}</option>
+              {m.candidates.map((c) => (
+                <option key={c.sourceId} value={c.sourceId}>
+                  {t("existing.use", { source: existingSourceText(c) })}
+                </option>
+              ))}
+              <option value={NEW}>{t("existing.create", { title: m.newSourceTitle ?? "" })}</option>
+            </select>
+          </div>
+        );
       case "ambiguous":
         return (
           <select value={r.chosen} onChange={(e) => update(index, { chosen: e.target.value, checked: Boolean(e.target.value) })} aria-label={t("folder.choose")}>
@@ -200,9 +238,10 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
       {rows && rows.length > 0 && (
         <>
           <p className="folder-summary">
-            {t("folder.summary", { total: rows.length, source: counts.source, event: counts.event, ambiguous: counts.ambiguous, none: counts.none, known: counts.known })}
+            {t("folder.summary", { total: rows.length, source: counts.source, event: counts.event, confirm: counts.confirm, ambiguous: counts.ambiguous, none: counts.none, known: counts.known })}
             {skipped > 0 && <span className="hint"> {t("folder.skipped", { count: skipped })}</span>}
           </p>
+          {counts.confirm > 0 && <p className="notice">{t("folder.confirmHint")}</p>}
           <div className="table-scroll folder-table">
             <table className="table data-table">
               <thead>
@@ -223,7 +262,7 @@ export function FolderImport({ onClose, onDone }: { onClose: () => void; onDone:
                         type="checkbox"
                         aria-label={t("table.selectRow")}
                         checked={r.checked}
-                        disabled={busy || r.result === "done" || r.match.status === "none" || r.match.status === "known" || r.file.size > MAX_BYTES || (r.match.status === "ambiguous" && !r.chosen)}
+                        disabled={busy || r.result === "done" || r.match.status === "none" || r.match.status === "known" || r.file.size > MAX_BYTES || undecided(r)}
                         onChange={(e) => update(i, { checked: e.target.checked })}
                       />
                     </td>

@@ -150,4 +150,19 @@ describe("dossier d'import", () => {
     drop("b2.png", PNG);
     expect((await b.request("POST", "/api/media/import/attach", { files: ["b1.png", "b2.png"], eventId: death, newSource: true })).json.error).toBe("already_in_tree");
   });
+
+  it("ne crée pas un acte peut-être déjà dans l'arbre, sauf si on le demande, et peut citer celui qui existe", async () => {
+    const { death } = await tree();
+    const existing = (await b.request("POST", "/api/sources", { title: "Acte de décès", kind: "civil", callNumber: "4E12", view: "7" })).json.id as string;
+    drop("a.png", PNG);
+    const refused = await b.request("POST", "/api/media/import/attach", { file: "a.png", eventId: death, callNumber: "4 E 12", view: 7 });
+    expect([refused.status, refused.json.error]).toEqual([422, "source_may_exist"]);
+    expect((await b.request("GET", "/api/sources")).json).toHaveLength(2);
+    drop("b.jpg", JPEG);
+    const used = await b.request("POST", "/api/media/import/attach", { file: "a.png", eventId: death, sourceId: existing, citeEvent: true });
+    expect(used.json).toMatchObject({ sourceId: existing, sourceCreated: false });
+    expect((await b.request("GET", `/api/sources/${existing}`)).json.images).toHaveLength(1);
+    const forced = await b.request("POST", "/api/media/import/attach", { file: "b.jpg", eventId: death, callNumber: "4 E 12", view: 7, newSource: true });
+    expect(forced.json.sourceCreated).toBe(true);
+  });
 });

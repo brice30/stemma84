@@ -73,4 +73,36 @@ describe("propositions de rattachement", () => {
     expect((await b.request("POST", "/api/media/match", { files: [] })).status).toBe(400);
     expect((await b.request("POST", "/api/media/match", { files: [{ path: 3 }] })).status).toBe(400);
   });
+
+  it("demande confirmation quand l'acte est peut-être déjà dans l'arbre", async () => {
+    const jean = (await b.request("POST", "/api/persons", { given: "Jean Pierre", surname: "Dupont", sex: "M" })).json.id;
+    const marie = (await b.request("POST", "/api/persons", { given: "Marie", surname: "Martin", sex: "F" })).json.id;
+    const baptism = (await b.request("POST", "/api/events", { personId: jean, type: "BAPM", date: "1750" })).json.id;
+    const other = (await b.request("POST", "/api/events", { personId: marie, type: "BAPM", date: "1750" })).json.id;
+    const make = async (body: object) => (await b.request("POST", "/api/sources", { kind: "parish", ...body })).json.id as string;
+    const match = async (path: string) => (await b.request("POST", "/api/media/match", { files: [{ path, size: 10 }] })).json.results[0];
+    const file = "AD30_GG1234_0012_bapteme_DUPONT_Jean-Pierre.jpg";
+
+    // L'acte d'une autre personne sur la même page n'est pas un doublon, ni un acte d'un autre type, ni une autre vue.
+    const page = { callNumber: "GG 1234", view: "12" };
+    await b.request("POST", "/api/citations", { eventId: other, sourceId: await make({ title: "Acte de baptême", ...page }) });
+    await make({ title: "Acte de sépulture - DUPONT Jean Pierre", ...page });
+    await make({ title: "Acte de baptême - DUPONT Jean Pierre", callNumber: "GG 1234", view: "13" });
+    expect(await match(file)).toMatchObject({ status: "event", eventId: baptism, candidates: [] });
+
+    // Même page, citée nulle part ; et un acte sans cote, reconnu à son titre.
+    const samePage = await make({ title: "Acte de baptême", ...page });
+    const byTitle = await make({ title: "Acte de baptême - DUPONT Jean" });
+    const asked = await match(file);
+    expect(asked).toMatchObject({ status: "confirm", eventId: baptism, sourceId: null });
+    expect(asked.newSourceTitle).toContain("Acte de baptême - ");
+    expect(asked.candidates).toEqual([
+      expect.objectContaining({ sourceId: samePage, callNumber: "GG 1234", view: "12", images: 0, cited: false }),
+      expect.objectContaining({ sourceId: byTitle }),
+    ]);
+
+    // Une fois l'acte cité sur l'événement, il n'y a plus rien à demander.
+    await b.request("POST", "/api/citations", { eventId: baptism, sourceId: samePage });
+    expect(await match(file)).toMatchObject({ status: "source", sourceId: samePage });
+  });
 });

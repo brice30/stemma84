@@ -6,6 +6,14 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.31.1
+
+- **Duplicate records, with the AI**: when the same record exists twice and one of them is empty, Claude can propose deleting it. You confirm twice: **Accept** shows the two records side by side, then **Yes, delete this duplicate** deletes it. A record that still has an image, a citation, a transcription, notes or linked research is always kept, and **Accept selection** leaves these proposals aside. The deletion can be undone from the history.
+- **Data check**: the **Duplicates** tab reports records possibly entered twice (same repository, call number and view), with a link to each. The link to the record is also there for sources cited by unrelated events.
+- **Dashboard: large families**. The ten couples with the most known children, with the years of the births. A click on the number opens the list of children.
+- **No duplicates on import**: before creating a record for an image (**Attach a folder**, or an AI proposal), Stemma84 checks whether it is already in the tree. If it may be, it asks you: use the existing record, which receives the image and is cited on the event, or create a new one. Nothing is stored without your choice.
+- **AI proposals**: the checkboxes are on the same line as their text again.
+
 ## 0.31.0
 
 - **Several trees**: in **Settings → Trees**, create completely separate trees, on the server as well as in the Windows application, even without a server. People, images, accounts, shares, AI access and backups never mix; only your owner account is common. Your current tree keeps its place and address.

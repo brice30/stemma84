@@ -8,7 +8,7 @@
  * Un problème peut être noté dans les Corrections, ou ignoré s'il est normal.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck, IconGitMerge } from "@tabler/icons-react";
+import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconFileText, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck, IconGitMerge } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t, type TextKey, yearText } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
@@ -27,6 +27,8 @@ interface Finding {
   familyId?: string;
   otherFamilyId?: string;
   eventId?: string;
+  /** Sources concernées. */
+  sources?: { id: string; title: string }[];
   values: Record<string, number | string>;
 }
 interface Result {
@@ -75,7 +77,7 @@ function SeverityIcon({ severity }: { severity: Severity }) {
   );
 }
 
-export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenCorrections: () => void }) {
+export function ChecksScreen({ canEdit, onOpenPerson, onOpenSource, onOpenCorrections }: { canEdit: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onOpenCorrections: () => void }) {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -264,6 +266,15 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
               <SeverityIcon severity={f.severity} />
               <div className="check-body">
                 <strong>{checkTitle(f)}</strong>
+                {f.sources && (
+                  <div className="check-people">
+                    {f.sources.map((s) => (
+                      <button key={s.id} className="link" onClick={() => onOpenSource(s.id)}>
+                        <IconFileText size={15} aria-hidden="true" /> {s.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="check-people">
                   {f.personIds.map((id) => (
                     <button key={id} className="link" onClick={() => onOpenPerson(id)}>
@@ -286,9 +297,12 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenCorrections }: { can
               )}
               {canEdit && !inIgnored && (
                 <div className="check-actions">
-                  <button className="secondary" onClick={() => void note(f)} disabled={noted.has(f.key)} title={t("checks.noteHint")}>
-                    <IconListCheck size={15} /> {noted.has(f.key) ? t("checks.noted") : t("checks.note")}
-                  </button>
+                  {/* Une correction se rattache à une personne : deux actes vides n'en nomment aucune. */}
+                  {f.personIds.length > 0 && (
+                    <button className="secondary" onClick={() => void note(f)} disabled={noted.has(f.key)} title={t("checks.noteHint")}>
+                      <IconListCheck size={15} /> {noted.has(f.key) ? t("checks.noted") : t("checks.note")}
+                    </button>
+                  )}
                   {f.code === "possible_duplicate" && f.personIds.length === 2 && (
                     <button className="secondary" onClick={() => setMerging([f.personIds[0]!, f.personIds[1]!])} title={t("checks.mergeHint")}>
                       <IconGitMerge size={15} /> {t("checks.merge")}

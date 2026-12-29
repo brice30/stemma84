@@ -174,7 +174,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.givenNames":
         return <GivenNamesScreen key={treeVersion} onList={(list) => go({ screen: "nav.people", list })} />;
       case "nav.checks":
-        return <ChecksScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCorrections={() => openScreen("nav.corrections")} />;
+        return <ChecksScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenSource={openSource} onOpenCorrections={() => openScreen("nav.corrections")} />;
       case "nav.cleanup":
         return <CleanupScreen isOwner={user.role === "owner"} onOpenSource={openSource} />;
       case "nav.home":
