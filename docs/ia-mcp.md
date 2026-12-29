@@ -226,6 +226,12 @@ Comme toujours, rien ne change avant votre accord. Les actes dont les noms ne di
 
 Chaque opération n'accepte que ses propres champs, listés dans la description de **propose_change** (par exemple `kind` pour une source : civil, parish, military, notarial, census, press, other). Un champ inconnu (`path` au lieu de `file`, une faute de frappe) est refusé tout de suite, avec la liste des champs acceptés : Claude corrige sa proposition au lieu de la laisser échouer au moment où vous l'acceptez. Les propositions enregistrées avant cette règle restent applicables.
 
+## Bien utiliser l'IA : trouver plus, dépenser moins
+
+Écrivez **bonjour stemma84** à Claude : il donne un guide (une discussion par tâche, quel modèle, les demandes à copier, les gestes qui économisent des jetons) et les trois premières discussions à ouvrir d'après ce qui attend dans votre arbre. Le même guide se lit, sans rien coûter, dans **Réglages → Accès de l'IA → Bien utiliser l'IA**. À la première utilisation, Claude le signale en une ligne.
+
+Les consignes que Stemma84 donne à Claude sont désormais courtes ; le détail (images, recherches, sources, matricules, recensements, presse) est lu seulement quand il en a besoin.
+
 ## 4. Accepter ou refuser les propositions
 
 **Suivi → Propositions de l'IA** (le menu affiche le nombre de propositions en attente). Chaque proposition dit **ce qu'elle fait**, **pourquoi** (l'acte, la cote, la vue, le raisonnement), quel jeton l'a faite, et le détail des champs.

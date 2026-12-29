@@ -9,6 +9,7 @@ import { AccountsSettings } from "./AccountsSettings.tsx";
 import { BackupSettings } from "./BackupSettings.tsx";
 import { TokensSettings } from "./TokensSettings.tsx";
 import { ConnectorSettings } from "./ConnectorSettings.tsx";
+import { AiGuide } from "./AiGuide.tsx";
 import { DisplaySettings } from "./DisplaySettings.tsx";
 import { ActivitySettings, DevicesSettings, SecuritySettings } from "./SecuritySettings.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -52,6 +53,7 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
       {tab === "accounts" && <AccountsSettings />}
       {tab === "tokens" && (
         <>
+          <AiGuide />
           <ConnectorSettings />
           <TokensSettings />
         </>

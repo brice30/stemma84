@@ -32,6 +32,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Journal des dépouillements** et **feuille de route** : ce qui a déjà été lu aux archives, et les recherches à faire rangées par dépôt, commune et registre, à imprimer ou à emporter sur la tablette.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.
 - **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Claude lit aussi les images des actes pour les transcrire. Toute modification proposée est validée par l'utilisateur, avec un aperçu avant / après (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
+- **Bien utiliser l'IA** : « bonjour stemma84 » donne un guide pour trouver plus en dépensant moins de jetons (discussions, modèles, demandes à copier, par où commencer).
 - **Récit de famille** : une partie de l'arbre racontée en phrases, avec ses sources, ses photos et ses index, à imprimer ou à enregistrer en PDF.
 - **Plusieurs arbres** sur le même serveur ou le même PC, complètement séparés : personnes, images, comptes, partages et sauvegardes.
 - **Accès limité à une branche** : un proche complète ou consulte sa partie de l'arbre, le reste lui est invisible et interdit.

@@ -665,7 +665,10 @@ Claude opens the record images itself, without you having to display them: those
 - A token never changes anything directly: its proposals wait for your approval in **Follow-up → AI proposals**.
 - It only reaches the tree: not accounts, backups or settings.
 - What Claude reads (living people included, and the record images it opens) goes into the conversation, to Anthropic.
-- **Remove** cuts access at once. Create one token per computer, so you can remove just one.`,
+- **Remove** cuts access at once. Create one token per computer, so you can remove just one.
+
+## Getting the most from the AI
+Type **hello stemma84** to Claude, or open **Getting the most from the AI** at the top of this screen: which conversations to open, with which model, requests to copy, and where to start in your tree without spending much.`,
 
   "help.settings.dictionaries.title": "Dictionaries",
   "help.settings.dictionaries.body": `The given names, occupations and archive repositories of the tree, gathered to correct them at once. Choose the list at the top; the search filters what is shown.

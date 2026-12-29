@@ -58,7 +58,7 @@ describe("serveur MCP", () => {
     const { jean } = await family();
     const client = await connect(await token("propose"));
     const read = async (name: string, args: object) => JSON.parse(textOf(await client.callTool({ name, arguments: args as Record<string, unknown> })));
-    expect(client.getInstructions()).toContain("find_missing_censuses");
+    expect(textOf(await client.callTool({ name: "get_guide", arguments: { topic: "census" } }))).toContain("find_missing_censuses");
     expect((await read("find_missing_censuses", { personId: jean })).missing.map((m: { year: number }) => m.year)).toContain(1851);
 
     const fields = {
@@ -125,6 +125,22 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
+  it("donne le guide avec un plan d'après l'arbre, et ne le propose qu'à la première utilisation", async () => {
+    const page = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+    const source = (await owner.request("POST", "/api/sources", { title: "Naissance (fictif)" })).json.id as string;
+    await owner.request("POST", `/api/sources/${source}/images`, { data: `data:image/jpeg;base64,${page.toString("base64")}`, fileName: "a.jpg" });
+    const bearer = await token("read");
+    const first = await connect(bearer);
+    expect(first.getInstructions()).toContain("Première utilisation");
+    const guide = textOf(await first.callTool({ name: "get_guide", arguments: {} }));
+    expect(guide).toContain("**Transcrire les actes** (actes à transcrire : 1)");
+    expect(textOf(await first.callTool({ name: "get_guide", arguments: { lang: "en" } }))).toContain("records to transcribe: 1");
+    await first.close();
+    const again = await connect(bearer);
+    expect(again.getInstructions()).not.toContain("Première utilisation");
+    await again.close();
+  });
+
   it("lit l'arbre avec un jeton en lecture seule, sans outil de proposition", async () => {
     const { jean } = await family();
     const client = await connect(await token("read"));
@@ -133,11 +149,13 @@ describe("serveur MCP", () => {
     expect(tools).toContain("get_source");
     expect(tools).not.toContain("propose_change");
     // Consignes des registres matricules : les rubriques des deux notes, telles que Stemma84 les relit.
-    const instructions = client.getInstructions() ?? "";
+    const rules = async (topic: string) => textOf(await client.callTool({ name: "get_guide", arguments: { topic } }));
+    const instructions = await rules("military");
     expect(instructions).toContain("note « Service militaire »");
     expect(instructions).toContain("« **Classe** : … »");
     expect(instructions).toContain("« **Cheveux** : … »");
-    expect(instructions).toContain("Articles de presse (source de type press)");
+    expect(await rules("press")).toContain("Articles de presse (source de type press)");
+    expect(client.getInstructions()!.length).toBeLessThan(5000);
 
     const found = JSON.parse(textOf(await client.callTool({ name: "search_persons", arguments: { query: "fictif jean" } })));
     expect(found.persons).toEqual([expect.objectContaining({ id: jean, name: "FICTIF Jean", birth: "1825" })]);

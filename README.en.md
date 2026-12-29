@@ -27,6 +27,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **Archive log** and **visit plan**: what has already been read at the archives, and the research to do sorted by repository, town and register, to print or take along on a tablet.
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
 - **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
+- **Getting the most from the AI**: “hello stemma84” gives a guide to find more while spending fewer tokens (conversations, models, requests to copy, where to start).
 - **Family story**: part of the tree told in sentences, with its sources, photos and indexes, to print or save as a PDF.
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.

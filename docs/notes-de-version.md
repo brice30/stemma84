@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.39.0
+
+- **Guide « Bien utiliser l'IA »** : écrivez « bonjour stemma84 » à Claude, ou ouvrez-le dans Réglages → Accès de l'IA. Une discussion par tâche, quel modèle, les demandes à copier, et par où commencer dans votre arbre.
+- **Moins de jetons** : les consignes que Stemma84 donne à Claude sont environ cinq fois plus courtes ; le détail n'est lu que quand il sert.
+
 ## 0.38.0
 
 - **Saisir un recensement par foyer** : dans **Saisir un acte**, choisissez **Recensement**, puis une adresse, une année et une ligne par personne (nom, âge ou année de naissance, métier, lien avec le chef). Les personnes déjà connues sont proposées.

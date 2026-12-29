@@ -670,6 +670,9 @@ Puis :
 3. Plus bas, le cadre **Brancher Claude** affiche alors le texte de configuration **déjà rempli** avec l'adresse et le jeton. Choisissez l'onglet qui correspond à votre usage de Claude et suivez ses étapes numérotées.
 4. Le jeton n'est montré qu'une fois : faites la configuration tout de suite. Si vous le perdez, retirez-le et créez-en un autre.
 
+## Bien utiliser l'IA
+Écrivez **bonjour stemma84** à Claude, ou ouvrez **Bien utiliser l'IA** en haut de cet écran : quelles discussions ouvrir, avec quel modèle, les demandes à copier, et par où commencer dans votre arbre pour dépenser peu.
+
 ## Recherches et corrections proposées
 Demandez « Propose-moi des recherches et des corrections ». Claude part des pistes que Stemma84 repère, les vérifie dans les actes, puis propose :
 - des **recherches** : un acte manquant, ou un parent ou un enfant nommé dans un acte mais absent de l'arbre ;

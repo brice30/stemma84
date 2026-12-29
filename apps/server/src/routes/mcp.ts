@@ -15,12 +15,13 @@ import type { FastifyPluginAsync } from "fastify";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createStemmaMcpServer, type ApiCaller } from "@stemma84/mcp";
 import type { ServerConfig } from "../config.ts";
+import type { Store } from "../db/store.ts";
 import { SERVER_VERSION } from "./health.ts";
 import { PART_BODY_LIMIT } from "../media/import-upload.ts";
 import { mcpChallenge } from "./oauth.ts";
 
 export const mcpRoutes =
-  (config: ServerConfig): FastifyPluginAsync =>
+  (store: Store, config: ServerConfig): FastifyPluginAsync =>
   async (app) => {
     // Un morceau d'image (upload_import_file) dépasse la taille ordinaire d'une requête.
     app.post("/", { bodyLimit: PART_BODY_LIMIT }, async (request, reply) => {
@@ -50,7 +51,13 @@ export const mcpRoutes =
           data: json ? (response.json() as unknown) : response.body,
         };
       };
+      // Le guide est proposé jusqu'au premier outil employé par ce compte, puis plus.
+      const account = request.user!.id;
+      const offered = store.realDb.prepare("SELECT ai_guide_offered_at FROM users WHERE id = ?").get(account)?.ai_guide_offered_at;
+      if (!offered && (request.body as { method?: string } | null)?.method === "tools/call")
+        store.realDb.prepare("UPDATE users SET ai_guide_offered_at = ? WHERE id = ?").run(new Date().toISOString(), account);
       const server = createStemmaMcpServer(api, {
+        offerGuide: !offered,
         version: SERVER_VERSION,
         canPropose: request.tokenScope === "propose",
       });

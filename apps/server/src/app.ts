@@ -144,7 +144,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(authRoutes(store, config), { prefix: "/api/auth" });
   await app.register(accountRoutes(store), { prefix: "/api/accounts" });
   await app.register(tokenRoutes(store), { prefix: "/api/tokens" });
-  await app.register(mcpRoutes(config), { prefix: "/api/mcp" });
+  await app.register(mcpRoutes(store, config), { prefix: "/api/mcp" });
   // Connecteurs de Claude (OAuth) : découverte et jetons à la racine, accord dans l'application.
   await app.register(oauthRoutes(store, config));
   await app.register(oauthApiRoutes(store, config), { prefix: "/api/oauth" });

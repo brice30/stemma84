@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.39.0
+
+- **“Getting the most from the AI” guide**: type “hello stemma84” to Claude, or open it in Settings → AI access. One conversation per task, which model, requests to copy, and where to start in your tree.
+- **Fewer tokens**: the instructions Stemma84 gives Claude are about five times shorter; details are read only when useful.
+
 ## 0.38.0
 
 - **Entering a census by household**: in **Enter a record**, choose **Census**, then an address, a year and one line per person (name, age or year of birth, occupation, relation to the head). People already known are suggested.

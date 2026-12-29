@@ -22,3 +22,4 @@ export * from "./military.ts";
 export * from "./occupations.ts";
 export * from "./kinship-names.ts";
 export * from "./census.ts";
+export * from "./ai-guide.ts";

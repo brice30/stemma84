@@ -232,6 +232,12 @@ As always, nothing changes before you agree. Records whose names say nothing of 
 
 Each operation accepts only its own fields, listed in the description of **propose_change** (for example `kind` for a source: civil, parish, military, notarial, census, press, other). An unknown field (`path` instead of `file`, a typing error) is refused immediately, with the list of accepted fields: Claude corrects its proposal instead of letting it fail when you accept it. Proposals saved before this rule can still be applied.
 
+## Getting the most from the AI: find more, spend less
+
+Type **hello stemma84** to Claude: it gives a guide (one conversation per task, which model, requests to copy, habits that save tokens) and the first three conversations to open, based on what is waiting in your tree. The same guide can be read, at no cost, in **Settings → AI access → Getting the most from the AI**. On first use, Claude mentions it in one line.
+
+The instructions Stemma84 gives Claude are now short; the details (images, research, sources, military, censuses, press) are read only when needed.
+
 ## 4. Accept or reject proposals
 
 **Follow-up → AI proposals** (the menu shows how many are waiting). Each proposal says **what it does**, **why** (the record, the call number, the view, the reasoning), which token made it, and the detail of the fields.

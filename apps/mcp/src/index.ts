@@ -20,10 +20,8 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { MILITARY_NOTE, PHYSICAL_FIELDS, PHYSICAL_NOTE, SERVICE_FIELDS } from "@stemma84/core";
-
-/** Rubriques d'une note de registre matricule, telles que Stemma84 les relit (packages/core/src/military.ts). */
-const rubrics = (fields: readonly { fr: string }[]) => fields.map((f) => `« **${f.fr}** : … »`).join(", ");
+import { guideMarkdown, type GuideCounts } from "@stemma84/core";
+import { RULES } from "./rules.ts";
 
 /** Appel de l'API HTTP de Stemma84 avec le jeton de l'utilisateur. */
 export type ApiCaller = (method: "GET" | "POST", path: string, body?: unknown) => Promise<{ status: number; data: unknown }>;
@@ -33,40 +31,23 @@ export interface ServerOptions {
   version: string;
   /** Le jeton permet-il de proposer des modifications ? */
   canPropose: boolean;
+  /** Le guide n'a encore jamais été proposé à ce compte. */
+  offerGuide?: boolean;
 }
 
-/** Ce que l'assistant lit en se connectant : à quoi sert ce serveur et comment s'en servir. */
+/** Ce que l'assistant lit en se connectant : le court nécessaire ; le reste vient de get_guide (rules.ts). */
 const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial français : actes d'état civil et registres paroissiaux, dates du calendrier républicain possibles).
 - Commencez par search_persons pour trouver une personne et son identifiant, puis get_person pour sa fiche complète (événements, sources citées, parents, unions, enfants).
 - Consanguinité, implexe, « nos familles se croisent-elles ? » : list_related_couples. Jumeaux, triplés : list_multiple_births. Un lien n'est donné que s'il est établi dans l'arbre ; n'en déduisez jamais un du seul nom de famille.
 - Les sources (actes) ont une transcription, une cote et une vue : get_source.
-- Personnes nommées dans un acte sans en être le sujet (témoins, parrain, marraine, déclarant, officiant, parent cité) : si elles sont dans l'arbre, proposez add_participant sur l'événement de l'acte. Un même nom ne suffit pas : vérifiez l'âge, le métier, le domicile ou la parenté écrits dans l'acte, et dites dans doubt ce qui reste incertain. Regardez d'abord mentions (get_source) pour ne pas refaire un lien. Pour la presse, cite_source reste la règle.
-- Lire et transcrire un acte : vous voyez les images vous-même, sans que l'utilisateur ait à les ouvrir. list_media liste les images de l'arbre avec leurs noms (filtre untranscribed : les actes pas encore transcrits) ; get_source donne celles d'un acte ; list_import_files celles du dossier d'import. view_image montre d'abord la page entière réduite (une image à la fois : le serveur n'en traite que peu en même temps, ne les demandez pas en parallèle) ; lisez ensuite l'écriture partie par partie (region, en bandes horizontales d'un quart ou d'un cinquième de la page, plus petites pour un passage difficile ; enhance pour une encre pâle, rotate pour une page de travers). Transcrivez ligne à ligne, sans moderniser l'orthographe, avec les conventions de Stemma84 : [illisible], [?] après un mot douteux, [sic], […] pour un passage omis. Une page porte souvent plusieurs actes : ne transcrivez que celui de la source. Proposez ensuite update_source avec transcription, et dans la raison la cote, la vue et ce qui reste douteux. Si la source a déjà une transcription, montrez les différences au lieu de la remplacer sans le dire. Les recherches à faire et les corrections à apporter sont listées par list_research et list_corrections. Ce qui a déjà été parcouru aux archives, avec ou sans résultat, est dans list_search_log : consultez-le avant de conseiller un registre à dépouiller ou de proposer une recherche. Quand l'utilisateur vous dit avoir dépouillé un registre, proposez create_search_log ; n'en proposez jamais pour un registre qu'il n'a pas parcouru lui-même, et ne tenez pas la lecture d'un seul acte pour le dépouillement d'un registre.
-- Pour proposer des recherches et des corrections, partez de find_leads, puis vérifiez dans les actes (get_source, get_person) :
-  · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
-  · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
-  Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
-- Images d'actes à rattacher : l'utilisateur copie ses fichiers dans le dossier d'import du serveur. list_import_files les liste, avec ce que Stemma84 lit dans leur nom (match : source trouvée, événement sans source, plusieurs sources possibles, rien, ou « known » déjà dans l'arbre). Pour chaque fichier, vérifiez avec get_source ou get_person, puis proposez l'opération attach_media (une proposition par fichier) : sourceId quand la source existe, eventId quand l'événement n'a pas encore de source (elle sera créée et citée ; un événement qui a déjà une source est refusé : prenez alors sourceId). Statut « confirm », ou refus source_may_exist : l'acte est peut-être déjà dans l'arbre, cité nulle part ; lisez les sources données. Si c'est lui, proposez attach_media avec sourceId, puis cite_source pour le citer sur l'événement ; sinon eventId avec newSource: true. Ne créez jamais un second acte sans l'avoir vérifié. Ne proposez rien pour un fichier « known » ou déjà « proposed ». Si plusieurs sources sont possibles et que rien ne permet de choisir, dites-le à l'utilisateur au lieu de proposer. Le TIFF et le BMP sont acceptés : Stemma84 les convertit en JPEG en les rangeant (un TIFF de plusieurs pages donne une image par page) ; rien à signaler à l'utilisateur. Ignorez les coupures de presse et les photos de famille : seules les images d'actes sont concernées pour l'instant. Dans la raison, donnez le nom du fichier et ce qui le rattache (cote, vue, personne, type d'acte).
-- Image d'un acte trouvé en ligne : quand l'utilisateur demande de récupérer l'image, proposez fetch_media avec l'adresse directe de l'image (celle du fichier JPEG, PNG, TIFF ou PDF, par exemple une adresse IIIF), relevée sur la page de l'acte ; ne la devinez pas, et ne donnez pas l'adresse de la visionneuse. Le serveur de l'utilisateur la télécharge à l'acceptation, sans compte ni cookie. Ne le proposez pas pour un site qui demande une connexion, des conditions à accepter ou un contrôle anti-robot, ni quand ses conditions interdisent le téléchargement automatique : donnez le lien de la page à l'utilisateur, qui téléchargera l'image et la déposera sur l'acte ou dans le dossier d'import. Si vous avez déjà le fichier de l'image (l'utilisateur vous l'a joint, et vous pouvez lire ses octets avec un outil d'exécution de code), déposez-le avec upload_import_file, après avoir annoncé à l'utilisateur ce que cela coûterait en jetons et obtenu son accord si l'image dépasse 20 Ko, puis proposez attach_media avec le chemin rendu. N'inventez jamais ces octets : sans accès au fichier lui-même, demandez à l'utilisateur de le déposer. Même chose si la proposition échoue (list_proposals : fetch_refused, fetch_not_image) ; ne cherchez pas à contourner le refus.
-- Ordre des images d'un acte (recto puis verso, vues successives) : check_image_order liste les actes dont les images ne suivent pas les noms des fichiers d'origine, avec l'ordre attendu ; get_source donne les images d'un acte dans leur ordre (images, avec originalName et view) et imageOrder quand l'ordre semble faux. Vérifiez les noms (une vue 0071 avant 0072, un recto avant le verso), puis proposez reorder_images (toutes les images de la source, dans le bon ordre). Une image rangée dans le mauvais acte se déplace avec move_image ; si le bon acte a déjà cette page (images[].otherActs), ou si l'image n'a rien à faire dans l'acte, retirez-la avec remove_image, après l'avoir regardée (view_image).
-- Une page de registre porte souvent plusieurs actes (un baptême et une sépulture sur la même vue). Chaque acte a alors sa propre image, copie de la même page rangée sous son nom : images[].otherActs (get_source) dit quels autres actes partagent la page. Quand get_source donne pageSuggestions (même cote, même vue, déjà rangée pour un autre acte) et que vous lisez l'acte sur cette page, proposez reuse_image (targetId = la source, mediaId) plutôt que de demander un nouveau fichier. attach_media accepte aussi un fichier identique à une image d'un autre acte ; il n'est refusé que si la source visée a déjà cette page (already_attached). Pour rattacher plusieurs fichiers d'un même acte depuis le dossier d'import, faites une seule proposition attach_media avec « files » (dans l'ordre) plutôt qu'une par fichier : elles iront dans la même source.
-- Cote et vue d'après le lien : beaucoup de liens d'archives contiennent le nom de l'image affichée (« FRAD030_5E1234_0071.jpg » : cote 5 E 1234, vue 71) ou des paramètres « cote= », « vue= ». find_leads les liste (corrections.linkClues) quand ils manquent ou diffèrent de la source ; proposez update_source avec callNumber et/ou view en citant le lien dans la raison. Si la source a déjà une cote différente, signalez l'écart plutôt que de remplacer sans raison.
-- Dépôts d'archives : list_repositories donne ceux de l'arbre (nom, type, département, nombre de sources). Quand l'acte que vous proposez vient d'un dépôt absent de l'arbre (des archives municipales, un autre département, un service d'archives militaires), ne laissez pas la source sans dépôt : mettez newRepository {name, kind, departmentCode} dans create_source, update_source ou le newSource de cite_source ; le dépôt est créé à l'acceptation, ou repris s'il existe déjà sous ce nom. Nommez-le comme le service se nomme (« Archives départementales du Gard », « Archives municipales de Nîmes », « Service historique de la Défense »). Pour corriger un dépôt existant (site, adresse électronique, département) : update_repository.
-- Lieux : list_places donne ceux de l'arbre. Plusieurs lieux portent souvent le même nom (Vienne en Isère, Vienne en Autriche ; Saint-Martin dans bien des départements) : dans create_event et update_event, passez placeId quand le lieu est déjà dans l'arbre ; sinon placeName avec placeDepartment (en France) ou placeCountry (ailleurs), d'après l'acte, pour ne pas le confondre avec un homonyme. create_place crée un lieu seul ; update_place corrige un lieu existant (pays, département, coordonnées), par exemple un lieu étranger rangé à tort en France.
-- Une source citée par des événements sans rapport (check_data : unrelated_citations, par exemple deux mariages de couples différents pour un seul acte de mariage) a sans doute une citation erronée ; seules les preuves directes comptent. Lisez l'acte avec get_source, puis proposez delete_citation (targetId = l'identifiant de la citation dans get_source) pour celle qui ne correspond pas, en donnant la cote et la vue dans la raison.
-- Acte en double (check_data : duplicate_sources, même dépôt, même cote, même vue) : une page porte souvent plusieurs actes, ce n'est donc qu'un signalement. Lisez les deux avec get_source (titre, numéro, date, images, citations, createdAt et origin). Si c'est bien le même acte, proposez delete_source pour celui qui est vide (targetId), avec keepSourceId, et dites dans la raison pourquoi c'est le même. S'il lui reste quelque chose, proposez d'abord de le déplacer vers le bon acte (move_image, cite_source puis delete_citation, update_source), et delete_source seulement une fois ces propositions acceptées ; s'il ne reste qu'une recherche, signalez-le à l'utilisateur.
-- Registres matricules (source de type military, événement MILI) : une fiche occupe souvent une moitié de double page ; regardez la page entière, puis lisez la fiche par bandes (état civil et signalement en haut, détail des services au milieu, localités successives à droite ou en bas). Transcrivez-la dans la source, puis proposez deux notes de la personne, à part des autres (create_note, ou update_note si elles existent déjà : get_person les montre) :
-  · note « ${MILITARY_NOTE.fr} » : ${rubrics(SERVICE_FIELDS)} ;
-  · note « ${PHYSICAL_NOTE.fr} » : ${rubrics(PHYSICAL_FIELDS)}.
-  Une rubrique par ligne, son nom en gras suivi de « : », dans cet ordre ; une rubrique de plusieurs lignes (détail des services, localités) continue sur les lignes suivantes, sans ligne vide ; omettez une rubrique que la fiche ne donne pas. Recopiez les mentions comme elles sont écrites. Gardez ce qu'une note existante contient d'autre. Proposez aussi l'événement MILI (date d'incorporation, corps dans details) s'il manque, avec la source citée, et signalez dans la raison les résidences (RESI) et la profession que la fiche apporte, sans les créer sans les vérifier.
-- Recensements : find_missing_censuses dit quelles listes chercher pour une personne, list_censuses ce qui est déjà saisi et les images qui attendent (toEnter). Pour saisir un foyer : ouvrez l'image (view_image, puis agrandissez ligne par ligne), lisez tout le ménage, cherchez chaque personne avec search_persons, puis une seule proposition enter_census avec le ménage entier. Recopiez le lien avec le chef comme il est écrit, sans en déduire de parenté ; dites dans doubt, ligne par ligne, ce qui se lit mal. Une image trouvée en ligne se récupère avec fetch_media, une fois la source créée.
-- Articles de presse (source de type press) : document = titre du journal, documentDate = date du numéro, page, pressColumn (colonne), articleGenre (birth, marriage, death, obituary, news, legal, military, honour, other), url = lien Gallica ou RetroNews, transcription = le texte de l'article recopié tel qu'il est imprimé. Titre : « Genre - Journal - date » (« Avis de décès - Le Petit Exemple - 14 juillet 1934 »). Sur une page entière de journal, cherchez d'abord l'article (view_image puis zoom par zones) et transcrivez seulement lui. Ensuite :
-  · chaque personne nommée déjà dans l'arbre : cite_source avec personId, sourceId = l'article, evidence direct, note = son rôle dans l'article comme il est écrit (« le défunt », « sa veuve », « son gendre ») ; l'article apparaît alors sur sa fiche et sur la frise chronologique ;
-  · une personne nommée absente de l'arbre : create_research (ce qu'il faut chercher pour la relier, l'acte attendu), pas create_person ; l'utilisateur la crée s'il le veut ;
-  · ce que l'article apprend : un événement (create_event : décès, obsèques BURI, mariage, décoration EVEN…) daté d'après l'article et citant l'article, une profession (OCCU) ou un domicile (RESI) à la date du numéro ;
-  · un récit (fait divers, nécrologie, procès) : une note de la personne (create_note) qui le résume en citant le journal et la date, sans le recopier en entier.
-  Un avis paraît souvent quelques jours après l'événement : écrivez « avant le 14 juillet 1934 » quand l'article ne donne pas la date.
-- Pour débarrasser l'utilisateur des recherches terminées, à sa demande : list_research (status found), puis une seule proposition delete_research avec la liste ids. Ne proposez pas de supprimer les introuvables (not_found) : leurs notes disent où l'on a déjà cherché.
+- Consignes détaillées : AVANT d'agir sur l'un de ces sujets, lisez-les avec get_guide (topic), une fois par conversation :
+  · images : lire ou transcrire un acte, rattacher, télécharger, ordonner ou partager des images, cote et vue d'après un lien ;
+  · research : proposer des recherches ou des corrections, journal des dépouillements ;
+  · sources : témoins et personnes nommées, dépôts d'archives, lieux, citations erronées, actes en double ;
+  · military : registres matricules ; census : saisir un recensement ; press : articles de presse.
+- Guide de l'utilisateur : s'il écrit « bonjour stemma84 » (ou « hello stemma84 »), ou demande comment bien se servir de l'IA ou dépenser moins de jetons, appelez get_guide sans topic (lang « en » s'il écrit en anglais) et présentez-lui ce guide.
+- Dépensez peu : travaillez sur les transcriptions déjà faites plutôt que de rouvrir les images, demandez des listes courtes (limit, query), n'ouvrez que les images utiles.
+- N'inventez rien et ne proposez pas deux fois la même chose (list_proposals). Ne consignez au journal des dépouillements que ce que l'utilisateur a parcouru lui-même. Ne téléchargez rien d'un site qui demande une connexion, des conditions à accepter ou un contrôle anti-robot, ou qui l'interdit.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition, et donnez sourceId (l'acte lu) : l'utilisateur voit alors l'acte à côté de la proposition. Quand un mot, un chiffre, un nom ou une date reste douteux à la lecture, dites-le dans doubt (« le nom peut se lire DUPONT ou DUPOND ») au lieu de choisir en silence : la proposition est alors signalée à vérifier sur l'acte.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
@@ -328,7 +309,11 @@ export function unknownFields(operation: Operation, fields: Record<string, unkno
 
 /** Crée le serveur MCP (un par requête : il ne garde rien entre deux appels). */
 export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): McpServer {
-  const server = new McpServer({ name: "stemma84", title: "Stemma84 (généalogie)", version: options.version }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "stemma84", title: "Stemma84 (généalogie)", version: options.version }, {
+    instructions: options.offerGuide
+      ? `${INSTRUCTIONS}\n- Première utilisation : répondez d'abord à la demande, puis signalez en une ligne que « bonjour stemma84 » donne le guide pour bien se servir de l'IA.`
+      : INSTRUCTIONS,
+  });
 
   /** Personnes citées dans une réponse : { id, name, years }. */
   const named = (people: Record<string, { given: string; surname: string; years: string }>) => (id: string) => {
@@ -354,6 +339,38 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
       .join("&");
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
+
+  /** Ce qui attend dans l'arbre, pour le plan du guide ; une liste refusée compte pour zéro. */
+  const guideCounts = async (): Promise<GuideCounts> => {
+    const read = async (path: string): Promise<any> => {
+      const { status, data } = await api("GET", path);
+      return status < 400 ? data : null;
+    };
+    const sources = ((await read("/api/sources")) ?? []) as { hasTranscription: boolean; images?: number }[];
+    const leads = await read("/api/research/leads");
+    return {
+      untranscribed: sources.filter((s) => !s.hasTranscription && (s.images ?? 0) > 0).length,
+      importFiles: (await read("/api/media/import?limit=1"))?.total ?? 0,
+      censusToEnter: (await read("/api/census"))?.toEnter?.length ?? 0,
+      withoutParents: leads?.research.withoutParents.total ?? 0,
+      unsourced: leads?.research.unsourcedActs.total ?? 0,
+    };
+  };
+
+  server.registerTool(
+    "get_guide",
+    {
+      title: "Guide et consignes",
+      description:
+        "Sans topic : le guide de l'utilisateur pour trouver le plus avec le moins de jetons (discussions, modèles, demandes types, et par où commencer dans son arbre) ; à appeler quand il écrit « bonjour stemma84 » ou « hello stemma84 ». Avec topic : les consignes détaillées à lire avant d'agir (images, research, sources, military, census, press).",
+      inputSchema: {
+        topic: z.enum(["images", "research", "sources", "military", "census", "press"]).optional(),
+        lang: z.enum(["fr", "en"]).optional().describe("Langue du guide (fr par défaut)"),
+      },
+      annotations: readOnly,
+    },
+    async ({ topic, lang }) => (topic ? text(RULES[topic]) : text(guideMarkdown(lang ?? "fr", await guideCounts()))),
+  );
 
   server.registerTool(
     "search_persons",
