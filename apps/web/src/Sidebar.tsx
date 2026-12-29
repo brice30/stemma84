@@ -5,7 +5,7 @@
  * téléphone, le menu est une seule ligne qui défile : tout y est déplié.
  */
 import { useState, type ComponentType } from "react";
-import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2 } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { SettingsTab } from "./settings/SettingsScreen.tsx";
 
@@ -37,6 +37,7 @@ export const NAV: NavEntry[] = [
       { key: "nav.checks", icon: IconShieldCheck, short: "nav.short.checks" },
       { key: "nav.cleanup", icon: IconEraser },
       { key: "nav.gedcom", icon: IconFileImport, short: "nav.short.gedcom" },
+      { key: "nav.story", icon: IconBook2, short: "nav.short.story" },
       { key: "nav.givenNames", icon: IconSignature },
       { key: "nav.calendar", icon: IconCalendarEvent, short: "nav.short.calendar" },
     ],

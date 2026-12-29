@@ -194,6 +194,15 @@ When Claude finds a record on an archives website, ask it to fetch the image. It
 - **Limits**: 10 images per proposal, 30 MB each (JPEG, PNG, WebP, TIFF, BMP or PDF). The server needs Internet access. It sends no account or cookie, and refuses addresses on the home network.
 - The image does not go through Claude: downloading it uses almost nothing of your plan. Having Claude read or transcribe it does.
 
+### Sending an image from the conversation
+
+You can also attach the image of a record to the conversation, from a tablet or a phone, and ask Claude to add it. With the **upload_import_file** tool, it drops the image in the import folder, then proposes attaching it (**attach_media**). The tree only changes when you accept.
+
+- **The assistant needs access to the file itself**, through a tool that runs code (to be turned on in its settings). Seeing the image is not enough: without this tool, drop it on the record yourself.
+- **It is very expensive, and you are warned first**: the image goes through the conversation, in parts, at about 700 tokens per KB. A 500 KB register page would take more than 300,000, often more than a conversation allows: this is mostly suited to small images. Above 20 KB, the assistant must tell you the size and the estimated cost, then wait for your agreement; without it, Stemma84 refuses the upload (`upload_costly`). Dropping the image on the record yourself, or having the server download it (above), uses almost nothing.
+- **Checks**: the access must be "read and propose". The image only appears once complete, after its fingerprint and format have been checked; no file is overwritten. 30 MB limit. An interrupted upload is deleted after an hour.
+- An account limited to one branch cannot drop images in this folder, which is shared by the whole tree.
+
 ### Archive repositories
 
 **list_repositories** gives Claude the tree's repositories. When a record it proposes comes from archives missing from the tree (municipal archives, another department, the French defence archives), it does not leave the source without a repository: it names it in the proposal (`newRepository`: name, type, department), and the repository is created when you accept, or reused if it already exists under that name. It can also propose a repository alone (**create_repository**) or correct an existing one (**update_repository**: website, email address, department). Repositories are reviewed in **Settings → Dictionaries**.

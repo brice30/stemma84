@@ -55,7 +55,7 @@ const isOctetStream = (request: FastifyRequest) =>
 /** Les seules requêtes non-lecture permises à un jeton, selon sa portée. */
 const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
   read: new Set(["POST /api/mcp"]),
-  propose: new Set(["POST /api/mcp", "POST /api/proposals"]),
+  propose: new Set(["POST /api/mcp", "POST /api/proposals", "POST /api/media/import/upload"]),
 };
 
 /** Ce qu'un jeton d'accès ne peut jamais atteindre. */

@@ -33,6 +33,7 @@ export type HelpTopic =
   | "cleanup"
   | "gedcom"
   | "calendar"
+  | "story"
   | "settings.backups"
   | "settings.trees"
   | "settings.about"

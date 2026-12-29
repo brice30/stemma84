@@ -456,6 +456,31 @@ Versions 5.5.1 and 7.0 are read. What Heredis adds (GPS coordinates of place det
 
 For a file meant for someone else, untick at least living people and private data. To keep everything, use backups (Settings → Backups).`,
 
+  "help.story.title": "The family story",
+  "help.story.body": `The story tells part of the tree in sentences, as a genealogist would: birth, parents, occupations, marriage, children, death. It is made to be read and given to the family.
+
+## Writing a story
+1. Choose the **starting person** (the main person is suggested).
+2. Choose **what to tell**: their ancestors, one side only (father or mother), their descendants, **their parents, their siblings and the children of each**, or this person only. For ancestors or descendants, also choose the number of **generations**. Siblings are the children of the same two parents: half-brothers and half-sisters are only named with their parent.
+3. Tick what you want in it: photos, record images, notes, open questions, index.
+4. Click **Write the story**.
+
+## Reading the story
+- **One chapter per generation**, with the usual numbers: Sosa (ahnentafel) for ancestors, d'Aboville for descendants (1.2 is the second known child of 1).
+- **The small numbers** refer to the sources, gathered at the end. The **°** sign follows what has no source yet: to be checked.
+- **Nothing is made up**: every sentence comes from a record. A birth worked out from an age is written "would have been born about…". The fuller your records, the richer the story.
+- **Open questions**: what is still missing, and planned research.
+
+## Printing, touching up, copying
+- **Print or save as PDF** opens the print window: choose your printer, or "Save as PDF" ("Microsoft Print to PDF" in the Windows app). On iPad, tap Share in the preview.
+- **Touch up the text** lets you write in the story. The tree does not change, and **your changes are not saved**: print or copy before leaving the screen.
+- **Copy** puts the whole text on the clipboard, to paste into Word for example.
+
+## Privacy
+Living people and what is marked private are **left out** at first. Tick the boxes to add them, with the consent of living people. Notes may name someone: read the story again before giving it away.
+
+The story is written by your server, without AI or the Internet. It stops at 400 people and 80 record images; records in PDF are cited, without their image.`,
+
   "help.calendar.title": "The Republican calendar",
   "help.calendar.body": `Converts dates between the French Republican calendar (1792-1805) and the Gregorian calendar.
 

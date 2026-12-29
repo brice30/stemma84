@@ -17,6 +17,7 @@ import { GedcomScreen } from "./gedcom/GedcomScreen.tsx";
 // L'écran Lieux (et Leaflet) n'est chargé qu'à la première ouverture.
 const PlacesScreen = lazy(() => import("./places/PlacesScreen.tsx").then((m) => ({ default: m.PlacesScreen })));
 import { CalendarTool } from "./tools/CalendarTool.tsx";
+import { StoryScreen } from "./tools/StoryScreen.tsx";
 import { SourcesScreen } from "./sources/SourcesScreen.tsx";
 import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
 import { ResearchScreen } from "./research/ResearchScreen.tsx";
@@ -188,6 +189,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.calendar":
         return <CalendarTool />;
+      case "nav.story":
+        return <StoryScreen key={treeVersion} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.givenNames":
         return <GivenNamesScreen key={treeVersion} onList={(list) => go({ screen: "nav.people", list })} />;
       case "nav.checks":

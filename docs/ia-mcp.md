@@ -188,6 +188,15 @@ Quand Claude trouve un acte sur un site d'archives, demandez-lui de récupérer 
 - **Limites** : 10 images par proposition, 30 Mo chacune (JPEG, PNG, WebP, TIFF, BMP ou PDF). Le serveur doit avoir accès à Internet. Il n'envoie ni compte ni cookie, et refuse les adresses du réseau de la maison.
 - L'image ne passe pas par Claude : la télécharger ne consomme presque rien sur votre forfait. La lui faire lire ou transcrire, oui.
 
+### Envoyer une image depuis la conversation
+
+Vous pouvez aussi joindre l'image d'un acte à la conversation, depuis une tablette ou un téléphone, et demander à Claude de l'ajouter. Avec l'outil **upload_import_file**, il la dépose dans le dossier d'import, puis propose de la rattacher (**attach_media**). L'arbre ne change que lorsque vous acceptez.
+
+- **Il faut que l'assistant ait accès au fichier lui-même**, avec un outil qui exécute du code (à activer dans ses réglages). Voir l'image ne suffit pas : sans cet outil, déposez-la vous-même sur l'acte.
+- **C'est très coûteux, et vous êtes prévenu avant** : l'image passe par la conversation, en morceaux, à raison d'environ 700 jetons par Ko. Une page de registre de 500 Ko en prendrait plus de 300 000, souvent plus que ce que permet une conversation : ce moyen convient surtout aux petites images. Au-delà de 20 Ko, l'assistant doit vous annoncer la taille et le coût estimé, puis attendre votre accord ; sans lui, Stemma84 refuse l'envoi (`upload_costly`). Déposer l'image vous-même sur l'acte, ou la faire télécharger par le serveur (ci-dessus), ne consomme presque rien.
+- **Contrôles** : l'accès doit être « lecture et propositions ». L'image n'apparaît qu'entière, une fois son empreinte et son format vérifiés ; aucun fichier n'est écrasé. Limite de 30 Mo. Un envoi interrompu est effacé après une heure.
+- Un compte limité à une branche ne peut pas déposer d'image dans ce dossier, commun à tout l'arbre.
+
 ### Les dépôts d'archives
 
 **list_repositories** donne à Claude les dépôts de l'arbre. Quand un acte qu'il propose vient d'archives absentes de l'arbre (archives municipales, un autre département, le Service historique de la Défense), il ne laisse pas la source sans dépôt : il le nomme dans la proposition (`newRepository` : nom, type, département), et le dépôt est créé quand vous acceptez, ou repris s'il existe déjà sous ce nom. Il peut aussi proposer un dépôt seul (**create_repository**) ou corriger un dépôt existant (**update_repository** : site, adresse électronique, département). Les dépôts se revoient dans **Réglages → Dictionnaires**.

@@ -16,12 +16,14 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { createStemmaMcpServer, type ApiCaller } from "@stemma84/mcp";
 import type { ServerConfig } from "../config.ts";
 import { SERVER_VERSION } from "./health.ts";
+import { PART_BODY_LIMIT } from "../media/import-upload.ts";
 import { mcpChallenge } from "./oauth.ts";
 
 export const mcpRoutes =
   (config: ServerConfig): FastifyPluginAsync =>
   async (app) => {
-    app.post("/", async (request, reply) => {
+    // Un morceau d'image (upload_import_file) dépasse la taille ordinaire d'une requête.
+    app.post("/", { bodyLimit: PART_BODY_LIMIT }, async (request, reply) => {
       if (!request.tokenScope)
         return reply
           .code(401)

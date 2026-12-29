@@ -741,6 +741,32 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 - **Ce que GEDCOM ne prévoit pas** (étiquettes de la fiche, fiche terminée, numéro Sosa, type d'acte et vue d'une source) est écrit dans une balise propre à Stemma84 : les autres logiciels l'ignorent, et Stemma84 la relit si vous réimportez le fichier.
 - Seul le propriétaire peut exporter ; chaque export est noté dans le journal.
 
+## Raconter et imprimer l'histoire de la famille
+
+**Outils → Récit.** Le récit raconte une partie de l'arbre en phrases, comme le ferait un généalogiste : naissance, parents, métiers, mariage, enfants, décès. Il est fait pour être lu et donné à la famille.
+
+### Écrire un récit
+1. Choisissez la **personne de départ** (l'individu principal est proposé).
+2. Choisissez **quoi raconter** : ses ancêtres, un seul côté (père ou mère), ses descendants, **ses parents, ses frères et sœurs et leurs enfants**, ou cette personne seulement. Pour des ancêtres ou des descendants, choisissez aussi le nombre de **générations**. La fratrie réunit les enfants des deux mêmes parents : les demi-frères et demi-sœurs sont seulement nommés avec leur parent.
+3. Cochez ce que vous voulez y trouver : photos, images des actes, notes, questions ouvertes, index.
+4. Cliquez sur **Écrire le récit**.
+
+### Lire le récit
+- **Un chapitre par génération**, avec les numéros habituels : Sosa pour des ancêtres, d'Aboville pour des descendants (1.2 est le deuxième enfant connu de 1).
+- **Les petits chiffres** renvoient aux sources, réunies à la fin. Le signe **°** suit ce qui n'a pas encore de source : à vérifier.
+- **Rien n'est inventé** : chaque phrase vient d'une fiche. Une naissance déduite d'un âge est écrite « serait né vers… ». Plus vos fiches sont remplies, plus le récit est riche.
+- **Questions ouvertes** : ce qui manque encore, et les recherches prévues.
+
+### Imprimer, retoucher, copier
+- **Imprimer ou enregistrer en PDF** ouvre la fenêtre d'impression : choisissez votre imprimante, ou « Enregistrer au format PDF » (« Microsoft Print to PDF » dans l'application Windows). Sur iPad, touchez Partager dans l'aperçu.
+- **Retoucher le texte** permet d'écrire dans le récit. L'arbre ne change pas, et **les retouches ne sont pas enregistrées** : imprimez ou copiez avant de quitter l'écran.
+- **Copier** met tout le texte dans le presse-papiers, à coller dans Word par exemple.
+
+### Vie privée
+Les personnes vivantes et ce qui est marqué privé sont **absents** au départ. Cochez les cases pour les ajouter, avec l'accord des personnes vivantes. Les notes peuvent nommer quelqu'un : relisez avant de donner le récit.
+
+Le récit est écrit par votre serveur, sans IA ni Internet. Il s'arrête à 400 personnes et 80 images d'actes ; les actes en PDF sont cités, sans leur image.
+
 ## Partager l'arbre avec la famille
 
 **Réglages → Comptes et partage** (propriétaire seulement).

@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.34.0
+
+- **Récit de famille** (menu **Outils → Récit**) : Stemma84 raconte une partie de l'arbre en phrases, à lire, à imprimer ou à enregistrer en PDF. Choisissez une personne, puis ses ancêtres, un seul côté, ses descendants, ses parents avec ses frères et sœurs et leurs enfants, ou elle seule. Chaque fait renvoie à sa source ; ce qui n'en a pas est signalé, et les questions encore ouvertes sont réunies à la fin. Photos, images des actes, notes et index sont au choix. Les personnes vivantes en sont absentes, sauf si vous cochez la case.
+- **Retoucher et copier** : le texte se corrige avant l'impression, sans toucher à l'arbre, et se copie dans Word.
+- **Envoyer une image d'acte par l'IA** : un assistant qui a accès au fichier peut le déposer dans le dossier d'import, puis proposer de le rattacher ; vous acceptez toujours avant. Ce moyen consomme beaucoup de votre forfait : au-delà de 20 Ko, l'assistant doit vous annoncer le coût et obtenir votre accord, sinon Stemma84 refuse l'envoi.
+
 ## 0.33.1
 
 - **Aide complétée** : après avoir remplacé tout l'arbre par un import GEDCOM, il faut choisir de nouveau la personne de départ des accès limités à une branche. L'aide de l'accès de l'IA précise qu'un éditeur autorisé par le propriétaire peut aussi connecter son assistant.

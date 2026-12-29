@@ -12,6 +12,11 @@
  *   GET  /api/media/import/file?path=
  *                       le fichier lui-même, pour le voir avant d'accepter
  *                       (propriétaire, éditeurs)
+ *   POST /api/media/import/upload
+ *                       {fileName, content, part?, parts?, uploadId?, sha256}
+ *                       dépose une image dans le dossier, en un ou plusieurs morceaux
+ *                       (media/import-upload.ts) ; rien ne change dans l'arbre
+ *                       (propriétaire, éditeurs, jetons qui peuvent proposer)
  *   POST /api/media/import/attach
  *                       {file | files, sourceId | eventId, view?, callNumber?, title?}
  *                       range le fichier dans une source existante, ou dans une
@@ -58,6 +63,7 @@ import { ServerBusy, type ImageJobs } from "../media/image-jobs.ts";
 import { CONVERTED_TYPES } from "../media/decode.ts";
 import { PreviewError } from "../media/preview.ts";
 import { downloadImage } from "../media/remote-image.ts";
+import { PART_BODY_LIMIT, receivePart, UploadRefused, type UploadPart } from "../media/import-upload.ts";
 
 /** Fichiers pris en compte : images et PDF. */
 const DOCUMENT_FILE = /\.(jpe?g|png|webp|tiff?|bmp|pdf)$/i;
@@ -276,6 +282,19 @@ export const mediaImportRoutes =
       const type = documentType(data);
       if (!type) return reply.code(422).send({ error: "not_document" });
       return reply.header("Content-Type", type.mime).header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").send(data);
+    });
+
+    app.post("/upload", { bodyLimit: PART_BODY_LIMIT }, async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      try {
+        const answer = receivePart(importDir, request.user!.id, (request.body ?? {}) as UploadPart, MAX_SOURCE_IMAGE_BYTES, documentType);
+        if (!("file" in answer)) return answer;
+        const [match] = matchMediaFiles(store.db, [{ path: answer.file, size: answer.size }]);
+        return { ...answer, match };
+      } catch (e) {
+        if (e instanceof UploadRefused) return reply.code(422).send({ error: e.code, ...e.details });
+        throw e;
+      }
     });
 
     app.post("/fetch", async (request, reply) => {

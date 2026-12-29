@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.34.0
+
+- **Family story** (**Tools → Story** menu): Stemma84 tells part of the tree in sentences, to read, print or save as a PDF. Choose a person, then their ancestors, one side only, their descendants, their parents with their siblings and the children of each, or that person alone. Every fact refers to its source; what has none is marked, and the questions still open are gathered at the end. Photos, record images, notes and indexes are optional. Living people are left out unless you tick the box.
+- **Touch up and copy**: the text can be corrected before printing, without touching the tree, and copied into Word.
+- **Sending a record image through the AI**: an assistant with access to the file can drop it in the import folder, then propose attaching it; you always accept first. This uses a lot of your plan: above 20 KB, the assistant must tell you the cost and get your agreement, otherwise Stemma84 refuses the upload.
+
 ## 0.33.1
 
 - **Help completed**: after replacing the whole tree with a GEDCOM import, the starting person of accesses limited to one branch must be chosen again. The AI access help states that an editor allowed by the owner can also connect their assistant.

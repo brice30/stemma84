@@ -23,6 +23,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
 - **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
+- **Family story**: part of the tree told in sentences, with its sources, photos and indexes, to print or save as a PDF.
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.

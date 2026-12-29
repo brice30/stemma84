@@ -1,12 +1,14 @@
 // Serveur MCP (/api/mcp) et propositions de l'IA, avec le client MCP officiel.
 // Arbre fictif.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import jpeg from "jpeg-js";
 import { browser, testServer } from "./helpers.ts";
+import { receivePart } from "../src/media/import-upload.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
 
@@ -597,6 +599,83 @@ describe("serveur MCP", () => {
     expect((await owner.request("POST", `/api/revisions/${revision!.id}/undo`, {})).status).toBe(200);
     expect((await owner.request("GET", `/api/sources/${empty}`)).status).toBe(200);
     await client.close();
+  });
+
+  it("dépose une image dans le dossier d'import, en morceaux, puis la rattache après accord", async () => {
+    const image = Buffer.from(jpeg.encode({ width: 300, height: 200, data: Buffer.alloc(300 * 200 * 4, 180) }, 80).data);
+    const sha256 = createHash("sha256").update(image).digest("hex");
+    const third = Math.ceil(image.length / 3);
+    const piece = (n: number) => image.subarray((n - 1) * third, n * third).toString("base64");
+    const reader = await connect(await token("read"));
+    expect((await reader.listTools()).tools.some((x) => x.name === "upload_import_file")).toBe(false);
+    await reader.close();
+    const client = await connect(await token("propose"));
+    const send = (args: Record<string, unknown>) => client.callTool({ name: "upload_import_file", arguments: args });
+    const fileName = "GG9_0012_naissance_DUPONT_Jean.png";
+
+    const begun = JSON.parse(textOf(await send({ fileName, content: piece(1), part: 1, parts: 3, size: image.length, sha256 })));
+    expect(begun).toMatchObject({ received: 1, parts: 3 });
+    const { uploadId } = begun;
+    // Rien dans la liste tant que le fichier n'est pas entier.
+    expect(JSON.parse(textOf(await client.callTool({ name: "list_import_files", arguments: {} }))).total).toBe(0);
+    const early = await send({ fileName, content: piece(3), part: 3, parts: 3, uploadId });
+    expect(early.isError).toBe(true);
+    expect(textOf(early)).toContain("upload_part_missing");
+    const done = JSON.parse(textOf(await send({ fileName, content: piece(2), part: 2, parts: 3, uploadId })));
+    // L'extension suit le contenu.
+    expect(done).toMatchObject({ file: "GG9_0012_naissance_DUPONT_Jean.jpg", size: image.length, alreadyThere: false });
+    expect(done.match).toBeTruthy();
+    expect(readFileSync(path.join(t.config.importDir, done.file)).equals(image)).toBe(true);
+    expect((await client.callTool({ name: "view_image", arguments: { importFile: done.file } })).isError).toBeFalsy();
+
+    // Le même fichier : pas de copie. Un autre du même nom : un numéro, rien n'est écrasé.
+    const whole = (data: Buffer, name: string, hash = createHash("sha256").update(data).digest("hex")) => send({ fileName: name, content: data.toString("base64"), sha256: hash });
+    expect(JSON.parse(textOf(await whole(image, done.file)))).toMatchObject({ file: done.file, alreadyThere: true });
+    const other = Buffer.from(jpeg.encode({ width: 30, height: 20, data: Buffer.alloc(30 * 20 * 4, 90) }, 80).data);
+    expect(JSON.parse(textOf(await whole(other, done.file))).file).toBe("GG9_0012_naissance_DUPONT_Jean_2.jpg");
+
+    const refused = async (answer: Promise<unknown>, code: string) => {
+      const a = (await answer) as { isError?: boolean };
+      expect(a.isError).toBe(true);
+      expect(textOf(a as never)).toContain(code);
+    };
+    await refused(whole(image, "../ailleurs.jpg"), "file_name_invalid");
+    await refused(whole(image, "a\\b.jpg"), "file_name_invalid");
+    await refused(whole(image, "x.jpg", "0".repeat(64)), "upload_hash_mismatch");
+    await refused(whole(Buffer.from("<html>pas une image</html>"), "x.jpg"), "not_document");
+    await refused(send({ fileName: "x.jpg", content: "pas du base64 !", sha256 }), "upload_not_base64");
+    await refused(send({ fileName: "x.jpg", content: piece(1) }), "upload_hash_required");
+    await refused(send({ fileName: "x.jpg", content: piece(2), part: 2, parts: 3, uploadId: "../../data" }), "upload_unknown");
+    await refused(send({ fileName: "x.jpg", content: piece(1), part: 1, parts: 3, sha256 }), "upload_size_required");
+
+    // Une image lourde : rien n'est reçu tant que l'utilisateur, prévenu du coût, n'a pas accepté.
+    const heavy = { fileName: "lourd.jpg", content: piece(1), part: 1, parts: 300, size: 500 * 1024, sha256 };
+    const warned = await send(heavy);
+    expect(warned.isError).toBe(true);
+    expect(textOf(warned)).toContain("upload_costly");
+    expect(textOf(warned)).toContain('"estimatedTokens":342000');
+    expect(JSON.parse(textOf(await send({ ...heavy, costAccepted: true })))).toMatchObject({ received: 1, parts: 300 });
+
+    const source = (await owner.request("POST", "/api/sources", { title: "Naissance (fictif)", callNumber: "GG 9", view: "12" })).json.id as string;
+    const proposal = JSON.parse(textOf(await client.callTool({ name: "propose_change", arguments: { operation: "attach_media", fields: { file: done.file, sourceId: source }, summary: "Rattacher l'image", reason: "GG 9, vue 12" } })));
+    expect((await owner.request("POST", `/api/proposals/${proposal.proposal}/accept`, {})).status).toBe(200);
+    expect((await owner.request("GET", `/api/sources/${source}`)).json.images).toHaveLength(1);
+    await client.close();
+  });
+
+  it("refuse un dépôt avec un jeton en lecture seule, un fichier trop gros, et oublie les envois abandonnés", async () => {
+    const read = await token("read");
+    const r = await t.app.inject({ method: "POST", url: "/api/media/import/upload", headers: { authorization: `Bearer ${read}` }, payload: { fileName: "a.jpg", content: "AAAA", sha256: "0".repeat(64) } });
+    expect(r.statusCode).toBe(403);
+    const dir = t.config.importDir;
+    const isImage = () => ({ ext: "jpg" });
+    const part = (n: number, uploadId?: string, user = "u1", now?: number) => receivePart(dir, user, { fileName: "a.jpg", content: Buffer.alloc(600, n).toString("base64"), part: n, parts: 3, uploadId, size: 1000, sha256: "0".repeat(64) }, 5000, isImage, now) as { uploadId: string };
+    const first = part(1).uploadId;
+    expect(() => part(2, first, "u2")).toThrow("upload_unknown");
+    expect(() => part(2, first)).toThrow("upload_size_mismatch");
+    expect(() => part(2, first)).toThrow("upload_unknown");
+    const late = part(1).uploadId;
+    expect(() => part(2, late, "u1", Date.now() + 61 * 60 * 1000)).toThrow("upload_unknown");
   });
 
   it("liste les images de l'arbre et du dossier d'import, et les ouvre pour les lire", async () => {
