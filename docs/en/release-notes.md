@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.32.0
+
+- **Windows application: two working modes**, chosen during installation. **On this PC only**: the tree is on the PC, without a server or the Internet. **Linked to my server**: you work directly on the server's tree, as in the browser. You can change this later in the **File → Working mode** menu.
+- **Carry on without a connection**: in linked mode, a copy of the tree and the images is kept up to date on the PC. If the server stops answering, the application offers to carry on with this copy; when the server is back, it sends your changes and carries on there.
+- **Same sign-in as in the browser**: in linked mode, there is no longer a separate account to create or a key to copy. You give the server's address and your usual username and password. They also open the PC's copy, and a password changed on the server follows.
+- **Server**: update it to 0.32.0 too. With an older server, a password change does not follow on the PC.
+
 ## 0.31.1
 
 - **Duplicate records, with the AI**: when the same record exists twice and one of them is empty, Claude can propose deleting it. You confirm twice: **Accept** shows the two records side by side, then **Yes, delete this duplicate** deletes it. A record that still has an image, a citation, a transcription, notes or linked research is always kept, and **Accept selection** leaves these proposals aside. The deletion can be undone from the history.

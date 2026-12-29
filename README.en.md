@@ -26,7 +26,7 @@ Free, self-hosted genealogy software, designed for working on sources: every rec
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.
 - Automatic **backups**, accounts, two-factor authentication.
-- **Windows application**, usable on a PC without the Internet, on its own or synchronised with the server.
+- **Windows application**, usable on a PC without the Internet, on its own or linked to your server, with a copy that takes over when there is no connection.
 - **Interface in French and English**, with help on each screen.
 
 ## Installation

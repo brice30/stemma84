@@ -8,6 +8,8 @@
 
 **Do I need a server?** No: [the Windows application](The-Windows-application) works on its own, without the Internet.
 
+**Can the Windows application use my server?** Yes: during installation, choose **Linked to my server**. The sign-in is the same as in the browser, and a copy takes over without the Internet. See [The Windows application](The-Windows-application).
+
 **Windows shows "Windows protected your PC".** The installer is not signed. Check that it does come from the [releases page](https://github.com/brice30/stemma84/releases), then **More info** and **Run anyway**.
 
 **How do I update?** On a NAS or a server: [Updating](Installing-the-server#updating). On Windows: the application lets you know; run the installer of the new version, your data stays in place.

@@ -71,6 +71,13 @@ export interface ServerConfig {
   /** Serveur embarqué dans l'application Windows (STEMMA_DESKTOP=1) : synchronisation avec le serveur de référence. */
   desktop: boolean;
   /**
+   * Façon de travailler choisie à l'installation de l'application Windows
+   * (STEMMA_DESKTOP_MODE) : « server », relié à un serveur, ou « alone », seul.
+   */
+  desktopMode: "server" | "alone";
+  /** Secret tiré à chaque lancement par l'application Windows, pour lancer elle-même les échanges (auth/guard.ts). */
+  desktopToken: string | null;
+  /**
    * Taille du cache des images sur disque, en Mo (STEMMA_IMAGE_CACHE_MB, 1024 par
    * défaut) : scans décodés et aperçus déjà faits pour l'IA (media/image-jobs.ts).
    */
@@ -165,6 +172,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
         : trustProxy !== null,
     publicUrl,
     desktop: env.STEMMA_DESKTOP === "1",
+    desktopMode: env.STEMMA_DESKTOP_MODE === "server" ? "server" : "alone",
+    desktopToken: env.STEMMA_DESKTOP === "1" ? env.STEMMA_DESKTOP_TOKEN || null : null,
     imageCacheMb: Math.max(100, Number(env.STEMMA_IMAGE_CACHE_MB) || 1024),
   };
 }

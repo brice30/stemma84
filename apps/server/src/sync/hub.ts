@@ -10,6 +10,8 @@
  *   POST /api/sync/push {epoch, since, changes}
  *                                      modifications du portable ; conflits rangés à part
  *   POST /api/sync/media/:id {data}    fichier d'une image ajoutée sur le portable
+ *   Avec &account=1, les deux premières donnent aussi le compte qui a relié le portable
+ *   (nom et empreinte du mot de passe) : hors ligne, on s'y connecte comme sur le serveur.
  *   (les fichiers se lisent par GET /api/media/:id/file)
  *
  * Pour le propriétaire, dans Réglages → Synchronisation :
@@ -29,6 +31,7 @@ import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { audit } from "../auth/audit.ts";
+import { findUserById } from "../auth/accounts.ts";
 import { randomToken, sha256 } from "../security/crypto.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
 import { beginRevision, endRevision, logChange, nextVersion, transaction, updateRow } from "../tree/write.ts";
@@ -244,6 +247,12 @@ const parseJson = (v: unknown) => {
   }
 };
 
+/** Le compte qui a relié ce portable, s'il le demande : jamais ceux des autres, ni la double authentification. */
+function accountOf(db: DatabaseSync, device: { userId: string }, asked: string | undefined) {
+  const user = asked === "1" ? findUserById(db, device.userId) : null;
+  return user ? { account: { username: user.username, displayName: user.displayName, passwordHash: user.passwordHash } } : {};
+}
+
 export const syncHubRoutes =
   (store: Store, mediaDir: string): FastifyPluginAsync =>
   async (app) => {
@@ -262,7 +271,7 @@ export const syncHubRoutes =
       throw error;
     };
 
-    app.get("/snapshot", async (request, reply) => {
+    app.get<{ Querystring: { account?: string } }>("/snapshot", async (request, reply) => {
       const device = deviceOf(request, reply);
       if (!device) return;
       // Lecture dans une transaction : la copie est cohérente même si quelqu'un modifie pendant ce temps.
@@ -276,13 +285,14 @@ export const syncHubRoutes =
           device: { id: device.id, name: device.name, tag: device.tag },
           preferences: preferences ? String(preferences.value) : null,
           tables: readTables(d),
+          ...accountOf(d, device, request.query.account),
         };
       } finally {
         d.exec("COMMIT");
       }
     });
 
-    app.get<{ Querystring: { since?: string; epoch?: string } }>("/changes", async (request, reply) => {
+    app.get<{ Querystring: { since?: string; epoch?: string; account?: string } }>("/changes", async (request, reply) => {
       const device = deviceOf(request, reply);
       if (!device) return;
       const d = db();
@@ -301,7 +311,7 @@ export const syncHubRoutes =
             if (row) (rows[t.table_name] ??= []).push(row);
           }
           const preferences = d.prepare("SELECT value FROM preferences WHERE id = 1").get();
-          return { epoch: treeEpoch(d), seq, rows, preferences: preferences ? String(preferences.value) : null };
+          return { epoch: treeEpoch(d), seq, rows, preferences: preferences ? String(preferences.value) : null, ...accountOf(d, device, request.query.account) };
         } finally {
           d.exec("COMMIT");
         }

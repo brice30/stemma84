@@ -1,6 +1,7 @@
 /**
  * Shows the right screen before the application itself:
- * - first start: creation of the owner account;
+ * - first start: creation of the owner account (Windows app linked to a server:
+ *   sign-in with the server's account instead);
  * - not signed in: the sign-in form (with the 2FA code when needed);
  * - an obligation (password to change, 2FA to enable): that step only;
  * - an address #/partage/<jeton> (lien de partage): opens a reading session
@@ -20,6 +21,7 @@ import {
   type User,
 } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
+import { ServerSignInScreen } from "./ServerSignIn.tsx";
 import { LoginScreen, SetupScreen } from "./SignInScreens.tsx";
 import {
   ChangePasswordForm,
@@ -96,6 +98,7 @@ export function AuthGate({
   };
 
   if (!status) return <p className="centered">{t("common.loading")}</p>;
+  if (status.setupRequired && status.desktop === "server") return <ServerSignInScreen onDone={signedIn} version={status.version} />;
   if (status.setupRequired)
     return (
       <SetupScreen
@@ -109,6 +112,7 @@ export function AuthGate({
       <LoginScreen
         onDone={signedIn}
         notice={linkError}
+        hint={status.desktop === "server" ? t("sync.signIn.localCopy") : null}
         version={status.version}
       />
     );

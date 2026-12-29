@@ -10,9 +10,13 @@ Le but : emporter l'arbre sur un portable Windows, y travailler sans connexion (
 
 ## Relier un portable
 
+**Application installée en mode « Relié à mon serveur »** : l'adresse du serveur et la connexion habituelle suffisent, et les échanges se font ensuite d'eux-mêmes (voir [application-windows.md](application-windows.md), « Travailler relié au serveur »). L'application se connecte une fois au serveur, y crée la clé décrite ci-dessous, puis referme cette session ; le mot de passe n'est pas conservé en clair. À chaque échange, le serveur donne à ce PC le nom et l'empreinte du mot de passe du compte qui l'a relié, jamais ceux des autres comptes ni la double authentification : la copie s'ouvre ainsi avec la même connexion.
+
+Le même formulaire existe en mode **Seul sur ce PC**, dans Réglages → Synchronisation ; le compte du PC reste alors séparé et l'échange se lance à la main. On peut aussi relier avec une clé :
+
 1. Sur le **serveur**, le propriétaire ouvre Réglages → Synchronisation → **Portables**, donne un nom au portable et clique sur **Ajouter un portable**.
 2. Le serveur affiche une **clé** (`stemma84sync_…`), une seule fois. Il n'en garde que l'empreinte (SHA-256).
-3. Dans l'**application Windows**, on ouvre Réglages → Synchronisation, on colle l'adresse du serveur et la clé, puis on clique sur **Relier et copier l'arbre**.
+3. Dans l'**application Windows**, on ouvre Réglages → Synchronisation → **Relier avec une clé**, on colle l'adresse du serveur et la clé, puis on clique sur **Relier et copier l'arbre**.
 4. Le portable fait d'abord une sauvegarde de son propre arbre. Il le remplace ensuite par celui du serveur, puis télécharge toutes les images en vérifiant l'empreinte de chacune.
 
 La clé ne permet que la synchronisation : elle ouvre la copie de l'arbre, l'échange des modifications et le téléchargement des images. Elle ne donne accès ni aux comptes, ni aux sauvegardes, ni aux réglages. Le serveur la refuse sur toute autre adresse (`sync_key_only`). Elle agit au nom du compte qui l'a créée, qui doit avoir le droit de modifier l'arbre. **Retirer** le portable dans la liste annule la clé aussitôt.
@@ -57,7 +61,7 @@ Chacune change l'**époque** de l'arbre, un identifiant rangé dans `sync_meta`.
 ## Ce qui est synchronisé
 
 - **Synchronisé :** personnes, noms, couples et enfants, événements et participants, lieux, dépôts, sources, citations, notes, images et leurs liens, recherches, corrections, dictionnaires, balises GEDCOM conservées. Les préférences de l'arbre suivent aussi, du serveur vers le portable.
-- **Non synchronisé :** les comptes, les jetons d'accès, les liens de partage, les sauvegardes et le journal d'activité. Chaque appareil garde les siens. Sur le portable, on se connecte avec le compte local créé au premier lancement.
+- **Non synchronisé :** les comptes, les jetons d'accès, les liens de partage, les sauvegardes et le journal d'activité. Chaque appareil garde les siens. Sur le portable, on se connecte avec le compte local créé au premier lancement ou, en mode relié, avec celui du serveur.
 
 ## Tables
 

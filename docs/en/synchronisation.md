@@ -10,9 +10,13 @@ The aim: take the tree away on a Windows laptop, work on it without a connection
 
 ## Linking a laptop
 
+**Application installed as "Linked to my server"**: the server's address and your usual sign-in are enough, and the exchanges then happen by themselves (see [windows-app.md](windows-app.md), "Working linked to the server"). The application signs in to the server once, creates there the key described below, then closes that session; the password is not kept in clear text. At each exchange, the server gives this PC the name and password fingerprint of the account that linked it, never those of other accounts nor two-factor authentication: the copy thus opens with the same sign-in.
+
+The same form exists in **On this PC only** mode, in Settings → Synchronisation; the PC's account then stays separate and the exchange is started by hand. You can also link with a key:
+
 1. On the **server**, the owner opens Settings → Synchronisation → **Laptops**, names the laptop and clicks **Add a laptop**.
 2. The server shows a **key** (`stemma84sync_…`), only once. It keeps only its fingerprint (SHA-256).
-3. In the **Windows application**, open Settings → Synchronisation, paste the server's address and the key, then click **Link and copy the tree**.
+3. In the **Windows application**, open Settings → Synchronisation → **Link with a key**, paste the server's address and the key, then click **Link and copy the tree**.
 4. The laptop first backs up its own tree. It then replaces it with the server's, and downloads all the images, checking the fingerprint of each one.
 
 The key only allows synchronisation: it gives access to the copy of the tree, the exchange of changes and the download of images. It gives access neither to accounts, nor to backups, nor to settings. The server refuses it at any other address (`sync_key_only`). It acts on behalf of the account that created it, which must be allowed to edit the tree. **Remove**, next to the laptop in the list, cancels the key at once.
@@ -57,7 +61,7 @@ Each one changes the tree's **epoch**, an identifier stored in `sync_meta`. If t
 ## What is synchronised
 
 - **Synchronised:** people, names, couples and children, events and participants, places, repositories, sources, citations, notes, images and their links, research, corrections, dictionaries, preserved GEDCOM tags. The tree's preferences follow too, from the server to the laptop.
-- **Not synchronised:** accounts, access tokens, share links, backups and the activity log. Each device keeps its own. On the laptop, you sign in with the local account created at first launch.
+- **Not synchronised:** accounts, access tokens, share links, backups and the activity log. Each device keeps its own. On the laptop, you sign in with the local account created at first launch or, in linked mode, with the server's.
 
 ## Tables
 

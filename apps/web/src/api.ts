@@ -100,6 +100,8 @@ export interface AuthStatus {
   version?: string;
   /** Sauvegardes trouvées alors que la base est vide (première installation : 0). */
   existingBackups?: number;
+  /** Application Windows : seule, ou reliée à un serveur. Absent sur un serveur. */
+  desktop?: "alone" | "server";
   user: User | null;
   csrfToken: string | null;
   obligation: Obligation;

@@ -11,9 +11,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { IconRefresh } from "@tabler/icons-react";
 import { ApiError, api, type User } from "../api.ts";
 import { errorText, formatDateTime, hasText, t, type TextKey } from "../i18n.ts";
+import { ServerSignInForm } from "../auth/ServerSignIn.tsx";
 import { OneTimeSecret } from "./AccountsSettings.tsx";
 
 export interface DesktopSync {
+  /** Choisi à l'installation : seule, ou reliée à un serveur (les échanges se font alors d'eux-mêmes). */
+  mode: "alone" | "server";
   connected: boolean;
   server: string | null;
   deviceName: string | null;
@@ -106,24 +109,30 @@ function DesktopPanel({ initial }: { initial: DesktopSync }) {
       {!state.connected ? (
         <>
           <p className="hint">{t("sync.connectHint")}</p>
-          <form className="form edit-form" onSubmit={connect}>
-            <label>
-              {t("sync.serverUrl")}
-              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required placeholder="https://genealogie.example.org" disabled={running} />
-            </label>
-            <label>
-              {t("sync.key")}
-              <input value={key} onChange={(e) => setKey(e.target.value)} required placeholder="stemma84sync_…" autoComplete="off" spellCheck={false} disabled={running} />
-            </label>
-            <div className="form-buttons">
-              <button className="primary" disabled={running}>
-                {t("sync.connect")}
-              </button>
-            </div>
-          </form>
+          <ServerSignInForm onDone={() => void refresh()} disabled={running} />
+          <details>
+            <summary>{t("sync.withKey")}</summary>
+            <p className="hint">{t("sync.withKeyHint")}</p>
+            <form className="form edit-form" onSubmit={connect}>
+              <label>
+                {t("sync.serverUrl")}
+                <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} required placeholder="https://genealogie.example.org" disabled={running} />
+              </label>
+              <label>
+                {t("sync.key")}
+                <input value={key} onChange={(e) => setKey(e.target.value)} required placeholder="stemma84sync_…" autoComplete="off" spellCheck={false} disabled={running} />
+              </label>
+              <div className="form-buttons">
+                <button className="primary" disabled={running}>
+                  {t("sync.connect")}
+                </button>
+              </div>
+            </form>
+          </details>
         </>
       ) : (
         <>
+          {state.mode === "server" && <p className="hint">{t("sync.automatic")}</p>}
           <dl className="sync-facts">
             <dt>{t("sync.server")}</dt>
             <dd>{state.server}</dd>
@@ -167,6 +176,7 @@ function DesktopPanel({ initial }: { initial: DesktopSync }) {
           )}
         </div>
       )}
+      {job?.running && job.kind === "copy" && state.mode === "server" && <p className="hint">{t("sync.afterCopy")}</p>}
       {job?.error && <p className="error">{syncErrorText(job.error)}</p>}
       {result && (
         <p className="notice" role="status">

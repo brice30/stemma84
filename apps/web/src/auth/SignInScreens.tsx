@@ -2,17 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError, type SignedIn } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
-import { LanguageLinks } from "../settings/LanguageChoice.tsx";
-
-/** Sous le formulaire : choix de la langue et version installée sur le serveur. */
-function AuthFooter({ version }: { version?: string }) {
-  return (
-    <>
-      <LanguageLinks />
-      {version && <p className="auth-version">{t("app.version", { version })}</p>}
-    </>
-  );
-}
+import { AuthFooter } from "./AuthFooter.tsx";
 
 export function SetupScreen({
   onDone,
@@ -84,10 +74,12 @@ export function SetupScreen({
 export function LoginScreen({
   onDone,
   notice,
+  hint,
   version,
 }: {
   onDone: (result: SignedIn) => void;
   notice?: string | null;
+  hint?: string | null;
   version?: string;
 }) {
   const [username, setUsername] = useState("");
@@ -122,6 +114,7 @@ export function LoginScreen({
             {notice}
           </p>
         )}
+        {hint && <p className="hint">{hint}</p>}
         <label>
           {t("auth.username")}
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />

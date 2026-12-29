@@ -4,7 +4,9 @@
 
 L'application Windows met Stemma84 sur un PC. Elle s'emploie de deux façons :
 - **seule** (autonome) : la base de données est sur le PC, sans serveur ;
-- **reliée** à un serveur (NAS) : on travaille **sans connexion** puis on [synchronise](synchronisation.md).
+- **reliée** à un serveur (NAS) : on travaille directement sur l'arbre du serveur, et, **sans connexion**, sur une copie qui est renvoyée au retour.
+
+Le choix se fait à l'installation et se change ensuite dans le menu **Fichier → Mode de travail**. Aucune donnée n'est effacée par ce changement.
 
 C'est la même interface et le même serveur que sur le NAS : rien à réapprendre. Les menus suivent la langue de Windows, puis celle choisie dans **Réglages → Affichage** (français ou anglais).
 
@@ -13,7 +15,8 @@ C'est la même interface et le même serveur que sur le NAS : rien à réapprend
 1. Ouvrir la page des versions du dépôt : <https://github.com/brice30/stemma84/releases>.
 2. Télécharger `Stemma84-Setup-<version>.exe` dans la dernière version.
 3. Le lancer. L'installateur n'est **pas signé** : Windows affiche « Windows a protégé votre ordinateur ». Cliquer sur **Informations complémentaires** puis **Exécuter quand même**.
-4. L'installation se fait pour l'utilisateur courant (pas besoin d'être administrateur). Un raccourci « Stemma84 » est créé sur le bureau. La dernière page propose de lancer l'application et rappelle, avec un lien, comment participer au projet ou le soutenir ; rien ne s'ouvre sans un clic.
+4. Page **Mode de travail** : choisir **Seul sur ce PC** ou **Relié à mon serveur Stemma84**. À la mise à jour, le choix en place est déjà coché.
+5. L'installation se fait pour l'utilisateur courant (pas besoin d'être administrateur). Un raccourci « Stemma84 » est créé sur le bureau. La dernière page propose de lancer l'application et rappelle, avec un lien, comment participer au projet ou le soutenir ; rien ne s'ouvre sans un clic.
 
 Pour mettre à jour, on télécharge et on lance l'installateur de la nouvelle version. Les données restent en place.
 
@@ -49,24 +52,36 @@ Pour choisir le dossier, ajouter `/D=` en dernier, avec le chemin complet, sans 
 .\Stemma84-Setup-<version>.exe /S /D=C:\Programmes\Stemma84
 ```
 
-Sans `/D=`, l'application va dans `%LOCALAPPDATA%\Programs\Stemma84`. Le raccourci du bureau est créé de même. Une mise à jour se fait par la même commande.
+Sans `/D=`, l'application va dans `%LOCALAPPDATA%\Programs\Stemma84`. Le raccourci du bureau est créé de même. Une mise à jour se fait par la même commande. Le mode de travail n'est pas demandé : l'application pose la question à son tout premier lancement.
 
 ## Premier lancement
 
+### Seul sur ce PC
+
 L'application demande de **créer un compte**, comme sur un serveur neuf. Ce compte local protège l'arbre si le PC est perdu ou volé ; choisissez un vrai mot de passe. Il ne passe par aucun service en ligne.
 
-Ensuite, au choix :
-
-**Seule, sans serveur**
 - Saisir l'arbre directement, ou importer un fichier GEDCOM (écran **Import / export GEDCOM**) venu d'un autre logiciel ou d'une clé USB.
 - Les sauvegardes automatiques se font sur le PC, dans le dossier des données (voir plus bas). Copiez-les de temps en temps sur un autre support (clé USB, disque externe) : si le disque du PC lâche, elles disparaissent avec lui.
-- On peut relier l'application à un serveur plus tard. L'arbre du serveur remplace alors celui du PC, qui est d'abord sauvegardé.
+- On peut relier l'application à un serveur plus tard : menu **Fichier → Mode de travail**. L'arbre du serveur remplace alors celui du PC, qui est d'abord sauvegardé. Pour garder les deux, créez d'abord un arbre vide dans **Réglages → Arbres** et reliez celui-là.
 
-**Reliée à un serveur**
-1. Réglages → **Synchronisation** : coller l'adresse du serveur et la clé de ce portable (voir [synchronisation.md](synchronisation.md), « Relier un portable »).
-2. L'arbre et toutes les images sont copiés. Cela peut prendre un moment s'il y a beaucoup d'images.
+### Relié à mon serveur
 
-Il faut que la version du serveur sache synchroniser (0.18.0 ou plus récente).
+1. Indiquer l'adresse du serveur, puis l'**identifiant et le mot de passe du navigateur** (compte de propriétaire, avec le code de double authentification s'il est actif). Il n'y a ni compte à créer ni clé à copier.
+2. L'arbre et toutes les images sont copiés sur le PC. Cela peut prendre un moment s'il y a beaucoup d'images ; laissez l'application ouverte.
+3. La fenêtre s'ouvre ensuite sur le serveur, où l'on se connecte une fois, comme dans le navigateur (cocher **Rester connecté** évite de recommencer).
+
+Mettez le serveur dans la même version que l'application. Le mot de passe changé sur le serveur suit sur le PC à partir de la version 0.32.0 du serveur.
+
+## Travailler relié au serveur
+
+Le titre de la fenêtre dit toujours où l'on travaille : l'adresse du serveur, ou « copie de ce PC ».
+
+- **Le serveur répond** : la fenêtre montre le serveur lui-même. Tout est enregistré directement chez lui, comme dans le navigateur ou sur la tablette. La copie du PC est mise à jour chaque minute, et une dernière fois à la fermeture.
+- **Le serveur ne répond plus** : au bout d'une trentaine de secondes environ, l'application propose de **continuer sur la copie**. Ce qui était en cours de frappe et pas encore enregistré est perdu. Le même identifiant et le même mot de passe ouvrent la copie.
+- **Le serveur répond de nouveau** : l'application propose de **reprendre sur le serveur** ; elle envoie d'abord vos modifications. Avec **Plus tard**, rien ne part encore ; elle le repropose à la prochaine coupure, au prochain lancement, ou par le menu.
+- **Avant de partir sans connexion** : fermez l'application normalement (elle met la copie à jour), ou choisissez **Fichier → Travailler sur la copie de ce PC**. **Fichier → Travailler sur le serveur** fait l'inverse.
+
+Une modification faite sur le serveur moins d'une minute avant une coupure peut manquer dans la copie ; elle n'est pas perdue, elle est toujours sur le serveur. Si un même champ a été modifié des deux côtés, la règle est celle de la [synchronisation](synchronisation.md) : la plus récente est gardée, l'autre est à revoir dans **Conflits**.
 
 ## Plusieurs arbres
 
@@ -96,13 +111,16 @@ Le menu **Fichier** de l'application ouvre ce dossier et le journal. Désinstall
 ## Fonctionnement
 
 - L'application est faite avec Electron. Elle lance le serveur de Stemma84 dans un processus à part, sur un port libre de `127.0.0.1` : il n'est joignable que depuis le portable lui-même, pas depuis le réseau.
-- La fenêtre affiche l'interface servie par ce serveur. Les liens vers d'autres sites s'ouvrent dans le navigateur.
-- Fermer la fenêtre arrête proprement le serveur.
-- Les variables données au serveur sont les mêmes que dans Docker (voir [installation.md](installation.md)), plus quatre :
+- La fenêtre affiche l'interface servie par ce serveur ou, en mode relié, celle du serveur distant. Les liens vers d'autres sites s'ouvrent dans le navigateur.
+- Fermer la fenêtre arrête proprement le serveur, après un dernier échange en mode relié (30 secondes au plus).
+- Le mode de travail est dans `%APPDATA%\Stemma84\mode.txt` (`alone` ou `server`). Le code du mode relié est dans `desktop/linked.cjs` et `desktop/main.cjs`.
+- Les variables données au serveur sont les mêmes que dans Docker (voir [installation.md](installation.md)), plus six :
   - `STEMMA_DESKTOP=1` ajoute les adresses `/api/desktop/sync` ;
   - `STEMMA_MIGRATIONS_DIR` donne le dossier des migrations ;
   - `STEMMA_VERSION` donne la version ;
-  - `STEMMA_CATALOGUES` donne le fichier des catalogues.
+  - `STEMMA_CATALOGUES` donne le fichier des catalogues ;
+  - `STEMMA_DESKTOP_MODE` donne le mode de travail ;
+  - `STEMMA_DESKTOP_TOKEN` donne un secret tiré à chaque lancement, avec lequel l'application lance elle-même les échanges. Il ne permet rien d'autre.
 
 ## Fabriquer l'installateur
 

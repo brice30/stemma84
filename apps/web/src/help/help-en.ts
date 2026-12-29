@@ -643,15 +643,19 @@ Stemma84 is free and open source. To take part:
   "help.settings.sync.title": "Synchronising a laptop (offline work)",
   "help.settings.sync.body": `The **Windows app** keeps a full copy of the tree and the images on a laptop, to work without a connection (at the archives), then send everything back to the server.
 
+The mode is chosen during installation, then in the **File → Working mode** menu:
+- **Linked to my server**: you sign in with the username and password of the browser, and work on the server. Without a connection, the app offers to carry on with the PC's copy, then sends your changes when it is back. There is nothing else to do.
+- **On this PC only**: the tree is on the PC. You can also link it to a server and synchronise by hand, as below.
+
 Synchronising is **optional**: without a server, the Windows app works on its own, with its own tree (entered by hand or imported from a GEDCOM file) and its backups.
 
-**On the server** (owner):
+**Synchronising by hand, with a key.** On the server (owner):
 1. In **Laptops**, name the laptop and click **Add a laptop**.
 2. Copy the **key** shown: it is shown only once.
 
 **In the Windows app**:
 1. Create your local account at first launch (it protects the laptop if it is lost).
-2. Settings → **Synchronisation**: paste the server address and the key, then **Link and copy the tree**. The tree and all the images are copied.
+2. Settings → **Synchronisation**: **Link with a key**, paste the server address and the key, then **Link and copy the tree**. The tree and all the images are copied.
 3. Work, even offline. Back online, click **Synchronise**: your changes go out, the server's come in.
 
 **Conflicts**: if the same field was changed on both sides between two synchronisations, the most recent change wins, and the other one is kept in **Conflicts** (on the server), where **Restore** puts it back.

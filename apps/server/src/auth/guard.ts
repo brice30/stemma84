@@ -25,7 +25,9 @@ import { sameSecret } from "../security/crypto.ts";
 import { mcpChallenge } from "../routes/oauth.ts";
 import { SYNC_KEY_PREFIX, findSyncDevice, type SyncDevice } from "../sync/common.ts";
 import {
+  countUsers,
   findApiToken,
+  findOwner,
   findSession,
   findUserById,
   publicUser,
@@ -95,6 +97,11 @@ const SYNC_PATHS = [
   /^GET \/api\/media\/[^/]+\/file$/,
   /^GET \/api\/auth\/status$/,
 ];
+
+/** Ce que l'application Windows demande d'elle-même à son serveur : lire l'état, synchroniser, recopier. */
+const DESKTOP_PATHS = new Set(["GET /api/desktop/sync", "POST /api/desktop/sync/run", "POST /api/desktop/sync/recopy"]);
+/** Premier lancement relié à un serveur : on s'y connecte avant qu'un compte existe sur ce PC (sync/client.ts). */
+const DESKTOP_SIGN_IN = "POST /api/desktop/sync/sign-in";
 
 /** Reads one cookie from the Cookie header. */
 export function readCookie(
@@ -180,7 +187,15 @@ export function registerGuard(
     ) {
       return reply.code(415).send({ error: "json_required" });
     }
-    if (PUBLIC_ROUTES.has(`${request.method} ${path}`)) return;
+    const route = `${request.method} ${path}`;
+    if (PUBLIC_ROUTES.has(route)) return;
+    if (config.desktop && route === DESKTOP_SIGN_IN && countUsers(store.realDb) === 0) return;
+    // L'application Windows agit au nom du propriétaire du PC, avec le secret qu'elle vient de donner à ce serveur.
+    const desktopSecret = request.headers["x-stemma-desktop"];
+    if (!request.user && config.desktopToken && typeof desktopSecret === "string" && DESKTOP_PATHS.has(route) && sameSecret(desktopSecret, config.desktopToken)) {
+      const owner = findOwner(store.realDb);
+      if (owner) request.user = publicUser(owner);
+    }
 
     if (!request.user) {
       // Le serveur MCP dit au connecteur comment obtenir un accès (OAuth, routes/oauth.ts).

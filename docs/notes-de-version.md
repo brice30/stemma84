@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.32.0
+
+- **Application Windows : deux modes de travail**, au choix à l'installation. **Seul sur ce PC** : l'arbre est sur le PC, sans serveur ni Internet. **Relié à mon serveur** : vous travaillez directement sur l'arbre du serveur, comme dans le navigateur. Le choix se change ensuite dans le menu **Fichier → Mode de travail**.
+- **Sans connexion, on continue** : en mode relié, une copie de l'arbre et des images est tenue à jour sur le PC. Si le serveur ne répond plus, l'application propose de continuer sur cette copie ; à son retour, elle envoie vos modifications et reprend sur le serveur.
+- **Même connexion que dans le navigateur** : en mode relié, il n'y a plus de compte séparé à créer ni de clé à copier. Vous donnez l'adresse du serveur, votre identifiant et votre mot de passe habituels. Ils ouvrent aussi la copie du PC, et un mot de passe changé sur le serveur suit.
+- **Serveur** : mettez-le aussi à jour en 0.32.0. Avec un serveur plus ancien, le changement de mot de passe ne suit pas sur le PC.
+
 ## 0.31.1
 
 - **Actes en double, avec l'IA** : quand un même acte existe deux fois et que l'un est vide, Claude peut proposer de le supprimer. Vous confirmez deux fois : **Accepter** montre les deux actes côte à côte, puis **Oui, supprimer ce doublon** le supprime. Un acte qui contient encore une image, une citation, une transcription, des notes ou une recherche liée est toujours gardé, et **Accepter la sélection** laisse ces propositions de côté. La suppression s'annule depuis l'historique.

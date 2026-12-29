@@ -89,6 +89,12 @@ export function findUserById(db: DatabaseSync, id: string): UserRow | null {
 // Comptes gérés par le propriétaire, et liens de partage
 // ---------------------------------------------------------------------------
 
+/** Le propriétaire de l'arbre (un seul, tenu par la base). */
+export function findOwner(db: DatabaseSync): UserRow | null {
+  const row = db.prepare("SELECT id FROM users WHERE role = 'owner' AND kind = 'account' AND disabled_at IS NULL ORDER BY created_at LIMIT 1").get();
+  return row ? findUserById(db, String(row.id)) : null;
+}
+
 export interface AccountSummary {
   id: string;
   username: string;

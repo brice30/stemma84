@@ -133,8 +133,21 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const [desktopPending, setDesktopPending] = useState<number | null>(null);
   useEffect(() => {
     if (!canEdit) return;
-    readDesktopSync().then((s) => setDesktopPending(s && s.connected ? s.pending : s ? 0 : null), () => undefined);
+    readDesktopSync().then(
+      (s) => {
+        setDesktopPending(s && s.connected ? s.pending : s ? 0 : null);
+        setLocalCopy(s?.mode === "server");
+      },
+      () => undefined,
+    );
   }, [canEdit, current, treeVersion]);
+  /** Application Windows reliée à un serveur : ici, c'est la copie de ce PC. */
+  const [localCopy, setLocalCopy] = useState(false);
+  // Pas encore relié, ou première copie en cours : c'est là que ça se passe.
+  useEffect(() => {
+    if (!canEdit) return;
+    readDesktopSync().then((s) => s?.mode === "server" && !s.lastSyncAt && go({ screen: "nav.settings", settingsTab: "sync" }), () => undefined);
+  }, []);
 
   const openSettings = (tab?: SettingsTab) => go({ screen: "nav.settings", settingsTab: tab });
 
@@ -239,7 +252,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         )}
         <span className="topbar-right">
           <span className={`server server-${server}`}>
-            {t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}
+            {localCopy ? t("status.localCopy") : <>{t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}</>}
           </span>
           {/* Un lien de partage n'affiche pas le libellé choisi par le propriétaire (« pour qui »). */}
           <span className="user-chip" title={user.kind === "link" ? t("links.visitor") : user.displayName}>

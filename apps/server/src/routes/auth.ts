@@ -110,6 +110,8 @@ export const authRoutes =
         version: SERVER_VERSION,
         // Base vide mais des sauvegardes existent : le dossier de données n'est sans
         // doute pas branché (conteneur recréé). L'écran de création le signale.
+        // Application Windows : seule (« alone ») ou reliée à un serveur (« server »).
+        ...(config.desktop ? { desktop: config.desktopMode } : {}),
         existingBackups: setupRequired ? countSnapshots(config.backupDir) : 0,
         user,
         csrfToken: request.session?.csrfToken ?? null,

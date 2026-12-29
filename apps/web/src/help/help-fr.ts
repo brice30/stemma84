@@ -665,15 +665,19 @@ Stemma84 est libre et gratuit. Pour participer :
   "help.settings.sync.title": "Synchroniser un portable (travail hors ligne)",
   "help.settings.sync.body": `L'**application Windows** garde sur un portable une copie complète de l'arbre et des images, pour travailler sans connexion (en salle d'archives), puis tout renvoyer au serveur.
 
+Le mode se choisit à l'installation, puis dans le menu **Fichier → Mode de travail** :
+- **Relié à mon serveur** : vous vous connectez avec l'identifiant et le mot de passe du navigateur, et vous travaillez sur le serveur. Sans connexion, l'application propose de continuer sur la copie du PC, puis envoie vos modifications au retour. Il n'y a rien d'autre à faire.
+- **Seul sur ce PC** : l'arbre est sur le PC. Vous pouvez aussi le relier à un serveur et synchroniser à la main, comme ci-dessous.
+
 La synchronisation est **facultative** : sans serveur, l'application Windows fonctionne seule, avec son propre arbre (créé à la main ou importé d'un fichier GEDCOM) et ses sauvegardes.
 
-**Sur le serveur** (propriétaire) :
+**Synchroniser à la main, avec une clé.** Sur le serveur (propriétaire) :
 1. Dans **Portables**, donnez un nom au portable et cliquez sur **Ajouter un portable**.
 2. Copiez la **clé** affichée : elle n'est montrée qu'une fois.
 
 **Dans l'application Windows** :
 1. Créez votre compte local au premier lancement (il protège le portable s'il est perdu).
-2. Réglages → **Synchronisation** : collez l'adresse du serveur et la clé, puis **Relier et copier l'arbre**. L'arbre et toutes les images sont copiés.
+2. Réglages → **Synchronisation** : **Relier avec une clé**, collez l'adresse du serveur et la clé, puis **Relier et copier l'arbre**. L'arbre et toutes les images sont copiés.
 3. Travaillez, même hors ligne. De retour en ligne, cliquez sur **Synchroniser** : vos modifications partent, celles du serveur arrivent.
 
 **Conflits** : si un même champ a été modifié des deux côtés entre deux synchronisations, la modification la plus récente l'emporte, et l'autre est rangée dans **Conflits** (sur le serveur), où **Rétablir** la remet.
