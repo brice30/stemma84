@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.42.0
+
+- **Censuses menu**: all the census households in the tree, to search by name, town, address or year, and unfold with a click. At the top, the censuses already filed whose household is still to be entered, and the number of households read by the AI to check.
+- **Checking a census proposed by the AI**: the page of the list can now be seen beside the household. If another household from the same page is already in the tree, its image is shown by itself. Otherwise, a **View the page at the archives** button opens it: then **drop** the downloaded image, or **paste** it (the image, its address or a screenshot). If the link leads to the image itself, **Download the image** gets it in one click. It stays alongside while you check and is filed with the census.
+- **Opening the link in one click**: the online record opens from the proposal's card, at the top of the checking page and next to the **Link** field, without copying the address.
+- **Entering a record**: an image can be pasted for other records too, and a record already in the tree without an image can be given one during entry.
+
 ## 0.41.0
 
 - **Duplicate births and deaths**: when a person has two births or two deaths and only one has a source, **Tools → Clean-up** detects it and offers to merge them. The event with the source is kept, completed with the other; a different date or place is flagged first. Can be undone in the history.

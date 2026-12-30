@@ -4,7 +4,7 @@
  * tire pour partager l'écran autrement (la largeur est retenue sur l'appareil).
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight, IconDownload, IconExternalLink, IconFile, IconPhotoOff, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { t } from "../i18n.ts";
 import { opensAsFile } from "../sources/SourceImages.tsx";
 import { keepInside, pinch, WHOLE, zoomAt, type Point, type ZoomView } from "./zoom.ts";
@@ -19,7 +19,7 @@ export interface PaneImage {
 /** Même condition que styles.css : l'image au-dessus de la page, et non à côté. */
 const STACKED = "(max-width: 900px), (orientation: portrait)";
 
-export function ImagePane({ images, index, onIndex, children }: { images: PaneImage[]; index: number; onIndex: (i: number) => void; children?: ReactNode }) {
+export function ImagePane({ images, index, onIndex, caption, onRemove, children }: { images: PaneImage[]; index: number; onIndex: (i: number) => void; caption?: string; /** Une image pas encore rangée : on peut en prendre une autre. */ onRemove?: () => void; children?: ReactNode }) {
   const [view, setView] = useState<ZoomView>(WHOLE);
   const frame = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, Point>());
@@ -114,11 +114,20 @@ export function ImagePane({ images, index, onIndex, children }: { images: PaneIm
               </button>
             </>
           )}
+          {onRemove && (
+            <button type="button" className="link act-image-other" onClick={onRemove}>
+              <IconPhotoOff size={16} aria-hidden="true" /> {t("actEntry.otherImage")}
+            </button>
+          )}
+          <a className="icon-button act-image-save" href={image.url} download={image.fileName} title={t("actEntry.saveImage")} aria-label={t("actEntry.saveImage")}>
+            <IconDownload size={18} />
+          </a>
           <a className="icon-button act-image-open" href={image.url} target="_blank" rel="noopener" title={t("sourceImages.newTab")} aria-label={t("sourceImages.newTab")}>
             <IconExternalLink size={18} />
           </a>
         </div>
       )}
+      {image && caption && <p className="hint act-image-caption">{caption}</p>}
       {image && !asFile ? (
         <div
           ref={frame}

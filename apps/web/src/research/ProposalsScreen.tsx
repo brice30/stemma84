@@ -38,7 +38,7 @@ import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useState } from "react";
 import { IconCheck, IconClock, IconEye, IconEyeOff, IconListCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
-import { ProposalAct, type ProposalActInfo } from "./ProposalAct.tsx";
+import { ProposalAct, proposedLink, type ProposalActInfo } from "./ProposalAct.tsx";
 import { DuplicateCompare } from "./DuplicateCompare.tsx";
 import { existingSourceText, type ExistingSource } from "../sources/existing.ts";
 import { PurgeDone } from "./PurgeDone.tsx";
@@ -269,7 +269,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
           </div>
         )}
         <p className="proposal-reason">{p.reason}</p>
-        <ProposalAct act={p.act} doubt={p.doubt} open={p.status === "pending" || failed} />
+        <ProposalAct act={p.act} link={p.operation === "fetch_media" ? null : proposedLink(p.body)} doubt={p.doubt} open={p.status === "pending" || failed} />
         <p className="hint">
           <IconRobot size={14} /> {t("proposals.by", { name: (p.tokenName ?? t("proposals.unknownToken")) + (p.author ? ` (${p.author})` : ""), date: formatDateTime(p.createdAt) })}
           {p.decidedAt && <> · {t("proposals.decided", { name: p.decidedBy ?? "", date: formatDateTime(p.decidedAt) })}</>}

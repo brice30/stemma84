@@ -52,6 +52,16 @@ const leftovers = () => {
 };
 
 describe("télécharger l'image d'un acte", () => {
+  it("la donne à la page de saisie sans rien ranger", async () => {
+    const get = (url: string) => b.request("POST", "/api/act-entry/fetch", { url });
+    expect((await get(`${base}/5E1234_0071.jpg`)).json).toEqual({ fileName: "5E1234_0071.jpg", mimeType: "image/jpeg", data: jpeg(1).toString("base64") });
+    expect((await get(`${base}/visionneuse`)).json.error).toBe("fetch_not_image");
+    expect((await get(`${base}/interdit.jpg`)).json.error).toBe("fetch_refused");
+    allowPrivateAddresses(false);
+    expect((await get(`${base}/5E1234_0071.jpg`)).json.error).toBe("fetch_bad_url");
+    expect(t.store.realDb.prepare("SELECT COUNT(*) AS n FROM media").get()!.n).toBe(0);
+  });
+
   it("crée la source de l'événement avec ses vues, son lien et son dépôt", async () => {
     const { status, json } = await fetchMedia({
       urls: [`${base}/ailleurs`, `${base}/5E1234_0072.jpg`],

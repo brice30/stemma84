@@ -14,7 +14,7 @@
  * Ce qui est tapé est gardé sur l'appareil jusqu'à l'enregistrement.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconCheck, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconCheck, IconClipboard, IconDownload, IconExternalLink, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { ageText, dateForInput, errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -29,9 +29,11 @@ import { emptyMember, isMemberFilled, nextMemberKey, proposedMembers, type Membe
 import { HouseholdTable } from "./HouseholdTable.tsx";
 import { PreviousHousehold, type PreviousOption } from "./PreviousHousehold.tsx";
 import { PersonCard, type Candidate } from "./PersonCard.tsx";
+import { isDirectImage } from "./directImage.ts";
+import { webLink } from "../research/ProposalAct.tsx";
 
 interface Start {
-  source: { id: string; title: string; repositoryId: string | null; repository: string | null; callNumber: string | null; view: string | null; recordNumber: string | null; documentDate: string | null; transcription: string | null; citations: number };
+  source: { id: string; title: string; repositoryId: string | null; repository: string | null; callNumber: string | null; view: string | null; recordNumber: string | null; documentDate: string | null; transcription: string | null; url: string | null; citations: number };
   images: { id: string; fileName: string; mimeType: string; view: string | null }[];
   known: {
     type: ActType | "CENS" | null;
@@ -74,6 +76,8 @@ interface Proposal {
   summary: string;
   reason: string;
   doubt: string | null;
+  /** L'image de la liste, quand un autre foyer de la même page l'a déjà apportée dans l'arbre. */
+  pages: { id: string; fileName: string; mimeType: string; title: string }[];
 }
 /** Le foyer lu par l'IA, dans les champs de la page. */
 function proposedForm(base: ActForm, { body, placeLabel }: Proposal): ActForm {
@@ -107,6 +111,7 @@ export function ActEntryScreen({
   sourceId,
   other = false,
   proposalId,
+  census = false,
   onDecided,
   onOpenProposals,
   onOpenAct,
@@ -121,6 +126,8 @@ export function ActEntryScreen({
   other?: boolean;
   /** Foyer de recensement proposé par l'IA, à relire. */
   proposalId?: string;
+  /** Sans acte : la page vide est celle d'un recensement. */
+  census?: boolean;
   onDecided: () => void;
   onOpenProposals: () => void;
   onOpenAct: (sourceId?: string, other?: boolean) => void;
@@ -143,6 +150,8 @@ export function ActEntryScreen({
   const [resumed, setResumed] = useState<string | null>(null);
   const [kept, setKept] = useState(true);
   const [file, setFile] = useState<{ file: File; url: string; mimeType: string } | null>(null);
+  /** La page trouvée dans l'arbre n'est pas la bonne : on dépose la sienne. */
+  const [noPage, setNoPage] = useState(false);
   const [duplicates, setDuplicates] = useState<{ id: string; title: string }[]>([]);
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState<Step>("form");
@@ -161,7 +170,7 @@ export function ActEntryScreen({
 
   /** La page avant toute frappe : vide, déjà connue de l'arbre, ou proposée par l'IA. */
   const blank = (s: Start | null, p: Proposal | null): ActForm => {
-    const base = s ? (other ? sameRegister(s) : knownForm(s)) : emptyForm();
+    const base = s ? (other ? sameRegister(s) : knownForm(s)) : { ...emptyForm(), census };
     return p ? proposedForm(base, p) : base;
   };
 
@@ -231,15 +240,69 @@ export function ActEntryScreen({
       setError(errorText(e));
     }
   };
-  const drop = useFileDrop(!sourceId && step === "form", (files) => void choose(files));
+  const [fetching, setFetching] = useState(false);
+  /** Télécharge l'image à son adresse directe, par le serveur : le navigateur n'a pas le droit de lire un autre site. */
+  const download = async (url: string) => {
+    setError("");
+    setFetching(true);
+    try {
+      const got = await api<{ fileName: string; mimeType: string; data: string }>("POST", "/api/act-entry/fetch", { url });
+      await choose([new File([Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0))], got.fileName, { type: got.mimeType })]);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setFetching(false);
+  };
+  /** Bouton « Coller » : l'image du presse-papiers, ou l'adresse d'une image. */
+  const pasteNow = async () => {
+    setError("");
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((x) => x.startsWith("image/"));
+        if (type) return void (await choose([new File([await item.getType(type)], `image.${type.split("/")[1]}`, { type })]));
+        if (item.types.includes("text/plain")) {
+          const url = webLink(await (await item.getType("text/plain")).text());
+          if (url) return void (await download(url));
+        }
+      }
+      setError(t("actEntry.pasteNothing"));
+    } catch {
+      setError(t("actEntry.pasteRefused"));
+    }
+  };
+  /** Pas d'image dans l'arbre pour cet acte : on peut en donner une, jusqu'à l'enregistrement. */
+  const addable = ready && !start?.images.length && step !== "saved";
+  const pages = file || noPage || start?.images.length ? [] : (proposal?.pages ?? []);
+  const drop = useFileDrop(addable, (files) => void choose(files));
+  // Une image copiée du site des archives, ou une capture d'écran, se colle n'importe où dans la page.
+  useEffect(() => {
+    if (!addable) return;
+    const paste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])];
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      // Hors d'un champ, l'adresse d'une image se colle aussi.
+      const address = files.length || typing ? null : webLink(e.clipboardData?.getData("text/plain") ?? null);
+      if (address) {
+        e.preventDefault();
+        void download(address);
+        return;
+      }
+      // Un tableur copie du texte et son image : dans un champ, c'est le texte qu'on veut.
+      if (!files.length || (typing && e.clipboardData!.types.includes("text/plain"))) return;
+      e.preventDefault();
+      void choose(files);
+    };
+    document.addEventListener("paste", paste);
+    return () => document.removeEventListener("paste", paste);
+  }, [addable]);
   const images = useMemo<PaneImage[]>(
     () =>
-      start
+      start?.images.length
         ? start.images.map((m) => ({ id: m.id, url: fileUrl(m.id), fileName: m.fileName, mimeType: m.mimeType }))
         : file
           ? [{ id: file.url, url: file.url, fileName: file.file.name, mimeType: file.mimeType }]
-          : [],
-    [start, file],
+          : pages.map((m) => ({ id: m.id, url: fileUrl(m.id), fileName: m.fileName, mimeType: m.mimeType })),
+    [start, file, proposal, noPage],
   );
 
   // ------------------------------------------------------------ Les personnes
@@ -282,7 +345,7 @@ export function ActEntryScreen({
 
   // -------------------------------------------- Vérifier, enregistrer, annuler
   const entry = (f = form, c = choices, b = births, l = links) =>
-    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: other ? (images[index]?.id ?? null) : null, choices: c, births: b, links: l }, read);
+    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: (other && start?.images.length) || pages.length ? (images[index]?.id ?? null) : null, choices: c, births: b, links: l }, read);
   /** L'aperçu d'un foyer n'a pas de désaccords à trancher : l'arbre y garde toujours ce qu'il sait. */
   const asPreview = (p: Preview): Preview => ({ ...p, choices: p.choices ?? [], undecided: p.undecided ?? 0 });
   const show = (next: Step) => {
@@ -313,7 +376,7 @@ export function ActEntryScreen({
     setBusy(true);
     setError("");
     try {
-      const upload = file && !sourceId ? { file: { data: await readAsDataUrl(file.file), fileName: file.file.name } } : {};
+      const upload = file ? { file: { data: await readAsDataUrl(file.file), fileName: file.file.name } } : {};
       const answered = proposal && !proposalDone ? { proposalId: proposal.id } : {};
       const result = await api<{ personId: string | null; sourceId: string; revisionId: string | null }>("POST", route, { ...entry(), ...upload, ...answered, fingerprint: preview.fingerprint });
       if (proposal) {
@@ -386,6 +449,7 @@ export function ActEntryScreen({
     />
   );
   const existing = sourceId && !other;
+  const online = webLink(existing ? (start?.source.url ?? null) : form.source.url || (start?.source.url ?? null));
 
   return (
     <div className="act-screen" ref={top}>
@@ -399,19 +463,50 @@ export function ActEntryScreen({
         </button>
       </div>
       <div className="act-body">
-        <ImagePane images={images} index={Math.min(index, Math.max(0, images.length - 1))} onIndex={setIndex}>
-          {sourceId ? (
-            <p>{t("actEntry.noImage")}</p>
-          ) : (
+        <ImagePane images={images} index={Math.min(index, Math.max(0, images.length - 1))} onIndex={setIndex}
+          caption={pages.length ? t("actEntry.pageFrom", { title: pages[Math.min(index, pages.length - 1)]!.title }) : undefined}
+          onRemove={
+            addable && (file || pages.length)
+              ? () => {
+                  setIndex(0);
+                  setDuplicates([]);
+                  setNoPage(true);
+                  setFile(null);
+                }
+              : undefined
+          }
+        >
             <div className={`act-drop${drop.over ? " over" : ""}`} {...drop.props}>
               <IconPhotoPlus size={36} aria-hidden="true" />
+              {sourceId && <p>{t("actEntry.noImage")}</p>}
+              {online && (
+                <>
+                  {isDirectImage(online) && (
+                    <button type="button" className="primary" disabled={fetching} onClick={() => void download(online)}>
+                      <IconDownload size={16} /> {t("actEntry.download")}
+                    </button>
+                  )}
+                  <a className={isDirectImage(online) ? "" : "primary button"} href={online} target="_blank" rel="noopener noreferrer">
+                    <IconExternalLink size={16} /> {t("actEntry.openOnline")}
+                  </a>
+                  <p>{t(isDirectImage(online) ? "actEntry.downloadHint" : "actEntry.openOnlineHint")}</p>
+                </>
+              )}
               <p>{t("actEntry.drop")}</p>
-              <button type="button" className="primary" onClick={() => input.current?.click()}>
-                {t("actEntry.chooseFile")}
-              </button>
-              <p className="hint">{t("actEntry.dropHint")}</p>
+              <div className="act-drop-buttons">
+                {Boolean(navigator.clipboard?.read) && (
+                  <button type="button" className="secondary" disabled={fetching} onClick={() => void pasteNow()}>
+                    <IconClipboard size={16} /> {t("actEntry.paste")}
+                  </button>
+                )}
+                <button type="button" className={online ? "secondary" : "primary"} disabled={fetching} onClick={() => input.current?.click()}>
+                  {t("actEntry.chooseFile")}
+                </button>
+              </div>
+              <p className="hint">{t(sourceId || proposal ? "actEntry.dropHintShort" : "actEntry.dropHint")}</p>
+              {fetching && <p role="status">{t("actEntry.downloading")}</p>}
+              {error && step === "form" && <p className="error">{error}</p>}
             </div>
-          )}
         </ImagePane>
         <input ref={input} type="file" accept={ACCEPTED_TYPES} hidden onChange={(e) => (void choose([...(e.target.files ?? [])]), (e.target.value = ""))} />
 
@@ -460,7 +555,7 @@ export function ActEntryScreen({
               busy={busy}
               error={error}
               changed={changed}
-              imageName={existing ? null : (images[index]?.fileName ?? null)}
+              imageName={existing && !file ? null : (images[index]?.fileName ?? null)}
               census={form.census}
               onLink={(id, accepted) => {
                 const next = { ...links, [id]: accepted };
@@ -516,6 +611,14 @@ export function ActEntryScreen({
                   )}
                   <p>
                     {t("census.proposalHint")}{" "}
+                    {online && (
+                      <>
+                        <a href={online} target="_blank" rel="noopener noreferrer">
+                          {t("actEntry.openOnline")}
+                        </a>
+                        {" · "}
+                      </>
+                    )}
                     <button type="button" className="link" disabled={busy} onClick={() => void reject()}>
                       {t("census.reject")}
                     </button>
@@ -525,13 +628,13 @@ export function ActEntryScreen({
               {undone && <p className="notice">{t("actEntry.undone")}</p>}
               {resumed && (
                 <p className="notice">
-                  {t(sourceId ? "actEntry.resumed" : "actEntry.resumedFile", { date: formatDateTime(resumed) })}{" "}
+                  {t(sourceId || proposal?.pages.length ? "actEntry.resumed" : "actEntry.resumedFile", { date: formatDateTime(resumed) })}{" "}
                   <button type="button" className="link" onClick={restart}>
                     {t("actEntry.restart")}
                   </button>
                 </p>
               )}
-              {duplicates.length > 0 && !sourceId && (
+              {duplicates.length > 0 && !sourceId && !proposal && (
                 <div className="notice warn">
                   {t("actEntry.fileKnown")}
                   <ul>
@@ -690,6 +793,11 @@ function SourceSection({ value, onChange }: { value: SourceRef; onChange: (patch
         </Field>
         <Field label={t("source.url")} wide>
           <input type="url" value={value.url} placeholder="https://" onChange={(e) => onChange({ url: e.target.value })} />
+          {webLink(value.url) && (
+            <a className="act-url-open" href={webLink(value.url)!} target="_blank" rel="noopener noreferrer">
+              <IconExternalLink size={16} /> {t("research.openUrl")}
+            </a>
+          )}
         </Field>
       </div>
     </section>

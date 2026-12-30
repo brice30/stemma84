@@ -12,7 +12,7 @@ Free, open-source software that runs at home: every record is sourced, transcrib
 [![Checks](https://github.com/brice30/stemma84/actions/workflows/verification.yml/badge.svg)](https://github.com/brice30/stemma84/actions/workflows/verification.yml)
 [![Licence AGPL v3](https://img.shields.io/badge/licence-AGPL%20v3-0f766e)](LICENSE)
 
-[**Website**](https://brice30.github.io/stemma84/en/) · [**Try it on Windows**](https://github.com/brice30/stemma84/releases/latest) · [**Install on a server**](docs/en/installation.md) · [**Wiki**](https://github.com/brice30/stemma84/wiki/English) · [**Français**](README.md)
+[**Website**](https://brice30.github.io/stemma84/en/) · [**Try it on Windows**](https://github.com/brice30/stemma84/releases/latest) · [**Install on a server**](docs/en/installation.md) · [**Wiki**](https://github.com/brice30/stemma84/wiki/English) · [**Discussions**](https://github.com/brice30/stemma84/discussions) · [**Français**](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/sombre.webp">
@@ -106,7 +106,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Places and map**: places index, French towns catalogue and countries to download, OpenStreetMap and IGN, old maps.
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.
 - **Entry from the record**: a single page beside the image, duplicates avoided, a list to approve before saving, undone as a whole.
-- **Censuses by household**: one line per person, arrivals and departures since the previous census, no family link without your agreement.
+- **Censuses by household**: one line per person, arrivals and departures since the previous census, no family link without your agreement; a menu gathers them and shows those still to be entered.
 - **Conclusions on hard cases** (evidence for and against, degree of certainty, carried into the story) and **associates**: recurring witnesses and neighbours, as leads.
 - **Archive log** and **visit plan**: what has already been read at the archives, and the research to do sorted by repository, town and register, to print or take along on a tablet.
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
@@ -151,7 +151,7 @@ Stemma84 is developed by an amateur genealogist, in their spare time, with the h
 
 ## Contribute and support the project
 
-**Feedback is welcome**: bug reports, ideas, feature requests. Open an *issue*, in English or French, describing what you expected and what happened. Please attach **no real personal data** (names, records, a GEDCOM of your tree): a made-up example is enough.
+**Feedback is welcome**, in English or French. A question, an idea, a way of working to share: join the [discussions](https://github.com/brice30/stemma84/discussions). A bug: open an [issue](https://github.com/brice30/stemma84/issues), describing what you expected and what happened. Please attach **no real personal data** (names, records, a GEDCOM of your tree): a made-up example is enough.
 
 **Supporting the project**: Stemma84 is free and will stay so. Donations are welcome: they pay for the Claude subscription that keeps the project moving: [donate on Ko-fi](https://ko-fi.com/brice_stemma84).
 

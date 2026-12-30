@@ -44,6 +44,7 @@ export const SHOTS = [
   { name: "presse", view: (i) => ({ screen: "nav.sources", sourceId: i.pressSource }), size: [1280, 1000], wait: 1800 },
   { name: "saisir-un-acte", view: (i) => ({ screen: "nav.actEntry", sourceId: i.birthSource, entry: 1 }), size: [1440, 900], wait: 2200 },
   { name: "recensement", view: (i) => ({ screen: "nav.actEntry", sourceId: i.censusSource, proposalId: i.household, entry: 1 }), size: [1440, 900], wait: 2600 },
+  { name: "recensements", view: at("nav.census"), size: [1280, 800], act: ({ page, sleep }) => press(page, ".census-toggle").then(() => sleep(700)) },
   { name: "medias", view: at("nav.media"), wait: 2200 },
   { name: "recherches", group: FOLLOW, view: at("nav.research") },
   { name: "entourage", group: FOLLOW, view: at("nav.entourage") },

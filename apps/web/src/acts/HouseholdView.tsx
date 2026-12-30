@@ -105,20 +105,21 @@ export function ComparisonView({ comparison: c, onOpenPerson }: { comparison: Co
   );
 }
 
-/** Le foyer d'un événement « Recensement », ouvert depuis une fiche. */
-export function HouseholdView({ eventId, onOpenPerson }: { eventId: string; onOpenPerson?: (id: string) => void }) {
+/** Le foyer d'un événement « Recensement » (depuis une fiche), ou celui de cette clé (écran Recensements). */
+export function HouseholdView({ eventId, householdKey, onOpenPerson }: { eventId?: string; householdKey?: string; onOpenPerson?: (id: string) => void }) {
+  const key = householdKey ?? `e:${eventId}`;
   const [data, setData] = useState<HouseholdData | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let current = true;
-    api<HouseholdData>("GET", `/api/census/household?key=${encodeURIComponent(`e:${eventId}`)}`).then(
+    api<HouseholdData>("GET", `/api/census/household?key=${encodeURIComponent(key)}`).then(
       (h) => current && setData(h),
       (e: { code?: string }) => current && setError(e.code === "not_found" ? t("census.noHousehold") : errorText(e)),
     );
     return () => {
       current = false;
     };
-  }, [eventId]);
+  }, [key]);
   if (error) return <p className="hint">{error}</p>;
   if (!data) return <p className="hint">{t("common.loading")}</p>;
   return (

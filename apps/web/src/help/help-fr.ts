@@ -210,7 +210,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 
 - Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.
 - Pour corriger un foyer enregistré, annulez sa saisie puis recommencez.
-- Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image.`,
+- Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,
   "help.source.title": "La fiche d'une source",
   "help.source.body": `Tout ce que l'on sait d'une source : ses références, ses images, sa transcription, et qui la cite.
 
@@ -308,6 +308,14 @@ En saisissant un événement, le champ **Lieu** propose sous lui les lieux possi
 Les fonds de carte viennent d'Internet : ces services voient la zone affichée, jamais les noms de l'arbre.`,
 
   // ---------------------------------------------------------------------------
+  "help.census.title": "Les recensements",
+  "help.census.body": `Tous les foyers recensés de votre arbre, qu'ils aient été saisis d'un bloc ou fiche par fiche.
+
+- **Chercher** : tapez un nom, une commune ou une adresse, ou choisissez une année.
+- Cliquez sur un foyer pour voir ses membres, et ce qui a changé depuis le recensement précédent quand vous l'avez choisi. Un nom souligné ouvre la fiche.
+- **Foyers à saisir** : le recensement est rangé dans les sources, mais pas encore le foyer. **Saisir le foyer** ouvre la page à remplir à côté de l'image.
+- **Saisir un recensement** part d'une page vide : déposez ou collez l'image.
+- Les foyers lus par l'IA attendent votre vérification dans **Propositions de l'IA** ; un message le rappelle ici.`,
   "help.searchLog.title": "Le journal des dépouillements",
   "help.searchLog.body": `Ce que vous avez déjà parcouru aux archives, avec ou sans résultat, pour ne pas relire deux fois le même registre.
 

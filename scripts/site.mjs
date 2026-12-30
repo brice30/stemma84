@@ -79,7 +79,7 @@ const TEXTS = {
       ["Sur un NAS ou un serveur", "Avec Docker : Synology, Proxmox ou serveur loué. Accessible depuis un ordinateur, une tablette ou un téléphone.", "Suivre le guide", `${REPO}/wiki/Installation`],
     ],
     status: "Stemma84 est utilisable et en développement actif (versions 0.x) : gardez les sauvegardes activées. L'installateur Windows n'est pas signé, Windows affiche donc un avertissement au premier lancement.",
-    footer: [["Wiki", `${REPO}/wiki`], ["Code source", REPO], ["Notes de version", `${REPO}/releases`], ["Signaler un problème", `${REPO}/issues`], ["Faire un don", "https://ko-fi.com/brice_stemma84"]],
+    footer: [["Wiki", `${REPO}/wiki`], ["Code source", REPO], ["Notes de version", `${REPO}/releases`], ["Discussions", `${REPO}/discussions`], ["Signaler un problème", `${REPO}/issues`], ["Faire un don", "https://ko-fi.com/brice_stemma84"]],
     made: "Développé par un généalogiste amateur, sur son temps libre, avec l'aide de Claude.",
   },
   en: {
@@ -147,7 +147,7 @@ const TEXTS = {
       ["On a NAS or a server", "With Docker: Synology, Proxmox or a rented server. Reachable from a computer, a tablet or a phone.", "Follow the guide", `${REPO}/wiki/Installing-the-server`],
     ],
     status: "Stemma84 is usable and in active development (0.x versions): keep backups on. The Windows installer is not signed, so Windows shows a warning the first time.",
-    footer: [["Wiki", `${REPO}/wiki/English`], ["Source code", REPO], ["Releases", `${REPO}/releases`], ["Report a problem", `${REPO}/issues`], ["Donate", "https://ko-fi.com/brice_stemma84"]],
+    footer: [["Wiki", `${REPO}/wiki/English`], ["Source code", REPO], ["Releases", `${REPO}/releases`], ["Discussions", `${REPO}/discussions`], ["Report a problem", `${REPO}/issues`], ["Donate", "https://ko-fi.com/brice_stemma84"]],
     made: "Developed by an amateur genealogist, in their spare time, with the help of Claude.",
   },
 };

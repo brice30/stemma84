@@ -335,6 +335,34 @@ describe("l'IA", () => {
     expect(photo()).toBe(before);
   });
 
+  it("montre la page de la liste quand un autre foyer l'a déjà apportée", async () => {
+    await saved(census(), { file: { data: PNG, fileName: "liste.png" } });
+    const [m] = all("SELECT id FROM media WHERE deleted_at IS NULL");
+    const ai = await bearer("propose");
+    const pages = async (more: Any) => {
+      const body = { ...proposed(), newSource: { callNumber: "10M12", view: "4" }, placeDetail: "La Tour", ...more };
+      expect((await ai("POST", "/api/proposals", proposal(body))).status).toBeLessThan(300);
+      const { id } = all("SELECT id FROM proposals ORDER BY rowid DESC LIMIT 1")[0]!;
+      return ((await owner.request("GET", `/api/census/proposal/${id}`)).json.pages as Any[]).map((p) => p.id);
+    };
+    expect(await pages({})).toEqual([m!.id]);
+    // Même cote et même vue, mais une autre année, une autre commune ou une autre vue : une autre page.
+    expect(await pages({ date: "1896" })).toEqual([]);
+    expect(await pages({ placeName: "Autreville-Exemple" })).toEqual([]);
+    expect(await pages({ newSource: { callNumber: "10 M 12", view: "5" } })).toEqual([]);
+    const second = await saved(census({ mediaId: m!.id, place: place("La Tour") }));
+    expect(all("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL", second.sourceId)).toHaveLength(1);
+  });
+
+  it("range l'image donnée pour un recensement qui n'en avait pas", async () => {
+    const { sourceId, revisionId } = await saved(census());
+    await owner.request("POST", `/api/revisions/${revisionId}/undo`, {});
+    const id = (await owner.request("POST", "/api/sources", { title: "Recensement", kind: "census" })).json.id as string;
+    expect(id).not.toBe(sourceId);
+    await saved(census({ source: { id } }), { file: { data: PNG, fileName: "liste.png" } });
+    expect(all("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL", id)).toHaveLength(1);
+  });
+
   it("reçoit une erreur claire quand la proposition ne tient pas", async () => {
     const ai = await bearer("propose");
     const error = async (body: Any) => (await ai("POST", "/api/proposals", proposal(body))).json.error;

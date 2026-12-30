@@ -33,9 +33,15 @@ export interface ProposalActInfo {
 }
 
 /** Adresse web sûre (http ou https), sinon null. */
-const webLink = (url: string | null) => (url && /^https?:\/\//i.test(url.trim()) ? url.trim() : null);
+export const webLink = (url: string | null) => (url && /^https?:\/\//i.test(url.trim()) ? url.trim() : null);
 
-export function ProposalAct({ act, doubt, open }: { act: ProposalActInfo | null; doubt: string | null; open: boolean }) {
+/** Le lien d'un acte que la proposition va créer : il n'est pas encore dans l'arbre. */
+export const proposedLink = (body: Record<string, unknown>): string | null => {
+  const url = (body.newSource as { url?: unknown } | null | undefined)?.url ?? body.url;
+  return typeof url === "string" ? webLink(url) : null;
+};
+
+export function ProposalAct({ act, link: proposed, doubt, open }: { act: ProposalActInfo | null; link: string | null; doubt: string | null; open: boolean }) {
   const [viewer, setViewer] = useState<{ images: SourceImage[]; transcription: string | null; index: number } | null>(null);
   const [error, setError] = useState("");
   const showViewer = async () => {
@@ -90,7 +96,17 @@ export function ProposalAct({ act, doubt, open }: { act: ProposalActInfo | null;
           </div>
         </div>
       ) : (
-        doubt && <p className="hint">{t("proposals.actUnknown")}</p>
+        <>
+          {proposed ? (
+            <p>
+              <a className="act-url-open" href={proposed} target="_blank" rel="noopener noreferrer">
+                <IconExternalLink size={16} /> {t("proposals.actOnline")}
+              </a>
+            </p>
+          ) : (
+            doubt && <p className="hint">{t("proposals.actUnknown")}</p>
+          )}
+        </>
       )}
       {viewer && act && (
         <Viewer

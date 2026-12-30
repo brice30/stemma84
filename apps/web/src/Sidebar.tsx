@@ -5,7 +5,7 @@
  * téléphone, le menu est une seule ligne qui défile : tout y est déplié.
  */
 import { useState, type ComponentType } from "react";
-import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconNotebook, IconRoute, IconUsersGroup, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2 } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconNotebook, IconRoute, IconUsersGroup, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2, IconListDetails } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { SettingsTab } from "./settings/SettingsScreen.tsx";
 
@@ -18,6 +18,7 @@ export const NAV: NavEntry[] = [
   { key: "nav.tree", icon: IconSitemap },
   { key: "nav.chronology", icon: IconTimeline },
   { key: "nav.sources", icon: IconBooks },
+  { key: "nav.census", icon: IconListDetails },
   { key: "nav.media", icon: IconPhoto },
   { key: "nav.places", icon: IconMapPin },
   {

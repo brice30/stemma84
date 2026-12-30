@@ -35,6 +35,7 @@ const HELP = [
     ["sources", "Les-sources", "Sources"],
     ["source", "La-fiche-d'une-source", "A-source's-record"],
     ["actEntry", "Saisir-un-acte", "Entering-a-record"],
+    ["census", "Les-recensements", "Censuses"],
     ["media", "Les-médias", "Media"],
   ]],
   ["Suivi", "Follow-up", [
@@ -83,6 +84,7 @@ const SHOTS = {
   sources: [[0, "sources", "La liste des sources", "The list of sources"]],
   source: [[0, "source", "Un acte de naissance, son image et sa transcription", "A birth record, its image and transcription"], [7, "presse", "Un article de presse", "A newspaper article"]],
   actEntry: [[0, "saisir-un-acte", "L'image à gauche, la page à remplir à droite", "The image on the left, the page to fill in on the right"], [1, "recensement", "Un foyer de recensement lu par l'IA, à vérifier", "A census household read by the AI, to be checked"]],
+  census: [[0, "recensements", "Un foyer déplié", "A household unfolded"]],
   media: [[0, "medias", "La médiathèque", "The media library"]],
   research: [[0, "recherches", "Les recherches à faire", "Research to do"]],
   entourage: [[0, "entourage", "Un témoin qui revient d'un acte à l'autre", "A witness who comes back from one record to the next"]],

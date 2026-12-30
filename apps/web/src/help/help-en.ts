@@ -202,7 +202,7 @@ If a source is cited by two events of the same type for different people (two ma
 
 - On a person's record, unfold the Census event, then **Show the household**.
 - To correct a saved household, undo its entry and start again.
-- A household read by the AI opens here from **AI proposals**: compare each line with the image.`,
+- A household read by the AI opens here from **AI proposals**: compare each line with the image. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
   "help.source.title": "A source's record",
   "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.
 
@@ -297,6 +297,14 @@ When entering an event, the **Place** field offers below it the possible places 
 
 Base maps come from the Internet: those services see the area shown, never the names in the tree.`,
 
+  "help.census.title": "Censuses",
+  "help.census.body": `All the census households in your tree, whether entered in one go or person by person.
+
+- **Search**: type a name, a town or an address, or choose a year.
+- Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
+- **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.
+- **Enter a census** starts from an empty page: drop or paste the image.
+- Households read by the AI wait for you to check them in **AI proposals**; a message reminds you here.`,
   "help.searchLog.title": "The archive log",
   "help.searchLog.body": `What you have already gone through at the archives, with or without a result, so that you do not read the same register twice.
 

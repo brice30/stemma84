@@ -453,12 +453,26 @@ Same page and same rules as for [a record](#entering-a-record-beside-its-image):
 
 ![A household beside the census page](../images/en/recensement.webp)
 
+The **Censuses** menu gathers the households already in the tree (search by name, town, address or year; a click unfolds the household) and those still to be entered: their record is filed, but not yet their household.
+
 ### Filling in the household
 
 Enter the year (or date), the town and the address, then **one line per person**, in the order of the list: surname, given names, age or year of birth ("35 years" or "1866"), occupation and relation to the head. The first line is the head of household.
 
 - People **already in the tree** are suggested under each line, with the reasons. Nothing is linked without your click.
 - With no record chosen, the head and their family get a **new person record**; a servant, worker or lodger is **kept by name**, in this household. Every line can be changed.
+
+### Seeing the page while checking
+
+A household proposed by the AI opens beside the image of the list. If it is not in the tree yet:
+
+- **The same page was already used** for another household (same repository, call number, view, year and town): it is shown by itself, and will be filed with this household too. **Other image** sets it aside if it is not the right one.
+- **The link leads to the image itself** (JPEG file, PDF, IIIF address): **Download the image** gets it in one click.
+- **Otherwise**, **View the page at the archives** opens it in another tab. Many sites, including the Gard archives, refuse automatic downloads and do not allow their pages to be shown inside another; Stemma84 does not work around this. Download the image on the site and drop it on the page, or copy it (the image, its direct address, or a screenshot with Windows + Shift + S) then click **Paste** or press Ctrl + V.
+
+The image is filed with the census when you save. Once shown, the arrow above it saves it on your device.
+
+Pasting an image and opening the link also work for other records without an image.
 
 ### Comparing with the previous census
 

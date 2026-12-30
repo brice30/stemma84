@@ -1846,7 +1846,12 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 }
 .act-image-bar { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
 .act-image-bar .icon-button { margin-left: 0; }
-.act-image-bar .act-image-open { margin-left: auto; color: inherit; }
+.act-image-bar .act-image-open, .act-image-bar .act-image-save { color: inherit; }
+.act-image-bar .act-image-save { margin-left: auto; }
+.act-url-open { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 4px; }
+.act-drop-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.act-image-other { display: inline-flex; align-items: center; gap: 4px; }
+.act-image-caption { margin: 0 0 4px; }
 .act-zoom { min-width: 5em; text-align: center; }
 .act-image-frame {
   flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; cursor: zoom-in;
@@ -1861,6 +1866,7 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .act-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; box-sizing: border-box; padding: 16px; border: 2px dashed var(--border); border-radius: var(--radius); }
 .act-drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .act-drop p { margin: 0; max-width: 420px; }
+.act-drop a.primary { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 500; text-decoration: none; }
 .act-divider { position: absolute; touch-action: none; display: grid; place-items: center; top: 0; bottom: 0; right: 0; width: 16px; cursor: col-resize; }
 .act-divider::after { content: ""; border-radius: 3px; background: var(--border); width: 4px; height: 56px; }
 .act-divider:hover::after, .act-divider:focus-visible::after { background: var(--accent); }
@@ -1915,6 +1921,20 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .act-option { display: flex; flex-direction: row; align-items: baseline; gap: 8px; padding: 5px 0; font-weight: 400; cursor: pointer; }
 .act-option input { flex: none; }
 .act-warnings { margin: 0; padding-left: 20px; }
+/* Écran Recensements */
+.census-section { margin-top: 18px; }
+.census-section h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.census-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.census-filters .search-field { flex: 1 1 240px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.census-filters input { flex: 1; min-width: 0; }
+.census-list > li { border-top: 1px solid var(--border); padding: 6px 0; }
+.census-row { display: flex; align-items: center; gap: 10px; }
+.census-row > button { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.census-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.census-row > .census-toggle { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; padding: 6px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.census-toggle > svg { flex: none; margin-top: 2px; }
+.census-toggle .hint { display: block; }
+.census-toggle:hover { background: var(--surface-muted); }
 /* Recensement par foyer */
 .household { display: flex; flex-direction: column; gap: 10px; }
 .household > p { margin: 0; }

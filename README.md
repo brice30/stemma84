@@ -12,7 +12,7 @@ Logiciel libre et gratuit, installé chez vous : chaque acte est sourcé, transc
 [![Vérification](https://github.com/brice30/stemma84/actions/workflows/verification.yml/badge.svg)](https://github.com/brice30/stemma84/actions/workflows/verification.yml)
 [![Licence AGPL v3](https://img.shields.io/badge/licence-AGPL%20v3-0f766e)](LICENSE)
 
-[**Site**](https://brice30.github.io/stemma84/) · [**Essayer sur Windows**](https://github.com/brice30/stemma84/releases/latest) · [**Installer sur un serveur**](docs/installation.md) · [**Wiki**](https://github.com/brice30/stemma84/wiki) · [**English**](README.en.md)
+[**Site**](https://brice30.github.io/stemma84/) · [**Essayer sur Windows**](https://github.com/brice30/stemma84/releases/latest) · [**Installer sur un serveur**](docs/installation.md) · [**Wiki**](https://github.com/brice30/stemma84/wiki) · [**Discussions**](https://github.com/brice30/stemma84/discussions) · [**English**](README.en.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/fr/sombre.webp">
@@ -111,7 +111,7 @@ Vous avez déjà un arbre dans Heredis, Geneatique ou Gramps ? Exportez-le en GE
 - **Médias renommés et classés automatiquement** d'après ce qu'ils montrent (voir [docs/nommage-des-medias.md](docs/nommage-des-medias.md)), par type d'acte et département ; médiathèque filtrée par type d'acte ; écran **Ménage** pour les sources et les images qui ne servent à rien.
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
 - **Saisie à partir de l'acte** : une seule page à côté de l'image, doublons évités, liste à valider avant d'enregistrer, annulation en entier.
-- **Recensements par foyer** : une ligne par personne, arrivées et départs depuis le recensement précédent, aucun lien de parenté sans votre accord.
+- **Recensements par foyer** : une ligne par personne, arrivées et départs depuis le recensement précédent, aucun lien de parenté sans votre accord ; un menu les réunit et dit ceux qui restent à saisir.
 - **Conclusions des cas difficiles** (preuves pour et contre, degré de certitude, reprises par le récit) et **entourage** : témoins qui reviennent et voisins, comme pistes.
 - **Journal des dépouillements** et **feuille de route** : ce qui a déjà été lu aux archives, et les recherches à faire rangées par dépôt, commune et registre, à imprimer ou à emporter sur la tablette.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.
@@ -158,7 +158,7 @@ Stemma84 est développé par un généalogiste amateur, **par passion**, sur son
 
 ## Participer et soutenir le projet
 
-**Vos retours sont les bienvenus** : signalements de bug, idées d'amélioration, demandes de fonctionnalités. Ouvrez une *issue* sur le dépôt, en décrivant ce que vous attendiez et ce qui s'est passé. Merci de ne joindre **aucune donnée personnelle réelle** (noms, actes, GEDCOM de votre arbre) : un exemple inventé suffit.
+**Vos retours sont les bienvenus.** Une question, une idée, une façon de faire à partager : venez dans les [discussions](https://github.com/brice30/stemma84/discussions). Un bug : ouvrez une [issue](https://github.com/brice30/stemma84/issues), en décrivant ce que vous attendiez et ce qui s'est passé. Merci de ne joindre **aucune donnée personnelle réelle** (noms, actes, GEDCOM de votre arbre) : un exemple inventé suffit.
 
 **Soutenir le projet** : Stemma84 est gratuit et le restera. Si vous voulez aider, les dons servent à payer l'abonnement à Claude qui permet de le faire avancer : [faire un don sur Ko-fi](https://ko-fi.com/brice_stemma84).
 <!-- L'installateur Windows et l'écran « À propos » mènent à ce titre : ne pas le renommer sans changer desktop/installer.nsh, desktop/main.cjs. -->

@@ -22,6 +22,7 @@ import { SourcesScreen } from "./sources/SourcesScreen.tsx";
 import { CorrectionsScreen } from "./research/CorrectionsScreen.tsx";
 import { ResearchScreen } from "./research/ResearchScreen.tsx";
 import { SearchLogScreen } from "./research/SearchLogScreen.tsx";
+import { CensusScreen } from "./research/CensusScreen.tsx";
 import { RoadmapScreen } from "./research/RoadmapScreen.tsx";
 import { EntourageScreen } from "./research/EntourageScreen.tsx";
 import { TreeScreen } from "./tree/TreeScreen.tsx";
@@ -57,6 +58,8 @@ interface View {
   /** Saisir un acte : un autre acte de la page de cette source ; `entry` rouvre une page vide. */
   otherAct?: boolean;
   entry?: number;
+  /** La page vide s'ouvre sur « Recensement ». */
+  census?: boolean;
   /** Foyer de recensement proposé par l'IA, à relire sur la page de saisie. */
   proposalId?: string;
   treePersonId?: string;
@@ -200,6 +203,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         );
       case "nav.sources":
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
+      case "nav.census":
+        return <CensusScreen key={treeVersion} canEnter={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} onEnter={(sourceId) => go({ screen: "nav.actEntry", sourceId, census: true, entry: Date.now() })} onOpenProposals={() => openScreen("nav.proposals")} />;
       case "nav.actEntry":
         if (!canEditAll) return null;
         return (
@@ -208,6 +213,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             sourceId={openSourceId}
             other={view.otherAct}
             proposalId={view.proposalId}
+            census={view.census}
             onDecided={() => setProposalsDecided((n) => n + 1)}
             onOpenProposals={() => openScreen("nav.proposals")}
             onOpenAct={openAct}
@@ -316,7 +322,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         </div>
       )}
       <Sidebar
-        current={current === "nav.actEntry" ? "nav.sources" : current}
+        current={current === "nav.actEntry" ? (view.census || view.proposalId ? "nav.census" : "nav.sources") : current}
         canEdit={canEdit}
         hidden={user.branch ? ["nav.revisions", "nav.cleanup", "nav.gedcom", "nav.searchLog", ...(user.ai ? [] : ["nav.proposals" as const])] : []}
         proposals={

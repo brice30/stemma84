@@ -453,12 +453,26 @@ Même page, mêmes règles que pour [un acte](#saisir-un-acte-à-côté-de-son-i
 
 ![Un foyer à côté de la page du recensement](images/fr/recensement.webp)
 
+Le menu **Recensements** réunit les foyers déjà dans l'arbre (recherche par nom, commune, adresse ou année ; un clic déplie le foyer) et ceux qui restent à saisir : leur acte est rangé, pas encore leur foyer.
+
 ### Remplir le foyer
 
 Indiquez l'année (ou la date), la commune et l'adresse, puis **une ligne par personne**, dans l'ordre de la liste : nom, prénoms, âge ou année de naissance (« 35 ans » ou « 1866 »), métier et lien avec le chef. La première ligne est le chef de ménage.
 
 - Les personnes **déjà dans l'arbre** sont proposées sous chaque ligne, avec les raisons. Rien n'est relié sans votre clic.
 - Sans fiche choisie, le chef et sa famille auront une **nouvelle fiche** ; un domestique, un ouvrier ou un pensionnaire est **gardé par son nom**, dans ce foyer. Chaque ligne peut être changée.
+
+### Voir la page pendant la vérification
+
+Un foyer proposé par l'IA s'ouvre à côté de l'image de la liste. Si elle n'est pas encore dans l'arbre :
+
+- **La même page a déjà servi** à un autre foyer (même dépôt, même cote, même vue, même année, même commune) : elle s'affiche d'elle-même, et sera rangée aussi avec ce foyer. **Autre image** l'écarte si ce n'est pas la bonne.
+- **Le lien mène à l'image elle-même** (fichier JPEG, PDF, adresse IIIF) : **Télécharger l'image** la récupère d'un clic.
+- **Sinon**, **Voir la page aux archives** l'ouvre dans un autre onglet. Beaucoup de sites, dont celui du Gard, refusent les téléchargements automatiques et l'affichage de leurs pages dans une autre ; Stemma84 ne contourne pas ces refus. Téléchargez l'image sur le site et déposez-la dans la page, ou copiez-la (l'image, son adresse directe, ou une capture d'écran avec Windows + Maj + S) puis cliquez sur **Coller** ou faites Ctrl + V.
+
+L'image est rangée avec le recensement à l'enregistrement. Une fois affichée, la flèche au-dessus l'enregistre sur votre appareil.
+
+Coller une image et ouvrir le lien marchent aussi pour les autres actes sans image.
 
 ### Comparer avec le recensement précédent
 

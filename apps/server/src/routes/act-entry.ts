@@ -4,6 +4,8 @@
  *   GET  /start?sourceId=   de quoi ouvrir l'écran sur un acte de l'arbre : sa source, ses
  *                           images, et ce que l'arbre en sait déjà (type, date, personnes)
  *   POST /file    {data}    un nouveau fichier : est-il lisible, et déjà dans l'arbre ?
+ *   POST /fetch   {url}     l'image à cette adresse directe, téléchargée pour la page : {fileName, mimeType, data}.
+ *                           Rien n'est rangé ; un site qui refuse n'est pas contourné (media/remote-image.ts)
  *   POST /suggest {type, date, people}   personnes de l'arbre ressemblantes, par clé
  *   POST /preview {…saisie} la liste de ce qui serait créé ou modifié ; rien n'est enregistré
  *   POST /        {…saisie, fingerprint, file?}   enregistre tout, en une seule révision :
@@ -24,6 +26,7 @@ import { requireRole } from "../auth/guard.ts";
 import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
 import { ServerBusy } from "../media/image-jobs.ts";
+import { downloadImage } from "../media/remote-image.ts";
 import { applyAct, revisionSummary } from "../acts/apply.ts";
 import { RepeatedEntries } from "../acts/repeated.ts";
 import { ACT_TYPES, FILIATIONS, readEntry, SUBJECTS, type ActType, type Sex } from "../acts/entry.ts";
@@ -135,6 +138,7 @@ export const actEntryRoutes =
           recordNumber: str(s.record_number),
           documentDate: str(s.document_date_gedcom),
           transcription: str(s.transcription),
+          url: str(s.url),
           citations: Number((db.prepare("SELECT COUNT(*) AS n FROM citations WHERE source_id = ? AND deleted_at IS NULL").get(id) as Row).n),
         },
         images: sourceImages(db, id).map((m) => ({ id: m.id, fileName: path.basename(m.path), mimeType: m.mimeType, view: m.view })),
@@ -155,6 +159,16 @@ export const actEntryRoutes =
           )
           .all(createHash("sha256").update(data).digest("hex")) as { id: string; title: string }[];
         return { mimeType: type.mime, known };
+      } catch (error) {
+        return refuse(reply, error);
+      }
+    });
+
+    app.post("/fetch", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      try {
+        const { data, fileName } = await downloadImage((request.body as Body | undefined)?.url, MAX_SOURCE_IMAGE_BYTES, documentType);
+        return { fileName, mimeType: documentType(data)!.mime, data: data.toString("base64") };
       } catch (error) {
         return refuse(reply, error);
       }
@@ -239,7 +253,8 @@ interface Upload {
 export async function readUpload(images: ImageJobs, body: Body, entry: { newSource: Body | null; mediaId: string | null }): Promise<Upload | null> {
   const file = body.file && typeof body.file === "object" ? (body.file as Body) : null;
   if (!file) return null;
-  if (!entry.newSource || entry.mediaId) throw new Invalid();
+  // Un acte déjà dans l'arbre peut aussi recevoir l'image qui lui manquait.
+  if (entry.mediaId) throw new Invalid();
   const data = decodeUpload(file.data, MAX_SOURCE_IMAGE_BYTES);
   const type = documentType(data);
   if (!type) throw new Invalid("not_document");

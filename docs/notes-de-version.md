@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.42.0
+
+- **Menu Recensements** : tous les foyers recensés de l'arbre, à chercher par nom, commune, adresse ou année, et à déplier d'un clic. En haut, les recensements déjà rangés dont le foyer reste à saisir, et le nombre de foyers lus par l'IA à vérifier.
+- **Vérifier un recensement proposé par l'IA** : la page de la liste se voit maintenant à côté du foyer. Si un autre foyer de la même page est déjà dans l'arbre, son image s'affiche d'elle-même. Sinon, un bouton **Voir la page aux archives** l'ouvre : **déposez** ensuite l'image téléchargée, ou **collez**-la (l'image, son adresse ou une capture d'écran). Si le lien mène à l'image elle-même, **Télécharger l'image** la récupère d'un clic. Elle reste à côté pendant la vérification et est rangée avec le recensement.
+- **Ouvrir le lien d'un clic** : l'acte en ligne s'ouvre depuis la carte de la proposition, en haut de la page de vérification et à côté du champ **Lien**, sans copier l'adresse.
+- **Saisir un acte** : une image se colle aussi pour les autres actes, et un acte déjà dans l'arbre sans image peut en recevoir une pendant la saisie.
+
 ## 0.41.0
 
 - **Naissances et décès en double** : quand une personne a deux naissances ou deux décès, et qu'un seul a une source, **Outils → Ménage** le détecte et propose de les réunir. L'événement sourcé est gardé, complété par l'autre ; une date ou un lieu différent est signalé avant. Annulable dans l'historique.
