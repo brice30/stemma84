@@ -20,7 +20,7 @@ export function PersonPicker({ value, onChange }: { value: PersonListItem | null
   const matches = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     if (words.length === 0) return [];
-    return people.filter((p) => words.every((w) => fold(`${p.surname} ${p.given}`).includes(w))).slice(0, 8);
+    return people.filter((p) => words.every((w) => fold([p.surname, p.given, ...(p.variants ?? [])].join(" ")).includes(w))).slice(0, 8);
   }, [people, query]);
 
   if (value) {

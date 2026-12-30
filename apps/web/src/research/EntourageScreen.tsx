@@ -20,7 +20,7 @@ interface Act {
   role?: string;
 }
 interface Leads {
-  witnesses: { person: { id: string; name: string }; family: { id: string; name: string }[]; linked: boolean; acts: Act[] }[];
+  witnesses: { person: { id: string; name: string }; family: { id: string; name: string }[]; linked: boolean; sameName: boolean; acts: Act[] }[];
   neighbours: { place: string; detail: string; people: { id: string; name: string }[]; linked: boolean; acts: Act[] }[];
 }
 
@@ -48,7 +48,8 @@ function EntourageList({ leads, onOpenPerson }: { leads: Leads; onOpenPerson: (i
             <strong>
               <People people={[w.person]} onOpenPerson={onOpenPerson} />
             </strong>{" "}
-            {t("entourage.inActsOf", { count: w.acts.length })} <People people={w.family} onOpenPerson={onOpenPerson} /> {w.linked && known}
+            {w.acts.length === 1 ? t("entourage.inActOf") : t("entourage.inActsOf", { count: w.acts.length })} <People people={w.family} onOpenPerson={onOpenPerson} /> {w.linked && known}{" "}
+            {w.sameName && !w.linked && <span className="chip">{t("entourage.sameName")}</span>}
           </p>
           <Acts acts={w.acts} onOpenPerson={onOpenPerson} />
         </article>

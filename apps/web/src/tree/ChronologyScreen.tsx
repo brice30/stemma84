@@ -20,15 +20,20 @@
  * - Filtres : une personne (elle seule, ses ancêtres ou ses descendants), ou un
  *   lieu ; une pastille montre le filtre, la croix revient à tout l'arbre.
  *
+ * - En bas, le contexte historique (history.tsx) : une rangée pour les régimes,
+ *   les autres pour les guerres, crises, lois et faits locaux. Un clic sur un fait
+ *   l'éclaire sur toute la hauteur et ouvre son détail. Il se masque d'un choix.
+ *
  * Les données viennent de GET /api/timeline (routes/timeline.ts).
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconArrowsHorizontal, IconMapPin, IconUser, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconArrowsHorizontal, IconMapPin, IconPlus, IconUser, IconX, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { FACT_COLORS, FactDetail, factText, HistorySelect, LocalFactForm, packFacts, shownFacts, useHistoryMode, yearsOf, type Fact } from "./history.tsx";
 
 interface TimelineEvent {
   id: string;
@@ -79,6 +84,9 @@ const DENSITY_SAMPLES = 200;
 /** Place minimale d'une étiquette : au-delà de largeur / 90 événements visibles, pas d'étiquettes. */
 const MIN_LABEL_WIDTH = 90;
 const INITIAL_EVENTS = 10;
+/** Contexte historique : hauteur d'une rangée, et de la ligne de titre au-dessus. */
+const FACT_ROW = 22;
+const FACT_HEAD = 20;
 
 /** Couleurs des types d'événements, dans un ordre fixe lisible par les daltoniens ; gris pour les autres. */
 const TYPE_COLORS: Record<string, string> = {
@@ -98,6 +106,19 @@ export function yearOf(sort: string): number {
   const [y, m, d] = sort.split("-").map(Number) as [number, number?, number?];
   if (!m) return y + 0.5;
   return y + (m - 1) / 12 + (d ? (d - 1) / DAYS_PER_YEAR : 1 / 24);
+}
+
+/** Fin d'un fait, en années : celle de son jour, de son mois ou de son année ; un régime sans fin dure encore. */
+export function factEnd(f: Pick<Fact, "sort" | "endSort" | "category">): number {
+  if (!f.endSort && f.category === "regime") return new Date().getFullYear() + 1;
+  const [y, m, d] = (f.endSort ?? f.sort).split("-").map(Number) as [number, number?, number?];
+  if (!m) return y + 1;
+  return d ? y + (m - 1) / 12 + d / DAYS_PER_YEAR : y + m / 12;
+}
+/** Début d'un fait : « 1816 » commence en janvier, et non au milieu de l'année comme un point. */
+export function factStart(sort: string): number {
+  const [y, m, d] = sort.split("-").map(Number) as [number, number?, number?];
+  return y + ((m || 1) - 1) / 12 + (d ? (d - 1) / DAYS_PER_YEAR : 0);
 }
 
 /** Forme du point d'après la date GEDCOM : avant, après (ou entre), approximative, ou exacte. */
@@ -252,14 +273,23 @@ export function ChronologyScreen({
   onOpenSource,
   initialPersonId,
   initialPlaceId,
+  canEdit = false,
 }: {
   onOpenPerson: (id: string) => void;
   onOpenSource?: (id: string) => void;
   initialPersonId?: string;
   initialPlaceId?: string;
+  /** Peut ajouter des faits d'histoire locale. */
+  canEdit?: boolean;
 }) {
   const [events, setEvents] = useState<TimelineEvent[] | null>(null);
   const [truncated, setTruncated] = useState(false);
+  const [history, setHistory] = useState<Fact[]>([]);
+  const [historyMode, setHistoryMode] = useHistoryMode();
+  const [fact, setFact] = useState<Fact | null>(null);
+  /** Formulaire d'un fait local : le fait à modifier, ou « new ». */
+  const [editing, setEditing] = useState<Fact | "new" | null>(null);
+  const [reload, setReload] = useState(0);
   const [error, setError] = useState("");
   const [person, setPerson] = useState<Chosen | null>(null);
   const [choosingPerson, setChoosingPerson] = useState(false);
@@ -286,8 +316,9 @@ export function ChronologyScreen({
       () => undefined,
     );
   }, [initialPersonId]);
+  useEffect(() => setDomain(null), [person, scope, placeId]);
   useEffect(() => {
-    const q = new URLSearchParams();
+    const q = new URLSearchParams({ history: "1" });
     if (person) {
       q.set("person", person.id);
       q.set("scope", scope);
@@ -295,14 +326,15 @@ export function ChronologyScreen({
     if (placeId) q.set("place", placeId);
     setClicked(null);
     setOpened(null);
-    api<{ events: TimelineEvent[]; truncated: boolean }>("GET", `/api/timeline?${q.toString()}`)
+    setFact(null);
+    api<{ events: TimelineEvent[]; truncated: boolean; history: Fact[] }>("GET", `/api/timeline?${q.toString()}`)
       .then((r) => {
         setEvents(r.events);
         setTruncated(r.truncated);
-        setDomain(null);
+        setHistory(r.history);
       })
       .catch((e: unknown) => setError(errorText(e)));
-  }, [person, scope, placeId]);
+  }, [person, scope, placeId, reload]);
 
   // Taille de la frise : toute la place disponible, suivie au redimensionnement.
   useEffect(() => {
@@ -318,7 +350,23 @@ export function ChronologyScreen({
   const d = domain ?? start;
   const innerWidth = Math.max(10, size.width - 2 * MARGIN);
   const x = (y: number) => ((y - d.start) / (d.end - d.start)) * innerWidth;
-  const axisY = Math.round(size.height / 2);
+  // Le contexte historique prend le bas de l'écran ; la ligne de temps est au milieu de ce qui reste.
+  const facts = useMemo(() => shownFacts(history, historyMode), [history, historyMode]);
+  const rows = facts.length === 0 ? 0 : size.height >= 480 ? 5 : 3;
+  const plotHeight = size.height - (rows ? FACT_HEAD + rows * FACT_ROW + 6 : 0);
+  const axisY = Math.round(plotHeight / 2);
+  const strip = useMemo(() => {
+    const near = facts
+      .map((f) => ({ f, from: x(factStart(f.sort)), to: x(factEnd(f)), text: 0 }))
+      .filter((i) => i.to >= 0 && i.from <= innerWidth)
+      .map((i) => ({ ...i, to: Math.max(i.to, i.from + 5), text: textWidth(factText(i.f).title, false) }));
+    const regimes = near.filter((i) => i.f.category === "regime");
+    // Faits locaux d'abord, puis grandes guerres et crises, puis le reste : ils gardent leur place quand on dézoome.
+    const rank = (f: Fact) => (f.category === "local" ? 0 : !f.major ? 3 : f.category === "war" || f.category === "crisis" ? 1 : 2);
+    const others = near.filter((i) => i.f.category !== "regime").sort((a, b) => rank(a.f) - rank(b.f) || a.f.sort.localeCompare(b.f.sort));
+    const placed = packFacts(others, Math.max(0, rows - 1), innerWidth);
+    return { regimes, placed: placed.map((p) => ({ ...p, ...others[p.index]! })), hidden: others.length - placed.length };
+  }, [facts, d.start, d.end, innerWidth, rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clamp = (next: Domain): Domain => {
     const span = Math.min(MAX_SPAN, Math.max(MIN_SPAN, next.end - next.start));
@@ -391,7 +439,7 @@ export function ChronologyScreen({
   const tickText = (at: number, unit: "year" | "month" | "day") => (unit === "year" ? String(Math.round(at)) : fmt[unit].format(dateOfYear(at + 1e-6)));
 
   const pointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest("button, .chrono-label")) return;
+    if ((e.target as Element).closest("button, .chrono-label, .chrono-fact")) return;
     pointers.current.set(e.pointerId, e.clientX);
     cancelAnimationFrame(animation.current);
     const rect = area.current!.getBoundingClientRect();
@@ -485,6 +533,19 @@ export function ChronologyScreen({
             ))}
           </select>
         )}
+        <HistorySelect />
+        {canEdit && (
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => {
+              setFact(null);
+              setEditing("new");
+            }}
+          >
+            <IconPlus size={15} /> {t("context.add")}
+          </button>
+        )}
         {events && (
           <span className="hint chrono-count">
             {t("chrono.count", { count: events.length })}
@@ -500,6 +561,19 @@ export function ChronologyScreen({
             </button>
           ))}
         </div>
+      )}
+      {editing && (
+        <LocalFactForm
+          key={editing === "new" ? "new" : editing.id}
+          fact={editing === "new" ? null : editing}
+          onCancel={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            // Masqué, le fait qu'on vient d'ajouter semblerait perdu.
+            if (historyMode === "off") setHistoryMode("main");
+            setReload((n) => n + 1);
+          }}
+        />
       )}
       {!events ? (
         <p className="hint">{t("common.loading")}</p>
@@ -524,6 +598,9 @@ export function ChronologyScreen({
               </clipPath>
             </defs>
             <g transform={`translate(${MARGIN},0)`} clipPath="url(#chrono-clip)">
+              {fact && facts.some((f) => f.id === fact.id) && (
+                <rect className="chrono-period" x={x(factStart(fact.sort))} y={0} width={Math.max(2, x(factEnd(fact)) - x(factStart(fact.sort)))} height={size.height} fill={FACT_COLORS[fact.category]} />
+              )}
               <path className="chrono-density" d={densityPath(years, d, x, axisY)} />
               {labels.map((l) => {
                 const y = l.side === "above" ? labelAbove - l.level * (LABEL_HEIGHT + LEVEL_GAP) : labelBelow + l.level * (LABEL_HEIGHT + LEVEL_GAP);
@@ -570,9 +647,27 @@ export function ChronologyScreen({
                 );
               })}
             </g>
+            {rows > 0 && (
+              <g transform={`translate(${MARGIN},${plotHeight})`} clipPath="url(#chrono-clip)">
+                <rect className="history-ground" x={-MARGIN} width={size.width} height={size.height - plotHeight} />
+                <text className="history-head" y={14}>
+                  {t("context.label")}
+                  {strip.hidden > 0 && ` · ${t("context.more", { n: strip.hidden })}`}
+                </text>
+                {strip.regimes.map((i) => {
+                  const [left, right] = [Math.max(0, i.from), Math.min(innerWidth, i.to)];
+                  return (
+                    <FactBar key={i.f.id} fact={i.f} selected={fact?.id === i.f.id} left={left} right={right} y={FACT_HEAD} textX={right - left > i.text + 10 ? left + 5 : null} onPick={setFact} />
+                  );
+                })}
+                {strip.placed.map((i) => (
+                  <FactBar key={i.f.id} fact={i.f} selected={fact?.id === i.f.id} left={Math.max(0, i.from)} right={Math.min(innerWidth, i.to)} y={FACT_HEAD + (i.row + 1) * FACT_ROW} textX={i.textX} onPick={setFact} />
+                ))}
+              </g>
+            )}
           </svg>
-          {visible.length > 0 && labels.length === 0 && <span className="chrono-hint">{t("chrono.zoomForLabels")}</span>}
-          <div className="chrono-controls">
+          {visible.length > 0 && labels.length === 0 && <span className="chrono-hint" style={{ bottom: size.height - plotHeight + 16 }}>{t("chrono.zoomForLabels")}</span>}
+          <div className="chrono-controls" style={{ bottom: size.height - plotHeight + 16 }}>
             <button type="button" className="icon-button" onClick={() => animateTo(zoomAround(2, innerWidth / 2))} title={t("chrono.zoomIn")} aria-label={t("chrono.zoomIn")}>
               <IconZoomIn size={20} />
             </button>
@@ -584,6 +679,22 @@ export function ChronologyScreen({
             </button>
           </div>
         </div>
+      )}
+      {fact && (
+        <FactDetail
+          key={fact.id}
+          fact={fact}
+          onClose={() => setFact(null)}
+          onEdit={
+            canEdit
+              ? () => {
+                  setEditing(fact);
+                  setFact(null);
+                }
+              : undefined
+          }
+          onDeleted={() => setReload((n) => n + 1)}
+        />
       )}
       {opened && (
         <div className="chrono-details card">
@@ -617,5 +728,32 @@ export function ChronologyScreen({
         </div>
       )}
     </div>
+  );
+}
+
+/** Un fait historique : son trait de couleur et son titre, au clavier comme à la souris. */
+function FactBar({ fact, selected, left, right, y, textX, onPick }: { fact: Fact; selected: boolean; left: number; right: number; y: number; textX: number | null; onPick: (f: Fact) => void }) {
+  const { title } = factText(fact);
+  return (
+    <g
+      className={`chrono-fact${selected ? " on" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${title}, ${yearsOf(fact)}`}
+      onClick={() => onPick(fact)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        onPick(fact);
+      }}
+    >
+      <title>{`${title} · ${yearsOf(fact)}`}</title>
+      <rect x={left} y={y} width={Math.max(4, right - left - 1)} height={FACT_ROW - 4} rx={3} fill={FACT_COLORS[fact.category]} />
+      {textX !== null && (
+        <text x={textX} y={y + 13}>
+          {title}
+        </text>
+      )}
+    </g>
   );
 }

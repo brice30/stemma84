@@ -64,7 +64,7 @@ const CODES: Record<string, (v: string) => string | null> = {
   "conclusions.certainty": (v) => maybe(`conclusion.certainty.${v}`),
   "conclusions.evidence": (v) => (JSON.parse(v) as { text: string }[]).map((e) => e.text).join(" ; "),
 };
-const DATES = new Set(["date_gedcom", "document_date_gedcom"]);
+const DATES = new Set(["date_gedcom", "document_date_gedcom", "end_gedcom"]);
 /** Colonnes oui / non (0 ou 1 dans la base). */
 const FLAG = /^(is_|no_|keep_case$|title_auto$|died_for_france$|father_unfindable$|mother_unfindable$|signed$)/;
 

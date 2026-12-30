@@ -14,7 +14,8 @@
  * pas écrire « inconnu » là où quelqu'un est seulement masqué.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { ageAt, ageText, computedAgeText, fold, shortYear, type Preferences } from "@stemma84/core";
+import { ageAt, ageText, computedAgeText, factDuring, factYears, fold, notableFacts, shortYear, type HistoryFact, type Preferences } from "@stemma84/core";
+import { historyOf, localFacts, peopleArea } from "../persons/history.ts";
 import { BIRTH, DEATH, personRecord, type PersonRecord, type PersonRef, type RecordCitation, type RecordEvent } from "../persons/record.ts";
 import { enumerate, inPlace, isPhrase, numberText, ofName, phrase, rankText, whenText, word, type PhraseKey, type Run, type StoryLanguage } from "./phrases.ts";
 
@@ -22,6 +23,8 @@ export const STORY_SCOPES = ["ancestors", "paternal", "maternal", "descendants",
 export type StoryScope = (typeof STORY_SCOPES)[number];
 /** Personnes racontées au plus : au-delà, personne ne lirait, ni n'imprimerait. */
 export const MAX_PEOPLE = 400;
+/** Repères historiques par personne, au plus : le récit reste celui de la famille. */
+const MAX_FACTS = 5;
 
 export interface StoryOptions {
   personId: string;
@@ -32,11 +35,13 @@ export interface StoryOptions {
   notes: boolean;
   /** Questions encore ouvertes, en annexe. */
   questions: boolean;
+  /** Repères historiques : ce qui se passait pendant la vie de chacun, là où il a vécu. */
+  history?: boolean;
   /** Sans les conclusions privées, même quand le récit montre le reste (jeton d'IA). */
   publicConclusions?: boolean;
 }
 export interface StoryParagraph {
-  kind: "text" | "item" | "note";
+  kind: "text" | "item" | "note" | "context";
   runs: Run[];
 }
 export interface StorySection {
@@ -61,6 +66,8 @@ export interface Story {
   chapters: { title: string; sections: StorySection[] }[];
   questions: { personId: string; number: string; name: string; items: string[] }[];
   sources: StorySource[];
+  /** Repères historiques cités, avec leur référence. */
+  history: { title: string; years: string; source: string | null }[];
   /** Index : où l'on parle de chacun, par les numéros des personnes racontées. */
   people: { name: string; years: string; sections: { personId: string; number: string }[] }[];
   places: { name: string; sections: { personId: string; number: string }[] }[];
@@ -181,6 +188,8 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
   const evidenceRow = db.prepare("SELECT s.title, s.call_number, r.name AS repository FROM sources s LEFT JOIN repositories r ON r.id = s.repository_id WHERE s.id = ?");
   const evidenceImages = db.prepare("SELECT id, mime_type AS mimeType FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid");
   const sources = new Map<string, StorySource>();
+  const local = o.history ? localFacts(db) : [];
+  const cited = new Map<string, HistoryFact>();
   const cite = (citations: RecordCitation[]): Run[] => {
     if (citations.length === 0) return [{ unsourced: true }];
     return citations.map((c) => {
@@ -431,6 +440,21 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
     for (const e of after) end.push(...genericEvent(e, sex));
     paragraph(end, ...[...deaths, ...ends, ...after].flatMap(eventNotes));
 
+    // L'époque : des repères à côté de la vie, jamais présentés comme la cause de quoi que ce soit.
+    const bornSort = (birth ?? baptism)?.dateSort;
+    const lastSort = dateIn(r, DEATH)?.dateSort ?? [...r.events, ...r.unions.flatMap((u) => u.events)].map((e) => e.dateSort ?? "").sort().at(-1);
+    if (o.history && born && bornSort && lastSort) {
+      const around = notableFacts(historyOf(peopleArea(db, [id]), local).filter((f) => factDuring(f, bornSort, lastSort)), MAX_FACTS);
+      const items = around.map((f, i) => {
+        cited.set(f.id, f);
+        const age = f.sort > bornSort ? computedAgeText(ageAt(born, f.date), L) : "";
+        // « Choléra de 1832 » dit déjà son année.
+        const years = f[L].title.includes(f.sort.slice(0, 4)) ? "" : `, ${factYears(f, L)}`;
+        return `${i ? " ; " : ""}${f[L].title}${years}${age ? ` (${age})` : ""}`;
+      });
+      if (items.length) out.push({ kind: "context", runs: [word(L, "historyAround"), ...items, "."] });
+    }
+
     // Les cas difficiles ; ceux qui restent ouverts vont avec les questions, à la fin, quand elles sont demandées.
     for (const c of r.conclusions) if (c.certainty !== "open" || !o.questions) out.push(...concluded(c));
 
@@ -463,12 +487,14 @@ export function writeStory(db: DatabaseSync, base: DatabaseSync, o: StoryOptions
       word(L, "methodUnsourced"),
       ...(chapters.some((c) => c.sections.some((s) => record(s.personId)!.conclusions.length)) ? [word(L, "methodCertainty")] : []),
       ...(o.scope === "person" ? [] : [word(L, o.scope === "siblings" ? "methodSiblings" : o.scope === "descendants" ? "methodAboville" : "methodSosa")]),
+      ...(cited.size ? [word(L, "methodHistory")] : []),
       ...(hides ? [word(L, "methodHidden")] : []),
       ...(truncated ? [phrase(L, "methodTruncated", "U", { n: String(MAX_PEOPLE) }).join("")] : []),
     ],
     chapters,
     questions: o.questions ? questions() : [],
     sources: [...sources.values()],
+    history: [...cited.values()].sort((a, b) => a.sort.localeCompare(b.sort)).map((f) => ({ title: f[L].title, years: factYears(f, L), source: f.source })),
     people: [...people.values()].sort((a, b) => fold(a.name).localeCompare(fold(b.name))),
     places: [...places.values()].sort((a, b) => fold(a.name).localeCompare(fold(b.name))),
   };

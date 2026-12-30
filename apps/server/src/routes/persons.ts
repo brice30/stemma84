@@ -11,6 +11,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import { eventState, shortYear, type EvidenceKind, type ResearchState } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import { surnameVariants } from "../persons/surnames.ts";
 import { readPreferences } from "./preferences.ts";
 import { personRecord, type PersonRecord } from "../persons/record.ts";
 import { pendingByPerson } from "../persons/pending.ts";
@@ -32,6 +33,8 @@ export interface PersonListItem {
   pending: { research: number; corrections: number };
   /** Média de la photo de la personne, ou null. */
   portraitId: string | null;
+  /** Variantes confirmées du nom de famille, pour la recherche ; absent s'il n'y en a pas. */
+  variants?: string[];
 }
 
 interface EventRow {
@@ -111,8 +114,10 @@ export const personRoutes =
       };
 
       const pending = pendingByPerson(db);
+      const variants = surnameVariants(db);
       return persons.map((p) => {
         const events = byPerson.get(p.id) ?? [];
+        const spellings = variants.of(p.surname ?? "");
         return {
           id: p.id,
           surname: p.surname ?? "",
@@ -125,6 +130,7 @@ export const personRoutes =
           isComplete: p.is_complete === 1,
           pending: pending.get(p.id) ?? { research: 0, corrections: 0 },
           portraitId: p.portrait_media_id ? String(p.portrait_media_id) : null,
+          ...(spellings.length ? { variants: spellings } : {}),
         };
       });
     });

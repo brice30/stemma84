@@ -52,6 +52,8 @@ export const SYNC_TABLES = [
   "gedcom_extras",
   "multiple_births",
   "search_log",
+  "local_facts",
+  "surname_links",
   "conclusions",
   "census_households",
   "census_lines",

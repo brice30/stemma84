@@ -162,6 +162,10 @@ While choosing, a click does not open the record. Once both people are chosen it
 
 ## Finding a source
 - The search box looks in the title, the reference and the archive.
+- **Also in the text of records**: the search also covers the sources' transcriptions and notes. An extract shows under each source found, and the words are highlighted right into the transcription.
+- Every word typed must be there; “in quotation marks”, they must follow each other. “labour” finds labourer and labours.
+- A surname also finds its **variants** (Settings → Dictionaries → Surnames).
+- **Similar spellings** also accepts what sounds or is written almost the same: DUPONT, DUPOND, DUPON.
 - **Filters**, under the search: for each criterion, choose “with” or “without”: **transcribed** or **not transcribed**, **with images** or **no image**, with or without call number, cited or not, private or not. **Record type** keeps only births, baptisms, deaths… (several at once if you like). Several filters combine: for example **With images** and **Not transcribed** give the records still to transcribe. The number next to each choice tells how many sources you would get. Click again to remove a filter; **Show all** removes them all.
 - On each line, **T** marks a transcribed source and **M** a source with images (markers set in Settings → Display).
 
@@ -338,7 +342,7 @@ The comparison is made on the **name of the town**: write it the same way (accen
   "help.entourage.body": `The people who keep appearing around a family: **leads** to check in the records, never proof of kinship.
 
 ## Witnesses and godparents
-A person who is witness, godfather, godmother or informant in **at least two records** of the same household (a couple and their children), without belonging to it. The officiant is left out: the mayor or the priest would show up everywhere.
+A person who is witness, godfather, godmother or informant in **at least two records** of the same household (a couple and their children), without belonging to it. **A single record** is enough if this person bears the surname of one of the spouses, or one of its variants, with no known link: often a relative to identify. The officiant is left out: the mayor or the priest would show up everywhere.
 
 ## At the same address
 People from different households with the same town and the same **place detail** (hamlet, street, house), in births, deaths, censuses and residences. Marriages, baptisms and public places (town hall, hospital, church…) are left out.
@@ -427,6 +431,14 @@ Open corrections count in the orange badge of the record.`,
 - **Filter on a place**: everything that happened there.
 - The chip shows the filter; its cross goes back to the whole tree.
 - From a person's record or a place's card, **Show on the timeline** opens the timeline already filtered.
+
+## Historical context
+At the bottom of the timeline, the main events of French history set the family in its time: political regimes, wars, epidemics and famines, laws that changed family life or its records.
+- **Historical context** sets what is shown: **Main events**, **Everything** or **Hidden**. The choice also applies to the tree's **Timeline** view, and this device remembers it.
+- **Click an event** to light it up over the full height and open its details, with its **reference** (law, treaty or book). When room is short, a message says how many more will appear as you zoom in.
+- A **regional** event (plague of Provence, Alsace-Moselle under Germany, winegrowers' revolt…) only shows if an event of the tree, or of the chosen person, took place in one of those départements.
+- This is **context**: Stemma84 never says that the person took part.
+- **Add a local event**: a flood, a mine opening, a fire. With a town, it shows for those who have an event there; with a département only, for those of the département; without a place, for the whole tree. A **private** event stays hidden from shares and from the family story. Click the event to edit or delete it (can be undone in the change history).
 
 Only dated events appear; a year alone ("1790") is placed in the middle of the year.`,
 
@@ -558,7 +570,7 @@ For a file meant for someone else, untick at least living people and private dat
 ## Writing a story
 1. Choose the **starting person** (the main person is suggested).
 2. Choose **what to tell**: their ancestors, one side only (father or mother), their descendants, **their parents, their siblings and the children of each**, or this person only. For ancestors or descendants, also choose the number of **generations**. Siblings are the children of the same two parents: half-brothers and half-sisters are only named with their parent.
-3. Tick what you want in it: photos, record images, notes, open questions, index.
+3. Tick what you want in it: photos, record images, **historical landmarks**, notes, open questions, index.
 4. Click **Write the story**.
 
 ## Reading the story
@@ -700,7 +712,14 @@ Claude opens the record images itself, without you having to display them: those
 Type **hello stemma84** to Claude, or open **Getting the most from the AI** at the top of this screen: which conversations to open, with which model, requests to copy, and where to start in your tree without spending much.`,
 
   "help.settings.dictionaries.title": "Dictionaries",
-  "help.settings.dictionaries.body": `The given names, occupations and archive repositories of the tree, gathered to correct them at once. Choose the list at the top; the search filters what is shown.
+  "help.settings.dictionaries.body": `The surnames, given names, occupations and archive repositories of the tree. Choose the list at the top; the search filters what is shown.
+
+## Surnames
+The same surname is written in several ways from one record to the next: DUPONT, DUPOND, DUPON. Say here which ones are a single name.
+- At the top, the surnames that **look alike**: **Same surname** or **Different surnames**. The question is not asked again.
+- The **+** next to a surname adds a variant, even one missing from the tree or very different (FABRE and LEFEBVRE). The **cross** removes one.
+- Searching for a person or in the records, duplicates, associates and record entry take them into account.
+- **No record is changed**: each keeps the name as the document writes it.
 
 ## Given names
 Each given name used, with the number of people who bear it (men and women) and its other spellings.

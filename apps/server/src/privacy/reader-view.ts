@@ -32,6 +32,7 @@ import { DatabaseSync } from "node:sqlite";
 import { branchMembers, type Branch } from "./branch.ts";
 import { maskSharedSources, namesBySource } from "./shared-sources.ts";
 import { addLatestYear, livingPersonIds, privacyRules } from "./living.ts";
+import { nameKey } from "../persons/surnames.ts";
 
 /** Ce que le propriétaire choisit de montrer à un lecteur ou par un lien ; masqué par défaut. */
 export interface ReaderShows {
@@ -51,7 +52,7 @@ const CLOSE_AFTER_MS = 60_000;
 const TREE_TABLES = [
   "persons", "person_names", "families", "family_children", "notes", "places", "dictionary_entries", "events",
   "event_participants", "repositories", "sources", "citations", "media", "media_links", "research_tasks",
-  "corrections", "gedcom_extras", "multiple_births", "conclusions", "census_households", "census_lines", "preferences",
+  "corrections", "gedcom_extras", "multiple_births", "conclusions", "census_households", "census_lines", "local_facts", "surname_links", "preferences",
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
 const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
@@ -199,6 +200,9 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     -- Recherches et corrections qui ne disent pas de qui il s'agit : pas forcément de cette branche.
     ${branch ? "DELETE FROM research_tasks WHERE person_id IS NULL AND family_id IS NULL; DELETE FROM corrections WHERE person_id IS NULL AND family_id IS NULL AND event_id IS NULL;" : ""}
 
+    -- Faits d'histoire locale marqués privés.
+    DELETE FROM local_facts WHERE ${privateAct};
+
     -- Notes privées des lieux.
     ${shows.privateActs ? "" : "UPDATE places SET notes = NULL WHERE notes_private = 1;"}
 
@@ -208,6 +212,10 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       AND NOT EXISTS (SELECT 1 FROM census_households h WHERE h.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM places p2 WHERE p2.merged_into_id = places.id);
   `);
+  // Variantes d'un nom que plus personne de visible ne porte : elles le trahiraient.
+  const shown = new Set((db.prepare("SELECT DISTINCT surname FROM person_names WHERE surname IS NOT NULL").all() as { surname: string }[]).map((n) => nameKey(n.surname)));
+  for (const l of db.prepare("SELECT id, name_a, name_b FROM surname_links").all() as { id: string; name_a: string; name_b: string }[])
+    if (!shown.has(nameKey(l.name_a)) || !shown.has(nameKey(l.name_b))) db.prepare("DELETE FROM surname_links WHERE id = ?").run(l.id);
   maskSharedSources(db, names);
   if (branch) startFrom(db, branch.personId);
   for (const t of WIPED_TABLES) db.exec(`DELETE FROM ${t}`);

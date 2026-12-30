@@ -169,6 +169,10 @@ Pendant le choix, un clic n'ouvre pas la fiche. Une fois les deux personnes choi
 
 ## Trouver une source
 - La zone de recherche porte sur le titre, la cote et le dépôt d'archives.
+- **Aussi dans le texte des actes** : la recherche porte aussi sur les transcriptions et les notes des sources. Un extrait s'affiche sous chaque source trouvée, et les mots sont surlignés jusque dans la transcription.
+- Tous les mots tapés doivent s'y trouver ; « entre guillemets », ils doivent se suivre. « labour » trouve laboureur et labourage.
+- Un nom de famille trouve aussi ses **variantes** (Réglages → Dictionnaires → Noms de famille).
+- **Orthographes proches** accepte en plus ce qui se prononce ou s'écrit presque pareil : DUPONT, DUPOND, DUPON.
 - **Filtres**, sous la recherche : pour chaque critère, choisissez « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. **Type d'acte** ne garde que les naissances, les baptêmes, les décès… (plusieurs à la fois si vous voulez). Plusieurs filtres se combinent : par exemple **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. Le nombre à côté de chaque choix dit combien de sources on obtiendrait. Un second clic retire un filtre ; **Tout afficher** les retire tous.
 - Sur chaque ligne, **T** signale une source transcrite et **M** une source avec images (repères réglables dans Réglages → Affichage).
 
@@ -349,7 +353,7 @@ La comparaison se fait sur le **nom de la commune** : écrivez-le de la même fa
   "help.entourage.body": `Les personnes qui reviennent autour d'une famille : des **pistes** à vérifier dans les actes, jamais une preuve de parenté.
 
 ## Témoins, parrains et marraines
-Une personne témoin, parrain, marraine ou déclarant dans **au moins deux actes** d'un même foyer (un couple et ses enfants), sans en faire partie. L'officiant est écarté : le maire ou le curé reviendraient partout.
+Une personne témoin, parrain, marraine ou déclarant dans **au moins deux actes** d'un même foyer (un couple et ses enfants), sans en faire partie. **Un seul acte** suffit si cette personne porte le nom d'un des conjoints, ou une de ses variantes, sans lien connu : c'est souvent un parent à retrouver. L'officiant est écarté : le maire ou le curé reviendraient partout.
 
 ## À la même adresse
 Des personnes de foyers différents avec la même commune et le même **détail de lieu** (hameau, rue, maison), dans les naissances, décès, recensements et résidences. Les mariages, les baptêmes et les lieux publics (mairie, hôpital, église…) sont écartés.
@@ -440,6 +444,14 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 - **Filtrer sur un lieu** : tout ce qui s'y est passé.
 - La pastille montre le filtre ; sa croix revient à tout l'arbre.
 - Depuis la fiche d'une personne ou la carte d'un lieu, **Afficher sur la chronologie** ouvre la frise déjà filtrée.
+
+## Le contexte historique
+En bas de la chronologie, les grands faits de l'histoire de France situent la famille dans son époque : régimes politiques, guerres, épidémies et disettes, lois qui ont changé la vie des familles ou leurs actes.
+- **Contexte historique** règle l'affichage : **L'essentiel**, **Tout**, ou **Masqué**. Le choix vaut aussi pour la **Frise** de l'arbre, et cet appareil le retient.
+- Un **clic sur un fait** l'éclaire sur toute la hauteur et ouvre son détail, avec sa **référence** (loi, traité ou ouvrage). Quand la place manque, un message dit combien de faits apparaîtront en zoomant.
+- Un fait **régional** (peste de Provence, Alsace-Moselle allemande, révolte des vignerons…) ne se montre que si un événement de l'arbre, ou de la personne choisie, a eu lieu dans un de ces départements.
+- C'est du **contexte** : Stemma84 ne dit jamais que la personne y a pris part.
+- **Ajouter un fait local** : une crue, une mine qui ouvre, un incendie. Avec une commune, il se montre à ceux qui y ont un événement ; avec un département seul, à ceux du département ; sans lieu, à tout l'arbre. Un fait **privé** reste caché dans les partages et le récit. Un clic sur le fait permet de le modifier ou de le supprimer (annulable dans l'historique).
 
 Seuls les événements datés y figurent ; une année seule (« 1790 ») est placée au milieu de l'année.`,
 
@@ -574,7 +586,7 @@ Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes 
 ## Écrire un récit
 1. Choisissez la **personne de départ** (l'individu principal est proposé).
 2. Choisissez **quoi raconter** : ses ancêtres, un seul côté (père ou mère), ses descendants, **ses parents, ses frères et sœurs et leurs enfants**, ou cette personne seulement. Pour des ancêtres ou des descendants, choisissez aussi le nombre de **générations**. La fratrie réunit les enfants des deux mêmes parents : les demi-frères et demi-sœurs sont seulement nommés avec leur parent.
-3. Cochez ce que vous voulez y trouver : photos, images des actes, notes, questions ouvertes, index.
+3. Cochez ce que vous voulez y trouver : photos, images des actes, **repères historiques**, notes, questions ouvertes, index.
 4. Cliquez sur **Écrire le récit**.
 
 ## Lire le récit
@@ -720,7 +732,14 @@ Claude ouvre lui-même les images des actes, sans que vous ayez à les afficher 
 
   // ---------------------------------------------------------------------------
   "help.settings.dictionaries.title": "Les dictionnaires",
-  "help.settings.dictionaries.body": `Les prénoms, les professions et les dépôts d'archives de l'arbre, rassemblés pour les corriger d'un coup. Choisissez la liste en haut ; la recherche filtre ce qui s'affiche.
+  "help.settings.dictionaries.body": `Les noms de famille, les prénoms, les professions et les dépôts d'archives de l'arbre. Choisissez la liste en haut ; la recherche filtre ce qui s'affiche.
+
+## Noms de famille
+Un même nom s'écrit de plusieurs façons d'un acte à l'autre : DUPONT, DUPOND, DUPON. Dites ici lesquelles sont un seul nom.
+- En haut, les noms qui **se ressemblent** : **Même nom** ou **Noms différents**. La question n'est plus posée ensuite.
+- Le **+** à côté d'un nom ajoute une variante, même absente de l'arbre ou très différente (FABRE et LEFEBVRE). La **croix** en retire une.
+- La recherche d'une personne ou dans les actes, les doublons, l'entourage et la saisie d'un acte en tiennent compte.
+- **Aucune fiche n'est modifiée** : chacune garde le nom tel que l'acte l'écrit.
 
 ## Prénoms
 Chaque prénom employé, avec le nombre de personnes qui le portent (dont hommes et femmes) et ses autres orthographes (« Baptiste », aussi écrit « baptiste »).

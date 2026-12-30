@@ -14,6 +14,7 @@ import { refreshSourceTitles } from "./sources/titles.ts";
 import { transaction } from "./tree/write.ts";
 import { splitStoredOccupations } from "./persons/occupations.ts";
 import { correctionRoutes, researchRoutes } from "./routes/research.ts";
+import { localFactRoutes } from "./routes/local-facts.ts";
 import { searchLogRoutes } from "./routes/search-log.ts";
 import { conclusionRoutes } from "./routes/conclusions.ts";
 import { entourageRoutes } from "./routes/entourage.ts";
@@ -214,6 +215,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(researchRoutes(store, backups), { prefix: "/api/research" });
   await app.register(correctionRoutes(store), { prefix: "/api/corrections" });
   await app.register(searchLogRoutes(store), { prefix: "/api/search-log" });
+  await app.register(localFactRoutes(store), { prefix: "/api/local-facts" });
   await app.register(conclusionRoutes(store), { prefix: "/api/conclusions" });
   await app.register(entourageRoutes(store), { prefix: "/api/entourage" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });

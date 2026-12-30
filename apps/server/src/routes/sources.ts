@@ -32,6 +32,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { dateSortKey, EVIDENCE_KINDS, fold, imageOrderIssue, longDate, parseDateInput, PRESS_GENRES, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import { searchTexts } from "../sources/text-search.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { treeSeenBy } from "../auth/guard.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
@@ -218,6 +219,8 @@ export const sourceRoutes =
         recent: s.recent === 1,
       })),
     );
+
+    app.get<{ Querystring: { q?: string; near?: string } }>("/search", async (request) => searchTexts(store.db, String(request.query.q ?? ""), request.query.near === "1"));
 
     app.get<WithId>("/:id", async (request, reply) => {
       const db = store.db;

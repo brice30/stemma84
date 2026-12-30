@@ -8,13 +8,14 @@ Stemma84 distingue deux choses.
 
 ![Réglages → Dictionnaires](images/fr/dictionnaires.webp)
 
-Les prénoms, les professions et les dépôts d'archives saisis forment les dictionnaires de l'arbre. **Réglages → Dictionnaires** (propriétaire et éditeurs) les rassemble pour les corriger d'un coup :
+Les noms de famille, les prénoms, les professions et les dépôts d'archives saisis forment les dictionnaires de l'arbre. **Réglages → Dictionnaires** (propriétaire et éditeurs) les rassemble :
 
+- **Noms de famille** : les façons d'écrire un même nom (DUPONT, DUPOND). Les noms qui se ressemblent sont proposés : **Même nom** ou **Noms différents**. Le **+** ajoute une variante, même absente de l'arbre ; la croix en retire une. La recherche, les doublons, l'entourage et la saisie d'un acte en tiennent compte ; aucune fiche n'est réécrite. Les variantes restent après un import GEDCOM et ne sont pas écrites dans l'export.
 - **Prénoms** : chaque prénom employé, avec le nombre de personnes qui le portent (dont hommes et femmes) et ses autres orthographes. **Remplacer partout** corrige un prénom dans tous les noms où il figure (« Jean Batiste » → « Jean Baptiste »), sans toucher aux autres prénoms ; les guillemets du prénom usuel sont gardés. Vers un prénom déjà employé, les deux n'en font plus qu'un. Un prénom que le catalogue donne féminin, porté par un homme (ou l'inverse), est signalé : c'est souvent le sexe de la personne qui est faux.
 - **Professions** : chaque profession employée, dans les événements Profession et la profession de la fiche, avec la définition des métiers anciens (catalogue ci-dessous) ; corrigée partout de la même façon.
 - **Dépôts d'archives** : chaque dépôt avec son nombre de sources ; on le modifie (nom, type, département, site internet, adresse électronique), on le **fusionne** avec un autre (ses sources y passent, puis il est supprimé), on le supprime quand il n'a plus de source. Un dépôt créé sous un nom déjà employé (accents et majuscules mis à part, même département) reprend le dépôt existant : pas de doublon.
 
-Chaque correction passe par les mêmes contrôles qu'une saisie : elle est versionnée, inscrite à **Suivi → Historique des modifications** (d'où elle se défait) et synchronisée. Les lieux ont leur propre écran (**Lieux**). Les variantes de noms de famille (DUPONT, DUPOND) et le sexe par défaut d'un prénom à la création d'une personne ne sont pas encore faits.
+Chaque correction passe par les mêmes contrôles qu'une saisie : elle est versionnée, inscrite à **Suivi → Historique des modifications** (d'où elle se défait) et synchronisée. Les lieux ont leur propre écran (**Lieux**). Le sexe par défaut d'un prénom à la création d'une personne n'est pas encore fait.
 
 ## Les catalogues de référence, livrés à l'installation
 

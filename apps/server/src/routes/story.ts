@@ -1,7 +1,7 @@
 /**
  * Récit de famille (story/story.ts), pour l'écran Outils → Récit de famille :
  *
- *   GET /api/story?personId=&scope=&generations=&lang=&living=&private=&notes=&questions=
+ *   GET /api/story?personId=&scope=&generations=&lang=&living=&private=&notes=&questions=&history=
  *
  * Les personnes vivantes et ce qui est privé en sont absents, sauf « living=1 »
  * et « private=1 » : un récit s'imprime et se donne. Un lecteur, ou un compte
@@ -28,7 +28,7 @@ export const storyRoutes =
       return writeStory(
         db,
         base,
-        { personId: q.personId, scope, generations, lang: q.lang === "en" ? "en" : "fr", notes: q.notes === "1", questions: q.questions === "1", publicConclusions: request.tokenScope !== undefined },
+        { personId: q.personId, scope, generations, lang: q.lang === "en" ? "en" : "fr", notes: q.notes === "1", questions: q.questions === "1", history: q.history === "1", publicConclusions: request.tokenScope !== undefined },
         readPreferences(store).completeness,
         !living || !priv,
       );

@@ -8,13 +8,14 @@ Stemma84 distinguishes two things.
 
 ![Settings → Dictionaries](../images/en/dictionnaires.webp)
 
-The given names, occupations and archive repositories entered make up the tree's dictionaries. **Settings → Dictionaries** (owner and editors) gathers them so they can be corrected at once:
+The surnames, given names, occupations and archive repositories entered make up the tree's dictionaries. **Settings → Dictionaries** (owner and editors) gathers them:
 
+- **Surnames**: the ways of writing the same name (DUPONT, DUPOND). Surnames that look alike are suggested: **Same surname** or **Different surnames**. The **+** adds a variant, even one missing from the tree; the cross removes one. Search, duplicates, associates and record entry take them into account; no record is rewritten. Variants stay after a GEDCOM import and are not written to the export.
 - **Given names**: each given name used, with the number of people who bear it (men and women) and its other spellings. **Replace everywhere** corrects a given name in every name where it appears ("Jean Batiste" → "Jean Baptiste"), without touching the other given names; the quotation marks of the usual name are kept. Towards a name already used, the two become one. A name the catalogue gives as female, borne by a man (or the reverse), is flagged: often it is the person's sex that is wrong.
 - **Occupations**: each occupation used, in Occupation events and the record's occupation, with the definition of old trades (catalogue below); corrected everywhere in the same way.
 - **Archive repositories**: each repository with its number of sources; you can edit it (name, type, department, website, email address), **merge** it with another (its sources move there, then it is deleted), or delete it when it has no source left. A repository created under a name already used (accents and capitals aside, same department) reuses the existing one: no duplicates.
 
-Each correction goes through the same checks as an entry: it is versioned, recorded in **Follow-up → Change history** (from where it can be undone) and synchronised. Places have their own screen (**Places**). Surname variants (DUPONT, DUPOND) and the default sex of a given name when creating a person are not done yet.
+Each correction goes through the same checks as an entry: it is versioned, recorded in **Follow-up → Change history** (from where it can be undone) and synchronised. Places have their own screen (**Places**). The default sex of a given name when creating a person is not done yet.
 
 ## Reference catalogues, supplied at installation
 

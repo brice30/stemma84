@@ -37,7 +37,13 @@ export interface PersonListItem {
   isPrivate: boolean;
   isComplete: boolean;
   pending: Pending;
+  /** Variantes confirmées du nom de famille (Réglages → Dictionnaires). */
+  variants?: string[];
 }
+
+/** Le nom de la personne et ses variantes contiennent-ils ce qui est tapé (« dupond jean », « jean dupond ») ? */
+export const nameMatches = (p: Pick<PersonListItem, "surname" | "given" | "variants">, q: string) =>
+  [p.surname, ...(p.variants ?? [])].some((surname) => fold(`${surname} ${p.given}`).includes(q) || fold(`${p.given} ${surname}`).includes(q));
 
 /** Lowercase without accents, to search "lefevre" and find "LEFÈVRE". */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -133,7 +139,7 @@ export function PeopleScreen({ onImport, canEdit, initialId, initialEdit, onOpen
         rows = people.flatMap((p) => (items.has(p.id) ? [row(p, items.get(p.id)!)] : []));
       }
     } else rows = people.map((p) => ({ p, note: "" }));
-    return rows.filter(({ p }) => kept(filter, allMarks, p.id) && (!q || fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q)));
+    return rows.filter(({ p }) => kept(filter, allMarks, p.id) && (!q || nameMatches(p, q)));
   }, [people, query, filter, allMarks, listKey, target]);
   /** Personnes différentes (quelqu'un qui s'est uni deux fois est écrit deux fois). */
   const shownCount = useMemo(() => new Set(shown.map(({ p }) => p.id)).size, [shown]);

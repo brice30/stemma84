@@ -8,6 +8,19 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.44.0
+
+- **Recherche dans le texte des actes** : dans **Sources**, la recherche porte aussi sur les transcriptions et les notes. Un extrait surligné s'affiche sous chaque source trouvée. **Orthographes proches** retrouve les noms mal écrits. Une case permet de s'en tenir aux titres.
+- **Variantes des noms de famille** : dans **Réglages → Dictionnaires → Noms de famille**, dites que DUPONT et DUPOND sont un même nom. La recherche, les doublons, l'entourage et la saisie d'un acte en tiennent compte. Aucune fiche n'est modifiée.
+- **Entourage** : un témoin du même nom que la famille, sans lien connu, est signalé dès un seul acte.
+- **IA** : Claude cherche dans le texte des actes et reçoit de courts extraits, sans ouvrir chaque acte.
+
+## 0.43.0
+
+- **Contexte historique** : les grands faits de l'histoire de France (régimes, guerres, épidémies et disettes, lois) s'affichent en bas de la **Chronologie** et dans la **Frise** de l'arbre, avec l'âge de la personne. Chaque fait a sa référence. Les faits régionaux ne se montrent que si la famille a vécu là. Un choix règle l'affichage : **L'essentiel**, **Tout** ou **Masqué**.
+- **Vos faits d'histoire locale** : dans la **Chronologie**, **Ajouter un fait local** note une crue, une usine qui ouvre, un incendie. Il s'affiche pour ceux qui ont vécu là, et peut rester privé.
+- **Récit de famille** : une case **Repères historiques** ajoute à chaque vie quelques faits de son époque, avec leurs références à la fin.
+
 ## 0.42.2
 
 - **De la fiche à l'arbre complet** : le bouton **Arbre** de la fiche devient **Arbre complet** (touche A). Il ouvre toujours l'affichage complet, centré sur la personne et avec elle en surbrillance, au lieu du dernier affichage utilisé.

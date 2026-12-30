@@ -13,6 +13,7 @@ import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { ACCEPTED_TYPES, MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
 import { api, isLimitedToBranch } from "../api.ts";
+import { nameMatches } from "./PeopleScreen.tsx";
 import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource } from "../notes/format.ts";
@@ -1191,7 +1192,7 @@ export function RelativeForm({
     if (!q) return [];
     return people
       .filter((p) => p.id !== baseId && (!fixedSex || p.sex === fixedSex || p.sex === "U"))
-      .filter((p) => fold(`${p.surname} ${p.given}`).includes(q) || fold(`${p.given} ${p.surname}`).includes(q))
+      .filter((p) => nameMatches(p, q))
       .slice(0, 8);
   })();
   const label = (p: ListedPerson) => `${p.given} ${p.surname}`.trim() + (yearText(p.birthYear) || yearText(p.deathYear) ? ` (${yearText(p.birthYear) ?? "?"} – ${yearText(p.deathYear) ?? ""})` : "");

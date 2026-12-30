@@ -280,6 +280,11 @@ A cited source counts for the gauge: depending on the preferences, an event beco
 
 All the tree's sources, with a search on the title, call number and repository, and the number of citations of each. The **Filters** button, below the search, filters the catalogue. Each criterion is chosen "with" or "without": **Transcribed** or **Not transcribed**, **With images** or **No image**, with or without a call number, cited or not, private or not. **Record type** shows only births, baptisms, marriages, deaths…; you can choose several, for example births and baptisms. Several filters combine, and a source must meet them all: **With images** and **Not transcribed** give the records still to be transcribed. Next to each choice is the number of sources you would get. A second click removes a filter, **Show all** removes them all; the filters chosen stay visible as badges when the panel is closed, and are kept when you come back from a record.
 
+- **Also in the text of records**: the search also covers the sources' transcriptions and notes. An extract shows under each source found, and the words are highlighted right into the transcription.
+  - Every word typed must be there; “in quotation marks”, they must follow each other. “labour” finds labourer and labours.
+  - A surname also finds its **variants** (Settings → Dictionaries → Surnames).
+  - **Similar spellings** also accepts what sounds or is written almost the same: DUPONT, DUPOND, DUPON.
+
 ![A source's record](../images/en/source.webp)
 
 On each line, **T** marks a transcribed source and **M** a source with images. These two marks are changed in **Settings → Display**: letters, emojis (📝 🖼️) or signs of your choice; the choice applies to the device. A source's record shows its details, its transcription, its notes, and **Cited by**: each event or person that cites it, with a link to the record. The pencil opens all the fields (certainty of the source; nature: original, copy, abstract; author, personal classification, transcription, private source). **New source** creates a source without citing it right away. Deleting a source also removes all its citations.
@@ -536,8 +541,18 @@ The view bar, at the top of the tree, changes the way you see the central person
 - **Descendants**: children, grandchildren… over 1 to 10 generations, each with their spouses (all their unions) and the children of each union under the line leading to them. Each branch takes the width of its own descendants, so that nothing overlaps.
 - **Fan**: see below.
 - **Relationship**: the link between the central person and another, at first the main person ("change" to choose another). The sentence gives the relationship and the **civil degree**, that is the number of generations from each to the common ancestor, added together. The diagram shows the common ancestor (or couple) at the top and each line coming down. Without a known common ancestor, the view shows the path through unions (relationship by marriage). **See in the whole tree** shows the same path in the whole tree view.
-- **Timeline**: the person's life in order, with their age at each event; added to it, during their lifetime, are the births of their brothers, sisters and children, the deaths of their parents, spouse and children, and the events of their unions. One colour per relative; a name opens the record next to it.
+- **Timeline**: the person's life in order, with their age at each event; added to it, during their lifetime, are the births of their brothers, sisters and children, the deaths of their parents, spouse and children, and the events of their unions. One colour per relative; a name opens the record next to it. The **historical context** of their life is slipped in at its date, and can be hidden (see below).
 - **Compact** and **Whole tree**: see below.
+
+### Historical context
+At the bottom of the timeline, the main events of French history set the family in its time: political regimes, wars, epidemics and famines, laws that changed family life or its records.
+- **Historical context** sets what is shown: **Main events**, **Everything** or **Hidden**. The choice also applies to the tree's **Timeline** view, and this device remembers it.
+- **Click an event** to light it up over the full height and open its details, with its **reference** (law, treaty or book). When room is short, a message says how many more will appear as you zoom in.
+- A **regional** event (plague of Provence, Alsace-Moselle under Germany, winegrowers' revolt…) only shows if an event of the tree, or of the chosen person, took place in one of those départements.
+- This is **context**: Stemma84 never says that the person took part.
+- **Add a local event**: a flood, a mine opening, a fire. With a town, it shows for those who have an event there; with a département only, for those of the département; without a place, for the whole tree. A **private** event stays hidden from shares and from the family story. Click the event to edit or delete it (can be undone in the change history).
+
+Local events are not written to the GEDCOM export (the format has no place for them); an import that replaces the tree keeps them.
 
 ### The fan
 
@@ -695,7 +710,7 @@ Open research and corrections count in the **badge** of the person's record. A r
 
 ![Associates](../images/en/entourage.webp)
 
-- **Witnesses, godparents, informants** present in at least two records of the same household (a couple and their children) without belonging to it. The officiant is left out. Only people linked to the records count, not names in a transcription.
+- **Witnesses, godparents, informants** present in at least two records of the same household (a couple and their children) without belonging to it. A single record is enough for a person with the same surname as one of the spouses (or a [variant](catalogues.md#the-trees-dictionaries)), with no known link. The officiant is left out. Only people linked to the records count, not names in a transcription.
 - **Neighbours**: different households at the same town and place detail, in births, deaths, censuses and residences. Marriages, baptisms and public places are left out.
 
 ### The visit plan
@@ -915,13 +930,14 @@ Witnesses and godparents who have a record in the tree appear in the unfolded ev
 ### Writing a story
 1. Choose the **starting person** (the main person is suggested).
 2. Choose **what to tell**: their ancestors, one side only (father or mother), their descendants, **their parents, their siblings and the children of each**, or this person only. For ancestors or descendants, also choose the number of **generations**. Siblings are the children of the same two parents: half-brothers and half-sisters are only named with their parent.
-3. Tick what you want in it: photos, record images, notes, open questions, index.
+3. Tick what you want in it: photos, record images, historical landmarks, notes, open questions, index.
 4. Click **Write the story**.
 
 ### Reading the story
 - **One chapter per generation**, with the usual numbers: Sosa (ahnentafel) for ancestors, d'Aboville for descendants (1.2 is the second known child of 1).
 - **The small numbers** refer to the sources, gathered at the end. The **°** sign follows what has no source yet: to be checked.
 - **Nothing is made up**: every sentence comes from a record. A birth worked out from an age is written "would have been born about…". The fuller your records, the richer the story.
+- **Historical landmarks**: for each person, at most five events of their time, with their age, the closest to them first (their town, their region). Their references are gathered at the end. Untick the box for a story without them.
 - **Open questions**: what is still missing, and planned research.
 
 ### Printing, touching up, copying

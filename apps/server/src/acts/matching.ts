@@ -9,6 +9,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { birthFromAge, compareGivenNames, compareNames, parseGedcomDate, type NameLikeness } from "@stemma84/core";
+import { surnameVariants } from "../persons/surnames.ts";
 import { BIRTH, DEATH } from "../persons/record.ts";
 import { yearOf } from "../persons/tree-figures.ts";
 import { FILIATIONS, PRINCIPALS, roleSex, SUBJECTS, type ActType, type Sex } from "./entry.ts";
@@ -151,6 +152,7 @@ const fullName = (p: { surname: string; given: string }) => `${p.given} ${p.surn
 /** Les pistes de chaque personne de `wanted`, d'après toutes celles de l'acte (`people`). */
 export function suggestPeople(db: DatabaseSync, type: ActType | "CENS", date: string | null, people: Named[], wanted: Named[] = people): Record<string, Candidate[]> {
   const tree = readTree(db);
+  const variants = surnameVariants(db);
   const byKey = new Map(people.map((p) => [p.key, p]));
   const taken = new Set(people.map((p) => p.personId).filter((id): id is string => id !== null));
   const actYear = yearOfDate(date);
@@ -172,7 +174,7 @@ export function suggestPeople(db: DatabaseSync, type: ActType | "CENS", date: st
       if (taken.has(k.id)) continue;
       const hinted = k.id === p.hintId;
       if (sex !== "U" && k.sex !== "U" && sex !== k.sex && !hinted) continue;
-      const surname = p.surname && k.surname ? compareNames(p.surname, k.surname) : null;
+      const surname = p.surname && k.surname ? (compareNames(p.surname, k.surname) ?? (variants.key(p.surname) === variants.key(k.surname) ? "sound" : null)) : null;
       if (p.surname && k.surname && !surname && !hinted) continue;
       const given = p.given && k.given ? compareGivenNames(p.given, k.given) : null;
       if (given && !given.likeness && !hinted) continue;

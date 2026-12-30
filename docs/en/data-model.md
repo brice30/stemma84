@@ -34,6 +34,8 @@ A single marriage record can thus prove the marriage, the spouses' ages and thei
 | `census_households` | census households: source, date, address, note, and the same household in the previous census when the user has chosen it (migration 028) |
 | `census_lines` | the lines of a household as written: name, age or year of birth, occupation, relation to the head; `person_id` empty for a name without a record, `event_id` = the `CENS` event of the person. The relation is text, never parentage (migration 028) |
 | `search_log` | the archive log: town (plain text), record types, years, result; tied to no person (migration 026) |
+| `local_facts` | the user's local history events: title, dates, town (plain text), département, source; the main events are in `packages/core/src/history.ts` (migration 033) |
+| `surname_links` | surname variants: two surnames, and whether they are the same (`is_same` = 1) or different (0); linked step by step, they form a group (migration 034) |
 | `research_tasks` | research to do; `repository_id`: the repository to search in (migration 026) |
 | `corrections` | anomalies and errors to correct |
 | `change_log` | the log of changes, for synchronisation |

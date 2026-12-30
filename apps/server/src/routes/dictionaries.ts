@@ -15,6 +15,12 @@
  *                                pour un métier ancien, sa définition du catalogue
  *   POST /occupations/rename     {from, to} même chose pour une profession
  *
+ *   GET  /surnames               {surnames, suggestions} : les noms de famille avec
+ *                                leurs variantes, et ceux qui se ressemblent
+ *   POST /surnames/link          {a, b, same} deux noms sont le même, ou différents
+ *   POST /surnames/separate      {name} le retire de ses variantes
+ *                                (persons/surnames.ts ; aucune fiche n'est réécrite)
+ *
  * Les dépôts d'archives ont leurs routes dans sources.ts (/api/repositories).
  *
  * Un prénom est un mot des prénoms d'une personne : « Jean-Pierre Marie » en a
@@ -31,6 +37,7 @@ import { fold, formatGivenNames, splitOccupations } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { splitOccupationEvent } from "../persons/occupations.ts";
+import { linkSurnames, separateSurname, surnames } from "../persons/surnames.ts";
 import { updateRow } from "../tree/write.ts";
 import { edit, Invalid, text } from "./edit.ts";
 import { DEFAULT_CATALOGUE } from "./places.ts";
@@ -179,6 +186,18 @@ export const dictionaryRoutes =
       if (!requireRole(request, reply, "owner", "editor")) return;
       return occupations(store.db, cataloguePath);
     });
+    app.get("/surnames", async (request, reply) => {
+      if (!requireRole(request, reply, "owner", "editor")) return;
+      return surnames(store.db);
+    });
+    app.post("/surnames/link", async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        if (typeof body.same !== "boolean") throw new Invalid("invalid");
+        linkSurnames(db, text(body.a, 200) ?? "", text(body.b, 200) ?? "", body.same);
+        return { ok: true };
+      }),
+    );
+    app.post("/surnames/separate", async (request, reply) => edit(store, request, reply, (db, body) => separateSurname(db, text(body.name, 200) ?? "") && { ok: true }));
     app.post("/given-names/rename", async (request, reply) =>
       edit(store, request, reply, (db, body) => ({ changed: renameGivenName(db, text(body.from, 200) ?? "", text(body.to, 200) ?? "") })),
     );

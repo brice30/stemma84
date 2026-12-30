@@ -12,6 +12,9 @@
  * une personne par une citation sur sa fiche, sur un de ses événements ou sur
  * une de ses unions. Filtrée par lieu, la frise n'a pas d'articles.
  *
+ * history=1 ajoute `history` : le contexte historique des lieux montrés
+ * (persons/history.ts). Pas donné d'office : l'IA lit aussi cette route.
+ *
  * Les lecteurs voient la copie filtrée de l'arbre (vivants masqués) comme
  * partout ailleurs. Au-delà de MAX événements, la réponse est coupée (truncated).
  */
@@ -19,6 +22,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { longDate } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import { historyOf, localFacts, peopleArea, placeArea, treeArea } from "../persons/history.ts";
 import { lineage } from "./places.ts";
 
 const MAX = 20000;
@@ -110,14 +114,17 @@ function pressArticles(db: DatabaseSync, name: Map<string, string>) {
 export const timelineRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
-    app.get<{ Querystring: { person?: string; scope?: string; place?: string } }>("/", async (request, reply) => {
+    app.get<{ Querystring: { person?: string; scope?: string; place?: string; history?: string } }>("/", async (request, reply) => {
       const db = store.db;
       const { person, scope = "self", place } = request.query;
       if (person) {
         if (!db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL").get(person)) return reply.code(404).send({ error: "not_found" });
         if (scope !== "self" && scope !== "ancestors" && scope !== "descendants") return reply.code(400).send({ error: "invalid" });
-        return timeline(db, { persons: scope === "self" ? new Set([person]) : lineage(db, person, scope), placeId: place || undefined });
       }
-      return timeline(db, { placeId: place || undefined });
+      const persons = person ? (scope === "self" ? new Set([person]) : lineage(db, person, scope as "ancestors" | "descendants")) : undefined;
+      const answer = timeline(db, { persons, placeId: place || undefined });
+      if (request.query.history !== "1") return answer;
+      const area = place ? placeArea(db, place) : persons ? peopleArea(db, persons) : treeArea(db);
+      return { ...answer, history: historyOf(area, localFacts(db)) };
     });
   };

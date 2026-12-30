@@ -376,7 +376,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "search_persons",
     {
       title: "Chercher des personnes",
-      description: "Cherche dans l'arbre par nom et/ou prénom (sans tenir compte des accents). Sans texte, renvoie les premières personnes de la liste. Donne l'identifiant, le nom, le sexe, les années de naissance et de décès et le numéro Sosa.",
+      description: "Cherche dans l'arbre par nom et/ou prénom (sans tenir compte des accents ; les variantes confirmées d'un nom sont trouvées aussi). Sans texte, renvoie les premières personnes de la liste. Donne l'identifiant, le nom, le sexe, les années de naissance et de décès et le numéro Sosa.",
       inputSchema: { query: z.string().optional().describe("Nom, prénom, ou les deux (« dupont jean »)"), limit: z.number().int().min(1).max(200).optional() },
       annotations: readOnly,
     },
@@ -384,7 +384,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       call("GET", "/api/persons", undefined, (list: Record<string, unknown>[]) => {
         const words = fold(query ?? "").split(/\s+/).filter(Boolean);
         const found = list.filter((p) => {
-          const name = fold(`${p.surname ?? ""} ${p.given ?? ""}`);
+          const name = fold([p.surname, p.given, ...((p.variants as string[] | undefined) ?? [])].filter(Boolean).join(" "));
           return words.every((w) => name.includes(w));
         });
         return {
@@ -510,12 +510,18 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "list_sources",
     {
       title: "Sources",
-      description: "Les sources (actes) de l'arbre, avec la cote, le dépôt d'archives, le nombre de citations et d'images, et si elles sont transcrites. Filtre facultatif sur le titre ou la cote.",
-      inputSchema: { query: z.string().optional(), limit: z.number().int().min(1).max(500).optional() },
+      description: "Les sources (actes) de l'arbre, avec la cote, le dépôt d'archives, le nombre de citations et d'images, et si elles sont transcrites. Filtre facultatif sur le titre ou la cote. text : cherche dans les transcriptions et les notes, et renvoie des extraits ; à préférer à la lecture des actes un par un.",
+      inputSchema: { query: z.string().optional(), text: z.string().optional().describe("Mots à trouver dans le texte des actes ; entre guillemets, ils se suivent"), near: z.boolean().optional().describe("Avec text : accepter les orthographes proches"), limit: z.number().int().min(1).max(500).optional() },
       annotations: readOnly,
     },
-    async ({ query, limit }) =>
-      call("GET", "/api/sources", undefined, (list: Record<string, unknown>[]) => {
+    async ({ query, text: words, near, limit }) =>
+      words
+        ? call("GET", `/api/sources/search?${q({ q: words, near: near ? 1 : undefined })}`, undefined, (list: { id: string; title: string; snippets: string[] }[]) => {
+            const wanted = fold(query ?? "").split(/\s+/).filter(Boolean);
+            const found = list.filter((s) => wanted.every((w) => fold(s.title).includes(w)));
+            return { total: found.length, sources: found.slice(0, limit ?? 30).map(({ id, title, snippets }) => ({ id, title, snippets })) };
+          })
+        : call("GET", "/api/sources", undefined, (list: Record<string, unknown>[]) => {
         const words = fold(query ?? "").split(/\s+/).filter(Boolean);
         const found = list.filter((s) => words.every((w) => fold(`${s.title ?? ""} ${s.callNumber ?? ""}`).includes(w)));
         return { total: found.length, sources: found.slice(0, limit ?? 100) };

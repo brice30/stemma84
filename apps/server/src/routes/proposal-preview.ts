@@ -136,6 +136,10 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
       const head = db.prepare("SELECT given, surname FROM census_lines WHERE household_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as Row | undefined;
       return { name: [`${str(head?.given)} ${str(head?.surname)}`.trim(), str(r.date_sort).slice(0, 4)].filter(Boolean).join(", ") };
     }
+    case "local_facts":
+      return { name: short(r.title, 60) };
+    case "surname_links":
+      return { name: `${str(r.name_a)} / ${str(r.name_b)}` };
     case "search_log":
       return { name: `${str(r.commune)} ${str(r.year_from)}-${str(r.year_to)}` };
     case "corrections":

@@ -6,7 +6,9 @@
  *   - witnesses : une personne témoin, parrain, marraine ou déclarant dans au
  *     moins deux actes d'un même foyer (un couple, ses actes et ceux de ses
  *     enfants), sans en faire partie. L'officiant est écarté : le maire ou le
- *     curé reviendraient partout.
+ *     curé reviendraient partout. Un seul acte suffit quand cette personne porte
+ *     le nom d'un des conjoints, ou une de ses variantes, sans lui être liée
+ *     dans l'arbre (sameName).
  *   - neighbours : des personnes de foyers différents à la même commune et à la
  *     même adresse (naissances, décès, recensements, résidences). Les mariages
  *     et les baptêmes sont écartés (mairie, église), comme les adresses qui
@@ -19,6 +21,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { fold, longDate } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import { surnameVariants } from "../persons/surnames.ts";
 import { kinship } from "./kinship.ts";
 
 const ROLES = ["witness", "godfather", "godmother", "declarant"];
@@ -43,6 +46,8 @@ export interface WitnessLead {
   person: { id: string; name: string };
   family: { id: string; name: string }[];
   linked: boolean;
+  /** Porte le nom d'un des conjoints, ou une variante confirmée. */
+  sameName: boolean;
   acts: EntourageAct[];
 }
 export interface NeighbourLead {
@@ -58,6 +63,8 @@ export function entourage(db: DatabaseSync, only: string | null = null): { witne
   const names = new Map<string, string>();
   for (const n of all("SELECT person_id AS id, given, surname FROM person_names WHERE deleted_at IS NULL ORDER BY position DESC"))
     names.set(n.id!, [n.surname?.toUpperCase(), n.given].filter(Boolean).join(" ") || "?");
+  const variants = surnameVariants(db);
+  const surnames = new Map(all("SELECT person_id AS id, surname FROM person_names WHERE deleted_at IS NULL AND position = 0").map((n) => [n.id!, variants.key(n.surname ?? "")]));
   const alive = new Set(all("SELECT id FROM persons WHERE deleted_at IS NULL").map((p) => p.id!));
   const person = (id: string) => ({ id, name: names.get(id) ?? "?" });
 
@@ -115,8 +122,12 @@ export function entourage(db: DatabaseSync, only: string | null = null): { witne
         found.set(p.person_id!, mine);
       }
     for (const [id, mine] of found) {
-      if (mine.size < 2 || (only && id !== only && !household.has(only))) continue;
-      witnesses.push({ person: person(id), family: f.partners.map(person), linked: f.partners.some((p) => linked(id, p)), acts: [...mine.values()].sort(byDate) });
+      if (only && id !== only && !household.has(only)) continue;
+      const sameName = Boolean(surnames.get(id)) && f.partners.some((p) => surnames.get(p) === surnames.get(id));
+      if (mine.size < 2 && !sameName) continue;
+      const known = f.partners.some((p) => linked(id, p));
+      if (mine.size < 2 && known) continue;
+      witnesses.push({ person: person(id), family: f.partners.map(person), linked: known, sameName, acts: [...mine.values()].sort(byDate) });
     }
   }
 

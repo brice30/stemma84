@@ -100,6 +100,8 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Browsable tree**: ancestors, descendants, hourglass, fan, compact tree, whole tree, named relationships, highlighted path between two people; relatives can be added from the chart.
 - **Related couples and twins**: common ancestors, civil and canonical degrees, consanguinity, pedigree collapse, crossings between branches, multiple births.
 - **Timeline**, **change history** with undo, **dictionaries** of given names, occupations and archive repositories.
+- **Historical context**: wars, epidemics, regimes and laws beside each life, in the timeline and the family story; add your own local events; can be hidden.
+- **Search in the text of records**: transcriptions and notes, with highlighted extracts and similar spellings; **surname variants** (DUPONT, DUPOND) recognised everywhere.
 - **Sources of every kind** (civil registration, parish registers, military, notarial, censuses, press…) with call number, view, permalink, images and transcription. The call number and view are suggested from the permalink.
 - **People named in a record** (witnesses, godparents, informants…) linked to their own page, with suggestions from the transcription.
 - **Media renamed and filed automatically** after what they show ([details](docs/en/media-naming.md)).

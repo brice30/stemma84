@@ -282,6 +282,11 @@ Une source citée compte pour la jauge : selon les préférences, un événement
 
 Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. **Type d'acte** ne montre que les naissances, les baptêmes, les mariages, les décès… ; on peut en choisir plusieurs, par exemple naissances et baptêmes. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
 
+- **Aussi dans le texte des actes** : la recherche porte aussi sur les transcriptions et les notes des sources. Un extrait s'affiche sous chaque source trouvée, et les mots sont surlignés jusque dans la transcription.
+  - Tous les mots tapés doivent s'y trouver ; « entre guillemets », ils doivent se suivre. « labour » trouve laboureur et labourage.
+  - Un nom de famille trouve aussi ses **variantes** (Réglages → Dictionnaires → Noms de famille).
+  - **Orthographes proches** accepte en plus ce qui se prononce ou s'écrit presque pareil : DUPONT, DUPOND, DUPON.
+
 ![La fiche d'une source](images/fr/source.webp)
 
 ### Les articles de presse
@@ -536,7 +541,17 @@ La barre de vues, en haut de l'arbre, change la façon de voir la famille de la 
 - **Descendants** : enfants, petits-enfants… sur 1 à 10 générations, chacun avec ses conjoints (toutes ses unions) et les enfants de chaque union sous le trait qui y mène. Chaque branche prend la largeur de sa propre descendance, pour que rien ne se chevauche.
 - **Éventail** : voir ci-dessous.
 - **Parenté** : le lien entre la personne au centre et une autre, l'individu principal au départ (« changer » pour en choisir une autre). La phrase dit le lien (« DUPONT Antoine est le grand-père de DUPONT Jean Pierre ») et le **degré civil**, c'est-à-dire le nombre de générations de chacun jusqu'à l'ancêtre commun, additionnées. Le schéma montre l'ancêtre commun (ou le couple) en haut et chaque lignée qui en descend. Les liens nommés vont jusqu'aux cousins issus de germain, aux oncles et neveux « à la mode de Bretagne », avec « demi- » quand on ne descend que d'un des deux parents. Sans ancêtre commun connu, la vue montre le chemin par les unions (lien par alliance). **Voir dans l'arbre complet** montre le même chemin dans l'affichage complet.
-- **Frise** : la vie de la personne dans l'ordre, avec son âge à chaque événement ; s'y ajoutent, pendant sa vie, la naissance de ses frères, sœurs et enfants, le décès de ses parents, de son conjoint et de ses enfants, et les événements de ses unions. Une couleur par proche ; un nom ouvre la fiche à côté.
+- **Frise** : la vie de la personne dans l'ordre, avec son âge à chaque événement ; s'y ajoutent, pendant sa vie, la naissance de ses frères, sœurs et enfants, le décès de ses parents, de son conjoint et de ses enfants, et les événements de ses unions. Une couleur par proche ; un nom ouvre la fiche à côté. Le **contexte historique** de sa vie s'y glisse à sa date, et se masque d'un choix (voir ci-dessous).
+
+### Le contexte historique
+En bas de la chronologie, les grands faits de l'histoire de France situent la famille dans son époque : régimes politiques, guerres, épidémies et disettes, lois qui ont changé la vie des familles ou leurs actes.
+- **Contexte historique** règle l'affichage : **L'essentiel**, **Tout**, ou **Masqué**. Le choix vaut aussi pour la **Frise** de l'arbre, et cet appareil le retient.
+- Un **clic sur un fait** l'éclaire sur toute la hauteur et ouvre son détail, avec sa **référence** (loi, traité ou ouvrage). Quand la place manque, un message dit combien de faits apparaîtront en zoomant.
+- Un fait **régional** (peste de Provence, Alsace-Moselle allemande, révolte des vignerons…) ne se montre que si un événement de l'arbre, ou de la personne choisie, a eu lieu dans un de ces départements.
+- C'est du **contexte** : Stemma84 ne dit jamais que la personne y a pris part.
+- **Ajouter un fait local** : une crue, une mine qui ouvre, un incendie. Avec une commune, il se montre à ceux qui y ont un événement ; avec un département seul, à ceux du département ; sans lieu, à tout l'arbre. Un fait **privé** reste caché dans les partages et le récit. Un clic sur le fait permet de le modifier ou de le supprimer (annulable dans l'historique).
+
+Un fait local n'est pas écrit dans l'export GEDCOM (le format ne le prévoit pas) ; un import qui remplace l'arbre le garde.
 
 ### L'éventail
 
@@ -693,7 +708,7 @@ Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche
 
 ![L'entourage](images/fr/entourage.webp)
 
-- **Témoins, parrains, marraines, déclarants** présents dans au moins deux actes d'un même foyer (un couple et ses enfants) sans en faire partie. L'officiant est écarté. Seules comptent les personnes reliées aux actes, pas les noms d'une transcription.
+- **Témoins, parrains, marraines, déclarants** présents dans au moins deux actes d'un même foyer (un couple et ses enfants) sans en faire partie. Un seul acte suffit pour une personne du même nom qu'un des conjoints (ou une [variante](catalogues.md#les-dictionnaires-de-larbre)), sans lien connu. L'officiant est écarté. Seules comptent les personnes reliées aux actes, pas les noms d'une transcription.
 - **Voisins** : des foyers différents à la même commune et au même détail de lieu, dans les naissances, décès, recensements et résidences. Mariages, baptêmes et lieux publics sont écartés.
 
 ### La feuille de route
@@ -915,13 +930,14 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 ### Écrire un récit
 1. Choisissez la **personne de départ** (l'individu principal est proposé).
 2. Choisissez **quoi raconter** : ses ancêtres, un seul côté (père ou mère), ses descendants, **ses parents, ses frères et sœurs et leurs enfants**, ou cette personne seulement. Pour des ancêtres ou des descendants, choisissez aussi le nombre de **générations**. La fratrie réunit les enfants des deux mêmes parents : les demi-frères et demi-sœurs sont seulement nommés avec leur parent.
-3. Cochez ce que vous voulez y trouver : photos, images des actes, notes, questions ouvertes, index.
+3. Cochez ce que vous voulez y trouver : photos, images des actes, repères historiques, notes, questions ouvertes, index.
 4. Cliquez sur **Écrire le récit**.
 
 ### Lire le récit
 - **Un chapitre par génération**, avec les numéros habituels : Sosa pour des ancêtres, d'Aboville pour des descendants (1.2 est le deuxième enfant connu de 1).
 - **Les petits chiffres** renvoient aux sources, réunies à la fin. Le signe **°** suit ce qui n'a pas encore de source : à vérifier.
 - **Rien n'est inventé** : chaque phrase vient d'une fiche. Une naissance déduite d'un âge est écrite « serait né vers… ». Plus vos fiches sont remplies, plus le récit est riche.
+- **Repères historiques** : pour chacun, cinq faits de son époque au plus, avec son âge, les plus proches de lui d'abord (sa commune, sa région). Leurs références sont réunies à la fin. Décochez la case pour un récit sans eux.
 - **Questions ouvertes** : ce qui manque encore, et les recherches prévues.
 
 ### Imprimer, retoucher, copier

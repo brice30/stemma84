@@ -2,6 +2,7 @@
  * Réglages → Dictionnaires (propriétaire, éditeurs) : les prénoms, les
  * professions et les dépôts d'archives de l'arbre, pour les corriger d'un coup.
  *
+ * - Noms de famille : les variantes d'un même nom (Surnames.tsx).
  * - Prénoms : chaque prénom employé, avec le nombre de personnes qui le portent
  *   (dont hommes et femmes) et les autres orthographes rencontrées.
  *   « Corriger » remplace le prénom partout ; vers un prénom déjà employé,
@@ -21,8 +22,9 @@ import { IconAlertTriangle, IconGitMerge, IconPencil, IconPlus, IconSearch, Icon
 import { api } from "../api.ts";
 import { errorText, t, type TextKey } from "../i18n.ts";
 import { Field } from "../people/editing.tsx";
+import { Surnames } from "./Surnames.tsx";
 
-type Part = "givenNames" | "occupations" | "repositories";
+type Part = "surnames" | "givenNames" | "occupations" | "repositories";
 
 interface GivenName {
   name: string;
@@ -52,14 +54,14 @@ const REPOSITORY_KINDS = ["AD", "AM", "AN", "SHD", "press", "private", "online",
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export function DictionariesSettings() {
-  const [part, setPart] = useState<Part>("givenNames");
+  const [part, setPart] = useState<Part>("surnames");
   const [query, setQuery] = useState("");
   return (
     <section className="card dictionaries">
-      <p className="hint">{t("dict.intro")}</p>
+      {part !== "surnames" && <p className="hint">{t("dict.intro")}</p>}
       <div className="dict-bar">
         <div className="segmented" role="radiogroup">
-          {(["givenNames", "occupations", "repositories"] as const).map((p) => (
+          {(["surnames", "givenNames", "occupations", "repositories"] as const).map((p) => (
             <button key={p} type="button" role="radio" aria-checked={part === p} className={part === p ? "on" : ""} onClick={() => setPart(p)}>
               {t(`dict.${p}` as TextKey)}
             </button>
@@ -70,6 +72,7 @@ export function DictionariesSettings() {
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dict.search")} aria-label={t("dict.search")} />
         </label>
       </div>
+      {part === "surnames" && <Surnames query={query} />}
       {part === "givenNames" && <Words kind="given-names" query={query} />}
       {part === "occupations" && <Words kind="occupations" query={query} />}
       {part === "repositories" && <Repositories query={query} />}

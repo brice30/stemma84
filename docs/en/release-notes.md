@@ -6,6 +6,19 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.44.0
+
+- **Search in the text of records**: in **Sources**, the search also covers transcriptions and notes. A highlighted extract shows under each source found. **Similar spellings** finds misspelt names. A box lets you search titles only.
+- **Surname variants**: in **Settings → Dictionaries → Surnames**, say that DUPONT and DUPOND are the same surname. Search, duplicates, associates and record entry take it into account. No record is changed.
+- **Associates**: a witness with the same surname as the family, with no known link, is pointed out from a single record.
+- **AI**: Claude searches the text of records and gets short extracts, without opening each record.
+
+## 0.43.0
+
+- **Historical context**: the main events of French history (regimes, wars, epidemics and famines, laws) show at the bottom of the **Timeline** and in the tree's **Timeline** view, with the person's age. Each event has its reference. Regional events only show if the family lived there. One setting controls it: **Main events**, **Everything** or **Hidden**.
+- **Your own local history**: in the **Timeline**, **Add a local event** records a flood, a factory opening, a fire. It shows for those who lived there, and can stay private.
+- **Family story**: a **Historical landmarks** box adds a few events of the time to each life, with their references at the end.
+
 ## 0.42.2
 
 - **From the record to the whole tree**: the record's **Tree** button is now **Whole tree** (A key). It always opens the whole tree, centred on the person and with them highlighted, instead of the last view used.

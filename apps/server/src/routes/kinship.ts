@@ -3,7 +3,7 @@
  * pour les vues « Parenté » et « Frise » de l'écran Arbre :
  *
  *   GET /api/tree/kinship?a=…&b=…
- *   GET /api/tree/timeline?id=…
+ *   GET /api/tree/timeline?id=…&history=1
  *
  * Parenté : on cherche l'ancêtre commun le plus proche (en remontant par la
  * filiation de préférence biologique). Le client nomme le lien d'après le
@@ -13,8 +13,9 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { longDate } from "@stemma84/core";
+import { factDuring, longDate, type HistoryFact } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
+import { historyOf, localFacts, peopleArea } from "../persons/history.ts";
 import { BIRTH, DEATH } from "../persons/record.ts";
 import { couple, parentFamily, treePerson, type TreePerson } from "./tree.ts";
 
@@ -259,6 +260,24 @@ export function timeline(db: DatabaseSync, id: string): { person: TreePerson; it
   return { person: people[id]!, items: kept, people };
 }
 
+/**
+ * Ce qui se passe pendant la vie de la personne, là où elle a vécu : de sa naissance à son décès,
+ * à défaut de sa première trace à la dernière de la frise (la naissance d'un enfant, la mort du
+ * conjoint), sans dépasser cent ans ; jusqu'à aujourd'hui pour qui est né il y a moins d'un siècle.
+ */
+function historyDuring(db: DatabaseSync, id: string, items: TimelineItem[]): HistoryFact[] {
+  const own = items.filter((i) => i.sort && (i.relation === "self" || i.relation === "couple"));
+  const dates = (types: string[]) => own.filter((i) => i.relation === "self" && types.includes(i.type)).map((i) => i.sort!).sort();
+  const all = own.map((i) => i.sort!).sort();
+  const from = dates(BIRTH)[0] ?? all[0];
+  if (!from) return [];
+  const limit = `${Number(from.slice(0, 4)) + 100}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const last = items.map((i) => i.sort ?? "").filter((s) => s < limit).sort().at(-1);
+  const to = dates(DEATH)[0] ?? (limit > today ? today : last && last > from ? last : from);
+  return historyOf(peopleArea(db, [id]), localFacts(db)).filter((f) => factDuring(f, from, to));
+}
+
 export const kinshipRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
@@ -268,9 +287,10 @@ export const kinshipRoutes =
       if (!a || !b || !alive(a) || !alive(b)) return reply.code(404).send({ error: "not_found" });
       return kinship(store.db, a, b);
     });
-    app.get<{ Querystring: { id?: string } }>("/timeline", async (request, reply) => {
+    app.get<{ Querystring: { id?: string; history?: string } }>("/timeline", async (request, reply) => {
       const id = request.query.id;
       if (!id || !alive(id)) return reply.code(404).send({ error: "not_found" });
-      return timeline(store.db, id);
+      const answer = timeline(store.db, id);
+      return request.query.history === "1" ? { ...answer, history: historyDuring(store.db, id, answer.items) } : answer;
     });
   };

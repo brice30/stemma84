@@ -1492,7 +1492,7 @@ label.media-picker-search { display: flex; flex-direction: row; align-items: cen
 
 /* Réglages → Dictionnaires : prénoms, professions, dépôts. */
 .dict-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0; }
-.dict-search { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 180px; }
+.dict-search { display: flex; flex-direction: row; gap: 6px; align-items: center; flex: 1; min-width: 180px; }
 .dict-search input { flex: 1; }
 .dict-list > li { padding: 8px 0; border-top: 1px solid var(--border); }
 .dict-row .icon-button { margin-left: 6px; vertical-align: middle; }
@@ -1989,3 +1989,34 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
   .act-screen .act-person, .act-screen .act-check h2 { scroll-margin-top: calc(var(--act-stacked) + 8px); }
   .act-screen input, .act-screen select, .act-screen textarea { scroll-margin-top: calc(var(--act-stacked) + 40px); scroll-margin-bottom: 70px; }
 }
+
+/* Contexte historique : bas de la chronologie, lignes de la frise, repères du récit. */
+.history-select { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 0.9rem; }
+.history-select select { width: auto; }
+.history-ground { fill: var(--surface-muted); }
+.history-head { fill: var(--text-muted); font-size: 12px; font-weight: 600; }
+.chrono-fact { cursor: pointer; outline: none; }
+.chrono-fact rect { opacity: 0.4; }
+.chrono-fact text { fill: var(--text); font-size: 13px; }
+.chrono-fact:hover rect, .chrono-fact:focus-visible rect, .chrono-fact.on rect { opacity: 0.7; }
+.chrono-fact:focus-visible text, .chrono-fact:hover text { text-decoration: underline; }
+.chrono-period { opacity: 0.1; pointer-events: none; }
+.history-swatch { border-radius: 2px; }
+.history-form { margin-top: 10px; }
+.timeline-item.rel-history { font-size: 0.92em; }
+.timeline-item.rel-history .timeline-dot { width: 9px; height: 9px; border-radius: 2px; opacity: 0.75; }
+.story .story-context { margin: 0 0 10px; padding: 6px 12px; background: var(--surface-muted); border-radius: 6px; font-size: 0.93em; }
+
+/* Recherche dans le texte des actes, variantes des noms de famille. */
+.text-search-options { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 12px; font-size: 0.88rem; }
+.text-search-options label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 400; }
+.text-search-options input { width: auto; margin: 0; }
+.text-snippet { display: block; margin-top: 3px; font-size: 0.84rem; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere; }
+mark { background: color-mix(in srgb, #f5b301 38%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.surname-suggestions { margin: 12px 0 18px; padding: 10px 14px; background: var(--surface-muted); border-radius: 10px; }
+.surname-suggestions h3 { margin: 0 0 6px; }
+.surname-suggestions li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; padding: 6px 0; }
+.surname-choice { display: flex; gap: 6px; }
+.surname-variant { margin-left: 6px; }
+.dict-row .surname-variant { margin-left: 8px; }
+.dict-bar .segmented { flex-wrap: wrap; }

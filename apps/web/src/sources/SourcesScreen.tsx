@@ -23,6 +23,7 @@ import { readSourceFlags } from "./flags.ts";
 import { countTypes, typeLabel, typeRank } from "./actTypes.ts";
 import { CRITERION_KEYS, FILTERS_KEY, matches, readFilters, typeOf, type Criterion, type Filters } from "./sourceFilters.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { Highlight, useTextSearch } from "./textSearch.tsx";
 
 /** Filtres « avec / sans » du catalogue ; le nombre de sources qu'on obtiendrait à côté de chaque choix. */
 function SourceFilters({
@@ -156,6 +157,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const [sources, setSources] = useState<SourceSummary[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const texts = useTextSearch(query);
   const [filters, setFilters] = useState<Filters>(readFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => sessionStorage.setItem(FILTERS_KEY, JSON.stringify(filters)), [filters]);
@@ -193,8 +195,8 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
   const shown = useMemo(() => {
     if (!sources) return [];
     const q = fold(query.trim());
-    return sources.filter((s) => matches(s, filters) && (!q || fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""} ${s.repositoryCode ?? ""}`).includes(q)));
-  }, [sources, query, filters]);
+    return sources.filter((s) => matches(s, filters) && (!q || fold(`${s.title} ${s.callNumber ?? ""} ${s.repository ?? ""} ${s.repositoryCode ?? ""}`).includes(q) || texts.hits.has(s.id)));
+  }, [sources, query, filters, texts.hits]);
 
   if (error) return <p className="error">{error}</p>;
   if (!sources) return <p className="hint">{t("common.loading")}</p>;
@@ -208,6 +210,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("sources.search")} aria-label={t("sources.search")} />
           <HelpButton topic="sources" />
         </label>
+        {texts.options}
         <SourceFilters
           sources={sources}
           filters={filters}
@@ -249,6 +252,11 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
                   {s.repositoryCode || s.repository || s.callNumber ? " · " : ""}
                   {t("sources.citations", { count: s.citations })}
                 </span>
+                {texts.hits.get(s.id)?.snippets.map((x, i) => (
+                  <span key={i} className="text-snippet">
+                    <Highlight text={x} words={texts.hits.get(s.id)!.words} />
+                  </span>
+                ))}
               </span>
               <span className="source-flags">
                 {s.hasTranscription && <abbr title={t("sources.flag.transcription")}>{flags.transcription}</abbr>}
@@ -273,6 +281,7 @@ export function SourcesScreen({ initialId, canEdit, onOpenPerson }: { initialId?
           <SourceView
             key={selectedId}
             id={selectedId}
+            words={texts.hits.get(selectedId)?.words}
             canEdit={canEdit}
             onOpenPerson={onOpenPerson}
             onOpenSource={setSelectedId}
@@ -313,6 +322,7 @@ function NewSource({ onCreated, onCancel }: { onCreated: (id: string) => void; o
 
 function SourceView({
   id,
+  words,
   canEdit,
   onOpenPerson,
   onOpenSource,
@@ -320,6 +330,8 @@ function SourceView({
   onDeleted,
 }: {
   id: string;
+  /** Mots cherchés, à surligner dans la transcription. */
+  words?: string[];
   canEdit: boolean;
   onOpenPerson: (id: string) => void;
   onOpenSource: (id: string) => void;
@@ -475,7 +487,9 @@ function SourceView({
       {source.transcription && (
         <section className="record-section">
           <h2>{t("source.transcription")}</h2>
-          <p className="pre">{source.transcription}</p>
+          <p className="pre">
+            <Highlight text={source.transcription} words={words} />
+          </p>
         </section>
       )}
       {source.notes && (

@@ -82,4 +82,6 @@ Puis :
 - [x] **Image d'acte envoyée par l'IA** (`upload_import_file`), avec accord sur le coût. Voir [ia-mcp.md](ia-mcp.md).
 - [x] **Saisie à partir de l'acte** : une seule page à côté de l'image, personnes ressemblantes proposées, liste à valider avant d'enregistrer, annulation en entier. Voir [saisie.md](saisie.md#saisir-un-acte-à-côté-de-son-image).
 - [x] **Recensements par foyer** : une ligne par personne, comparaison avec le recensement précédent (arrivées, départs), liens de parenté à cocher, foyers entiers proposés par l'IA et relus à côté de l'image. Voir [saisie.md](saisie.md#saisir-un-recensement-par-foyer).
+- [x] **Contexte historique** dans la chronologie, la frise et le récit, avec les faits d'histoire locale de l'utilisateur.
+- [x] **Recherche dans le texte des actes** et **variantes des noms de famille**.
 - [ ] Articles de presse en PDF (numéro entier) : ouvrir la bonne page et en tirer l'article.

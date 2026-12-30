@@ -23,15 +23,16 @@ interface Story {
   title: string;
   intro: string[];
   method: string[];
-  chapters: { title: string; sections: { personId: string; number: string; name: string; years: string; portraitId: string | null; paragraphs: { kind: "text" | "item" | "note"; runs: Run[] }[] }[] }[];
+  chapters: { title: string; sections: { personId: string; number: string; name: string; years: string; portraitId: string | null; paragraphs: { kind: "text" | "item" | "note" | "context"; runs: Run[] }[] }[] }[];
   questions: { personId: string; number: string; name: string; items: string[] }[];
   sources: { number: number; id: string; text: string; url: string | null; images: { id: string; mimeType: string }[] }[];
+  history: { title: string; years: string; source: string | null }[];
   people: ({ name: string; years: string } & Places)[];
   places: ({ name: string } & Places)[];
 }
 
 const SCOPES = ["ancestors", "paternal", "maternal", "descendants", "siblings", "person"] as const;
-const OPTIONS = ["portraits", "images", "notes", "questions", "index", "living", "private"] as const;
+const OPTIONS = ["portraits", "images", "history", "notes", "questions", "index", "living", "private"] as const;
 type Option = (typeof OPTIONS)[number];
 /** Images d'actes imprimées au plus : au-delà, la page devient trop lourde pour une tablette. */
 const MAX_IMAGES = 80;
@@ -40,7 +41,7 @@ const kept: { person: Person | null; scope: (typeof SCOPES)[number]; generations
   person: null,
   scope: "ancestors",
   generations: 4,
-  options: { portraits: true, images: false, notes: false, questions: true, index: true, living: false, private: false },
+  options: { portraits: true, images: false, history: true, notes: false, questions: true, index: true, living: false, private: false },
 };
 
 export function StoryScreen({ onOpenPerson, onOpenSource }: { onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
@@ -73,7 +74,7 @@ export function StoryScreen({ onOpenPerson, onOpenSource }: { onOpenPerson: (id:
     setError("");
     setMessage("");
     const flag = (o: Option) => (options[o] ? "1" : "0");
-    const query = new URLSearchParams({ personId: person.id, scope, generations: String(generations), lang: localeTag().slice(0, 2), living: flag("living"), private: flag("private"), notes: flag("notes"), questions: flag("questions") });
+    const query = new URLSearchParams({ personId: person.id, scope, generations: String(generations), lang: localeTag().slice(0, 2), living: flag("living"), private: flag("private"), notes: flag("notes"), questions: flag("questions"), history: flag("history") });
     try {
       const answer = await api<Story>("GET", `/api/story?${query}`);
       retouched.current = false;
@@ -297,6 +298,17 @@ function StoryPage({ story, options, links }: { story: Story; options: Record<Op
             <p key={s.id} className="story-source">
               {s.number}. {link(links ? () => links.onOpenSource(s.id) : undefined, s.text)}
               {s.url && <span className="story-url"> {s.url}</span>}
+            </p>
+          ))}
+        </section>
+      )}
+      {story.history.length > 0 && (
+        <section className="story-annex">
+          <h2>{t("story.history")}</h2>
+          {story.history.map((h, i) => (
+            <p key={i} className="story-source">
+              {h.years} · {h.title}
+              {h.source && <span className="story-url"> — {h.source}</span>}
             </p>
           ))}
         </section>

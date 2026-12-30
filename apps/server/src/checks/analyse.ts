@@ -10,6 +10,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { checkFamily, checkPerson, parseGedcomDate, sourceTitleParts, type CheckedPerson, type ConsistencyThresholds } from "@stemma84/core";
+import { surnameVariants, type Variants } from "../persons/surnames.ts";
 import { multipleBirths } from "../persons/births.ts";
 import { citationSubjects } from "../sources/titles.ts";
 import { duplicateSources } from "../sources/duplicates.ts";
@@ -232,7 +233,7 @@ export function analyse(db: DatabaseSync, thresholds: ConsistencyThresholds, mai
     if (list.length > 1) add({ code: "two_biological_families", category: "links", severity: "warning", personIds: [child], values: { count: list.length } });
   }
 
-  findDuplicates(persons, families, add);
+  findDuplicates(persons, families, surnameVariants(db), add);
   findIsolated(persons, families, mainPersonId, add);
   findUnrelatedCitations(db, add);
   for (const d of duplicateSources(db)) {
@@ -315,16 +316,16 @@ function findUnrelatedCitations(db: DatabaseSync, add: Add) {
 }
 
 /**
- * Doublons possibles : même nom et mêmes prénoms, et en plus même année de
+ * Doublons possibles : même nom (ou une variante confirmée) et mêmes prénoms, et en plus même année de
  * naissance, ou même année de décès, ou mêmes parents. Deux années de
  * naissance connues et différentes écartent le doublon (homonymes).
  */
-function findDuplicates(persons: Map<string, Person>, families: Family[], add: Add) {
+function findDuplicates(persons: Map<string, Person>, families: Family[], variants: Variants, add: Add) {
   const parentsOf = new Map<string, string>();
   for (const f of families) for (const c of f.children) parentsOf.set(c.id, f.partners.slice().sort().join("|") || f.id);
   const groups = new Map<string, Person[]>();
   for (const p of persons.values()) {
-    const name = `${fold(p.surname)}|${fold(p.given)}`;
+    const name = `${variants.key(p.surname)}|${fold(p.given)}`;
     if (name === "|" || !fold(p.given)) continue;
     groups.set(name, [...(groups.get(name) ?? []), p]);
   }
