@@ -76,12 +76,15 @@ interface Adding {
 
 export function TreeScreen({
   initialId,
+  initialMode,
   canEdit,
   isOwner,
   onOpenPerson,
 }: {
   /** Personne à centrer ; sans elle, l'individu principal. */
   initialId?: string;
+  /** Affichage à l'ouverture ; sans lui, le dernier choisi sur cet appareil. */
+  initialMode?: Mode;
   canEdit: boolean;
   /** Seul le propriétaire choisit l'individu principal. */
   isOwner: boolean;
@@ -106,7 +109,11 @@ export function TreeScreen({
   const [tree, setTree] = useState<TreeData | null>(null);
   /** Ce que l'arbre reçu montre (personne centrale, générations) : inchangé après une simple modification. */
   const [treeScene, setTreeScene] = useState("");
-  const [mode, setMode] = useState<Mode>(() => (MODES as readonly string[]).includes(localStorage.getItem(MODE_KEY) ?? "") ? (localStorage.getItem(MODE_KEY) as Mode) : "cards");
+  const [mode, setMode] = useState<Mode>(() => {
+    // Un affichage choisi ici puis quitté (fiche ouverte en plein écran) se retrouve avec Précédent.
+    const wanted = [history.state?.treeMode, initialMode, localStorage.getItem(MODE_KEY)];
+    return (wanted.find((m) => (MODES as readonly unknown[]).includes(m)) as Mode | undefined) ?? "cards";
+  });
   const [down, setDown] = useState(() => clamp(Number(localStorage.getItem(DOWN_KEY)) || 3, 1, MAX_DOWN));
   const wantsDown = mode === "hourglass" || mode === "descendants";
   const [span, setSpan] = useState(() => (SPANS.includes(Number(localStorage.getItem(SPAN_KEY))) ? Number(localStorage.getItem(SPAN_KEY)) : 240));
@@ -259,7 +266,7 @@ export function TreeScreen({
   const fullLayout = useMemo(() => {
     if (!fullDrawing) return null;
     // On part de la personne dont la fiche est ouverte, sinon de celle qui est au centre des autres vues.
-    const box = [panelRef.current, tree?.rootId, full?.refId].map((id) => fullDrawing.boxes.find((b) => b.id === id)).find(Boolean) ?? fullDrawing.boxes[0];
+    const box = [panelRef.current, rootId, tree?.rootId, full?.refId].map((id) => fullDrawing.boxes.find((b) => b.id === id)).find(Boolean) ?? fullDrawing.boxes[0];
     return { width: fullDrawing.width, height: fullDrawing.height, focus: { x: (box?.x ?? 0) + FULL_W / 2, y: (box?.y ?? 0) + FULL_H / 2 } };
   }, [fullDrawing]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Nombre de places de chaque personne dans la vue affichée. */
@@ -559,6 +566,7 @@ export function TreeScreen({
     setRelating(null);
     setMode(value);
     localStorage.setItem(MODE_KEY, value);
+    history.replaceState({ ...history.state, treeMode: value }, "");
   };
   const changeSpan = (value: number) => {
     setSpan(value);
@@ -873,7 +881,7 @@ export function TreeScreen({
       >
         <TreeLegend {...legend} symbol={symbols.union} />
         {fullDrawing && full && (
-          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId} symbols={symbols} details={details} marks={marks} path={path} ends={[relating?.a ?? null, relating?.b ?? null]} picking={picking} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
+          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId ?? (initialMode === "full" && !relating ? (rootId ?? null) : null)} symbols={symbols} details={details} marks={marks} path={path} ends={[relating?.a ?? null, relating?.b ?? null]} picking={picking} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
         )}
         <div className="tree-canvas" hidden={mode === "full"} style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           {fan && (

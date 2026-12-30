@@ -296,7 +296,7 @@ interface Props {
   onDeleted: () => void;
   /** Ouvre une source dans l'écran Sources. */
   onOpenSource?: (id: string) => void;
-  /** Ouvre l'arbre centré sur la personne (bouton « Arbre » ou touche A). */
+  /** Ouvre l'arbre complet centré sur la personne (bouton « Arbre complet » ou touche A). */
   onOpenTree?: (id: string) => void;
   /** Ouvre la chronologie filtrée sur cette personne. */
   onOpenChronology?: (id: string) => void;
@@ -803,7 +803,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           <Gauge states={record.gauge} />
           {onOpenTree && (
             <button className="secondary mode-button" onClick={() => onOpenTree(record.id)} title={t("record.treeHint")} aria-keyshortcuts="A">
-              <IconSitemap size={16} /> {t("nav.tree")}
+              <IconSitemap size={16} /> {t("record.tree")}
             </button>
           )}
           {onOpenChronology && (

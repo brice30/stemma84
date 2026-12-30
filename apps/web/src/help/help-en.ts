@@ -55,7 +55,7 @@ To link the person to their family, open the record and use the **Parents** and 
 - The **dot** before an event shows whether it is complete (filled), to complete (orange: hover to see what is missing) or empty.
 - On iPad, **holding the Apple Pencil over a name**, without touching the screen, shows a small card: years, birth, death, parents.
 - **Close family**, at the bottom right: a small tree, always in view as the record scrolls, of the parents, siblings, spouses and children. A click opens the relative's record without leaving the screen, and **Edit** mode stays on. Click the title to fold the box; your choice is kept.
-- Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
+- Relatives' names open their record; the **Whole tree** button (or the A key) opens the whole tree, centred on the person.
 - **“Related, degree 6”** on a union: the spouses share an ancestor. Click to see the relationship, the civil and canonical degrees, the inbreeding of the children and both lines. **“Crossing”**: both spouses are related to the main person, but not to each other.
 - **“Twins with…”** above the siblings leads to the other children of the same birth.
 

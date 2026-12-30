@@ -521,7 +521,7 @@ L'écran **Arbre** s'ouvre sur l'**individu principal** (le Sosa 1, voir plus ba
 - La **largeur de la fiche** se règle à la main : faites glisser la petite barre entre l'arbre et la fiche, à la souris ou au doigt (ou avec les flèches gauche et droite du clavier quand la barre est sélectionnée). Assez large, la fiche passe sur deux colonnes. Un double-clic sur la barre rend la largeur d'origine. Le choix est retenu sur l'appareil. Sur un écran étroit, la fiche reste sous l'arbre et prend toute la largeur.
 - **Personne précédente**, sous le nom de la personne centrale, revient à celle qui était au centre avant, autant de fois qu'il le faut ; la flèche à côté repart dans l'autre sens. Ces boutons apparaissent dès qu'on a changé de personne. Le parcours est retrouvé quand on revient d'une fiche ouverte en plein écran. Dans l'affichage complet, ils ramènent aux personnes regardées. Les flèches tout en haut de l'écran, elles, passent d'un écran à l'autre.
 - Après avoir navigué, le bouton **Individu principal** recentre l'arbre sur lui.
-- Depuis une fiche, le bouton **Arbre** ou la **touche A** ouvre l'arbre centré sur la personne. Par le menu, l'arbre part toujours de l'individu principal (ou de la première personne de la liste tant qu'il n'est pas choisi).
+- Depuis une fiche, le bouton **Arbre complet** ou la **touche A** ouvre l'[affichage complet](#laffichage-complet), centré sur la personne, qui ressort en surbrillance. Les autres affichages restent à un clic, centrés sur elle aussi. Par le menu, l'arbre part toujours de l'individu principal (ou de la première personne de la liste tant qu'il n'est pas choisi).
 
 ### Ajouter un proche depuis une carte
 

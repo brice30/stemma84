@@ -62,6 +62,7 @@ interface View {
   census?: boolean;
   /** Foyer de recensement proposé par l'IA, à relire sur la page de saisie. */
   proposalId?: string;
+  /** Arbre ouvert depuis la fiche de cette personne : affichage complet, centré sur elle. */
   treePersonId?: string;
   /** Chronologie filtrée sur une personne ou un lieu. */
   chronoPersonId?: string;
@@ -117,7 +118,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const canEditAll = canEdit && !user.branch;
   setLimitedToBranch(Boolean(user.branch));
   const openPerson = (id: string, edit = false) => go({ screen: "nav.people", personId: id, edit });
-  // Personne au centre de l'arbre quand on l'ouvre depuis une fiche ; par le menu, l'arbre part de l'individu principal.
+  // Depuis une fiche, l'arbre s'ouvre en affichage complet, centré sur la personne ; par le menu, l'arbre part de l'individu principal.
   const openTree = (id: string) => go({ screen: "nav.tree", treePersonId: id });
   const openScreen = (key: TextKey) => go({ screen: firstScreen(key) });
   const openSource = (id: string) => go({ screen: "nav.sources", sourceId: id });
@@ -237,7 +238,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.home":
         return <DashboardScreen key={treeVersion} role={user.role} onNavigate={(screen, options) => go({ screen, ...options })} onOpenPerson={openPerson} />;
       case "nav.tree":
-        return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id, edit) => openPerson(id, edit)} />;
+        return <TreeScreen key={`${treeVersion}-${treePersonId ?? ""}`} initialId={treePersonId} initialMode={treePersonId ? "full" : undefined} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id, edit) => openPerson(id, edit)} />;
       case "nav.chronology":
         return (
           <ChronologyScreen key={`${treeVersion}-${view.chronoPersonId ?? ""}-${view.chronoPlaceId ?? ""}`} initialPersonId={view.chronoPersonId} initialPlaceId={view.chronoPlaceId} onOpenPerson={openPerson} onOpenSource={openSource} />

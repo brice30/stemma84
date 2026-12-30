@@ -60,7 +60,7 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 - Le **point** devant un événement dit s'il est complet (plein), à compléter (orange : le survol dit ce qui manque) ou vide.
 - Sur iPad, l'**Apple Pencil approché d'un nom**, sans toucher l'écran, montre une petite carte : années, naissance, décès, parents.
 - **Famille proche**, en bas à droite : un petit arbre, toujours visible quand la fiche défile, des parents, des frères et sœurs, des conjoints et des enfants. Un clic ouvre la fiche du proche sans quitter l'écran, et le mode **Modifier** reste actif. Cliquez sur le titre pour replier l'encart ; le choix est retenu.
-- Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
+- Les noms des proches ouvrent leur fiche ; le bouton **Arbre complet** (ou la touche A) ouvre l'affichage complet de l'arbre, centré sur la personne.
 - **« Apparentés, 6e degré »** sur une union : les conjoints ont un ancêtre commun. Un clic montre le lien, les degrés civil et canonique, la consanguinité des enfants et les deux lignées. **« Croisement »** : les deux conjoints sont apparentés à l'individu principal, mais pas entre eux.
 - **« Jumeaux avec… »** au-dessus des frères et sœurs mène aux autres enfants de la même naissance.
 

@@ -8,6 +8,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.42.2
+
+- **De la fiche à l'arbre complet** : le bouton **Arbre** de la fiche devient **Arbre complet** (touche A). Il ouvre toujours l'affichage complet, centré sur la personne et avec elle en surbrillance, au lieu du dernier affichage utilisé.
+
 ## 0.42.1
 
 - **Dossier d'import** : en vérifiant un recensement ou en saisissant un acte, choisissez l'image parmi les fichiers du dossier d'import du serveur. Stemma84 propose le bon d'après son nom (même image que le lien, ou même cote, même vue et même année) : cliquez sur **C'est ce fichier**. Le même choix existe sur une source, sur un événement et dans le formulaire d'un nouvel événement.

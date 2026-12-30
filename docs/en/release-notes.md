@@ -6,6 +6,10 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.42.2
+
+- **From the record to the whole tree**: the record's **Tree** button is now **Whole tree** (A key). It always opens the whole tree, centred on the person and with them highlighted, instead of the last view used.
+
 ## 0.42.1
 
 - **Import folder**: when checking a census or entering a record, choose the image among the files of the server's import folder. Stemma84 suggests the right one from its name (same image as the link, or same call number, view and year): click **This is the file**. The same choice exists on a source, on an event and in a new event's form.
