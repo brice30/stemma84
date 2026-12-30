@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.39.4
+
+- **AI proposals**: buttons above the list show only one kind of proposal: censuses, images, events, sources… **Check all** takes only those displayed. The filter stays in place when you come back from checking a household.
+- **Proposals in order**: they are shown in the order to accept them, the first at the top; **Accept selection** follows the same order. A proposal that needs another says which, and can no longer be accepted too early. The AI can also propose a person and their events in one go.
+
 ## 0.39.3
 
 - **Tree**: after a change in the record on the right, the tree keeps your zoom and the place you were looking at, instead of going back to the standard zoom. The same goes for opening or closing the record.

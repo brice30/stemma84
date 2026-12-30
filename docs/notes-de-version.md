@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.39.4
+
+- **Propositions de l'IA** : des boutons au-dessus de la liste ne montrent qu'un genre de propositions : recensements, images, événements, sources… **Tout cocher** ne prend que celles qui sont affichées. Le filtre reste en place quand vous revenez de la vérification d'un foyer.
+- **Propositions dans l'ordre** : elles s'affichent dans l'ordre où les accepter, les premières en haut ; **Accepter la sélection** suit le même ordre. Une proposition qui en attend une autre dit laquelle, et ne peut plus être acceptée trop tôt. L'IA peut aussi proposer d'un coup une personne et ses événements.
+
 ## 0.39.3
 
 - **Arbre** : après une modification dans la fiche de droite, l'arbre garde votre zoom et l'endroit que vous regardiez, au lieu de revenir au zoom standard. De même quand vous ouvrez ou fermez la fiche.

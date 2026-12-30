@@ -830,7 +830,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       "propose_change",
       {
         title: "Proposer une modification",
-        description: `Enregistre une modification de l'arbre que l'utilisateur acceptera ou refusera dans Stemma84 (écran Propositions). Rien ne change avant son accord. Une proposition = une opération. Opérations et champs de \`fields\` :\n${help}`,
+        description: `Enregistre une modification de l'arbre que l'utilisateur acceptera ou refusera dans Stemma84 (écran Propositions). Rien ne change avant son accord. Une proposition = une opération. Envoyez-les dans l'ordre où elles doivent être acceptées : l'écran les montre ainsi. Pour porter sur une fiche qu'une autre proposition créera (la naissance d'une personne pas encore acceptée), donnez l'identifiant de cette proposition (proposal) à la place de targetId, personId, familyId, eventId, sourceId, placeId ou repositoryId : Stemma84 la fera accepter d'abord, puis mettra le vrai identifiant. Opérations et champs de \`fields\` :\n${help}`,
         inputSchema: {
           operation: z.enum(operations),
           targetId: z.string().optional().describe("Identifiant de ce qui est modifié (personne, événement, source…), pour les opérations qui en ont besoin"),

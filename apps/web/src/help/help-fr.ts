@@ -459,6 +459,10 @@ Quand une image proposée créerait un acte qui existe peut-être déjà, la car
 Quand un acte existe deux fois et que l'un est vide, l'IA peut proposer de le supprimer. Il faut confirmer deux fois : **Accepter** montre les deux actes côte à côte, puis **Oui, supprimer ce doublon** le supprime. Un acte qui contient encore quelque chose n'est jamais supprimé. **Accepter la sélection** laisse ces propositions de côté. La suppression s'annule dans **Suivi → Historique des modifications**.
 
 ## Plusieurs à la fois
+**Dans l'ordre** : les propositions s'acceptent de haut en bas, dans l'ordre où l'IA les a pensées. Quand l'une en demande une autre, elle dit laquelle (« À décider avant ») et ne s'accepte pas tant que l'autre attend.
+
+Au-dessus de la liste, des boutons ne montrent qu'un genre de propositions : **Recensements** (foyers à saisir, et tout ce qui touche un recensement), **Images**, **Événements**… avec leur nombre. **Tout cocher** ne prend alors que celles qui sont affichées.
+
 Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres. Vous pouvez changer d'écran pendant ce temps : le menu montre l'avancement (« 3/10 »). Ne fermez pas l'onglet avant la fin.
 
 ## Purger l'historique

@@ -1000,6 +1000,10 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .diff-kind.update { border-color: var(--accent, #1565c0); color: var(--accent, #1565c0); }
 .diff-kind.delete { border-color: var(--danger, #c62828); color: var(--danger, #c62828); }
 .proposal .form-buttons button svg { vertical-align: -3px; }
+.proposal-waits { margin: 6px 0; padding: 6px 10px; border-radius: 6px; background: var(--surface-muted); }
+.proposal-waits p { margin: 2px 0; }
+.proposal-waits svg { vertical-align: -3px; }
+.proposal-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
 .proposal-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 14px; position: sticky; top: 0; z-index: 2; }
 .proposal-bar label { display: flex; flex-direction: row; gap: 6px; align-items: center; margin-right: auto; }
 .proposal-bar button svg { vertical-align: -3px; }

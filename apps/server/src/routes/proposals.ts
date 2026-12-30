@@ -4,9 +4,12 @@
  *   POST /                 { operation, method, path, body, summary, reason, sourceId?, doubt? } :
  *                          enregistre une proposition (jeton « lecture et propositions » seulement) ;
  *                          sourceId : l'acte lu ; doubt : ce qui reste douteux dans la lecture
- *   GET  /?status=pending  les propositions, les plus récentes d'abord (propriétaire, éditeurs, jetons)
+ *   GET  /?status=pending  les propositions : celles à décider dans l'ordre où les accepter, avec ce
+ *                          que chacune attend (waitsFor, voir proposal-order.ts), puis les autres,
+ *                          les plus récentes d'abord (propriétaire, éditeurs, jetons)
  *   POST /:id/accept       applique la proposition (propriétaire, éditeurs) ; supprimer un acte en
- *                          double demande en plus { confirmed: true }, sinon confirmation_required
+ *                          double demande en plus { confirmed: true }, sinon confirmation_required ;
+ *                          proposal_waiting quand une autre doit être décidée avant
  *                          enter_census ne s'accepte pas ici (census_review_required) : le ménage se
  *                          relit et s'enregistre sur la page de saisie (routes/census.ts)
  *   GET  /:id/duplicate    pour delete_source : l'acte à supprimer et l'acte à garder, à comparer,
@@ -53,6 +56,7 @@ import { requestDatabase } from "../db/store.ts";
 import { memoryCopy } from "../privacy/reader-view.ts";
 import { lastChangeSeq } from "../sources/titles.ts";
 import { duplicateRefusal, sourceSummary } from "../sources/duplicates.ts";
+import { checkReferences, openProposals, orderProposals, resolveReferences } from "./proposal-order.ts";
 import { describe, describeChanges } from "./proposal-preview.ts";
 import { proposedHousehold } from "./census.ts";
 import { Invalid } from "./edit.ts";
@@ -113,7 +117,7 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
   // Suppression d'un doublon : l'acte montré est celui qui partirait.
   if (r.operation === "delete_source") id = duplicateId(path);
   if (!id) return null;
-  const s = db.prepare("SELECT id, title, call_number, view, url, transcription, repository_id FROM sources WHERE id = ? AND deleted_at IS NULL").get(decodeURIComponent(id));
+  const s = db.prepare("SELECT id, kind, title, call_number, view, url, transcription, repository_id FROM sources WHERE id = ? AND deleted_at IS NULL").get(decodeURIComponent(id));
   if (!s) return null;
   const images = db
     .prepare("SELECT id, mime_type FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position, created_at, rowid")
@@ -122,6 +126,7 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
   const repository = s.repository_id ? (db.prepare("SELECT name FROM repositories WHERE id = ?").get(String(s.repository_id))?.name as string | undefined) : undefined;
   return {
     id: String(s.id),
+    kind: String(s.kind),
     title: String(s.title),
     repository: repository ?? null,
     callNumber: (s.call_number as string | null) ?? null,
@@ -176,11 +181,15 @@ export const proposalRoutes =
       const b = (request.body ?? {}) as Record<string, unknown>;
       const operation = String(b.operation ?? "");
       const method = String(b.method ?? "");
-      const path = String(b.path ?? "");
+      let path = String(b.path ?? "");
       const summary = typeof b.summary === "string" ? b.summary.trim().slice(0, 300) : "";
       const reason = typeof b.reason === "string" ? b.reason.trim().slice(0, 4000) : "";
-      const body = b.body && typeof b.body === "object" && !Array.isArray(b.body) ? b.body : null;
+      let body = b.body && typeof b.body === "object" && !Array.isArray(b.body) ? (b.body as Record<string, unknown>) : null;
       if (!allowed(operation, method, path) || !body || !summary || !reason) return reply.code(400).send({ error: "invalid" });
+      // Elle porte peut-être sur ce qu'une autre proposition créera (ou vient de créer).
+      const referred = checkReferences(db(), path, body, request.user!.branch ? request.user!.id : null);
+      if (!referred) return reply.code(400).send({ error: "proposal_reference" });
+      ({ path, body } = referred);
       // L'arbre tel que le compte de cette IA le voit.
       const tree = treeSeenBy(request, store);
       if (request.user!.branch && (!branchMayPropose(method, path) || namesOutside(store.db, tree, path.split("/"), body, b.sourceId))) return reply.code(403).send({ error: "outside_branch" });
@@ -271,14 +280,19 @@ export const proposalRoutes =
       const rows = db()
         .prepare(
           `SELECT p.*, u.display_name AS author FROM proposals p LEFT JOIN users u ON u.id = p.user_id
-           WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.user_id = ?) ORDER BY p.status <> 'pending', p.created_at DESC LIMIT 3000`,
+           WHERE (? IS NULL OR p.status = ?) AND (? IS NULL OR p.user_id = ?) ORDER BY p.status NOT IN ('pending', 'failed'), p.created_at DESC LIMIT 3000`,
         )
         .all(status || null, status || null, mine, mine);
       // L'acte de chaque proposition se lit dans l'arbre tel que la personne le voit.
       const tree = store.db;
       // Les sources ne sont lues qu'une fois pour toute la liste.
       const finder = existingSourceFinder(tree);
-      return rows.map((r) => ({ ...row(r, tree, finder), author: r.user_id && r.user_id !== request.user!.id ? ((r.author as string | null) ?? null) : null }));
+      const { order, waitsFor } = orderProposals(db(), openProposals(db(), mine));
+      const rank = new Map(order.map((id, i) => [id, i]));
+      // Les décidées n'ont pas de rang : elles restent après, dans leur ordre (tri stable).
+      const place = (r: Record<string, unknown>) => rank.get(String(r.id)) ?? rank.size;
+      rows.sort((a, b) => place(a) - place(b));
+      return rows.map((r) => ({ ...row(r, tree, finder), waitsFor: waitsFor.get(String(r.id)) ?? [], author: r.user_id && r.user_id !== request.user!.id ? ((r.author as string | null) ?? null) : null }));
     });
 
     app.post<{ Params: { id: string } }>("/:id/accept", async (request, reply) => {
@@ -292,6 +306,8 @@ export const proposalRoutes =
       if (p.operation === "enter_census") return reply.code(409).send({ error: "census_review_required" });
       // Un acte supprimé se confirme deux fois, après comparaison : jamais d'un seul geste, ni dans un lot.
       if (p.operation === "delete_source" && (request.body as { confirmed?: unknown } | null)?.confirmed !== true) return reply.code(409).send({ error: "confirmation_required" });
+      // Une autre doit être décidée avant : rien n'est essayé, celle-ci reste telle quelle.
+      if (orderProposals(db(), openProposals(db(), request.user!.branch ? request.user!.id : null)).waitsFor.has(p.id)) return reply.code(409).send({ error: "proposal_waiting" });
       // L'acte à créer est peut-être déjà dans l'arbre : la personne dit laquelle prendre, ou d'en créer une autre.
       let payload = p.body;
       const existing = existingFor(treeSeenBy(request, store), p.operation, p.body);
@@ -322,6 +338,7 @@ export const proposalRoutes =
         db()
           .prepare("UPDATE proposals SET status = ?, decided_at = ?, decided_by = ?, result = ? WHERE id = ?")
           .run(ok ? "accepted" : "failed", new Date().toISOString(), request.user!.username, JSON.stringify(result), p.id);
+        if (ok) resolveReferences(db(), p, result);
         audit(db(), {
           action: ok ? "proposal_accepted" : "proposal_failed",
           userId: request.user!.id,

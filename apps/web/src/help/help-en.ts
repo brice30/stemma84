@@ -446,6 +446,10 @@ When a proposed image would create a record that may already exist, the card sho
 When a record exists twice and one of them is empty, the AI can propose deleting it. You confirm twice: **Accept** shows the two records side by side, then **Yes, delete this duplicate** deletes it. A record that still holds something is never deleted. **Accept selection** leaves these proposals aside. The deletion can be undone in the change history.
 
 ## Several at once
+**In order**: proposals are accepted from top to bottom, in the order the AI thought of them. When one needs another, it says which (“To be decided first”) and cannot be accepted while the other is waiting.
+
+Above the list, buttons show only one kind of proposal: **Censuses** (households to enter, and anything concerning a census), **Images**, **Events**… with their number. **Check all** then takes only those displayed.
+
 Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others. You can switch screens meanwhile: the menu shows the progress (“3/10”). Do not close the tab before the end.
 
 ## Purging the history

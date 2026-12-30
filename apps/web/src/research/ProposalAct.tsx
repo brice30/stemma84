@@ -20,6 +20,8 @@ import { fileUrl, opensAsFile, Viewer, type SourceImage } from "../sources/Sourc
 
 export interface ProposalActInfo {
   id: string;
+  /** Genre de la source (civil, parish, census…). */
+  kind: string;
   title: string;
   repository: string | null;
   callNumber: string | null;

@@ -587,8 +587,8 @@ describe("serveur MCP", () => {
       arguments: { operation: "move_image", targetId: second, fields: { sourceId: other }, summary: "Déplacer la vue 14", reason: "Essai" },
     });
     expect(move.isError).toBeFalsy();
-    // Dans l'ordre où elles ont été faites (la liste montre les plus récentes en premier).
-    for (const p of ((await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[]).reverse())
+    // Dans l'ordre où elles ont été faites (la liste les montre ainsi).
+    for (const p of ((await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[]))
       expect([p.operation, (await owner.request("POST", `/api/proposals/${p.id}/accept`, {})).json]).toEqual([p.operation, expect.objectContaining({ ok: true })]);
     expect(JSON.parse(textOf(await client.callTool({ name: "check_image_order", arguments: {} })))).toEqual([]);
     expect((await owner.request("GET", `/api/sources/${other}`)).json.images.map((i: { id: string }) => i.id)).toEqual([second]);
@@ -823,7 +823,7 @@ describe("serveur MCP", () => {
     for (const given of ["Anne", "Paul", "Rose"])
       await client.callTool({ name: "propose_change", arguments: { operation: "create_person", fields: { given, surname: "Fictif", sex: "U" }, summary: `Ajouter ${given}`, reason: "Essai" } });
     await client.close();
-    const [rose, paul, anne] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    const [anne, paul, rose] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
     await owner.request("POST", `/api/proposals/${anne!.id}/accept`, {});
     await owner.request("POST", `/api/proposals/${paul!.id}/reject`, {});
 
@@ -856,7 +856,7 @@ describe("serveur MCP", () => {
     });
     const missingTarget = await client.callTool({ name: "propose_change", arguments: { operation: "update_person", fields: {}, summary: "Sans cible", reason: "Essai" } });
     expect(missingTarget.isError).toBe(true);
-    const [burial, job] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[];
+    const [job, burial] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; operation: string }[];
     expect(burial!.operation).toBe("create_event");
     const failed = await owner.request("POST", `/api/proposals/${burial!.id}/accept`, {});
     expect(failed.json.error).toBe("date_unreadable");

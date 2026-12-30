@@ -251,6 +251,8 @@ The instructions Stemma84 gives Claude are now short; the details (images, resea
 - **Accept** applies the change with your account, exactly like typing it yourself: same checks (an unreadable date is refused), versioned and logged.
 - If Stemma84 refuses the entry, the proposal is marked **to review** with the reason: you can try again (after correcting the record) or reject it.
 - **Reject** sets it aside; it stays visible among the proposals already handled. The assistant sees what became of its proposals and avoids making them again.
+- **In order**: proposals are accepted from top to bottom, in the order the AI thought of them. When one needs another, it says which (“To be decided first”) and cannot be accepted while the other is waiting.
+- **Filter**: above the list, buttons show only one kind of proposal: **Censuses** (households to enter, and anything concerning a census), **Images**, **Events**… with their number. **Check all** then takes only those displayed.
 - **Several at once**: tick proposals (or **Check all**), then **Accept selection** or **Reject selection**. They are applied one after the other; those Stemma84 refuses are marked "to review" without stopping the others.
   - **The batch goes on if you change screens**: the menu shows its progress ("3/10") next to AI proposals, and the screen picks up where it is when you come back.
   - Closing or reloading the tab during the batch asks for confirmation, because the rest would not be sent; what is already accepted stays so. Just start the batch again afterwards.

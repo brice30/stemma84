@@ -21,6 +21,12 @@
  * ouvre la page de saisie préremplie, et c'est son enregistrement qui l'accepte.
  * Un lot laisse ces trois sortes de propositions de côté.
  *
+ * Des pastilles filtrent par genre (recensements, images…, proposalKinds.ts) ; « Tout
+ * cocher » ne prend que ce qui est affiché.
+ *
+ * La liste suit l'ordre où accepter (calculé par le serveur, proposal-order.ts). Une
+ * proposition qui en attend une autre dit laquelle, et ne s'accepte pas avant.
+ *
  * Chaque proposition montre ce qu'elle fait (phrase de l'IA), pourquoi (l'acte
  * ou le raisonnement), l'acte lui-même (vignette, lien, visionneuse avec la
  * transcription ; ProposalAct) et ce qui reste douteux dans la lecture, qui l'a faite (nom du jeton) et le détail des champs.
@@ -30,7 +36,7 @@
  */
 import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useState } from "react";
-import { IconCheck, IconEye, IconEyeOff, IconListCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
+import { IconCheck, IconClock, IconEye, IconEyeOff, IconListCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
 import { ProposalAct, type ProposalActInfo } from "./ProposalAct.tsx";
 import { DuplicateCompare } from "./DuplicateCompare.tsx";
@@ -39,6 +45,7 @@ import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { PROPOSAL_KINDS, proposalKind, readKind, saveKind, type ProposalKind } from "./proposalKinds.ts";
 import { clearProposalBatch, runProposalBatch, useProposalBatch, decideProposal } from "./proposalBatch.ts";
 
 /** Choix « créer un nouvel acte ». */
@@ -61,6 +68,8 @@ interface Proposal {
   act: ProposalActInfo | null;
   /** Sources qui sont peut-être déjà l'acte que la proposition créerait. */
   existing: ExistingSource[];
+  /** Propositions à décider avant celle-ci ; « rejected » : refusée, ce qu'elle devait créer n'existera pas. */
+  waitsFor: { id: string; summary: string; rejected: boolean }[];
   status: "pending" | "accepted" | "rejected" | "failed";
   createdAt: string;
   decidedAt: string | null;
@@ -139,6 +148,14 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [kind, setKind] = useState<ProposalKind | null>(readKind);
+  const changeKind = (next: ProposalKind | null) => {
+    setKind(next);
+    saveKind(next);
+    // Rien ne reste coché hors de vue.
+    setSelected(new Set());
+    setLeftAside(0);
+  };
   /** Suppression d'un doublon en attente de sa seconde confirmation. */
   const [comparing, setComparing] = useState<string | null>(null);
   /** Acte choisi quand il existe peut-être déjà : sa source, ou NEW pour en créer une. */
@@ -203,7 +220,13 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
   };
 
   if (!list) return <p>{t("common.loading")}</p>;
-  const open = list.filter((p) => p.status === "pending" || p.status === "failed");
+  const allOpen = list.filter((p) => p.status === "pending" || p.status === "failed");
+  const matches = (p: Proposal) => kind === null || proposalKind(p) === kind;
+  const open = allOpen.filter(matches);
+  const counts = new Map<ProposalKind, number>();
+  for (const p of allOpen) counts.set(proposalKind(p), (counts.get(proposalKind(p)) ?? 0) + 1);
+  // Le genre choisi reste proposé quand il n'y en a plus, pour pouvoir en sortir.
+  const kinds = PROPOSAL_KINDS.filter((k) => counts.has(k) || k === kind);
   const working = busy !== null || progress !== null;
   const allChecked = open.length > 0 && open.every((p) => selected.has(p.id));
   const toggle = (id: string) =>
@@ -214,10 +237,13 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
       return next;
     });
   const count = open.filter((p) => selected.has(p.id)).length;
-  const done = list.filter((p) => p.status === "accepted" || p.status === "rejected");
+  const done = list.filter((p) => (p.status === "accepted" || p.status === "rejected") && matches(p));
 
   const card = (p: Proposal) => {
-    const person = personOf(p);
+    const target = personOf(p);
+    // La personne n'existe pas encore quand c'est une autre proposition qui la crée.
+    const person = p.waitsFor.some((w) => w.id === target) ? null : target;
+    const waiting = p.waitsFor.length > 0;
     const failed = p.status === "failed";
     const resultError = failed ? (p.result as { error?: string } | null)?.error : undefined;
     return (
@@ -233,6 +259,15 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
           )}
           <span className={`proposal-status status-${p.status}`}>{t(`proposals.status.${p.status}` as TextKey)}</span>
         </div>
+        {waiting && (
+          <div className="proposal-waits">
+            {p.waitsFor.map((w) => (
+              <p key={w.id}>
+                <IconClock size={16} aria-hidden="true" /> {t(w.rejected ? "proposals.waitsRejected" : "proposals.waitsFor", { summary: w.summary })}
+              </p>
+            ))}
+          </div>
+        )}
         <p className="proposal-reason">{p.reason}</p>
         <ProposalAct act={p.act} doubt={p.doubt} open={p.status === "pending" || failed} />
         <p className="hint">
@@ -260,7 +295,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
             <IconPhoto size={16} /> {t("proposals.showImage")}
           </a>
         )}
-        {previewing.has(p.id) && (p.status === "pending" || failed) && <ProposalPreview id={p.id} />}
+        {previewing.has(p.id) && !waiting && (p.status === "pending" || failed) && <ProposalPreview id={p.id} />}
         <details>
           <summary>{t("proposals.details")}</summary>
           <table className="table proposal-fields">
@@ -302,18 +337,18 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
           {canEdit && (p.status === "pending" || failed) && comparing !== p.id && (
             <>
               {p.operation === "enter_census" ? (
-                <button className="primary" disabled={working} onClick={() => onOpenCensus(p.id, typeof p.body.sourceId === "string" ? p.body.sourceId : undefined, p.body.otherHousehold === true)}>
+                <button className="primary" disabled={working || waiting} onClick={() => onOpenCensus(p.id, typeof p.body.sourceId === "string" ? p.body.sourceId : undefined, p.body.otherHousehold === true)}>
                   <IconListCheck size={16} /> {t("proposals.openCensus")}
                 </button>
               ) : (
-                <button className="primary" disabled={working || (p.existing.length > 0 && !chosen[p.id])} onClick={() => void decide(p, "accept")}>
+                <button className="primary" disabled={working || waiting || (p.existing.length > 0 && !chosen[p.id])} onClick={() => void decide(p, "accept")}>
                   <IconCheck size={16} /> {failed ? t("proposals.retry") : t("proposals.accept")}
                 </button>
               )}
               <button className="secondary" disabled={working} onClick={() => void decide(p, "reject")}>
                 <IconX size={16} /> {t("proposals.reject")}
               </button>
-              {p.operation !== "enter_census" && (
+              {p.operation !== "enter_census" && !waiting && (
                 <button className="secondary" onClick={() => togglePreview(p.id)} title={t("proposals.previewHint")}>
                   {previewing.has(p.id) ? <IconEyeOff size={16} /> : <IconEye size={16} />} {previewing.has(p.id) ? t("proposals.hidePreview") : t("proposals.preview")}
                 </button>
@@ -341,6 +376,15 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
         {t("nav.proposals")} <HelpButton topic="proposals" />
       </h1>
       <p className="hint">{t("proposals.intro")}</p>
+      {(kinds.length > 1 || kind !== null) && (
+        <div className="proposal-kinds" role="group" aria-label={t("proposals.filter")}>
+          {[null, ...kinds].map((k) => (
+            <button key={k ?? "all"} type="button" className={`chip filter-chip${kind === k ? " on" : ""}`} aria-pressed={kind === k} disabled={working} onClick={() => changeKind(k)}>
+              {t(`proposals.kind.${k ?? "all"}` as TextKey)} <span className="filter-count">{k ? (counts.get(k) ?? 0) : allOpen.length}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {canEdit && open.length > 1 && (
         <div className="proposal-bar card">
           <label>
@@ -377,7 +421,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
             ))}
         </div>
       )}
-      {open.length === 0 ? <p className="card empty">{t("proposals.none")}</p> : <ul className="proposal-list">{open.map(card)}</ul>}
+      {open.length === 0 ? <p className="card empty">{t(kind !== null && allOpen.length > 0 ? "proposals.noneOfKind" : "proposals.none")}</p> : <ul className="proposal-list">{open.map(card)}</ul>}
       {done.length > 0 && (
         <>
           <p className="proposal-history">

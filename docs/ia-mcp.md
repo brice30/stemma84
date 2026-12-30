@@ -245,6 +245,8 @@ Les consignes que Stemma84 donne à Claude sont désormais courtes ; le détail 
 - **Accepter** applique la modification avec votre compte, exactement comme une saisie à la main : mêmes contrôles (une date illisible est refusée), modification versionnée et inscrite au journal.
 - Si Stemma84 refuse la saisie, la proposition passe **« à revoir »** avec la raison : vous pouvez la réessayer (après avoir corrigé la fiche) ou la refuser.
 - **Refuser** l'écarte ; elle reste visible dans « propositions déjà traitées ». L'assistant voit le sort de ses propositions et évite de les refaire.
+- **Dans l'ordre** : les propositions s'acceptent de haut en bas, dans l'ordre où l'IA les a pensées. Quand l'une en demande une autre, elle dit laquelle (« À décider avant ») et ne s'accepte pas tant que l'autre attend.
+- **Filtrer** : au-dessus de la liste, des boutons ne montrent qu'un genre de propositions : **Recensements** (foyers à saisir, et tout ce qui touche un recensement), **Images**, **Événements**… avec leur nombre. **Tout cocher** ne prend alors que celles qui sont affichées.
 - **Plusieurs à la fois** : cochez des propositions (ou **Tout cocher**), puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles que Stemma84 refuse passent « à revoir » sans arrêter les autres.
   - **Le lot continue si vous changez d'écran** : le menu montre son avancement (« 3/10 ») à côté de Propositions de l'IA, et l'écran reprend où il en est quand vous y revenez.
   - Fermer ou recharger l'onglet pendant le lot demande confirmation, car la suite ne serait pas envoyée ; ce qui est déjà accepté le reste. Relancez simplement le lot ensuite.
