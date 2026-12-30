@@ -210,7 +210,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   const places = new Map(all("places").map((p) => [s(p.id), p]));
   const citations = shownCitations.filter((c) => sourceSet.has(s(c.source_id)));
   const notes = [...all("notes"), ...conclusionNotes(all("conclusions"), all("sources")), ...censusNotes(all("census_households"), all("census_lines"), hiddenSet, options.hiddenPersons ? now.getFullYear() - 100 : null)].filter((n) => visible(n) && !ownerHidden(n) && (n.kind === "research" ? on("research") : on("notes")));
-  const research = on("research") ? all("research_tasks").filter((r) => (r.status === "todo" || r.status === "in_progress") && !ownerHidden(r)) : [];
+  const research = on("research") ? all("research_tasks").filter((r) => (r.status === "todo" || r.status === "in_progress") && visible(r) && !ownerHidden(r)) : [];
   const media = on("media") ? all("media") : [];
   const written = new Set<string>();
   const mediaFile = (row: Row) => {

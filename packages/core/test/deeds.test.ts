@@ -12,6 +12,19 @@ describe("montants des actes", () => {
     expect(said("120 livres tournois")).toBe("120 livres");
     expect(said("cent livres")).toBeNull();
     expect(said("45 livres et 25 sols")).toBe("46 livres 5 sous");
+    expect(said("1200 livres t.")).toBe("1 200 livres");
+    expect(said("400 # 10 s")).toBe("400 livres 10 sous");
+  });
+  it("lit moins d'une livre et moins d'un franc", () => {
+    expect(said("15 sous 6 deniers")).toBe("15 sous 6 deniers");
+    expect(said("40 sols")).toBe("2 livres");
+    expect(said("8 deniers")).toBe("8 deniers");
+    expect(said("50 centimes")).toBe("0,50 francs");
+  });
+  it("compte une valeur approximative, en le disant", () => {
+    expect(parseMoney("environ 300 francs")).toEqual({ unit: "francs", minor: 30000, about: true });
+    expect(parseMoney("300 francs environ")).toEqual({ unit: "francs", minor: 30000, about: true });
+    expect(deedTotals([{ kind: "land", amount: "env. 10 livres" }, { kind: "land", amount: "5 livres" }]).sums).toEqual([{ unit: "livres", assets: "15 livres", debts: null, net: "15 livres", about: true }]);
   });
   it("lit les francs et les euros", () => {
     expect(said("1.250 francs")).toBe("1 250 francs");
@@ -21,7 +34,7 @@ describe("montants des actes", () => {
     expect(said("1 234 567 francs")).toBe("1 234 567 francs");
   });
   it("refuse ce qu'elle ne comprend pas, plutôt que de compter faux", () => {
-    for (const s of ["", "3 écus", "environ 200 francs", "200", "200 francs par an", "10 francs 5 sous", "12 34 francs"]) expect(parseMoney(s), s).toBeNull();
+    for (const s of ["", "3 écus", "200", "200 francs par an", "10 francs 5 sous", "12 34 francs"]) expect(parseMoney(s), s).toBeNull();
   });
   it("additionne par monnaie, retire les dettes et dit ce qui n'est pas compté", () => {
     const total = deedTotals([

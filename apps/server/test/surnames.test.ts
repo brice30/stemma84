@@ -124,5 +124,10 @@ describe("recherche dans le texte des actes", () => {
     expect((await search("dupont", true)).map((h) => h.id)).toEqual([a, b]);
     await link("FABRE", "LEFEBVRE");
     expect((await search("fabre")).map((h) => h.id)).toEqual([c]);
+    // Un nom en plusieurs mots, sans guillemets ; les autres mots comptent toujours.
+    const d = await source("Acte D", "Anne LEFEBURE, fileuse");
+    await link("LE FEVRE", "LEFEBURE");
+    for (const q of ["Le Fèvre", '"le fevre"', "anne le fevre", "le fevre fileuse"]) expect((await search(q)).map((h) => h.id), q).toEqual([d]);
+    expect(await search("le fevre meunier")).toEqual([]);
   });
 });

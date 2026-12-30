@@ -22,6 +22,8 @@ interface Contribution {
   contact: string | null;
   status: "pending" | "accepted" | "refused";
   result: "note" | "research" | "none" | null;
+  /** Ce qui en a déjà été tiré et existe encore. */
+  kept: "note" | "research" | null;
   createdAt: string;
   person: { id: string; name: string } | null;
   personLabel: string | null;
@@ -142,12 +144,14 @@ function Pending({ contribution: c, act, onOpenPerson }: { contribution: Contrib
         personId: person?.id ?? c.person?.id,
         text,
         isPrivate,
-        title: t("contributions.noteTitle", { name: c.sender, date: formatDateTime(c.createdAt) }),
+        title: // Une note que les visiteurs liront ne nomme pas l'expéditeur.
+          t(kind === "note" && !isPrivate ? "contributions.noteTitleOpen" : "contributions.noteTitle", { name: c.sender, date: formatDateTime(c.createdAt) }),
       }),
     );
   return (
     <article className="card">
       <Message contribution={c} onOpenPerson={onOpenPerson} />
+      {c.kept && <p className="notice">{t(`contributions.kept.${c.kept}`)}</p>}
       {as ? (
         <form
           className="edit-form"
@@ -172,6 +176,7 @@ function Pending({ contribution: c, act, onOpenPerson }: { contribution: Contrib
               {t("contributions.private")}
             </label>
           )}
+          {as === "research" && <p className="hint">{t("contributions.researchPrivate")}</p>}
           <div className="form-buttons">
             <button className="primary" disabled={busy || (!c.person && !person)}>
               {t(as === "note" ? "contributions.saveNote" : "contributions.saveResearch")}
@@ -183,12 +188,16 @@ function Pending({ contribution: c, act, onOpenPerson }: { contribution: Contrib
         </form>
       ) : (
         <div className="form-buttons">
-          <button className="primary" disabled={busy} onClick={() => setAs("note")}>
-            <IconNote size={16} /> {t("contributions.keepNote")}
-          </button>
-          <button className="secondary" disabled={busy} onClick={() => setAs("research")}>
-            <IconZoomQuestion size={16} /> {t("contributions.toResearch")}
-          </button>
+          {!c.kept && (
+            <>
+              <button className="primary" disabled={busy} onClick={() => setAs("note")}>
+                <IconNote size={16} /> {t("contributions.keepNote")}
+              </button>
+              <button className="secondary" disabled={busy} onClick={() => setAs("research")}>
+                <IconZoomQuestion size={16} /> {t("contributions.toResearch")}
+              </button>
+            </>
+          )}
           <button className="secondary" disabled={busy} onClick={() => void accept("none")} title={t("contributions.doneHint")}>
             <IconCheck size={16} /> {t("contributions.done")}
           </button>

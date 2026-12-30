@@ -8,6 +8,21 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.49.0
+
+- **Journal des recherches de l'IA** : votre assistant note ce qu'il a cherché, où et avec quel résultat, puis le relit avant de chercher à nouveau. Il ne refait plus deux fois la même recherche.
+- **Du nouveau depuis** : pour chaque recherche, Stemma84 dit ce que l'arbre a appris ensuite sur la personne et ses proches. Si cela change la recherche, l'IA peut la recommencer, en disant pourquoi.
+- Vous voyez ce journal dans **Suivi → Dépouillements → Par l'IA**, et pouvez en effacer une ligne. L'accès de l'IA doit permettre les propositions.
+
+## 0.48.1
+
+- **Messages de la famille** : une recherche créée d'après un message est maintenant **privée**. Les liens de partage et les lecteurs n'en voient plus ni le texte, ni le nom de l'expéditeur. Celles déjà créées le deviennent aussi.
+- **Recherche privée** : la case existe désormais pour toute recherche, dans **Suivi → Recherches**.
+- **Remettre à lire** : un message déjà gardé ne crée plus une seconde note. L'écran dit que la première existe toujours.
+- **Récits enregistrés** : une personne sortie de l'arbre puis revenue n'est plus racontée deux fois.
+- **Recherche dans les actes** : un nom en plusieurs mots (LE FEVRE) trouve ses variantes sans guillemets.
+- **Actes notariés** : le total compte aussi « 15 sous 6 deniers », « 50 centimes » et « environ 300 francs », en signalant qu'une valeur est approximative.
+
 ## 0.48.0
 
 - **« Je sais quelque chose »** : depuis un lien de partage ou un compte lecteur, la famille peut vous écrire ce qu'elle sait sur une personne. À permettre pour chaque accès dans **Réglages → Comptes et partage** (fermé au départ).

@@ -42,6 +42,17 @@ function parse(db: DatabaseSync, q: string, near: boolean): Term[] {
   const asIs = (word: string) => (key: string) => key === word || (word.length >= 3 && key.startsWith(word));
   const exact = (word: string) => (key: string) => key === word;
   const terms: Term[] = [];
+  /** Mots tapés sans guillemets, qui se suivent : « Le Fèvre » peut être un nom à variantes. */
+  let run: { words: string[]; term: Term }[] = [];
+  const endRun = () => {
+    for (let from = 0; from < run.length; from++)
+      for (let to = from + 1; to < Math.min(run.length, from + 5); to++) {
+        const name = run.slice(from, to + 1);
+        // La variante vaut pour chacun de ces mots ; les mots eux-mêmes se cherchent toujours séparément.
+        for (const v of variants.of(name.flatMap((r) => r.words).join(" "))) for (const { term } of name) term.push(tokens(v).map((t) => exact(t.key)));
+      }
+    run = [];
+  };
   for (const m of q.matchAll(/["«“]([^"»”]+)["»”]|([^\s"«»“”]+)/g)) {
     const words = tokens(m[1] ?? m[2]!).map((t) => t.key);
     if (!words.length) continue;
@@ -54,8 +65,12 @@ function parse(db: DatabaseSync, q: string, near: boolean): Term[] {
         return ok;
       };
     };
-    terms.push([words.map(near ? close : asIs), ...variants.of(words.join(" ")).map((v) => tokens(v).map((t) => exact(t.key)))]);
+    const term: Term = [words.map(near ? close : asIs), ...variants.of(words.join(" ")).map((v) => tokens(v).map((t) => exact(t.key)))];
+    terms.push(term);
+    if (m[1] === undefined) run.push({ words, term });
+    else endRun();
   }
+  endRun();
   return terms;
 }
 

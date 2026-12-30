@@ -158,7 +158,18 @@ describe("comparaison avec l'arbre", () => {
     expect(change.kind).toBe("removed");
     const taken = takeNew(w, change, now, options);
     expect(order(taken.nodes)).toEqual([ids.paul, ids.guy]);
-    expect(keepMine(w, change, now).facts[ids.rose]).toBeUndefined();
+    const kept = keepMine(w, change, now);
+    expect(storyChanges(kept.nodes, kept.facts, now).map((c) => c.personId)).not.toContain(ids.rose);
+    // Elle revient : son passage est comparé, jamais écrit une seconde fois.
+    const last = (await owner.request("GET", "/api/revisions")).json.revisions[0];
+    await post(`/api/revisions/${last.id}/undo`, {});
+    const back = await story();
+    const { [ids.rose]: _lost, ...older } = kept.facts;
+    for (const [facts, retouched] of [[kept.facts, false], [older, true]] as const) {
+      const again = storyChanges(kept.nodes, facts, back).find((c) => c.personId === ids.rose)!;
+      expect(again).toMatchObject({ kind: "changed", retouched });
+      expect(order(takeNew({ nodes: kept.nodes, facts }, again, back, options).nodes)).toEqual(order(w.nodes));
+    }
     const without = takeNew(w, { ...change, personId: ids.guy }, now, options).nodes;
     expect(storyChanges(without, w.facts, now).map((c) => c.personId)).not.toContain(ids.guy);
   });

@@ -362,7 +362,15 @@ Tapez la commune ou le nom cherché, puis choisissez un type d'acte et une **ann
 Les **Recherches** disent ce qu'il reste à trouver pour une personne. Le journal dit ce qui a été lu, registre par registre. Il n'est rattaché à aucune personne, ne passe pas dans l'export GEDCOM et n'est pas montré aux lecteurs ni aux comptes limités à une branche.
 
 ## Avec Claude
-Si vous avez branché un assistant, il lit ce journal avant de vous conseiller un registre, et peut proposer d'y ajouter ou d'y compléter une ligne : elle attend votre accord dans **Propositions de l'IA**.`,
+Si vous avez branché un assistant, il lit ce journal avant de vous conseiller un registre, et peut proposer d'y ajouter ou d'y compléter une ligne : elle attend votre accord dans **Propositions de l'IA**.
+
+## Les recherches de l'IA
+L'onglet **Par l'IA** montre ce que l'assistant a cherché lui-même : pour qui, où, avec quels mots, et le résultat. Il le note seul, sans vous demander d'accord, car rien n'entre dans l'arbre.
+- Avant de chercher, il relit ce journal et ne refait pas la même recherche.
+- **Du nouveau depuis** : ce que l'arbre a appris ensuite sur la personne et ses proches (date, parent, acte…). Si cela change la recherche, il peut la recommencer, et dit pourquoi.
+- Pour qu'il en refasse une, demandez-le-lui, ou effacez la ligne avec la corbeille.
+
+Son accès doit permettre les propositions ; avec un accès en lecture seule, il lit ce journal sans pouvoir y écrire.`,
   "help.roadmap.title": "La feuille de route",
   "help.roadmap.body": `Vos recherches **à faire** et **en cours**, rangées pour une visite aux archives : par **dépôt**, puis par **commune** et par **registre**.
 
@@ -517,11 +525,11 @@ Un lien déjà envoyé suit votre choix : inutile d'en créer un autre.
 ## Lire et décider
 Les messages vous attendent dans **Suivi → Messages**, avec leur nombre dans le menu. Pour chacun :
 - **Garder en note** : ajoute une note à la fiche, avec le nom et la date. Vous pouvez reprendre le texte avant. La note est privée, sauf si vous décochez la case.
-- **À vérifier : créer une recherche** : un souvenir de famille est une piste. Il va dans vos recherches, à confirmer par un acte.
+- **À vérifier : créer une recherche** : un souvenir de famille est une piste. Il va dans vos recherches, à confirmer par un acte. Cette recherche est privée : les visiteurs ne la voient pas.
 - **Déjà traité** : vous avez corrigé la fiche vous-même.
 - **Refuser** : le message est écarté. L'expéditeur n'en est pas averti.
 
-Les messages traités restent en bas de la page. **Remettre à lire** les fait revenir ; **Effacer** les supprime pour de bon, avec le nom et le contact.
+Les messages traités restent en bas de la page. **Remettre à lire** les fait revenir (la note ou la recherche déjà créée reste) ; **Effacer** les supprime pour de bon, avec le nom et le contact.
 
 ## Ce qui protège l'arbre
 - **Du texte seulement** : aucun fichier ne peut être envoyé. Pour une photo, la personne la décrit et vous lui répondez.

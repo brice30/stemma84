@@ -94,7 +94,7 @@ const SHOTS = {
   research: [[0, "recherches", "Les recherches à faire", "Research to do"]],
   entourage: [[0, "entourage", "Un témoin qui revient d'un acte à l'autre", "A witness who comes back from one record to the next"]],
   roadmap: [[0, "feuille-de-route", "Les recherches rangées par dépôt, commune et registre", "Research sorted by repository, town and register"]],
-  searchLog: [[0, "journal", "Le journal des dépouillements", "The archive log"]],
+  searchLog: [[0, "journal", "Le journal des dépouillements", "The archive log"], [1, "journal-ia", "Les recherches de l'IA", "The AI's searches"]],
   corrections: [[0, "corrections", "Les corrections en cours", "Corrections in progress"]],
   proposals: [[0, "propositions", "Des propositions qui attendent votre décision", "Proposals waiting for your decision"]],
   contributions: [[0, "messages", "Un message à lire", "A message to read"]],

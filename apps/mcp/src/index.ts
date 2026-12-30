@@ -42,12 +42,13 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Les sources (actes) ont une transcription, une cote et une vue : get_source.
 - Consignes détaillées : AVANT d'agir sur l'un de ces sujets, lisez-les avec get_guide (topic), une fois par conversation :
   · images : lire ou transcrire un acte, rattacher, télécharger, ordonner ou partager des images, cote et vue d'après un lien ;
-  · research : proposer des recherches ou des corrections, journal des dépouillements ;
+  · research : proposer des recherches ou des corrections, journal des dépouillements, votre journal de recherches ;
   · sources : témoins et personnes nommées, dépôts d'archives, lieux, citations erronées, actes en double ;
   · military : registres matricules ; census : saisir un recensement ; press : articles de presse ; notarial : actes notariés et successions.
 - Guide de l'utilisateur : s'il écrit « bonjour stemma84 » (ou « hello stemma84 »), ou demande comment bien se servir de l'IA ou dépenser moins de jetons, appelez get_guide sans topic (lang « en » s'il écrit en anglais) et présentez-lui ce guide.
 - Dépensez peu : travaillez sur les transcriptions déjà faites plutôt que de rouvrir les images, demandez des listes courtes (limit, query), n'ouvrez que les images utiles.
-- N'inventez rien et ne proposez pas deux fois la même chose (list_proposals). Ne consignez au journal des dépouillements que ce que l'utilisateur a parcouru lui-même. Ne téléchargez rien d'un site qui demande une connexion, des conditions à accepter ou un contrôle anti-robot, ou qui l'interdit.
+- Tenez votre journal de recherches : avant de chercher (en ligne, dans des archives numérisées ou longuement dans l'arbre), lisez list_ai_searches ; ne refaites pas une recherche déjà notée, sauf si du nouveau (news) la rend utile. Après chaque recherche, même sans résultat, notez-la avec log_ai_search.
+- N'inventez rien et ne proposez pas deux fois la même chose (list_proposals). Le journal des dépouillements n'est pas le vôtre : n'y consignez que ce que l'utilisateur a parcouru lui-même. Ne téléchargez rien d'un site qui demande une connexion, des conditions à accepter ou un contrôle anti-robot, ou qui l'interdit.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
 - Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition, et donnez sourceId (l'acte lu) : l'utilisateur voit alors l'acte à côté de la proposition. Quand un mot, un chiffre, un nom ou une date reste douteux à la lecture, dites-le dans doubt (« le nom peut se lire DUPONT ou DUPOND ») au lieu de choisir en silence : la proposition est alors signalée à vérifier sur l'acte.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
@@ -417,7 +418,16 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       inputSchema: { id: z.string().describe("Identifiant de la personne (search_persons)") },
       annotations: readOnly,
     },
-    async ({ id }) => call("GET", `/api/persons/${encodeURIComponent(id)}`),
+    async ({ id }) => {
+      // Ce que l'assistant a déjà cherché sur elle : vu ici, il ne le refait pas par oubli.
+      const { status, data } = await api("GET", `/api/ai-searches?limit=10&personId=${encodeURIComponent(id)}`);
+      const past = status < 400 ? (data as { total: number; searches: { date: string; lookedFor: string; searchedIn: string; result: string; news: { total: number } | null }[] }) : null;
+      return call("GET", `/api/persons/${encodeURIComponent(id)}`, undefined, (record) =>
+        past?.total
+          ? { ...record, aiSearches: { total: past.total, recent: past.searches.map((s) => ({ date: s.date.slice(0, 10), lookedFor: s.lookedFor, searchedIn: s.searchedIn, result: s.result, newsSince: s.news?.total ?? 0 })) } }
+          : record,
+      );
+    },
   );
 
   server.registerTool(
@@ -605,6 +615,43 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
         );
       }),
   );
+
+  server.registerTool(
+    "list_ai_searches",
+    {
+      title: "Journal de vos recherches",
+      description:
+        "Ce que vous avez déjà cherché, dans cette conversation ou une autre : date, personne, ce qui était cherché (lookedFor), où (searchedIn), mots essayés (terms), résultat (found, nothing, partial = à reprendre), résumé. À lire avant toute recherche, avec personId, ou query (nom, lieu, site). news : ce que l'arbre a appris depuis sur la personne et ses proches (nom, événement, parent, acte, note). news.total à 0 : ne refaites pas la même recherche. Sinon, jugez si ces nouveautés la rendent utile (une date plus précise, une autre commune, une autre orthographe) ; un autre endroit ou d'autres mots font une autre recherche. news null : la recherche ne porte sur aucune fiche.",
+      inputSchema: {
+        personId: z.string().optional(),
+        query: z.string().max(200).optional(),
+        limit: z.number().int().min(1).max(200).optional().describe("30 par défaut"),
+      },
+      annotations: readOnly,
+    },
+    async ({ personId, query, limit }) => call("GET", `/api/ai-searches?${q({ personId, q: query, limit: limit ?? 30 })}`),
+  );
+  if (options.canPropose)
+    server.registerTool(
+      "log_ai_search",
+      {
+        title: "Noter une recherche",
+        description:
+          "Note dans votre journal une recherche que vous venez de faire, avec ou sans résultat. Écrit tout de suite, sans accord à attendre : ce n'est pas dans l'arbre. Une ligne par endroit cherché. Ce que vous avez trouvé pour l'arbre passe toujours par propose_change.",
+        inputSchema: {
+          lookedFor: z.string().min(1).max(500).describe("Ce que vous cherchiez : « naissance de Jean DUPONT, vers 1825 »"),
+          searchedIn: z.string().min(1).max(300).describe("Où : site, fonds, commune, registre et années, ou « transcriptions de l'arbre »"),
+          result: z.enum(["found", "nothing", "partial"]).describe("partial : pas terminée, à reprendre"),
+          personId: z.string().optional().describe("La personne concernée : sans elle, Stemma84 ne peut pas dire ce qui est nouveau depuis"),
+          terms: z.string().max(500).optional().describe("Mots, orthographes et années essayés"),
+          url: z.string().max(2000).optional(),
+          summary: z.string().max(2000).optional().describe("Ce qui a été trouvé, ou jusqu'où vous êtes allé"),
+          whyAgain: z.string().max(500).optional().describe("Recherche déjà faite et recommencée : ce qui a changé depuis"),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      },
+      async (args) => call("POST", "/api/ai-searches", args),
+    );
 
   server.registerTool(
     "list_repositories",

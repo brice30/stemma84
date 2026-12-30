@@ -56,7 +56,9 @@ const isOctetStream = (request: FastifyRequest) =>
 /** Les seules requêtes non-lecture permises à un jeton, selon sa portée. */
 const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
   read: new Set(["POST /api/mcp"]),
-  propose: new Set(["POST /api/mcp", "POST /api/proposals", "POST /api/media/import/upload"]),
+  propose: new Set(["POST /api/mcp", "POST /api/proposals", "POST /api/media/import/upload",
+    // Son propre journal, hors de l'arbre (routes/ai-searches.ts).
+    "POST /api/ai-searches"]),
 };
 
 /**
@@ -66,7 +68,7 @@ const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
 const TOKEN_ALLOWED = [
   "mcp", "persons", "families", "events", "participants", "sources", "citations", "repositories", "notes", "places", "dictionaries",
   "media", "census", "conclusions", "entourage", "related", "tree", "timeline", "story", "dashboard", "checks",
-  "research", "corrections", "search-log", "proposals",
+  "research", "corrections", "search-log", "ai-searches", "proposals",
 ];
 const tokenMayReach = (path: string) => TOKEN_ALLOWED.includes(path.split("/")[2] ?? "");
 

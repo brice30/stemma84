@@ -63,6 +63,7 @@ function Totals({ totals }: { totals: DeedTotals }) {
       {totals.sums.map((s) => (
         <span key={s.unit}>
           {s.debts ? t("deed.totalNet", { assets: s.assets, debts: s.debts, net: s.net }) : t("deed.total", { assets: s.assets })}
+          {s.about && ` ${t("deed.about")}`}
         </span>
       ))}
       {totals.unread > 0 && <span className="hint">{t("deed.unread", { count: totals.unread })}</span>}

@@ -137,6 +137,10 @@ function taskValues(body: Body, db?: DatabaseSync): Values {
   if (has(body, "priority")) v.priority = integer(body.priority, 1, 5) ?? 3;
   if (has(body, "registerReliability")) v.register_reliability = integer(body.registerReliability, 0, 3);
   if (has(body, "status")) v.status = status(body.status);
+  if (has(body, "isPrivate")) {
+    if (typeof body.isPrivate !== "boolean") throw new Invalid();
+    v.is_private = body.isPrivate ? 1 : 0;
+  }
   return v;
 }
 
@@ -384,6 +388,7 @@ export const researchRoutes =
           resultSourceId: str(r.result_source_title) === null ? null : str(r.result_source_id),
           resultSourceTitle: str(r.result_source_title),
           notes: str(r.notes),
+          isPrivate: r.is_private === 1,
           createdAt: String(r.created_at),
           updatedAt: String(r.updated_at),
         };

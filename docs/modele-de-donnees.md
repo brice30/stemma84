@@ -39,9 +39,10 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 | `search_log` | le journal des dépouillements : commune (en clair), types d'actes, années, résultat ; rattaché à aucune personne (migration 026) |
 | `local_facts` | les faits d'histoire locale de l'utilisateur : titre, dates, commune (en clair), département, source ; les grands faits sont dans `packages/core/src/history.ts` (migration 033) |
 | `surname_links` | les variantes des noms de famille : deux noms, et s'ils sont le même (`is_same` = 1) ou différents (0) ; de proche en proche, ils forment un groupe (migration 034) |
-| `contributions` | les messages de la famille (« Je sais quelque chose ») : accès d'origine, fiche, texte, nom, contact, décision ; sans clé étrangère, jamais synchronisée (migration 037, avec `users.can_contribute`) |
+| `ai_searches` | le journal des recherches de l'IA : personne, ce qui était cherché, où, résultat ; écrit par l'IA, sans clé étrangère, jamais synchronisé (migration 039) |
+| `contributions` | les messages de la famille (« Je sais quelque chose ») : accès d'origine, fiche, texte, nom, contact, décision ; sans clé étrangère, jamais synchronisée (migration 037, avec `users.can_contribute`) ; `created_id` : la note ou la recherche qui en vient (migration 038) |
 | `stories` | les récits de famille enregistrés : titre, personne de départ (`person_id`, sans clé étrangère), réglages, texte et empreintes des fiches au moment du récit (JSON compressé) (migration 035) |
-| `research_tasks` | les recherches à faire ; `repository_id` : le dépôt où chercher (migration 026) |
+| `research_tasks` | les recherches à faire ; `repository_id` : le dépôt où chercher (migration 026) ; `is_private` : cachée aux lecteurs (migration 038) |
 | `corrections` | les anomalies et erreurs à corriger |
 | `change_log` | le journal des modifications, pour la synchronisation |
 | `gedcom_extras` | les balises GEDCOM d'autres logiciels, conservées pour l'export |

@@ -10,6 +10,7 @@ import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { Buttons, Field, useSave, usePlaces } from "../people/editing.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { AiSearches } from "./AiSearches.tsx";
 import { DataTable, type Column } from "./DataTable.tsx";
 
 const ACTS = ["birth", "marriage", "death", "tables", "census", "military", "notary", "other"] as const;
@@ -37,7 +38,31 @@ const years = (e: Entry) => (e.yearFrom === e.yearTo ? String(e.yearFrom) : `${e
 const day = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString() : "");
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function SearchLogScreen() {
+/** `own` : le journal de l'utilisateur, fermé à un compte limité à une branche, qui ne voit que celui de son IA. */
+export function SearchLogScreen({ own, onOpenPerson }: { own: boolean; onOpenPerson: (id: string) => void }) {
+  const [tab, setTab] = useState<"own" | "ai">(own ? "own" : "ai");
+  return (
+    <div className="card tracking">
+      <div className="tracking-head">
+        <h1>
+          {t("nav.searchLog")} <HelpButton topic="searchLog" />
+        </h1>
+        {own && (
+          <span className="segmented" role="tablist" aria-label={t("nav.searchLog")}>
+            {(["own", "ai"] as const).map((k) => (
+              <button key={k} type="button" role="tab" className={tab === k ? "active" : ""} aria-selected={tab === k} onClick={() => setTab(k)}>
+                {t(`searchLog.tab.${k}`)}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+      {tab === "ai" ? <AiSearches onOpenPerson={onOpenPerson} /> : <OwnSearches />}
+    </div>
+  );
+}
+
+function OwnSearches() {
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -117,11 +142,8 @@ export function SearchLogScreen() {
   ];
 
   return (
-    <div className="card tracking">
+    <>
       <div className="tracking-head">
-        <h1>
-          {t("nav.searchLog")} <HelpButton topic="searchLog" />
-        </h1>
         <span className="hint">{t("searchLog.count", { shown: shown.length, total: entries.length })}</span>
         <span className="tracking-actions">
           <button type="button" className="primary" onClick={() => setEditing("new")}>
@@ -176,7 +198,7 @@ export function SearchLogScreen() {
         selectedId={editing && editing !== "new" ? editing.id : null}
         empty={entries.length === 0 ? t("searchLog.empty") : t("searchLog.noneShown")}
       />
-    </div>
+    </>
   );
 }
 

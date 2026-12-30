@@ -122,6 +122,22 @@ describe("messages de la famille", () => {
     await post(`/api/contributions/${general.id}/accept`, { as: "research", personId: jean, text: "Vérifier le métier", title: "Tante" });
     expect((await owner.request("GET", "/api/research")).json.find((r: { notes: string }) => r.notes === "Vérifier le métier")).toMatchObject({ origin: "Tante", status: "todo" });
     expect((await owner.request("GET", "/api/contributions/count")).json).toEqual({ pending: 0 });
+    // La recherche porte le nom de l'expéditeur : invisible des liens de partage, jusqu'à ce qu'on la rende publique.
+    const seen = async () => [JSON.stringify((await v.request("GET", "/api/research")).json), JSON.stringify((await v.request("GET", `/api/persons/${jean}`)).json)].map((x) => x.includes("Vérifier le métier"));
+    expect(await seen()).toEqual([false, false]);
+    const gedcom = async (more: string) => String((await owner.request("GET", `/api/gedcom/export?${more}`)).response.body);
+    expect(await gedcom("")).toContain("Vérifier le métier");
+    expect(await gedcom("private=without")).not.toContain("Vérifier le métier");
+    const task = (await owner.request("GET", "/api/research")).json.find((r: { notes: string }) => r.notes === "Vérifier le métier");
+    expect(task.isPrivate).toBe(true);
+    // Remis à lire : pas de seconde recherche tant que la première existe.
+    await post(`/api/contributions/${general.id}/reopen`, {});
+    expect((await list()).find((c: { id: string }) => c.id === general.id)).toMatchObject({ status: "pending", kept: "research" });
+    expect((await owner.request("POST", `/api/contributions/${general.id}/accept`, { as: "note", personId: jean, text: "x" })).json.error).toBe("message_kept");
+    await owner.request("PATCH", `/api/research/${task.id}`, { isPrivate: false });
+    expect(await seen()).toEqual([true, true]);
+    await owner.request("DELETE", `/api/research/${task.id}`);
+    await post(`/api/contributions/${general.id}/accept`, { as: "note", personId: jean, text: "Vérifié" });
     // Refusé, remis à lire, effacé.
     await post(`/api/contributions/${general.id}/reopen`, {});
     await post(`/api/contributions/${general.id}/refuse`, {});

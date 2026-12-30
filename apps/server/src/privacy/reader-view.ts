@@ -7,7 +7,7 @@
  *     événements, notes, photos, citations, recherches et corrections ;
  *   - les unions où l'un des conjoints est caché : la date et le lieu du mariage,
  *     les notes du couple (l'autre conjoint et les enfants visibles restent) ;
- *   - les sources, médias, événements et notes privés ;
+ *   - les sources, médias, événements, notes et recherches privés ;
  *   - les sources qui ne servaient qu'aux personnes cachées (leur titre porte le
  *     nom de la personne) et leurs images ; un acte commun reste, sans le nom des
  *     personnes cachées dans son titre ni ses noms de fichiers (shared-sources.ts) ;
@@ -42,7 +42,7 @@ export interface ReaderShows {
   living: boolean;
   /** Les fiches marquées privées. */
   privatePeople: boolean;
-  /** Les événements, sources, images et notes marqués privés. */
+  /** Les événements, sources, images, notes et recherches marqués privés. */
   privateActs: boolean;
 }
 export const SHOWS_NOTHING_MORE: ReaderShows = { living: false, privatePeople: false, privateActs: false };
@@ -64,7 +64,9 @@ const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_lo
   // Un récit gardé peut nommer des personnes vivantes ou privées.
   "stories",
   // Ce que la famille a écrit au propriétaire, avec des noms et des adresses.
-  "contributions"];
+  "contributions",
+  // Ce que l'IA a cherché, sur n'importe qui.
+  "ai_searches"];
 /** Tables où les lignes supprimées (deleted_at) sont effacées pour de bon. */
 const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 
@@ -154,7 +156,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     DELETE FROM event_participants WHERE event_id IN (SELECT id FROM he) OR person_id IN (SELECT id FROM hp);
     DELETE FROM media_links WHERE person_id IN (SELECT id FROM hp) OR event_id IN (SELECT id FROM he);
     DELETE FROM notes WHERE ${privateAct} OR person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
-    DELETE FROM research_tasks WHERE person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
+    DELETE FROM research_tasks WHERE ${privateAct} OR person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
     DELETE FROM conclusions WHERE ${privateAct} OR person_id IN (SELECT id FROM hp);
     DELETE FROM corrections WHERE person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf) OR event_id IN (SELECT id FROM he);
     DELETE FROM gedcom_extras WHERE owner_id IN (SELECT id FROM hp UNION SELECT id FROM he UNION SELECT id FROM hf);

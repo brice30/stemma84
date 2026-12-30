@@ -39,9 +39,10 @@ A single marriage record can thus prove the marriage, the spouses' ages and thei
 | `search_log` | the archive log: town (plain text), record types, years, result; tied to no person (migration 026) |
 | `local_facts` | the user's local history events: title, dates, town (plain text), département, source; the main events are in `packages/core/src/history.ts` (migration 033) |
 | `surname_links` | surname variants: two surnames, and whether they are the same (`is_same` = 1) or different (0); linked step by step, they form a group (migration 034) |
-| `contributions` | family messages ("I know something"): access they came from, record, text, name, contact, decision; no foreign key, never synchronised (migration 037, with `users.can_contribute`) |
+| `ai_searches` | the log of the AI's searches: person, what was sought, where, result; written by the AI, no foreign key, never synchronised (migration 039) |
+| `contributions` | family messages ("I know something"): access they came from, record, text, name, contact, decision; no foreign key, never synchronised (migration 037, with `users.can_contribute`); `created_id`: the note or research task made from it (migration 038) |
 | `stories` | saved family stories: title, starting person (`person_id`, no foreign key), settings, text and fingerprints of the records when the story was written (compressed JSON) (migration 035) |
-| `research_tasks` | research to do; `repository_id`: the repository to search in (migration 026) |
+| `research_tasks` | research to do; `repository_id`: the repository to search in (migration 026); `is_private`: hidden from readers (migration 038) |
 | `corrections` | anomalies and errors to correct |
 | `change_log` | the log of changes, for synchronisation |
 | `gedcom_extras` | the GEDCOM tags of other programs, kept for the export |

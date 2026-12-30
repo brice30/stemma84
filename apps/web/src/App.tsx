@@ -261,7 +261,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.roadmap":
         return <RoadmapScreen key={treeVersion} canReadLog={canEditAll} onOpenPerson={openPerson} />;
       case "nav.searchLog":
-        return <SearchLogScreen key={treeVersion} />;
+        return <SearchLogScreen key={treeVersion} own={canEditAll} onOpenPerson={openPerson} />;
       case "nav.media":
         return <MediaScreen key={view.filter ?? ""} initialUnused={view.filter === "unused"} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.places":
@@ -340,7 +340,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         canEdit={canEdit}
         hidden={[
           ...(user.role === "owner" && desktopPending === null ? [] : ["nav.contributions" as const]),
-          ...(user.branch ? (["nav.revisions", "nav.cleanup", "nav.gedcom", "nav.searchLog", ...(user.ai ? [] : ["nav.proposals" as const])] as const) : []),
+          ...(user.branch ? (["nav.revisions", "nav.cleanup", "nav.gedcom", ...(user.ai ? [] : ["nav.proposals" as const, "nav.searchLog" as const])] as const) : []),
         ]}
         messages={messages > 0 ? { text: String(messages), label: t("contributions.pendingCount", { count: messages }) } : null}
         proposals={

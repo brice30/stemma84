@@ -72,6 +72,7 @@ export interface Task {
   resultSourceId: string | null;
   resultSourceTitle: string | null;
   notes: string | null;
+  isPrivate: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -508,6 +509,7 @@ function TaskForm({ task, onDone, onCancel, onDelete }: { task: Task | null; onD
     status: task?.status ?? "todo",
     foundCallNumber: asText(task?.foundCallNumber),
     notes: noteSource(asText(task?.notes)),
+    isPrivate: task?.isPrivate ?? false,
   });
   const set = (patch: Partial<typeof d>) => setD({ ...d, ...patch });
   const { busy, error, run } = useSave(onDone);
@@ -606,6 +608,9 @@ function TaskForm({ task, onDone, onCancel, onDelete }: { task: Task | null; onD
           </Field>
         )}
         <NoteField label={t("research.notes")} value={d.notes} onChange={(notes) => set({ notes })} rows={3} />
+        <label className="checkbox wide">
+          <input type="checkbox" checked={d.isPrivate} onChange={(e) => set({ isPrivate: e.target.checked })} /> {t("research.private")}
+        </label>
       </div>
       {!task && !person && <p className="hint">{t("research.choosePerson")}</p>}
       {error && <p className="error">{error}</p>}

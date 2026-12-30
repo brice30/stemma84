@@ -77,6 +77,8 @@ const BRANCH_OTHER = new Set([
   "POST /api/proposals/:id/preview",
   "POST /api/proposals/purge",
   "DELETE /api/proposals/:id",
+  "POST /api/ai-searches",
+  "DELETE /api/ai-searches/:id",
 ]);
 
 /** Lectures qui ne passent pas par la copie limitée, ou n'ont pas de sens pour une branche. */

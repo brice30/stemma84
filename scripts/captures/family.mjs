@@ -378,6 +378,15 @@ export async function complete(call, chrome, base) {
 
   // Claude, branché avec un jeton : des propositions qui attendent.
   const { token } = await call("POST", "/api/tokens", { name: "Claude", scope: "propose" });
+  // Le journal de ses recherches ; la première n'est plus à jour, l'arbre a changé depuis.
+  const logged = async (body) => {
+    const r = await fetch(`${base}/api/ai-searches`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`recherche : ${r.status} ${await r.text()}`);
+  };
+  await logged({ personId: pierre, lookedFor: "Baptême de Pierre Dupont", searchedIn: "Montfictif, baptêmes 1755 à 1765", terms: "DUPONT, DUPOND, DUPON", result: "nothing", summary: "Les années 1758 et 1759 manquent." });
+  await call("POST", "/api/events", { personId: pierre, type: "RESI", date: "1788", placeName: "Roquefeinte" });
+  await logged({ personId: pierre, lookedFor: "Baptême de Pierre Dupont", searchedIn: "Roquefeinte, baptêmes 1750 à 1770", terms: "DUPONT, DUPOND", result: "partial", summary: "Lu jusqu'en 1761 ; à reprendre vue 84.", whyAgain: "Il habitait Roquefeinte en 1788." });
+  await logged({ personId: honore, lookedFor: "Naissance d'Honoré Pons, vers 1831", searchedIn: "Villeneuve-Exemple, tables décennales 1823 à 1842", terms: "PONS, PONT", result: "found", summary: "PONS Honoré, 14 mai 1831, acte n° 22." });
   const propose = async (body) => {
     const r = await fetch(`${base}/api/proposals`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(`proposition : ${r.status} ${await r.text()}`);

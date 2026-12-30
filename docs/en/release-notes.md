@@ -6,6 +6,21 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.49.0
+
+- **Log of the AI's searches**: your assistant notes what it searched for, where and with what result, then reads it before searching again. It no longer does the same search twice.
+- **New since then**: for each search, Stemma84 says what the tree has learned since about the person and close relatives. If that changes the search, the AI may start again, saying why.
+- You see this log in **Follow-up → Archive log → By the AI**, and can remove a line. The AI's access must allow proposals.
+
+## 0.48.1
+
+- **Family messages**: a research task made from a message is now **private**. Share links and readers no longer see its text or the sender's name. Those already made become private too.
+- **Private research**: the box now exists for any research task, in **Follow-up → Research**.
+- **Put back to read**: a message already kept no longer makes a second note. The screen says the first one still exists.
+- **Saved stories**: a person who left the tree and came back is no longer told twice.
+- **Searching the records**: a name of several words (LE FEVRE) finds its variants without quotation marks.
+- **Notarial deeds**: the total also counts "15 sous 6 deniers", "50 centimes" and "environ 300 francs", and says when a value is approximate.
+
 ## 0.48.0
 
 - **"I know something"**: from a share link or a reader account, relatives can write to you what they know about a person. To be allowed for each access in **Settings → Accounts and sharing** (closed at first).

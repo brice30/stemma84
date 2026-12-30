@@ -351,7 +351,15 @@ Type the town or the name sought, then choose a record type and a **year**: only
 **Research** says what is still to be found for a person. The log says what has been read, register by register. It is not tied to any person, is left out of the GEDCOM export and is not shown to readers or to accounts limited to a branch.
 
 ## With Claude
-If you have connected an assistant, it reads this log before advising a register, and can propose adding or completing an entry: it waits for your approval in **AI proposals**.`,
+If you have connected an assistant, it reads this log before advising a register, and can propose adding or completing an entry: it waits for your approval in **AI proposals**.
+
+## The AI's searches
+The **By the AI** tab shows what the assistant has searched for itself: for whom, where, with which words, and the result. It logs this on its own, without asking for approval, because nothing enters the tree.
+- Before searching, it reads this log and does not repeat the same search.
+- **New since then**: what the tree has learned since about the person and close relatives (date, parent, record…). If that changes the search, it may start again, and says why.
+- To have one done again, ask for it, or remove the line with the bin.
+
+Its access must allow proposals; with read-only access, it reads this log but cannot write to it.`,
   "help.roadmap.title": "The visit plan",
   "help.roadmap.body": `Your research **to do** and **in progress**, sorted for a visit to the archives: by **repository**, then by **town** and by **register**.
 
@@ -504,11 +512,11 @@ A link already sent follows your choice: no need to create another one.
 ## Reading and deciding
 The messages wait for you in **Follow-up → Messages**, with their number in the menu. For each one:
 - **Keep as a note**: adds a note to the record, with the name and date. You can edit the text first. The note is private unless you untick the box.
-- **To check: create a research task**: a family memory is a lead. It goes into your research, to be confirmed by a record.
+- **To check: create a research task**: a family memory is a lead. It goes into your research, to be confirmed by a record. This research task is private: visitors do not see it.
 - **Already dealt with**: you corrected the record yourself.
 - **Refuse**: the message is set aside. The sender is not told.
 
-Messages dealt with stay at the bottom of the page. **Put back to read** brings them back; **Erase** deletes them for good, with the name and contact details.
+Messages dealt with stay at the bottom of the page. **Put back to read** brings them back (the note or research task already created stays); **Erase** deletes them for good, with the name and contact details.
 
 ## What protects the tree
 - **Text only**: no file can be sent. For a photo, the person describes it and you reply to them.

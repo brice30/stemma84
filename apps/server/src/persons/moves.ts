@@ -1,18 +1,20 @@
 /**
  * Ce qui, hors de l'arbre, désigne une personne : l'individu principal des
- * préférences, la personne de départ des accès limités à une branche et les
- * messages de la famille.
+ * préférences, la personne de départ des accès limités à une branche, les
+ * messages de la famille et les recherches de l'IA.
  * Une fusion les fait suivre ; la révision le retient (colonne `moves`), et
  * l'annulation remet l'ancienne personne.
  */
 import type { DatabaseSync } from "node:sqlite";
 
 export interface Move {
-  kind: "root" | "branch" | "contribution";
+  kind: "root" | "branch" | "contribution" | "search";
   /** Le compte ou le lien (branch). */
   user?: string;
   /** Le message (contribution). */
   message?: string;
+  /** La recherche de l'IA (search). */
+  search?: string;
   from: string;
   to: string;
 }
@@ -25,6 +27,8 @@ export function moveAccess(db: DatabaseSync, moves: Move[], revisionId: string |
       ? db.prepare("UPDATE users SET branch_person_id = ?, updated_at = ? WHERE id = ? AND branch_person_id = ?").run(m.to, now, m.user!, m.from).changes > 0
       : m.kind === "contribution"
         ? db.prepare("UPDATE contributions SET person_id = ? WHERE id = ? AND person_id = ?").run(m.to, m.message!, m.from).changes > 0
+      : m.kind === "search"
+        ? db.prepare("UPDATE ai_searches SET person_id = ? WHERE id = ? AND person_id = ?").run(m.to, m.search!, m.from).changes > 0
         : db
           .prepare("UPDATE preferences SET value = json_set(value, '$.general.rootPersonId', ?), updated_at = ? WHERE id = 1 AND json_extract(value, '$.general.rootPersonId') = ?")
           .run(m.to, now, m.from).changes > 0,

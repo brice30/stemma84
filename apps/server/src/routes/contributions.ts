@@ -46,6 +46,13 @@ function nameOf(db: DatabaseSync, id: string): string | null {
   return row ? (row.name ?? "") : null;
 }
 
+/** Ce qui a été tiré de ce message et existe encore dans l'arbre. */
+function keptAs(db: DatabaseSync, message: Row): "note" | "research" | null {
+  if (!message.created_id) return null;
+  if (exists(db, "notes", message.created_id)) return "note";
+  return exists(db, "research_tasks", message.created_id) ? "research" : null;
+}
+
 /** Sans caractères de contrôle ni de sens d'écriture, qui peuvent déguiser un texte. */
 const plain = (value: unknown, max: number): string | null => {
   if (typeof value === "string" && value.length > max) throw new Invalid("message_too_long");
@@ -115,6 +122,8 @@ export const contributionRoutes =
           contact: r.contact,
           status: r.status,
           result: r.result,
+          /** La note ou la recherche qui en vient et existe encore : un message remis à lire n'en crée pas une seconde. */
+          kept: keptAs(store.realDb, r),
           createdAt: r.created_at,
           decidedAt: r.decided_at,
           /** La fiche telle qu'elle est aujourd'hui ; null si elle n'existe plus. */
@@ -142,6 +151,7 @@ export const contributionRoutes =
         if (as !== "note" && as !== "research" && as !== "none") throw new Invalid();
         let created: string | null = null;
         if (as !== "none") {
+          if (keptAs(db, row)) throw new Invalid("message_kept");
           const personId = text(body.personId, 100) ?? row.person_id;
           if (!personId || !exists(db, "persons", personId)) throw new Invalid("person_required");
           const said = text(body.text, 20000);
@@ -149,9 +159,10 @@ export const contributionRoutes =
           created =
             as === "note"
               ? insertRow(db, "notes", { kind: "general", person_id: personId, title: text(body.title, 200), text: said, is_private: body.isPrivate === false ? 0 : 1 })
-              : insertRow(db, "research_tasks", { person_id: personId, origin: text(body.title, 500), notes: said });
+              : insertRow(db, "research_tasks", { person_id: personId, origin: text(body.title, 500), notes: said, is_private: 1 });
         }
         decide(db, row.id!, "accepted", as);
+        if (created) db.prepare("UPDATE contributions SET created_id = ? WHERE id = ?").run(created, row.id!);
         return { ok: true, createdId: created };
       });
     });

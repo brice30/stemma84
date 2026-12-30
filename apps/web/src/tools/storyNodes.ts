@@ -139,6 +139,9 @@ export const storyFacts = (story: Story, nodes: StoryNode[]): Facts => {
   return Object.fromEntries(story.chapters.flatMap((c) => c.sections).map((s) => [s.personId, [s.name, factsOf(story, s), textHash(written.get(s.personId)!)]]));
 };
 
+/** À la place de l'empreinte des faits : gardé alors que la personne n'est plus dans le récit. Si elle revient, son passage est comparé, pas ajouté une seconde fois. */
+const KEPT = "";
+
 export interface Change {
   personId: string;
   name: string;
@@ -155,11 +158,12 @@ export function storyChanges(nodes: StoryNode[], facts: Facts, now: Story): Chan
   return [
     ...today.flatMap((s): Change[] => {
       const known = facts[s.personId];
-      if (!known) return [{ personId: s.personId, name: s.name, kind: "added", retouched: false }];
+      // Récit d'avant la 0.48.1 : un passage gardé alors que la personne n'y était plus a perdu ses empreintes.
+      if (!known) return [{ personId: s.personId, name: s.name, kind: written.has(s.personId) ? "changed" : "added", retouched: written.has(s.personId) }];
       if (!written.has(s.personId) || known[1] === factsOf(now, s)) return [];
       return [{ personId: s.personId, name: s.name, kind: "changed", retouched: retouched(s.personId) }];
     }),
-    ...Object.entries(facts).flatMap(([id, f]): Change[] => (ids.has(id) || !written.has(id) ? [] : [{ personId: id, name: f[0], kind: "removed", retouched: retouched(id) }])),
+    ...Object.entries(facts).flatMap(([id, f]): Change[] => (ids.has(id) || !written.has(id) || f[1] === KEPT ? [] : [{ personId: id, name: f[0], kind: "removed", retouched: retouched(id) }])),
   ];
 }
 
@@ -183,7 +187,10 @@ export function keepMine({ nodes, facts }: Written, change: Change, now: Story):
   const next = { ...facts };
   const section = now.chapters.flatMap((c) => c.sections).find((s) => s.personId === change.personId);
   if (section) next[change.personId] = [section.name, factsOf(now, section), facts[change.personId]?.[2] ?? ""];
-  else delete next[change.personId];
+  else {
+    const [name, , text] = facts[change.personId]!;
+    next[change.personId] = [name, KEPT, text];
+  }
   return { nodes, facts: next };
 }
 
