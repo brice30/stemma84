@@ -44,7 +44,7 @@ export interface RowChange {
 }
 
 /** Colonnes techniques, jamais montrées. */
-const HIDDEN = new Set(["id", "created_at", "updated_at", "version", "deleted_at", "date_sort", "document_date_sort", "sha256", "size_bytes", "title_original", "folded", "annotations", "member_ids"]);
+const HIDDEN = new Set(["id", "created_at", "updated_at", "version", "deleted_at", "date_sort", "document_date_sort", "sha256", "size_bytes", "title_original", "folded", "annotations", "member_ids", "story_settings", "story_content"]);
 /** Tables de cuisine interne (dictionnaire des prénoms et métiers…), jamais montrées. */
 const HIDDEN_TABLES = new Set(["dictionary_entries", "gedcom_extras"]);
 /** Colonnes qui désignent une autre ligne, et la table de cette ligne. */
@@ -136,6 +136,7 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
       const head = db.prepare("SELECT given, surname FROM census_lines WHERE household_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as Row | undefined;
       return { name: [`${str(head?.given)} ${str(head?.surname)}`.trim(), str(r.date_sort).slice(0, 4)].filter(Boolean).join(", ") };
     }
+    case "stories":
     case "local_facts":
       return { name: short(r.title, 60) };
     case "surname_links":

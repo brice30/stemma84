@@ -954,8 +954,15 @@ Witnesses and godparents who have a record in the tree appear in the unfolded ev
 
 ### Printing, touching up, copying
 - **Print or save as PDF** opens the print window: choose your printer, or "Save as PDF" ("Microsoft Print to PDF" in the Windows app). On iPad, tap Share in the preview.
-- **Touch up the text** lets you write in the story. The tree does not change, and **your changes are not saved**: print or copy before leaving the screen.
+- **Touch up the text** lets you write in the story. The tree does not change.
 - **Copy** puts the whole text on the clipboard, to paste into Word for example.
+
+### Keeping a story and coming back to it
+- **Save** keeps the story with your changes, under the name you choose. It appears at the top of the screen, in **Saved stories**: click its name to open it again. You can keep several, and use **Save a copy** for another version.
+- **If the tree has changed since**, the screen names each person concerned and shows the new text. You choose: **use it**, or **keep yours**. A passage you have touched up is pointed out, and is never replaced without your agreement.
+- **Sources**: numbers already given do not move; a new source takes the next number. The introduction, open questions, record images and indexes stay as they were on the first day: to redo them, write a new story.
+- **Not saved yet** shows as long as there are changes to keep. You can go and look at a record and come back: the text is waiting for you, as long as Stemma84 stays open.
+- **Who sees them**: the owner and the editors of the whole tree. Not readers, share links or the AI. A deleted story can be recovered from the change history.
 
 ### Privacy
 Living people and what is marked private are **left out** at first. Tick the boxes to add them, with the consent of living people. Notes may name someone: read the story again before giving it away.

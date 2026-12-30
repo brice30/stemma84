@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.46.0
+
+- **Récits enregistrés** : dans **Outils → Récit**, **Enregistrer** garde un récit avec vos retouches. Vous pouvez en garder plusieurs, les rouvrir, les renommer, en faire une copie.
+- **L'arbre a changé depuis ?** En rouvrant un récit, l'écran montre chaque personne dont la fiche a changé, avec le nouveau texte. Vous le prenez ou vous gardez le vôtre. Un passage retouché n'est jamais remplacé sans votre accord.
+- **Vie privée** : les récits enregistrés ne sont visibles ni des lecteurs, ni des liens de partage, ni de l'IA.
+- **Téléphone** : l'écran du récit ne déborde plus en largeur.
+
 ## 0.45.0
 
 - **Imprimer l'arbre** : le bouton **Imprimer** de l'arbre prépare un éventail, les ascendants ou un sablier, du A4 au A0, à imprimer ou à enregistrer en PDF. L'aperçu suit chaque réglage : générations, dates, lieux, numéros Sosa, couleurs, titre.

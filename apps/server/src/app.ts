@@ -23,6 +23,7 @@ import { kinshipRoutes } from "./routes/kinship.ts";
 import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
+import { storiesRoutes } from "./routes/stories.ts";
 import { storyRoutes } from "./routes/story.ts";
 import { cleanupRoutes } from "./routes/cleanup.ts";
 import { fullTreeRoutes } from "./routes/full-tree.ts";
@@ -226,6 +227,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(dashboardRoutes(store, backups), { prefix: "/api/dashboard" });
   await app.register(checkRoutes(store), { prefix: "/api/checks" });
   await app.register(storyRoutes(store), { prefix: "/api/story" });
+  await app.register(storiesRoutes(store), { prefix: "/api/stories" });
   await app.register(syncHubRoutes(store, config.mediaDir), { prefix: "/api/sync" });
   // Application Windows : relier le portable au serveur et synchroniser (sync/client.ts).
   if (config.desktop) await app.register(syncClientRoutes(store, config, backups), { prefix: "/api/desktop" });

@@ -228,7 +228,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.calendar":
         return <CalendarTool />;
       case "nav.story":
-        return <StoryScreen key={treeVersion} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
+        return <StoryScreen key={treeVersion} userId={user.id} canSave={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
       case "nav.givenNames":
         return <GivenNamesScreen key={treeVersion} onList={(list) => go({ screen: "nav.people", list })} />;
       case "nav.checks":

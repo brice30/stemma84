@@ -68,7 +68,7 @@ Each one changes the tree's **epoch**, an identifier stored in `sync_meta`. If t
 
 ## What is synchronised
 
-- **Synchronised:** people, names, couples and children, events and participants, places, repositories, sources, citations, notes, images and their links, research, corrections, dictionaries, surname variants, local history events, preserved GEDCOM tags. The tree's preferences follow too, from the server to the laptop.
+- **Synchronised:** people, names, couples and children, events and participants, places, repositories, sources, citations, notes, images and their links, research, corrections, dictionaries, surname variants, local history events, saved stories, preserved GEDCOM tags. The tree's preferences follow too, from the server to the laptop.
 - **Not synchronised:** accounts, access tokens, share links, backups and the activity log. Each device keeps its own. On the laptop, you sign in with the local account created at first launch or, in linked mode, with the server's.
 
 ## Tables

@@ -85,4 +85,5 @@ Puis :
 - [x] **Contexte historique** dans la chronologie, la frise et le récit, avec les faits d'histoire locale de l'utilisateur.
 - [x] **Recherche dans le texte des actes** et **variantes des noms de famille**.
 - [x] **Imprimer l'arbre** du A4 au A0 (éventail, ascendants, sablier), avec une découpe par branche pour remonter sans limite. Voir [saisie.md](saisie.md#imprimer-larbre).
+- [x] **Récits enregistrés** : retouches gardées, plusieurs récits, passages à revoir quand l'arbre a changé. Voir [saisie.md](saisie.md#garder-un-récit-et-le-reprendre).
 - [ ] Articles de presse en PDF (numéro entier) : ouvrir la bonne page et en tirer l'article.

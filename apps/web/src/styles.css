@@ -1740,12 +1740,30 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .about-links a { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Outils → Récit de famille : une page à lire, puis à imprimer. */
+.story-list { list-style: none; margin: 0; padding: 0; }
+.story-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.story-list li:last-child { border-bottom: 0; }
+.story-list li > span { flex: 1 1 260px; display: grid; justify-items: start; gap: 2px; }
+.story-list .current .link:first-child { font-weight: 650; }
+.story-name { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; flex: 1 1 100%; }
+.story-name label { flex: 1 1 260px; max-width: 480px; }
+.story-name input { width: 100%; box-sizing: border-box; }
+.story-name > input { flex: 1 1 260px; width: auto; max-width: 480px; }
+.story-dirty { color: var(--warn); font-weight: 600; }
+.story-changes > h2 { margin: 0; }
+.story-changes details { border-top: 1px solid var(--border); padding: 8px 0; }
+.story-changes summary { cursor: pointer; }
+.story-changes .chip { margin-left: 8px; }
+.story.story-new { padding: 6px 20px; margin: 8px 0; max-width: none; font-size: 1rem; }
 .story-from { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .story-from .picked { margin: 0; }
 .story-from .person-picker { flex: 1; min-width: 220px; max-width: 420px; }
 .story-from .person-picker input { width: 100%; box-sizing: border-box; }
-.story-choices { display: flex; flex-wrap: wrap; gap: 12px 24px; }
-.story-choices label { flex-direction: row; align-items: center; gap: 8px; }
+.story-choices { max-width: 100%; display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.story-choices label { flex-direction: row; align-items: center; gap: 8px; max-width: 100%; }
+.story-choices select { min-width: 0; }
+.story-screen > * { max-width: 100%; box-sizing: border-box; }
+.story-screen > .card { width: 100%; }
 .story-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px 20px; }
 .story-options .check { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 400; }
 .story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

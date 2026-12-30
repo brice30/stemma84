@@ -620,8 +620,15 @@ Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes 
 
 ## Imprimer, retoucher, copier
 - **Imprimer ou enregistrer en PDF** ouvre la fenêtre d'impression : choisissez votre imprimante, ou « Enregistrer au format PDF » (« Microsoft Print to PDF » dans l'application Windows). Sur iPad, touchez Partager dans l'aperçu.
-- **Retoucher le texte** permet d'écrire dans le récit. L'arbre ne change pas, et **les retouches ne sont pas enregistrées** : imprimez ou copiez avant de quitter l'écran.
+- **Retoucher le texte** permet d'écrire dans le récit. L'arbre ne change pas.
 - **Copier** met tout le texte dans le presse-papiers, à coller dans Word par exemple.
+
+## Garder un récit et le reprendre
+- **Enregistrer** garde le récit avec vos retouches, sous le nom que vous choisissez. Il apparaît en haut de l'écran, dans **Récits enregistrés** : cliquez sur son nom pour le rouvrir. Vous pouvez en garder plusieurs, et **Enregistrer une copie** pour une autre version.
+- **Si l'arbre a changé depuis**, l'écran nomme chaque personne concernée et montre le nouveau texte. Vous choisissez : le **prendre**, ou **garder le vôtre**. Un passage que vous avez retouché est signalé, et n'est jamais remplacé sans votre accord.
+- **Sources** : les numéros déjà donnés ne bougent pas ; une source nouvelle prend le numéro suivant. L'introduction, les questions ouvertes, les images d'actes et les index restent ceux du premier jour : pour les refaire, écrivez un nouveau récit.
+- **Pas encore enregistré** s'affiche tant qu'il reste des retouches à garder. Vous pouvez aller voir une fiche et revenir : le texte vous attend, tant que Stemma84 reste ouvert.
+- **Qui les voit** : le propriétaire et les éditeurs de tout l'arbre. Ni les lecteurs, ni les liens de partage, ni l'IA. Un récit supprimé se retrouve par l'historique des modifications.
 
 ## Vie privée
 Les personnes vivantes et ce qui est marqué privé sont **absents** au départ. Cochez les cases pour les ajouter, avec l'accord des personnes vivantes. Les notes peuvent nommer quelqu'un : relisez avant de donner le récit.

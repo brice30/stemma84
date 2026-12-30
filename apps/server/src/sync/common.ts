@@ -54,6 +54,7 @@ export const SYNC_TABLES = [
   "search_log",
   "local_facts",
   "surname_links",
+  "stories",
   "conclusions",
   "census_households",
   "census_lines",

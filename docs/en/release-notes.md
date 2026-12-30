@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.46.0
+
+- **Saved stories**: in **Tools → Story**, **Save** keeps a story with your changes. You can keep several, open them again, rename them and make a copy.
+- **Has the tree changed since?** When you open a story again, the screen shows each person whose record has changed, with the new text. You use it or keep yours. A passage you touched up is never replaced without your agreement.
+- **Privacy**: saved stories cannot be seen by readers, share links or the AI.
+- **Phone**: the story screen no longer overflows sideways.
+
 ## 0.45.0
 
 - **Print the tree**: the tree's **Print** button prepares a fan, the ancestors or an hourglass, from A4 to A0, to print or save as a PDF. The preview follows every setting: generations, dates, places, Sosa numbers, colours, title.

@@ -114,7 +114,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
 - **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
 - **Getting the most from the AI**: “hello stemma84” gives a guide to find more while spending fewer tokens (conversations, models, requests to copy, where to start).
-- **Family story**: part of the tree told in sentences, with its sources, photos and indexes, to print or save as a PDF.
+- **Family story**: part of the tree told in sentences, with its sources, photos and indexes, to print or save as a PDF; your changes are kept, and you are told when the tree has changed since.
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.
