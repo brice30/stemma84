@@ -8,7 +8,8 @@
  * conseil de conversion en JPEG.
  */
 import { apiUrl } from "../treeBase.ts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { MAX_ZOOM, nextZoom } from "../acts/zoom.ts";
 import { actOpener } from "../acts/opener.ts";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconForms, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
@@ -290,8 +291,8 @@ export function SourceImages({
   );
 }
 
-/** Niveaux de zoom, en part de la taille réelle de l'image ; null : l'image entière à l'écran. */
-const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+/** Un clic sur − ou + ; la molette va plus doucement encore. */
+const ZOOM_STEP = 1.2;
 /** Signes à insérer d'un clic pendant la transcription (conventions de paléographie). */
 const MARKS = ["[illisible]", "[?]", "[sic]", "[…]"];
 
@@ -327,6 +328,7 @@ export function Viewer({
   startEditing?: boolean;
   onSaved?: (text: string) => void;
 }) {
+  /** En part de la taille réelle de l'image ; null : l'image entière à l'écran. */
   const [zoom, setZoom] = useState<number | null>(null);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [editing, setEditing] = useState(startEditing && editable);
@@ -417,28 +419,54 @@ export function Viewer({
     return () => window.removeEventListener("keydown", keys);
   }, [go, close, save, annotating, marks]);
 
-  // Zoom : l'image entière, puis des tailles fixes ; le point au centre de l'écran reste au centre.
-  const zoomTo = (next: number | null) => {
+  // Zoom : l'image entière, puis toute taille jusqu'à MAX_ZOOM. Le point visé (le curseur,
+  // sinon le milieu de l'écran) reste en place : on le note avant, on défile après le rendu.
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const aim = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
+  const zoomTo = (next: number | null, at?: { x: number; y: number }) => {
     const el = box.current;
-    if (!el || !natural) return setZoom(next);
-    const fit = Math.min(el.clientWidth / natural.w, el.clientHeight / natural.h);
-    const before = zoom ?? fit;
-    const after = next ?? fit;
-    const cx = (el.scrollLeft + el.clientWidth / 2) / before;
-    const cy = (el.scrollTop + el.clientHeight / 2) / before;
+    const img = picture.current;
+    if (!el || !img || next === zoomRef.current) return;
+    const frame = el.getBoundingClientRect();
+    const r = img.getBoundingClientRect();
+    const x = at?.x ?? frame.left + el.clientWidth / 2;
+    const y = at?.y ?? frame.top + el.clientHeight / 2;
+    aim.current = { x, y, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height };
+    zoomRef.current = next;
     setZoom(next);
-    requestAnimationFrame(() => {
-      el.scrollLeft = cx * after - el.clientWidth / 2;
-      el.scrollTop = cy * after - el.clientHeight / 2;
-    });
   };
-  const step = (direction: 1 | -1) => {
+  useLayoutEffect(() => {
     const el = box.current;
-    const fit = el && natural ? Math.min(el.clientWidth / natural.w, el.clientHeight / natural.h) : 1;
-    const current = zoom ?? fit;
-    const next = direction > 0 ? ZOOMS.find((z) => z > current + 0.01) : [...ZOOMS].reverse().find((z) => z < current - 0.01);
-    zoomTo(next === undefined ? (direction > 0 ? zoom : null) : next < fit && direction < 0 ? null : next);
+    const img = picture.current;
+    const to = aim.current;
+    aim.current = null;
+    if (!el || !img || !to) return;
+    const r = img.getBoundingClientRect();
+    el.scrollLeft += r.left + to.fx * r.width - to.x;
+    el.scrollTop += r.top + to.fy * r.height - to.y;
+  }, [zoom]);
+  const zoomBy = (factor: number, at?: { x: number; y: number }) => {
+    const el = box.current;
+    if (!el || !natural) return;
+    // Une petite image n'est pas agrandie d'office : entière, elle est à sa taille réelle.
+    const fit = Math.min(1, el.clientWidth / natural.w, el.clientHeight / natural.h);
+    zoomTo(nextZoom(zoomRef.current, factor, fit), at);
   };
+  // La molette zoome doucement autour du curseur : React ne permet pas d'arrêter le défilement.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.shiftKey) return;
+      e.preventDefault();
+      // Pincement sur un pavé tactile : annoncé avec Ctrl, par très petits pas.
+      const speed = e.deltaMode === 1 ? 0.03 : e.ctrlKey && Math.abs(e.deltaY) < 50 ? 0.01 : 0.001;
+      zoomBy(Math.exp(-e.deltaY * speed), { x: e.clientX, y: e.clientY });
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [image?.id, natural]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Glisser l'image pour la déplacer quand elle est zoomée.
   const dragging = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
@@ -490,13 +518,13 @@ export function Viewer({
         )}
         {image && (
           <>
-            <button type="button" className="icon-button" onClick={() => step(-1)} disabled={zoom === null} title={t("sourceImages.zoomOut")} aria-label={t("sourceImages.zoomOut")}>
+            <button type="button" className="icon-button" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={zoom === null} title={t("sourceImages.zoomOut")} aria-label={t("sourceImages.zoomOut")}>
               <IconZoomOut size={18} />
             </button>
             <button type="button" className="link viewer-zoom" onClick={() => zoomTo(zoom === null ? 1 : null)} title={t(zoom === null ? "sourceImages.zoom" : "sourceImages.fit")}>
               {zoom === null ? t("sourceImages.fitShort") : `${Math.round(zoom * 100)} %`}
             </button>
-            <button type="button" className="icon-button" onClick={() => step(1)} disabled={zoom === ZOOMS.at(-1)} title={t("sourceImages.zoomIn")} aria-label={t("sourceImages.zoomIn")}>
+            <button type="button" className="icon-button" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom !== null && zoom >= MAX_ZOOM} title={t("sourceImages.zoomIn")} aria-label={t("sourceImages.zoomIn")}>
               <IconZoomIn size={18} />
             </button>
             <a className="viewer-file" href={fileUrl(image.id)} target="_blank" rel="noopener">
@@ -544,7 +572,7 @@ export function Viewer({
           <div
             ref={box}
             className={`viewer-image ${zoom !== null ? "zoomed" : ""}`}
-            onDoubleClick={() => !annotating && zoomTo(zoom === null ? 1 : null)}
+            onDoubleClick={(e) => !annotating && zoomTo(zoom === null ? 1 : null, { x: e.clientX, y: e.clientY })}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}

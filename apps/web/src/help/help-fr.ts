@@ -219,7 +219,7 @@ La corbeille d'une vignette, dans la source ou dans l'événement déplié de la
 
 ## Transcrire l'acte
 1. Cliquez sur **Transcrire** : l'image s'affiche en grand, la zone de texte à côté.
-2. Zoomez avec **−** et **+**, déplacez l'image en la faisant glisser.
+2. Zoomez à la **molette**, ou avec **−** et **+**, déplacez l'image en la faisant glisser.
 3. Les boutons **[illisible]**, **[?]**, **[sic]**, **[…]** insèrent ces signes à l'endroit du curseur.
 4. **Ctrl+S** ou **Enregistrer** enregistre.
 5. La visionneuse ouverte depuis l'image de l'acte, dans un événement de la fiche, permet aussi de transcrire. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte.

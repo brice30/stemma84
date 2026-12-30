@@ -353,7 +353,7 @@ Un acte a souvent plusieurs images : recto et verso, pages de gauche et de droit
 
 Le bouton **Transcrire**, en haut de la fiche d'une source (propriétaire et éditeurs), ouvre l'image de l'acte en grand et, à côté, la zone où l'on tape le texte (en dessous sur un téléphone). On transcrit en regardant l'image :
 
-- les boutons **−** et **+** zooment par paliers (50 % à 400 %) en gardant au centre le même endroit de l'image ; le pourcentage ramène à l'image entière, comme un double-clic sur l'image ;
+- la **molette** zoome doucement autour du curseur, sans palier, jusqu'à 400 % ; les boutons **−** et **+** font de même par petits pas, en gardant au centre le même endroit de l'image ; le pourcentage ramène à l'image entière, comme un double-clic sur l'image ;
 - l'image zoomée se **déplace en la faisant glisser**, sans quitter la frappe ;
 - les signes **[illisible]**, **[?]**, **[sic]** et **[…]** s'insèrent d'un clic à l'endroit du curseur ;
 - **Ctrl+S** ou **Enregistrer** enregistre ; fermer avec des modifications non enregistrées demande confirmation ;

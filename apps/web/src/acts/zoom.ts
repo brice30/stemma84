@@ -40,3 +40,15 @@ export function keepInside(view: ZoomView, frame: { width: number; height: numbe
   const [mx, my] = [(frame.width * view.scale) / 2, (frame.height * view.scale) / 2];
   return { ...view, x: clamp(view.x, -mx, mx), y: clamp(view.y, -my, my) };
 }
+
+/** Zoom maximal de la visionneuse, en part de la taille réelle de l'image. */
+export const MAX_ZOOM = 4;
+
+/**
+ * Visionneuse : le zoom suivant, en part de la taille réelle de l'image, sans palier.
+ * `fit` : l'échelle où l'image entière tient à l'écran ; null : on y est revenu.
+ */
+export function nextZoom(current: number | null, factor: number, fit: number): number | null {
+  const next = Math.min((current ?? fit) * factor, Math.max(MAX_ZOOM, fit));
+  return next <= fit * 1.001 ? null : next;
+}

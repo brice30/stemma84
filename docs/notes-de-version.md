@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.39.3
+
+- **Arbre** : après une modification dans la fiche de droite, l'arbre garde votre zoom et l'endroit que vous regardiez, au lieu de revenir au zoom standard. De même quand vous ouvrez ou fermez la fiche.
+- **Lire un document** : dans la visionneuse, la molette zoome doucement, autour du curseur, et s'arrête où vous voulez. Les boutons − et + avancent aussi par petits pas, au lieu de sauter de 100 à 150, 200 puis 300 %. Glissez l'image pour la déplacer.
+
 ## 0.39.2
 
 - **Saisir un acte** : la page est gardée dès le premier champ (lieu, heure ou cote compris). Une heure impossible est refusée ; « 4h30 », « midi » ou « 16 heures » sont compris. Une saisie envoyée deux fois après une coupure ne crée plus de doublon.

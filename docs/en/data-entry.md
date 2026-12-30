@@ -353,7 +353,7 @@ A record often has several images: front and back, left and right pages, a recor
 
 The **Transcribe** button, at the top of a source's record (owner and editors), opens the record's image large and, next to it, the area where you type the text (below on a phone). You transcribe while looking at the image:
 
-- the **−** and **+** buttons zoom in steps (50% to 400%), keeping the same spot of the image at the centre; the percentage returns to the whole image, as does a double-click on the image;
+- the **wheel** zooms gently around the pointer, with no fixed steps, up to 400%; the **−** and **+** buttons do the same in small steps, keeping the same spot of the image at the centre; the percentage returns to the whole image, as does a double-click on the image;
 - the zoomed image is **moved by dragging it**, without leaving the text;
 - the signs **[illisible]** (illegible), **[?]**, **[sic]** and **[…]** are inserted with a click where the cursor is;
 - **Ctrl+S** or **Save** saves; closing with unsaved changes asks for confirmation;

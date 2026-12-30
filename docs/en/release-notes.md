@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.39.3
+
+- **Tree**: after a change in the record on the right, the tree keeps your zoom and the place you were looking at, instead of going back to the standard zoom. The same goes for opening or closing the record.
+- **Reading a document**: in the viewer, the wheel zooms gently, around the pointer, and stops where you want. The − and + buttons also move in small steps, instead of jumping from 100 to 150, 200 then 300%. Drag the image to move it.
+
 ## 0.39.2
 
 - **Entering a record**: the page is kept from the first field on (place, time or call number included). An impossible time is refused; “4:30 pm”, “noon” or “4h30” are understood. An entry sent twice after a lost connection no longer creates a duplicate.

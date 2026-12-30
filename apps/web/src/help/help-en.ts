@@ -211,7 +211,7 @@ The bin on a thumbnail, in the source or in the expanded event of a person's rec
 
 ## Transcribing the record
 1. Click **Transcribe**: the image is shown large, the text box next to it.
-2. Zoom with **−** and **+**, move the image by dragging it.
+2. Zoom with the **wheel**, or with **−** and **+**, move the image by dragging it.
 3. The **[illegible]**, **[?]**, **[sic]**, **[…]** buttons insert these marks at the cursor.
 4. **Ctrl+S** or **Save** saves.
 5. The viewer opened from the record image, in an event of the person's record, lets you transcribe too. On iPad, the Apple Pencil writes by hand in the text box.
