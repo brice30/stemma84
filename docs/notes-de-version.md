@@ -8,6 +8,17 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.39.1
+
+- **« Cause : Y » disparaît** : certains logiciels (MyHeritage, Family Tree) écrivent « Y » pour dire que l'événement a eu lieu. Stemma84 ne le prend plus pour une cause à l'import, et retire ces lignes déjà importées au démarrage.
+- **L'heure par l'IA** : quand Claude lit l'heure d'une naissance, d'un décès ou d'un mariage dans un acte, il la propose ; rien ne change sans votre accord.
+- **Sauvegardes plus sûres** : une image abîmée dans les sauvegardes n'empêche plus de retrouver l'arbre ; elle est refaite à la sauvegarde suivante. Une sauvegarde précède aussi les fusions, les remplacements et les suppressions en masse (une par heure au plus).
+- **Restauration** : les comptes, liens de partage et accès retirés depuis la sauvegarde ne reviennent plus. Vous gardez votre mot de passe actuel.
+- **Portable** : une image dont l'envoi a été coupé repart à l'échange suivant. Une fiche supprimée d'un côté et modifiée de l'autre apparaît dans les conflits, où vous pouvez la rétablir. L'historique du serveur annule aussi ce qui vient d'un portable. Mettez à jour le serveur et le portable ; le premier échange redemande tout l'arbre, une seule fois.
+- **Fusion** : les notes, détails et causes des deux événements sont gardés, et un événement privé le reste. Annuler une fusion rend aussi l'individu principal et les accès limités à une branche.
+- **Vie privée** : « après 1920 » ou « entre 1920 et 1960 » ne suffit plus pour tenir quelqu'un pour décédé. Les sources que rien ne cite ne sont plus montrées aux lecteurs. Des personnes visibles jusqu'ici peuvent donc être masquées : ajoutez-leur un décès, même sans date.
+- **Mise à jour** : la copie faite avant une mise à jour n'est plus effacée si celle-ci échoue plusieurs fois, et une version trop ancienne refuse d'ouvrir un arbre plus récent au lieu de risquer de l'abîmer.
+
 ## 0.39.0
 
 - **Guide « Bien utiliser l'IA »** : écrivez « bonjour stemma84 » à Claude, ou ouvrez-le dans Réglages → Accès de l'IA. Une discussion par tâche, quel modèle, les demandes à copier, et par où commencer dans votre arbre.

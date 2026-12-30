@@ -112,7 +112,7 @@ Les **images de l'acte** font partie de l'événement : déplié, il montre leur
 ## Fusionner un doublon
 En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne saisie deux fois) dans celle-ci. Choisissez le doublon : un tableau met face à face la **personne 1** (cette fiche, qui reste) et la **personne 2** (qui disparaît). Pour **chaque détail qui diffère** (prénoms, nom, sexe, qualité, étiquettes, naissance, baptême, décès, inhumation…), cochez celui qu'on garde ; pour un événement, on peut aussi garder les deux. Rien n'est coché d'avance. **Inverser 1 et 2** garde plutôt l'autre fiche.
 
-Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Suivi → Historique des modifications**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.
+Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom, et les notes d'un événement écarté sont ajoutées à celles de l'événement gardé. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Suivi → Historique des modifications**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.
 
 ## Conclusions (cas difficiles)
 En mode **Modifier**, **Écrire une conclusion** note la question, les preuves pour et contre avec leurs actes, votre conclusion et son degré : **certain**, **probable**, **possible** ou **non tranché**. Elle ne change aucun lien. Le récit de famille la reprend et dit ce qui n'est que probable. Un assistant branché sur Stemma84 peut la lire, sauf si elle est privée, mais pas l'écrire.`,
@@ -577,7 +577,7 @@ Dans les fiches, vous pouvez taper directement une date républicaine : elle est
 
   // ---------------------------------------------------------------------------
   "help.settings.backups.title": "Les sauvegardes",
-  "help.settings.backups.body": `Stemma84 sauvegarde l'arbre et les médias **chaque nuit**, et avant chaque opération risquée (import, restauration, mise à jour). Les plus anciennes sauvegardes sont effacées automatiquement (7 quotidiennes, 4 hebdomadaires, 12 mensuelles).
+  "help.settings.backups.body": `Stemma84 sauvegarde l'arbre et les médias **chaque nuit**, et avant chaque opération risquée (import, restauration, mise à jour, fusion, remplacement, suppression en masse). Les plus anciennes sauvegardes sont effacées automatiquement (7 quotidiennes, 4 hebdomadaires, 12 mensuelles).
 
 ## Sauvegarder maintenant
 Cliquez sur **Sauvegarder maintenant** avant une grosse modification.
@@ -586,7 +586,8 @@ Cliquez sur **Sauvegarder maintenant** avant une grosse modification.
 1. Dans la liste, repérez la sauvegarde voulue (date, nombre de personnes).
 2. **Vérifier** relit la sauvegarde sans rien changer.
 3. **Restaurer** remet l'arbre dans cet état. L'état actuel est d'abord sauvegardé : une restauration peut toujours être annulée.
-4. Après une restauration, on se reconnecte avec les comptes et mots de passe de la sauvegarde.
+4. Les comptes, mots de passe et liens de partage restent ceux d'aujourd'hui. Seule l'archive d'un autre arbre ou d'un autre serveur apporte les siens.
+5. Si des images étaient abîmées dans la sauvegarde, l'arbre revient quand même, et l'application les nomme.
 
 ## Garder une copie ailleurs
 1. **Télécharger une sauvegarde complète** donne une archive avec la base et toutes les images, à garder sur une clé USB ou un disque.
@@ -641,7 +642,7 @@ Le reste est invisible et interdit. Un éditeur limité modifie les fiches, les 
 La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.
 
 ## Qui est tenu pour vivant
-Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). Le cadre **Règles de confidentialité** permet de changer ces durées, de ne plus tenir pour vivantes les personnes sans aucune date, et de choisir les cases cochées d'avance pour un nouvel accès. Ces règles valent aussi pour l'export GEDCOM et les anniversaires.
+Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). « Après 1920 » ne prouve rien, et « entre 1920 et 1960 » compte comme 1960. Le cadre **Règles de confidentialité** permet de changer ces durées, de ne plus tenir pour vivantes les personnes sans aucune date, et de choisir les cases cochées d'avance pour un nouvel accès. Ces règles valent aussi pour l'export GEDCOM et les anniversaires.
 
  Pour masquer une personne décédée, une source ou un événement, cochez **Privé**.`,
 
@@ -797,7 +798,7 @@ La synchronisation est **facultative** : sans serveur, l'application Windows fon
 2. Réglages → **Synchronisation** : **Relier avec une clé**, collez l'adresse du serveur et la clé, puis **Relier et copier l'arbre**. L'arbre et toutes les images sont copiés.
 3. Travaillez, même hors ligne. De retour en ligne, cliquez sur **Synchroniser** : vos modifications partent, celles du serveur arrivent.
 
-**Conflits** : si un même champ a été modifié des deux côtés entre deux synchronisations, la modification la plus récente l'emporte, et l'autre est rangée dans **Conflits** (sur le serveur), où **Rétablir** la remet.
+**Conflits** : si un même champ a été modifié des deux côtés entre deux synchronisations, la modification la plus récente l'emporte, et l'autre est rangée dans **Conflits** (sur le serveur), où **Rétablir** la remet. Une fiche supprimée d'un côté et modifiée de l'autre s'y trouve aussi.
 
 **Plusieurs arbres** : chaque arbre se relie à part. Utilisez l'adresse affichée avec la clé, elle désigne le bon arbre.
 

@@ -82,7 +82,7 @@ docker compose pull && docker compose up -d
 (`sudo` devant chaque `docker` si votre compte n'est pas dans le groupe docker, comme sur Synology.) La première commande télécharge la dernière image, la seconde remplace le conteneur ; les dossiers `data` et `sauvegardes` ne sont pas touchés. Ensuite :
 
 - rechargez la page de Stemma84 (un bouton orange le propose si besoin) et vérifiez le **numéro de version** affiché en haut à gauche ;
-- avant de modifier la base, la nouvelle version en fait une **copie** dans `data/avant-mise-a-jour/` (les trois dernières sont gardées). Pour revenir en arrière : arrêtez le conteneur, remplacez `data/stemma84.db` par une de ces copies renommée `stemma84.db`, puis redémarrez-le.
+- avant de modifier la base, la nouvelle version en fait une **copie** dans `data/avant-mise-a-jour/` (les trois dernières sont gardées ; une mise à jour qui échoue et recommence garde sa première copie). Pour revenir en arrière : arrêtez le conteneur, remplacez `data/stemma84.db` par une de ces copies renommée `stemma84.db`, puis redémarrez-le avec l'ancienne version. Une version trop ancienne refuse d'ouvrir une base plus récente, sans y toucher.
 
 Avec Portainer, c'est **Stack** → **Update the stack** avec l'option *Re-pull image*.
 

@@ -19,7 +19,7 @@
  * révision, l'annuler écraserait ce changement plus récent ; et si quelque chose a
  * été rattaché depuis à une fiche qu'elle a créée, l'annuler le laisserait seul ; la réponse est alors
  * undo_conflict, et force: true annule quand même. Une révision dont le journal
- * n'a pas les valeurs d'avant (synchronisation) ne s'annule pas (undo_unavailable).
+ * n'a pas les valeurs d'avant (synchronisation d'avant la 0.39.1) ne s'annule pas (undo_unavailable).
  *
  * Une révision est créée par chaque enregistrement (edit.ts, tree/write.ts).
  * Les changements d'avant cette version, l'import GEDCOM et les rattrapages au
@@ -30,6 +30,8 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { deleteRow, restoreRow, updateRow, type Values } from "../tree/write.ts";
+import { referencesTo } from "../sync/common.ts";
+import { undoMoves } from "../persons/moves.ts";
 import { edit, Invalid } from "./edit.ts";
 import { describe, describeLog, type LogEntry, type Ref } from "./proposal-preview.ts";
 
@@ -41,18 +43,6 @@ const SUBJECT_ORDER = ["persons", "events", "families", "sources", "citations", 
 
 function entriesOf(db: DatabaseSync, id: string): LogEntry[] {
   return db.prepare("SELECT seq, table_name, row_id, payload, previous FROM change_log WHERE revision_id = ? ORDER BY seq").all(id) as unknown as LogEntry[];
-}
-
-/** Colonnes de l'arbre qui désignent une ligne de chaque table, d'après les clés étrangères du schéma. */
-function referencesTo(db: DatabaseSync): Map<string, { table: string; column: string }[]> {
-  const out = new Map<string, { table: string; column: string }[]>();
-  const tables = db
-    .prepare("SELECT m.name FROM sqlite_master m WHERE m.type = 'table' AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'deleted_at')")
-    .all() as { name: string }[];
-  for (const { name } of tables)
-    for (const k of db.prepare("SELECT \"table\" AS target, \"from\" AS source FROM pragma_foreign_key_list(?)").all(name) as { target: string; source: string }[])
-      out.set(k.target, [...(out.get(k.target) ?? []), { table: name, column: k.source }]);
-  return out;
 }
 
 /**
@@ -92,7 +82,7 @@ function laterChanges(db: DatabaseSync, id: string, entries: LogEntry[]): number
   return found.size;
 }
 
-/** Une modification sans valeurs d'avant (venue de la synchronisation) : pas d'annulation possible. */
+/** Une modification sans valeurs d'avant (synchronisation d'avant la 0.39.1) : pas d'annulation possible. */
 function unavailable(db: DatabaseSync, entries: LogEntry[]): boolean {
   const earlier = db.prepare("SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq < ? LIMIT 1");
   return entries.some((e) => e.payload !== null && e.previous === null && earlier.get(e.table_name, e.row_id, e.seq));
@@ -206,12 +196,18 @@ export const revisionRoutes =
             } else if (!prev && !earlier.get(e.table_name, e.row_id, e.seq)) {
               // Une ligne créée par cette révision.
               deleteRow(d, e.table_name, e.row_id);
+            } else if (prev && next.deleted_at && prev.deleted_at === null) {
+              // Une ligne supprimée sur un portable : remise, avec ses autres valeurs d'avant.
+              restoreRow(d, e.table_name, e.row_id);
+              const { deleted_at: _, ...others } = prev;
+              updateRow(d, e.table_name, e.row_id, others);
             } else if (prev) {
               updateRow(d, e.table_name, e.row_id, prev);
             }
           }
           const undo = d.prepare("SELECT id FROM revisions WHERE undoes = ? ORDER BY created_at DESC LIMIT 1").get(id) as Row | undefined;
           if (!undo) throw new Invalid("nothing_to_undo");
+          undoMoves(d, id, String(undo.id));
           d.prepare("UPDATE revisions SET undone_by = ? WHERE id = ?").run(String(undo.id), id);
           // Annuler une annulation rétablit la révision de départ : elle redevient annulable.
           const target = d.prepare("SELECT undoes FROM revisions WHERE id = ?").get(id) as Row | undefined;

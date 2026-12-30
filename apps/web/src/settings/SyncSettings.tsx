@@ -304,6 +304,7 @@ interface Conflict {
 const deviceText = (device: string) => (device === "server" ? t("sync.onServer") : t("sync.onLaptop"));
 /** Valeur lisible : les dates GEDCOM et les textes tels quels, le reste en JSON court. */
 function valueText(value: Record<string, unknown>, columns: string[]): string {
+  if (columns.includes("deleted_at")) return value?.deleted_at ? t("sync.deletedValue") : t("sync.presentValue");
   const shown = columns.filter((c) => c !== "date_sort").map((c) => value?.[c]);
   return shown.map((v) => (v === null || v === undefined || v === "" ? t("sync.empty") : typeof v === "string" ? v : JSON.stringify(v))).join(" · ");
 }
@@ -352,7 +353,7 @@ function ConflictsPanel() {
                     {c.label && <> · {c.label}</>}
                     <br />
                     <small className="hint">
-                      {c.columns.filter((col) => col !== "date_sort").join(", ")} · {formatDateTime(c.createdAt)}
+                      {c.columns.includes("deleted_at") ? t("sync.deletion") : c.columns.filter((col) => col !== "date_sort").join(", ")} · {formatDateTime(c.createdAt)}
                     </small>
                   </td>
                   <td>

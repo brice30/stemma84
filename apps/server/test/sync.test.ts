@@ -18,6 +18,8 @@ let hub: Awaited<ReturnType<typeof testServer>>;
 let laptop: Awaited<ReturnType<typeof testServer>>;
 let h: ReturnType<typeof browser>;
 let l: ReturnType<typeof browser>;
+/** Se glisse dans un appel du portable au serveur : coupure, saisie pendant l'échange. */
+let onCall: ((method: string, url: string) => unknown) | null = null;
 
 /** Requête sur le serveur de référence, signée « server ». */
 const onHub = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: unknown) => {
@@ -46,8 +48,10 @@ beforeEach(async () => {
   l = browser(laptop.app);
   await h.request("POST", "/api/auth/setup", OWNER);
   await l.request("POST", "/api/auth/setup", OWNER);
+  onCall = null;
   // Le portable joint le serveur de référence par app.inject, comme par le réseau.
   setRemoteFetch(async (url, init) => {
+    await onCall?.(init.method, url);
     setDevice("server");
     const response = await hub.app.inject({ method: init.method as "GET", url: url.replace("https://serveur.test", ""), headers: init.headers, payload: init.body });
     return { status: response.statusCode, json: async () => response.json(), arrayBuffer: async () => response.rawPayload.buffer.slice(response.rawPayload.byteOffset, response.rawPayload.byteOffset + response.rawPayload.byteLength) as ArrayBuffer };
@@ -176,5 +180,98 @@ describe("synchronisation", () => {
     await onHub("DELETE", `/api/sync/devices/${id}`);
     await onLaptop("POST", "/api/desktop/sync/run");
     expect((await finished()).job.error).toBe("bad_key");
+  });
+
+  const exchange = async () => {
+    await onLaptop("POST", "/api/desktop/sync/run");
+    return finished();
+  };
+
+  it("renvoie plus tard une image dont l'envoi a été coupé", async () => {
+    const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    const birth = (await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825" })).json.id as string;
+    await connect();
+    const source = (await onLaptop("POST", "/api/citations", { eventId: birth, newSource: { title: "Acte", kind: "civil" } })).json.sourceId as string;
+    const mediaId = (await onLaptop("POST", `/api/sources/${source}/images`, { data: PNG, fileName: "acte.png" })).json.mediaId as string;
+    onCall = (method, url) => {
+      if (method === "POST" && url.includes("/api/sync/media/")) throw new Error("coupure");
+    };
+    expect((await exchange()).job.error).not.toBeNull();
+    expect((await onHub("GET", `/api/media/${mediaId}/file`)).status).not.toBe(200);
+    onCall = null;
+    expect((await exchange()).job.result.filesSent).toBe(1);
+    expect((await onHub("GET", `/api/media/${mediaId}/file`)).status).toBe(200);
+  });
+
+  it("garde dans les conflits la valeur du serveur quand le champ est modifié pendant l'échange", async () => {
+    const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    const birth = (await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825" })).json.id as string;
+    await connect();
+    await onHub("PATCH", `/api/events/${birth}`, { date: "13 mars 1825" });
+    onCall = async (_method, url) => {
+      if (!url.includes("/api/sync/changes")) return;
+      onCall = null;
+      await new Promise((r) => setTimeout(r, 5));
+      await onLaptop("PATCH", `/api/events/${birth}`, { date: "14 mars 1825" });
+    };
+    expect((await exchange()).job.error).toBeNull();
+    expect((await exchange()).job.result.conflicts).toBe(1);
+    const [conflict] = (await onHub("GET", "/api/sync/conflicts")).json;
+    expect(conflict).toMatchObject({ kept: { value: { date_gedcom: "14 MAR 1825" } }, lost: { value: { date_gedcom: "13 MAR 1825" }, device: "server" } });
+    // L'échange suivant repart de zéro, sans signaler deux fois.
+    expect((await exchange()).job.result).toMatchObject({ conflicts: 0 });
+  });
+
+  it("signale une personne supprimée sur le portable mais travaillée sur le serveur, et la rétablit entière", async () => {
+    const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    const birth = (await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825" })).json.id as string;
+    await connect();
+    await onHub("PATCH", `/api/events/${birth}`, { notes: "Travail du serveur" });
+    await onHub("POST", "/api/events", { personId: jean, type: "DEAT", date: "1890" });
+    await onLaptop("DELETE", `/api/persons/${jean}`);
+    const after = await exchange();
+    expect(after.job.error).toBeNull();
+    expect(after.job.result.conflicts).toBeGreaterThan(0);
+    expect((await onHub("GET", `/api/persons/${jean}`)).status).toBe(404);
+    const conflicts = (await onHub("GET", "/api/sync/conflicts")).json as { id: string; table: string }[];
+    const person = conflicts.find((c) => c.table === "persons") ?? conflicts[0]!;
+    expect((await onHub("POST", `/api/sync/conflicts/${person.id}/restore`)).status).toBe(200);
+    const back = (await onHub("GET", `/api/persons/${jean}`)).json;
+    expect(back.names[0].given).toBe("Jean");
+    expect(back.events.find((e: { type: string }) => e.type === "BIRT").notes).toBe("Travail du serveur");
+    expect((await exchange()).job.error).toBeNull();
+    expect((await onLaptop("GET", `/api/persons/${jean}`)).json.events).toHaveLength(2);
+  });
+
+  it("annule depuis l'historique du serveur une suppression venue du portable", async () => {
+    const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825" });
+    await connect();
+    await onLaptop("DELETE", `/api/persons/${jean}`);
+    expect((await exchange()).job.result.conflicts).toBe(0);
+    const [last] = (await onHub("GET", "/api/revisions")).json.revisions;
+    expect(last.kind).toBe("sync");
+    const detail = (await onHub("GET", `/api/revisions/${last.id}`)).json;
+    expect(detail.undo.possible).toBe(true);
+    expect(detail.changes.find((c: { table: string }) => c.table === "persons").kind).toBe("delete");
+    expect((await onHub("POST", `/api/revisions/${last.id}/undo`, {})).status).toBe(200);
+    const back = (await onHub("GET", `/api/persons/${jean}`)).json;
+    expect(back.names[0].given).toBe("Jean");
+    expect(back.events).toHaveLength(1);
+  });
+
+  it("redemande tout une fois après une mise à jour du portable", async () => {
+    const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    const birth = (await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "1825", notes: "Note reçue" })).json.id as string;
+    await connect();
+    // Comme un portable d'une version d'avant, qui ne connaissait pas cette colonne.
+    laptop.store.realDb.prepare("UPDATE events SET notes = NULL WHERE id = ?").run(birth);
+    setMeta(laptop.store.realDb, "full_schema", "001_ancienne.sql");
+    expect((await exchange()).job.error).toBeNull();
+    expect(laptop.store.realDb.prepare("SELECT notes FROM events WHERE id = ?").get(birth)!.notes).toBe("Note reçue");
+    let full = false;
+    onCall = (_m, url) => void (full ||= url.includes("full=1"));
+    await exchange();
+    expect(full).toBe(false);
   });
 });

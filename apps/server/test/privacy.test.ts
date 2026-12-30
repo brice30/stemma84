@@ -310,3 +310,39 @@ describe("lecteurs et fichiers", () => {
     expect((await reader.request("GET", `/api/media/${f.zoeImage}/file`)).status).toBe(404);
   });
 });
+
+describe("dates imprécises, sources orphelines, horloge en avance", () => {
+  it("ne tient pas pour morte une personne née « après 1920 » ou « entre 1920 et 1960 »", async () => {
+    const now = new Date("2026-06-01");
+    const born = async (date: string) => {
+      const id = await person("Essai", "Fictif", "U");
+      await event({ personId: id, type: "BIRT", date });
+      return livingPersonIds(t.store.db, now).has(id);
+    };
+    expect(await born("AFT 1920")).toBe(true);
+    expect(await born("BET 1920 AND 1960")).toBe(true);
+    expect(await born("ABT 1925")).toBe(true);
+    expect(await born("BET 1880 AND 1900")).toBe(false);
+    expect(await born("BEF 1900")).toBe(false);
+    expect(await born("1920")).toBe(false);
+  });
+
+  it("cache l'acte d'une personne vivante une fois la personne supprimée", async () => {
+    const f = await family();
+    const { reader } = await readerSession();
+    expect((await owner.request("DELETE", `/api/persons/${f.zoe}`)).status).toBe(200);
+    expect((await reader.request("GET", `/api/sources/${f.zoeSource}`)).status).toBe(404);
+    expect((await reader.request("GET", `/api/media/${f.zoeImage}/file`)).status).toBe(404);
+    expect((await reader.request("GET", `/api/sources/${f.pierreSource}`)).status).toBe(200);
+    expect((await owner.request("GET", `/api/sources/${f.zoeSource}`)).status).toBe(200);
+  });
+
+  it("cache aussitôt une fiche rendue privée, même si un portable a l'heure en avance", async () => {
+    const f = await family();
+    const { reader } = await readerSession();
+    t.store.realDb.prepare("UPDATE persons SET updated_at = '2099-01-01T00:00:00.000Z' WHERE id = ?").run(f.anne);
+    expect((await reader.request("GET", `/api/persons/${f.pierre}`)).status).toBe(200);
+    await owner.request("PATCH", `/api/persons/${f.pierre}`, { isPrivate: true });
+    expect((await reader.request("GET", `/api/persons/${f.pierre}`)).status).toBe(404);
+  });
+});

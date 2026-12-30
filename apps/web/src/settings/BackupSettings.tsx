@@ -38,6 +38,9 @@ function reasonText(reason: string): string {
   if ((m = /^archive du (\d{2}\/\d{2}\/\d{4})$/.exec(reason))) return t("backup.reason.archiveOf", { date: m[1]! });
   if ((m = /^Avant import GEDCOM ?(.*)$/.exec(reason))) return t("backup.reason.gedcomImport", { file: m[1]! }).trim();
   if ((m = /^avant restauration de la sauvegarde du (.+)$/.exec(reason))) return t("backup.reason.beforeRestore", { date: formatDateTime(m[1]!) });
+  if (reason === "avant une fusion") return t("backup.reason.beforeMerge");
+  if (reason === "avant un remplacement") return t("backup.reason.beforeReplace");
+  if (reason === "avant une suppression en masse") return t("backup.reason.beforeDelete");
   return reason;
 }
 
@@ -112,8 +115,9 @@ export function BackupSettings() {
     // Une archive venue d'ailleurs apporte ses propres comptes et mots de passe.
     if (!confirm(b.kind === "imported" && !isWithoutPassword() ? `${question}\n\n${t("backup.import.accountsWarning")}` : question)) return;
     void run(b.id, async () => {
-      await api("POST", `/api/backups/${b.id}/restore`, {});
-      return t("backup.restore.done");
+      const { missingMedia } = await api<{ missingMedia: string[] }>("POST", `/api/backups/${b.id}/restore`, {});
+      const lost = missingMedia.length ? ` ${t("backup.restore.missing", { count: missingMedia.length, files: missingMedia.slice(0, 5).join(" ; ") })}` : "";
+      return t("backup.restore.done") + lost;
     });
   };
 

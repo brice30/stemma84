@@ -28,7 +28,7 @@ The key only allows synchronisation: it gives access to the copy of the tree, th
 The **Synchronise** button is in Settings → Synchronisation and in the application's left bar, with the number of changes to send. It does, in order:
 
 1. **Sending.** The laptop sends its changes since the last exchange (`POST /api/sync/push`), read from its `change_log`. Each changed field goes with its version.
-2. **Images from the laptop.** The server replies with the list of images added on the laptop that it does not have yet. The laptop sends them (`POST /api/sync/media/:id`), and the server checks the fingerprint of each one.
+2. **Images from the laptop.** The server replies with the list of images it is missing, including those of an earlier exchange that was cut off. The laptop sends them (`POST /api/sync/media/:id`), and the server checks the fingerprint of each one.
 3. **Receiving.** The laptop receives the server's changes since the last exchange (`GET /api/sync/changes`), without those it has just sent.
 4. **Images from the server.** The laptop downloads the images it is missing.
 
@@ -47,7 +47,13 @@ If **the same field** was changed on both sides between two exchanges, the most 
 
 Fields that belong together form a single conflict. For example, a date is saved both as typed and in a form used for sorting, and these two fields make one conflict.
 
-A deletion is a mark (`deleted_at`): it is passed on like a change. If you restore a value on a deleted record, the record reappears.
+A deletion is a mark (`deleted_at`): it is passed on like a change. If you restore a value on a deleted record, the record reappears, with what had been deleted together with it.
+
+If a record is deleted on one side and changed or completed on the other between two exchanges, the deletion wins, but it is listed in **Conflicts**: **Restore** puts the record back.
+
+What a laptop sends makes one change in the server's history (Follow-up → Change history), which can be undone like the others. Those received before version 0.39.1 cannot be undone: their previous values were not kept.
+
+A laptop less up to date than the server leaves aside the information it does not know yet. After its update, it asks for the whole tree again, once.
 
 ## When the tree must be copied again
 

@@ -85,6 +85,18 @@ export function setMeta(db: DatabaseSync, key: string, value: string | null): vo
   else db.prepare("INSERT INTO sync_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 }
 
+/** Colonnes de l'arbre qui désignent une ligne de chaque table, d'après les clés étrangères du schéma. */
+export function referencesTo(db: DatabaseSync): Map<string, { table: string; column: string }[]> {
+  const out = new Map<string, { table: string; column: string }[]>();
+  const tables = db
+    .prepare("SELECT m.name FROM sqlite_master m WHERE m.type = 'table' AND EXISTS (SELECT 1 FROM pragma_table_info(m.name) WHERE name = 'deleted_at')")
+    .all() as { name: string }[];
+  for (const { name } of tables)
+    for (const k of db.prepare("SELECT \"table\" AS target, \"from\" AS source FROM pragma_foreign_key_list(?)").all(name) as { target: string; source: string }[])
+      out.set(k.target, [...(out.get(k.target) ?? []), { table: name, column: k.source }]);
+  return out;
+}
+
 /** Époque de l'arbre : change quand il est remplacé d'un bloc (restauration, import GEDCOM). */
 export function treeEpoch(db: DatabaseSync): string {
   let epoch = getMeta(db, "epoch");

@@ -82,7 +82,7 @@ docker compose pull && docker compose up -d
 (`sudo` before each `docker` if your account is not in the docker group.) The first command downloads the latest image, the second replaces the container; the `data` and `sauvegardes` folders are not touched. Then:
 
 - reload the Stemma84 page (an orange button offers it if needed) and check the **version number** shown at the top left;
-- before changing the database, the new version makes a **copy** of it in `data/avant-mise-a-jour/` (the last three are kept). To go back: stop the container, replace `data/stemma84.db` with one of these copies renamed `stemma84.db`, then start it again.
+- before changing the database, the new version makes a **copy** of it in `data/avant-mise-a-jour/` (the last three are kept; an update that fails and starts again keeps its first copy). To go back: stop the container, replace `data/stemma84.db` with one of these copies renamed `stemma84.db`, then start it again with the old version. A version that is too old refuses to open a more recent database, without touching it.
 
 With Portainer: **Stack** → **Update the stack** with the *Re-pull image* option.
 

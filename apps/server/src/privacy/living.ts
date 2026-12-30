@@ -7,12 +7,14 @@
  *   - une naissance ou un baptême d'il y a 100 ans ou plus ;
  *   - un événement de l'une de ses unions (mariage, contrat…) d'il y a 80 ans ou plus ;
  *   - la naissance ou le baptême d'un de ses enfants d'il y a 80 ans ou plus.
+ * Une date imprécise ne compte que par le plus tard qu'elle permet : « entre 1920
+ * et 1960 » vaut 1960, et « après 1920 » ne prouve rien.
  * Sans aucun de ces indices, elle est tenue pour vivante, même sans date :
  * dans le doute, on cache. Les deux durées et le cas des personnes sans aucune
  * date se règlent dans Réglages → Comptes et partage (préférences, `privacy`).
  */
 import type { DatabaseSync } from "node:sqlite";
-import { withDefaults, type PrivacyRules } from "@stemma84/core";
+import { calendarDay, parseGedcomDate, withDefaults, type PrivacyRules } from "@stemma84/core";
 import { BIRTH, DEATH } from "../persons/record.ts";
 
 export function privacyRules(db: DatabaseSync): PrivacyRules {
@@ -21,9 +23,21 @@ export function privacyRules(db: DatabaseSync): PrivacyRules {
 }
 
 const list = (values: string[]) => values.map((v) => `'${v}'`).join(",");
-const year = (alias: string) => `CAST(substr(${alias}.date_sort, 1, 4) AS INTEGER)`;
+/**
+ * Ajoute à la base la fonction SQL `latest_year(date_gedcom, date_sort)` : l'année la plus tardive
+ * que la date permet, 9999 si elle n'a pas de limite (« après 1920 ») ou ne se lit pas.
+ */
+export function addLatestYear(db: DatabaseSync): void {
+  db.function("latest_year", { deterministic: true }, (gedcom, sort) => {
+    if (!gedcom) return sort ? Number(String(sort).slice(0, 4)) || 9999 : 9999;
+    const latest = parseGedcomDate(String(gedcom))?.latest ?? null;
+    return latest === null ? 9999 : calendarDay(latest).year;
+  });
+}
+const year = (alias: string) => `latest_year(${alias}.date_gedcom, ${alias}.date_sort)`;
 
 export function livingPersonIds(db: DatabaseSync, now = new Date()): Set<string> {
+  addLatestYear(db);
   const rules = privacyRules(db);
   const born = now.getFullYear() - rules.livingYears;
   const parent = now.getFullYear() - rules.parentYears;

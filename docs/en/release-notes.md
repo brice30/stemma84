@@ -6,6 +6,17 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.39.1
+
+- **“Cause : Y” is gone**: some programs (MyHeritage, Family Tree) write “Y” to say that the event took place. Stemma84 no longer reads it as a cause on import, and removes the lines already imported when it starts.
+- **Time through the AI**: when Claude reads the time of a birth, death or marriage in a record, it proposes it; nothing changes without your approval.
+- **Safer backups**: an image damaged in the backups no longer prevents you from getting the tree back; it is copied again by the next backup. A backup is also made before merges, replacements and bulk deletions (at most one per hour).
+- **Restoring**: accounts, share links and accesses removed since the backup no longer come back. You keep your current password.
+- **Laptop**: an image whose sending was cut off is sent again at the next exchange. A record deleted on one side and changed on the other is listed in the conflicts, where you can restore it. The server's history can also undo what came from a laptop. Update both the server and the laptop; the first exchange asks for the whole tree again, once.
+- **Merging**: the notes, details and causes of both events are kept, and a private event stays private. Undoing a merge also gives back the main person and the accesses limited to a branch.
+- **Privacy**: “after 1920” or “between 1920 and 1960” is no longer enough to consider someone deceased. Sources that nothing cites are no longer shown to readers. People visible until now may therefore be hidden: add a death to them, even undated.
+- **Updating**: the copy made before an update is no longer erased if the update fails several times, and a version that is too old refuses to open a more recent tree instead of risking damaging it.
+
 ## 0.39.0
 
 - **“Getting the most from the AI” guide**: type “hello stemma84” to Claude, or open it in Settings → AI access. One conversation per task, which model, requests to copy, and where to start in your tree.

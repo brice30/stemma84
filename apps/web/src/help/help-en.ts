@@ -107,7 +107,7 @@ The **record images** are part of the event: expanded, it shows their thumbnails
 ## Merging a duplicate
 In edit mode, **Merge…** merges another record (the same person entered twice) into this one. Choose the duplicate: a table sets **person 1** (this record, which stays) against **person 2** (which disappears). For **each detail that differs** (given names, surname, sex, title, labels, birth, baptism, death, burial…), tick the one to keep; for an event, both can also be kept. Nothing is ticked in advance. **Swap 1 and 2** keeps the other record instead.
 
-Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name. Two confirmations are asked before applying; the merge can then be undone from **Follow-up → Change history**. A person is not merged with their partner, parent or child.
+Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name, and the notes of an event set aside are added to those of the event kept. Two confirmations are asked before applying; the merge can then be undone from **Follow-up → Change history**. A person is not merged with their partner, parent or child.
 
 ## Conclusions (hard cases)
 In **Edit** mode, **Write a conclusion** records the question, the evidence for and against with their records, your conclusion and its degree: **certain**, **probable**, **possible** or **unresolved**. It changes no link. The family story takes it up and says what is only probable. An assistant connected to Stemma84 can read it, unless it is private, but cannot write it.`,
@@ -560,7 +560,7 @@ The story is written by your server, without AI or the Internet. It stops at 400
 In records, you can type a Republican date directly: it is stored as such and shown with its Gregorian equivalent.`,
 
   "help.settings.backups.title": "Backups",
-  "help.settings.backups.body": `Stemma84 backs up the tree and the media **every night**, and before every risky operation (import, restore, update). The oldest backups are deleted automatically (7 daily, 4 weekly, 12 monthly).
+  "help.settings.backups.body": `Stemma84 backs up the tree and the media **every night**, and before every risky operation (import, restore, update, merge, replacement, bulk deletion). The oldest backups are deleted automatically (7 daily, 4 weekly, 12 monthly).
 
 ## Backing up now
 Click **Back up now** before a big change.
@@ -569,7 +569,8 @@ Click **Back up now** before a big change.
 1. In the list, find the backup you want (date, number of people).
 2. **Check** re-reads the backup without changing anything.
 3. **Restore** puts the tree back in that state. The current state is backed up first: a restore can always be undone.
-4. After a restore, you sign in with the accounts and passwords of the backup.
+4. Accounts, passwords and share links stay as they are today. Only the archive of another tree or another server brings its own.
+5. If images were damaged in the backup, the tree comes back anyway, and the application names them.
 
 ## Keeping a copy elsewhere
 1. **Download a full backup** gives an archive with the database and all the images, to keep on a USB stick or a disk.
@@ -623,7 +624,7 @@ Good to know: a record shared by two branches can be read in full, with the name
 The **May connect their own AI** box, unticked at first, opens the **AI access** tab in an editor's settings. Their assistant has the same limits as their account, and its proposals bear their name in your list. Untick the box and the access stops at once.
 
 ## Who is deemed living
-A person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). The **Privacy rules** box lets you change these durations, stop deeming people without any date to be living, and choose the boxes ticked in advance for a new access. These rules also apply to the GEDCOM export and the birthdays.
+A person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). "After 1920" proves nothing, and "between 1920 and 1960" counts as 1960. The **Privacy rules** box lets you change these durations, stop deeming people without any date to be living, and choose the boxes ticked in advance for a new access. These rules also apply to the GEDCOM export and the birthdays.
 
  To hide a deceased person, a source or an event, tick **Private**.`,
 
@@ -775,7 +776,7 @@ Synchronising is **optional**: without a server, the Windows app works on its ow
 2. Settings → **Synchronisation**: **Link with a key**, paste the server address and the key, then **Link and copy the tree**. The tree and all the images are copied.
 3. Work, even offline. Back online, click **Synchronise**: your changes go out, the server's come in.
 
-**Conflicts**: if the same field was changed on both sides between two synchronisations, the most recent change wins, and the other one is kept in **Conflicts** (on the server), where **Restore** puts it back.
+**Conflicts**: if the same field was changed on both sides between two synchronisations, the most recent change wins, and the other one is kept in **Conflicts** (on the server), where **Restore** puts it back. A record deleted on one side and changed on the other is listed there too.
 
 **Several trees**: each tree is linked separately. Use the address shown with the key, it points to the right tree.
 

@@ -15,7 +15,8 @@
  *      notes, citations, médias, recherches, corrections, témoins, unions, filiations ;
  *    - deux événements identiques (même type, date, lieu) n'en font plus qu'un ;
  *      un événement écarté donne ses sources, médias et témoins à celui qu'on garde,
- *      qui reçoit aussi ce qui lui manque (date, lieu, détails, notes) ;
+ *      qui reçoit aussi ce qui lui manque (date, lieu…). Les détails, notes et causes qui
+ *      diffèrent sont mis bout à bout, et l'événement reste privé si l'un des deux l'était ;
  *    - deux unions avec le même conjoint n'en font plus qu'une (enfants, événements,
  *      notes et sources réunis), de même qu'un enfant compté deux fois ;
  *    - la personne 2 est supprimée.
@@ -23,7 +24,8 @@
  * On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { deleteRow, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { currentRevisionId, deleteRow, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { moveAccess, type Move } from "./moves.ts";
 import { Invalid } from "../routes/edit.ts";
 import { repointBirths } from "./births.ts";
 
@@ -212,6 +214,22 @@ function repoint(db: DatabaseSync, table: string, column: string, from: string, 
   return rows.length;
 }
 
+/** Deux textes en un : le second à la suite, s'il dit autre chose. */
+function joined(kept: unknown, dropped: unknown, separator = "\n\n"): string | null {
+  const [k, d] = [(value(kept) ?? "").trim(), (value(dropped) ?? "").trim()];
+  if (!d || k.toLowerCase().includes(d.toLowerCase())) return null;
+  return k ? `${k}${separator}${d}` : d;
+}
+
+/** Une citation en double disparaît ; sa note passe à celle qu'on garde. */
+function dropCitation(db: DatabaseSync, id: string, owner: "event_id" | "person_id", to: string) {
+  const c = db.prepare("SELECT source_id, note FROM citations WHERE id = ?").get(id) as Row;
+  const kept = db.prepare(`SELECT id, note FROM citations WHERE ${owner} = ? AND source_id = ? AND deleted_at IS NULL AND id <> ? LIMIT 1`).get(to, String(c.source_id), id) as Row | undefined;
+  const note = kept && joined(kept.note, c.note);
+  if (kept && note) updateRow(db, "citations", String(kept.id), { note });
+  deleteRow(db, "citations", id);
+}
+
 /** Les liens d'un événement (sources, médias, témoins, corrections) passent à un autre. */
 function moveEventLinks(db: DatabaseSync, from: string, to: string) {
   repoint(db, "census_lines", "event_id", from, to);
@@ -220,7 +238,7 @@ function moveEventLinks(db: DatabaseSync, from: string, to: string) {
     (db.prepare("SELECT source_id FROM citations WHERE event_id = ? AND deleted_at IS NULL").all(to) as Row[]).map((r) => String(r.source_id)),
   );
   for (const c of db.prepare("SELECT id, source_id FROM citations WHERE event_id = ? AND deleted_at IS NULL").all(from) as Row[]) {
-    if (sources.has(String(c.source_id))) deleteRow(db, "citations", String(c.id));
+    if (sources.has(String(c.source_id))) dropCitation(db, String(c.id), "event_id", to);
     else updateRow(db, "citations", String(c.id), { event_id: to });
   }
   const media = new Set(
@@ -235,15 +253,28 @@ function moveEventLinks(db: DatabaseSync, from: string, to: string) {
 }
 
 /** Colonnes d'un événement qu'on complète, si elles sont vides, avec celles de l'événement écarté. */
-const FILLABLE = ["label", "date_gedcom", "date_sort", "time", "place_id", "place_detail", "place_detail_latitude", "place_detail_longitude", "details", "notes", "cause", "age"];
+const FILLABLE = ["label", "date_gedcom", "date_sort", "time", "place_id", "place_detail", "place_detail_latitude", "place_detail_longitude", "age", "husband_age", "wife_age"];
+/** Textes réunis, jamais écartés sans rien dire. */
+const JOINED: Record<string, string> = { details: "\n", notes: "\n\n", cause: " ; " };
 
 /** L'événement « drop » est réuni dans « keep » : liens, puis ce qui manque, puis suppression. */
-function fuseEvents(db: DatabaseSync, keep: string, drop: string) {
+function fuseEvents(db: DatabaseSync, keep: string, drop: string, swapped = false) {
   moveEventLinks(db, drop, keep);
   const k = db.prepare("SELECT * FROM events WHERE id = ?").get(keep) as Row;
-  const d = db.prepare("SELECT * FROM events WHERE id = ?").get(drop) as Row;
+  const d = { ...(db.prepare("SELECT * FROM events WHERE id = ?").get(drop) as Row) };
+  // Le couple écarté était noté dans l'autre sens : les deux âges aussi.
+  if (swapped) [d.husband_age, d.wife_age] = [d.wife_age, d.husband_age];
   const fill: Values = {};
   for (const c of FILLABLE) if (c in k && (k[c] === null || k[c] === "") && d[c] !== null && d[c] !== "") fill[c] = d[c] as Values[string];
+  for (const [c, separator] of Object.entries(JOINED)) {
+    const text = joined(k[c], d[c], separator);
+    if (text) fill[c] = text;
+  }
+  const labels = (v: unknown) => (v ? (JSON.parse(String(v)) as string[]) : []);
+  const tags = [...new Set([...labels(k.tags), ...labels(d.tags)])];
+  if (tags.length > labels(k.tags).length) fill.tags = JSON.stringify(tags);
+  if (d.is_private && !k.is_private) fill.is_private = 1;
+  if (d.research_state === "done" && k.research_state !== "done") fill.research_state = "done";
   // Une date ne se complète qu'avec sa clé de tri.
   if ("date_gedcom" in fill && !("date_sort" in fill)) delete fill.date_gedcom;
   if (Object.keys(fill).length) updateRow(db, "events", keep, fill);
@@ -269,14 +300,16 @@ export function fuseFamilies(db: DatabaseSync, keep: string, drop: string) {
     if (children.has(String(c.child_id))) deleteRow(db, "family_children", String(c.id));
     else updateRow(db, "family_children", String(c.id), { family_id: keep });
   }
+  const partner = (id: string) => (db.prepare("SELECT partner1_id AS p FROM families WHERE id = ?").get(id) as Row).p;
+  const swapped = partner(keep) !== partner(drop);
   const kept = db.prepare("SELECT * FROM events WHERE family_id = ? AND deleted_at IS NULL").all(keep) as Row[];
   for (const e of db.prepare("SELECT * FROM events WHERE family_id = ? AND deleted_at IS NULL").all(drop) as Row[]) {
     // Un mariage sans date ni lieu ne fait pas un second mariage à côté de celui qui en a.
     const twin =
       kept.find((k) => sameEvent(k, e)) ??
       (e.type === "MARR" ? kept.find((k) => k.type === "MARR" && value(k.label) === value(e.label) && (emptyEvent(k) || emptyEvent(e))) : undefined);
-    if (twin) fuseEvents(db, String(twin.id), String(e.id));
-    else updateRow(db, "events", String(e.id), { family_id: keep });
+    if (twin) fuseEvents(db, String(twin.id), String(e.id), swapped);
+    else updateRow(db, "events", String(e.id), swapped && (e.husband_age || e.wife_age) ? { family_id: keep, husband_age: e.wife_age as string | null, wife_age: e.husband_age as string | null } : { family_id: keep });
   }
   for (const table of ["notes", "citations", "research_tasks", "corrections"]) repoint(db, table, "family_id", drop, keep);
   for (const x of db.prepare("SELECT id FROM gedcom_extras WHERE owner_table = 'families' AND owner_id = ? AND deleted_at IS NULL").all(drop) as Row[])
@@ -355,7 +388,7 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
   for (const table of ["notes", "research_tasks", "corrections", "event_participants", "conclusions", "census_lines"]) repoint(db, table, "person_id", b, a);
   const sources = new Set((db.prepare("SELECT source_id FROM citations WHERE person_id = ? AND deleted_at IS NULL").all(a) as Row[]).map((r) => String(r.source_id)));
   for (const c of db.prepare("SELECT id, source_id FROM citations WHERE person_id = ? AND deleted_at IS NULL").all(b) as Row[]) {
-    if (sources.has(String(c.source_id))) deleteRow(db, "citations", String(c.id));
+    if (sources.has(String(c.source_id))) dropCitation(db, String(c.id), "person_id", a);
     else updateRow(db, "citations", String(c.id), { person_id: a });
   }
   const media = new Set((db.prepare("SELECT media_id FROM media_links WHERE person_id = ? AND deleted_at IS NULL").all(a) as Row[]).map((r) => String(r.media_id)));
@@ -389,19 +422,13 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
     else seen.add(String(c.family_id));
   }
 
-  // 5. L'individu principal des préférences suit.
-  const prefs = db.prepare("SELECT value FROM preferences WHERE id = 1").get() as Row | undefined;
-  if (prefs) {
-    const v = JSON.parse(String(prefs.value));
-    if (v?.general?.rootPersonId === b) {
-      v.general.rootPersonId = a;
-      db.prepare("UPDATE preferences SET value = ?, updated_at = ? WHERE id = 1").run(JSON.stringify(v), new Date().toISOString());
-    }
-  }
-
-  // Les accès limités à la branche de la personne retirée partent de celle qu'on garde.
-  db.prepare("UPDATE users SET branch_person_id = ? WHERE branch_person_id = ?").run(a, b);
-
   deleteRow(db, "persons", b);
+
+  // 5. Hors de l'arbre : l'individu principal, et les accès limités à la branche de la
+  // personne retirée, partent de celle qu'on garde. Noté dans la révision, pour l'annulation.
+  const root = db.prepare("SELECT json_extract(value, '$.general.rootPersonId') AS id FROM preferences WHERE id = 1").get() as Row | undefined;
+  const moves: Move[] = (db.prepare("SELECT id FROM users WHERE branch_person_id = ?").all(b) as Row[]).map((u) => ({ kind: "branch", user: String(u.id), from: b, to: a }));
+  if (root?.id === b) moves.push({ kind: "root", from: b, to: a });
+  moveAccess(db, moves, currentRevisionId());
   return { kept: a, removed: b };
 }

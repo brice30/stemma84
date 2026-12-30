@@ -3,9 +3,10 @@
  * The HTTP side (cookies, routes) is in routes/auth.ts and auth/guard.ts.
  */
 import { randomInt, randomUUID } from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { BRANCH_KINDS, type Branch, type BranchKind } from "../privacy/branch.ts";
 import type { ReaderShows } from "../privacy/reader-view.ts";
+import { transaction } from "../tree/write.ts";
 import { hashPassword, randomToken, sameSecret, sha256 } from "../security/crypto.ts";
 
 export type Role = "owner" | "editor" | "reader";
@@ -257,6 +258,33 @@ export function removePassword(db: DatabaseSync, userId: string): void {
     `UPDATE users SET password_hash = ?, must_change_password = 0, totp_enabled = 0, totp_secret = NULL, totp_last_step = NULL,
      recovery_codes = NULL, reset_key = NULL, updated_at = ? WHERE id = ?`,
   ).run(NO_PASSWORD, new Date().toISOString(), userId);
+}
+
+/** Ce qui donne accès à l'arbre, parents avant enfants. */
+const ACCESS_TABLES = ["users", "sessions", "oauth_clients", "oauth_requests", "oauth_grants", "api_tokens", "sync_devices", "login_failures"];
+export type AccessRows = Record<string, Record<string, SQLInputValue>[]>;
+
+/** Comptes, liens, sessions, jetons et portables reliés, avant une restauration. */
+export const readAccess = (db: DatabaseSync): AccessRows =>
+  Object.fromEntries(ACCESS_TABLES.map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all() as Record<string, SQLInputValue>[]]));
+
+/** Les remet à la place de ceux de la sauvegarde : rien de ce qui a été retiré depuis ne revient. */
+export function writeAccess(db: DatabaseSync, rows: AccessRows): void {
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
+    transaction(db, () => {
+      for (const table of ACCESS_TABLES) {
+        db.exec(`DELETE FROM ${table}`);
+        for (const row of rows[table] ?? []) {
+          const names = Object.keys(row);
+          db.prepare(`INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`).run(...names.map((n) => row[n]!));
+        }
+      }
+      db.exec("UPDATE proposals SET token_id = NULL WHERE token_id NOT IN (SELECT id FROM api_tokens)");
+    });
+  } finally {
+    db.exec("PRAGMA foreign_keys = ON");
+  }
 }
 
 /**

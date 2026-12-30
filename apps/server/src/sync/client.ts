@@ -34,6 +34,7 @@ import type { BackupService } from "../backup/service.ts";
 import { requireRole } from "../auth/guard.ts";
 import { countUsers, createUser, deleteAllSessions, findOwner } from "../auth/accounts.ts";
 import { audit } from "../auth/audit.ts";
+import { knownMigrations } from "../db/database.ts";
 import { deviceOf, setDevice, transaction } from "../tree/write.ts";
 import { SYNC_KEY_PREFIX, SYNC_TABLES, followMediaPath, getMeta, isSyncTable, lastSeq, mediaFile, setMeta, treeEpoch, upsertRow, type Row, type SyncTable } from "./common.ts";
 
@@ -123,6 +124,12 @@ function followAccount(db: DatabaseSync, account: ServerAccount | undefined, kee
   );
   if (owner.passwordHash !== account.passwordHash && !keepSessions) deleteAllSessions(db, owner.id);
 }
+
+/**
+ * Version des tables avec laquelle l'arbre a été reçu en entier (« full_schema »). Une version plus
+ * ancienne laisse de côté les colonnes qu'elle ne connaît pas : après une mise à jour, tout est redemandé une fois.
+ */
+const schemaVersion = () => knownMigrations().at(-1) ?? "";
 
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
@@ -224,6 +231,7 @@ export const syncClientRoutes =
           setMeta(d, "device_name", snapshot.device.name);
           setMeta(d, "local_epoch", treeEpoch(d));
           setMeta(d, "needs_copy", null);
+          setMeta(d, "full_schema", schemaVersion());
           setMeta(d, "last_sync_at", new Date().toISOString());
         }),
       );
@@ -257,8 +265,9 @@ export const syncClientRoutes =
         throw error;
       }
       setMeta(d, "pushed_seq", String(maxSeq));
-      // Images ajoutées sur le portable : leurs fichiers partent ensuite.
+      // Images que le serveur n'a pas, de cet échange ou d'un échange interrompu : leurs fichiers partent ensuite.
       let filesSent = 0;
+      let filesRefused = 0;
       j.step = "files";
       j.done = 0;
       j.total = pushResult.needFiles.length;
@@ -266,29 +275,40 @@ export const syncClientRoutes =
         const m = d.prepare("SELECT path FROM media WHERE id = ?").get(id);
         const file = m ? mediaFile(config.mediaDir, m.path) : null;
         if (file && existsSync(file)) {
-          await call(url, key, `/api/sync/media/${id}`, { method: "POST", body: { data: readFileSync(file).toString("base64") } });
-          filesSent++;
+          try {
+            await call(url, key, `/api/sync/media/${id}`, { method: "POST", body: { data: readFileSync(file).toString("base64") } });
+            filesSent++;
+          } catch (error) {
+            // Une image refusée (fichier changé, trop grand) n'arrête pas l'échange ; une coupure, si.
+            if (!(error instanceof SyncError) || error.code !== "server_error") throw error;
+            filesRefused++;
+          }
         }
         j.done++;
       }
 
       // 2. Recevoir.
       j.step = "receive";
-      let answer: { epoch: string; seq: number; rows: Record<string, Row[]>; preferences: string | null; account?: ServerAccount };
+      const full = getMeta(d, "full_schema") !== schemaVersion();
+      let answer: { full?: boolean; epoch: string; seq: number; rows: Record<string, Row[]>; preferences: string | null; account?: ServerAccount };
       try {
-        answer = (await (await call(url, key, `/api/sync/changes?since=${pulled}&epoch=${encodeURIComponent(epoch ?? "")}${withAccount && `&${withAccount}`}`)).json()) as typeof answer;
+        answer = (await (await call(url, key, `/api/sync/changes?since=${pulled}&epoch=${encodeURIComponent(epoch ?? "")}${full ? "&full=1" : ""}${withAccount && `&${withAccount}`}`)).json()) as typeof answer;
       } catch (error) {
         if (error instanceof SyncError && error.code === "server_replaced") setMeta(d, "needs_copy", "1");
         throw error;
       }
       let received = 0;
+      let skipped = 0;
       transaction(d, () => {
         d.exec("PRAGMA defer_foreign_keys = ON");
         // Une ligne modifiée ici pendant l'échange garde la valeur du portable : elle partira la prochaine fois.
         const editedMeanwhile = d.prepare("SELECT 1 FROM change_log WHERE table_name = ? AND row_id = ? AND seq > ? LIMIT 1");
         for (const table of SYNC_TABLES) {
           for (const row of answer.rows[table] ?? []) {
-            if (editedMeanwhile.get(table, String(row.id), maxSeq)) continue;
+            if (editedMeanwhile.get(table, String(row.id), maxSeq)) {
+              skipped++;
+              continue;
+            }
             if (table === "media") {
               const old = d.prepare("SELECT path FROM media WHERE id = ?").get(String(row.id));
               followMediaPath(config.mediaDir, (old?.path as string | undefined) ?? null, (row.path as string | null) ?? null);
@@ -299,11 +319,16 @@ export const syncClientRoutes =
         }
         if (answer.preferences) savePreferences(d, answer.preferences);
         if (linkedMode) followAccount(d, answer.account);
-        setMeta(d, "pulled_seq", String(answer.seq));
+        // Une ligne laissée de côté : on repart du même point la prochaine fois, pour que le serveur
+        // voie que le même champ a changé des deux côtés, et garde l'autre valeur dans les conflits.
+        if (skipped === 0) {
+          setMeta(d, "pulled_seq", String(answer.seq));
+          if (answer.full) setMeta(d, "full_schema", schemaVersion());
+        }
         setMeta(d, "last_sync_at", new Date().toISOString());
       });
       const files = await fetchMissingFiles(j, url, key);
-      return { sent: changes.length, received, conflicts: pushResult.conflicts, filesSent, filesReceived: files.received, missingFiles: files.failed };
+      return { sent: changes.length, received, conflicts: pushResult.conflicts, filesSent, filesReceived: files.received, missingFiles: files.failed + filesRefused };
     };
 
     /** Lance un échange en arrière-plan ; un seul à la fois. */
@@ -437,7 +462,7 @@ export const syncClientRoutes =
     app.post("/sync/disconnect", async (_request, reply) => {
       if (job?.running) return reply.code(409).send({ error: "busy" });
       const d = db();
-      for (const k of ["remote_url", "remote_key", "remote_epoch", "pulled_seq", "needs_copy", "last_result", "device_name"]) setMeta(d, k, null);
+      for (const k of ["remote_url", "remote_key", "remote_epoch", "pulled_seq", "needs_copy", "last_result", "device_name", "full_schema"]) setMeta(d, k, null);
       return { ok: true };
     });
   };

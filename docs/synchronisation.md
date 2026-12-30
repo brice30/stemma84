@@ -28,7 +28,7 @@ La clé ne permet que la synchronisation : elle ouvre la copie de l'arbre, l'éc
 Le bouton **Synchroniser** se trouve dans Réglages → Synchronisation et dans la barre de gauche de l'application, avec le nombre de modifications à envoyer. Il fait, dans l'ordre :
 
 1. **Envoi.** Le portable envoie ses modifications depuis le dernier échange (`POST /api/sync/push`), lues dans son journal `change_log`. Chaque champ modifié part avec sa version.
-2. **Images du portable.** Le serveur répond avec la liste des images ajoutées sur le portable qu'il n'a pas encore. Le portable les envoie (`POST /api/sync/media/:id`), et le serveur vérifie l'empreinte de chacune.
+2. **Images du portable.** Le serveur répond avec la liste des images qui lui manquent, même celles d'un échange précédent coupé en route. Le portable les envoie (`POST /api/sync/media/:id`), et le serveur vérifie l'empreinte de chacune.
 3. **Réception.** Le portable reçoit les modifications du serveur depuis le dernier échange (`GET /api/sync/changes`), sans celles qu'il vient d'envoyer.
 4. **Images du serveur.** Le portable télécharge les images qui lui manquent.
 
@@ -47,7 +47,13 @@ Si **le même champ** a été modifié des deux côtés entre deux échanges, la
 
 Les champs qui vont ensemble forment un seul conflit. Par exemple, une date est enregistrée telle qu'on l'a tapée et sous une forme qui sert au tri, et ces deux champs forment un seul conflit.
 
-Une suppression est un marquage (`deleted_at`) : elle se transmet comme une modification. Si l'on rétablit une valeur sur une fiche supprimée, la fiche réapparaît.
+Une suppression est un marquage (`deleted_at`) : elle se transmet comme une modification. Si l'on rétablit une valeur sur une fiche supprimée, la fiche réapparaît, avec ce qui avait été supprimé en même temps qu'elle.
+
+Si une fiche est supprimée d'un côté et modifiée ou complétée de l'autre entre deux échanges, la suppression l'emporte, mais elle apparaît dans **Conflits** : **Rétablir** remet la fiche.
+
+Ce qu'un portable envoie forme une modification dans l'historique du serveur (Suivi → Historique des modifications), qui s'annule comme les autres. Celles reçues avant la version 0.39.1 ne s'annulent pas : leurs valeurs d'avant n'étaient pas gardées.
+
+Un portable moins à jour que le serveur laisse de côté les informations qu'il ne connaît pas encore. Après sa mise à jour, il redemande tout l'arbre une fois.
 
 ## Quand il faut recopier l'arbre
 

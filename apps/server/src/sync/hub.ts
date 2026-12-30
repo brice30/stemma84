@@ -6,7 +6,7 @@
  * Pour le portable (clé « stemma84sync_… », voir auth/guard.ts) :
  *   GET  /api/sync/snapshot            copie de tout l'arbre et des préférences
  *   GET  /api/sync/changes?since=N&epoch=E
- *                                      lignes modifiées depuis le numéro N du journal
+ *                                      lignes modifiées depuis le numéro N du journal ; avec &full=1, toutes
  *   POST /api/sync/push {epoch, since, changes}
  *                                      modifications du portable ; conflits rangés à part
  *   POST /api/sync/media/:id {data}    fichier d'une image ajoutée sur le portable
@@ -34,8 +34,8 @@ import { audit } from "../auth/audit.ts";
 import { findUserById } from "../auth/accounts.ts";
 import { randomToken, sha256 } from "../security/crypto.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
-import { beginRevision, endRevision, logChange, nextVersion, transaction, updateRow } from "../tree/write.ts";
-import { SYNC_KEY_PREFIX, isSyncTable, lastSeq, mediaFile, followMediaPath, readTables, tableColumns, treeEpoch, upsertRow, type Row, type SyncDevice, type SyncTable } from "./common.ts";
+import { beginRevision, endRevision, logChange, nextVersion, restoreRow, transaction, updateRow } from "../tree/write.ts";
+import { SYNC_KEY_PREFIX, isSyncTable, lastSeq, mediaFile, followMediaPath, referencesTo, readTables, tableColumns, treeEpoch, upsertRow, type Row, type SyncDevice, type SyncTable } from "./common.ts";
 
 /** Colonnes tenues par chaque appareil lui-même, jamais échangées une à une. */
 const OWN_COLUMNS = new Set(["id", "created_at", "updated_at", "version"]);
@@ -116,7 +116,6 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 export function applyPush(db: DatabaseSync, mediaDir: string, device: SyncDevice, since: number, changes: PushedChange[]) {
   let conflicts = 0;
   let applied = 0;
-  const touchedMedia = new Set<string>();
   const now = new Date().toISOString();
   const conflict = db.prepare(
     `INSERT INTO sync_conflicts (id, table_name, row_id, column_name, kept_value, kept_version, kept_device, lost_value, lost_version, lost_device, created_at)
@@ -145,6 +144,31 @@ export function applyPush(db: DatabaseSync, mediaDir: string, device: SyncDevice
     }
     pending = new Map();
   };
+  const references = referencesTo(db);
+  const DELETED_HERE = { version: null, device: "server" };
+  /** Suppressions déjà signalées : une seule fois par fiche. */
+  const reported = new Set<string>();
+  const deletionConflict = (table: string, id: string, kept: Side, lost: Side) => {
+    const key = `${table}/${id}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    conflicts++;
+    conflict.run(randomUUID(), table, id, "deleted_at", JSON.stringify({ deleted_at: kept.value ?? null }), kept.version, kept.device, JSON.stringify({ deleted_at: null }), lost.version, lost.device, now);
+  };
+  /** Ajouté ou modifié ici, depuis le dernier échange, sur une fiche que le portable supprime. */
+  const attachedHere = (table: string, id: string): string | null => {
+    for (const r of references.get(table) ?? []) {
+      if (!isSyncTable(r.table)) continue;
+      const row = db
+        .prepare(
+          `SELECT c.version FROM ${r.table} x JOIN change_log c ON c.table_name = '${r.table}' AND c.row_id = x.id AND c.seq > ? AND c.device_id <> ?
+           WHERE x.${r.column} = ? AND x.deleted_at IS NULL LIMIT 1`,
+        )
+        .get(since, device.tag, id) as { version: string } | undefined;
+      if (row && !changes.some((c) => c.table === r.table && c.columns.deleted_at && deletesRow(c, r.column, id))) return row.version;
+    }
+    return null;
+  };
   // Les clés étrangères sont vérifiées à la fin : une photo peut arriver après la personne qui la montre.
   db.exec("PRAGMA defer_foreign_keys = ON");
   for (const c of changes) {
@@ -155,8 +179,16 @@ export function applyPush(db: DatabaseSync, mediaDir: string, device: SyncDevice
       const payload: Row = {};
       for (const [k, v] of Object.entries(c.row)) if (!OWN_COLUMNS.has(k)) payload[k] = v;
       logChange(db, c.table, c.id, String(c.row.version), payload, device.tag);
-      if (c.table === "media") touchedMedia.add(c.id);
       applied++;
+      // Ajouté sur le portable à une fiche supprimée ici : la suppression reste, mais se voit dans les conflits.
+      if (!c.row.deleted_at)
+        for (const [target, list] of references)
+          for (const r of list) {
+            const parent = r.table === c.table ? c.row[r.column] : null;
+            if (!parent) continue;
+            const p = db.prepare(`SELECT deleted_at FROM ${target} WHERE id = ?`).get(parent);
+            if (p?.deleted_at) deletionConflict(target, String(parent), { value: p.deleted_at, ...DELETED_HERE }, { value: null, version: String(c.row.version), device: device.tag });
+          }
       continue;
     }
     const serverVersions = serverVersionsSince(db, c.table, c.id, since, device.tag);
@@ -183,6 +215,14 @@ export function applyPush(db: DatabaseSync, mediaDir: string, device: SyncDevice
       }
       if (theirs.version > version) version = theirs.version;
     }
+    // Supprimé sur le portable, travaillé ici entre-temps : la suppression reste, et se rétablit depuis les conflits.
+    if (apply.deleted_at && existing.deleted_at === null) {
+      const theirs = { value: null, version: c.versions.deleted_at!, device: device.tag };
+      const changedHere = [...serverVersions].filter(([column]) => column !== "deleted_at" && !OWN_COLUMNS.has(column) && column in existing);
+      for (const [column, v] of changedHere) if (!(column in c.columns)) record(c, column, theirs, { value: existing[column], version: v, device: "server" });
+      const attached = changedHere.length ? null : attachedHere(c.table, c.id);
+      if (attached) deletionConflict(c.table, c.id, { ...theirs, value: apply.deleted_at }, { value: null, version: attached, device: "server" });
+    }
     flush(c);
     if (Object.keys(apply).length === 0) continue;
     if (c.table === "media" && "path" in apply) followMediaPath(mediaDir, existing.path as string | null, apply.path as string | null);
@@ -194,18 +234,54 @@ export function applyPush(db: DatabaseSync, mediaDir: string, device: SyncDevice
       rowVersion,
       c.id,
     );
-    logChange(db, c.table, c.id, rowVersion, apply, device.tag);
-    if (c.table === "media") touchedMedia.add(c.id);
+    // Avec les valeurs d'avant : l'historique du serveur sait annuler ce qui vient d'un portable.
+    logChange(db, c.table, c.id, rowVersion, apply, device.tag, Object.fromEntries(names.map((n) => [n, existing[n] ?? null])));
     applied++;
   }
-  // Images dont le fichier manque encore ici : le portable les envoie ensuite.
+  // Images dont le fichier manque ici, même d'un échange précédent (coupure pendant l'envoi) : le portable envoie celles qu'il a.
   const needFiles: string[] = [];
-  for (const id of touchedMedia) {
-    const m = db.prepare("SELECT path, deleted_at FROM media WHERE id = ?").get(id);
-    const file = m && m.deleted_at === null ? mediaFile(mediaDir, m.path) : null;
-    if (file && !existsSync(file)) needFiles.push(id);
+  for (const m of db.prepare("SELECT id, path FROM media WHERE deleted_at IS NULL").all()) {
+    const file = mediaFile(mediaDir, m.path);
+    if (file && !existsSync(file)) needFiles.push(String(m.id));
   }
   return { applied, conflicts, needFiles };
+}
+
+/** Cette suppression du portable porte-t-elle sur une ligne rattachée à `id` ? Elle part alors avec elle. */
+const deletesRow = (c: PushedChange, column: string, id: string): boolean => c.row?.[column] === id;
+
+/**
+ * Rétablit une fiche supprimée avec tout ce qui a été supprimé en même temps qu'elle (la personne
+ * d'une note, ses noms, ses événements…) : seule, elle ne se verrait nulle part. Renvoie les fiches remises.
+ */
+function restoreTogether(db: DatabaseSync, table: string, id: string): { table: string; id: string }[] {
+  const deletion = db
+    .prepare("SELECT revision_id FROM change_log WHERE table_name = ? AND row_id = ? AND (payload IS NULL OR json_extract(payload, '$.deleted_at') IS NOT NULL) ORDER BY seq DESC LIMIT 1")
+    .get(table, id) as { revision_id: string | null } | undefined;
+  const together = new Set<string>([`${table}/${id}`]);
+  if (deletion?.revision_id)
+    for (const e of db.prepare("SELECT DISTINCT table_name AS t, row_id AS r FROM change_log WHERE revision_id = ? AND (payload IS NULL OR json_extract(payload, '$.deleted_at') IS NOT NULL)").all(deletion.revision_id))
+      together.add(`${String(e.t)}/${String(e.r)}`);
+  const references = referencesTo(db);
+  const done: { table: string; id: string }[] = [];
+  const queue = [{ table, id }];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const next = queue.pop()!;
+    const key = `${next.table}/${next.id}`;
+    if (seen.has(key) || !together.has(key) || !isSyncTable(next.table)) continue;
+    seen.add(key);
+    const row = db.prepare(`SELECT * FROM ${next.table} WHERE id = ?`).get(next.id) as Row | undefined;
+    if (!row) continue;
+    if (restoreRow(db, next.table, next.id)) done.push(next);
+    for (const [target, list] of references)
+      for (const r of list) {
+        if (r.table === next.table && row[r.column]) queue.push({ table: target, id: String(row[r.column]) });
+        if (target === next.table && isSyncTable(r.table))
+          for (const x of db.prepare(`SELECT id FROM ${r.table} WHERE ${r.column} = ? AND deleted_at IS NOT NULL`).all(next.id)) queue.push({ table: r.table, id: String(x.id) });
+      }
+  }
+  return done;
 }
 
 /** Le portable travaille-t-il sur le même arbre ? Sinon (restauration, import), il doit tout recopier. */
@@ -292,7 +368,7 @@ export const syncHubRoutes =
       }
     });
 
-    app.get<{ Querystring: { since?: string; epoch?: string; account?: string } }>("/changes", async (request, reply) => {
+    app.get<{ Querystring: { since?: string; epoch?: string; account?: string; full?: string } }>("/changes", async (request, reply) => {
       const device = deviceOf(request, reply);
       if (!device) return;
       const d = db();
@@ -301,17 +377,18 @@ export const syncHubRoutes =
         try {
           const since = checkEpoch(d, request.query.epoch, request.query.since);
           const seq = lastSeq(d);
-          const touched = d
+          const full = request.query.full === "1";
+          const touched = full ? [] : d
             .prepare("SELECT DISTINCT table_name, row_id FROM change_log WHERE seq > ? AND seq <= ?")
             .all(since, seq) as { table_name: string; row_id: string }[];
-          const rows: Partial<Record<SyncTable, Row[]>> = {};
+          const rows: Partial<Record<SyncTable, Row[]>> = full ? readTables(d) : {};
           for (const t of touched) {
             if (!isSyncTable(t.table_name)) continue;
             const row = d.prepare(`SELECT * FROM ${t.table_name} WHERE id = ?`).get(t.row_id) as Row | undefined;
             if (row) (rows[t.table_name] ??= []).push(row);
           }
           const preferences = d.prepare("SELECT value FROM preferences WHERE id = 1").get();
-          return { epoch: treeEpoch(d), seq, rows, preferences: preferences ? String(preferences.value) : null, ...accountOf(d, device, request.query.account) };
+          return { full, epoch: treeEpoch(d), seq, rows, preferences: preferences ? String(preferences.value) : null, ...accountOf(d, device, request.query.account) };
         } finally {
           d.exec("COMMIT");
         }
@@ -430,11 +507,16 @@ export const syncHubRoutes =
           const changes: Record<string, SQLInputValue> = {};
           for (const [column, value] of Object.entries(lost)) if (known.has(column) && !["id", "created_at", "updated_at", "version"].includes(column)) changes[column] = value;
           // Valeur écartée parce que l'élément avait été supprimé ailleurs : il est rétabli avec elle.
-          if (d.prepare(`SELECT deleted_at FROM ${table} WHERE id = ?`).get(id)?.deleted_at && !changes.deleted_at) {
-            d.prepare(`UPDATE ${table} SET deleted_at = NULL WHERE id = ?`).run(id);
-            changes.deleted_at = null;
+          if (!changes.deleted_at) {
+            delete changes.deleted_at;
+            const back = restoreTogether(d, table, id);
+            // Les autres conflits de la même suppression n'ont plus d'objet.
+            for (const r of back)
+              d.prepare("UPDATE sync_conflicts SET resolved_at = ?, resolution = 'restored' WHERE table_name = ? AND row_id = ? AND resolved_at IS NULL AND id <> ? AND kept_device = ? AND lost_device = ?").run(
+                new Date().toISOString(), r.table, r.id, request.params.id, String(c.kept_device), String(c.lost_device),
+              );
           }
-          updateRow(d, table, id, changes);
+          if (Object.keys(changes).length) updateRow(d, table, id, changes);
         }
         d.prepare("UPDATE sync_conflicts SET resolved_at = ?, resolution = ? WHERE id = ?").run(new Date().toISOString(), resolution, request.params.id);
       });

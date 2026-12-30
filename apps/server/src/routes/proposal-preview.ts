@@ -247,6 +247,11 @@ export function describeLog(db: DatabaseSync, entries: LogEntry[]): RowChange[] 
         after[c] = v;
       }
     }
+    // Suppression faite sur un portable : écrite comme un champ (sync/hub.ts).
+    if (after.deleted_at) {
+      if (!created) out.push({ table: g.table, id: g.id, kind: "delete", subject: describe(db, g.table, g.id), fields: [] });
+      continue;
+    }
     const restored = "deleted_at" in after && after.deleted_at === null && before.deleted_at;
     if (restored) {
       out.push({ table: g.table, id: g.id, kind: "restore", subject: describe(db, g.table, g.id), fields: [] });

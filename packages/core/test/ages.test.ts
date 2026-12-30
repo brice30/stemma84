@@ -100,6 +100,14 @@ describe("age in GEDCOM", () => {
   });
 });
 
+describe("cause in GEDCOM", () => {
+  it("does not take « CAUS Y » (the event took place) for a cause", () => {
+    const file = ["0 HEAD", "1 CHAR UTF-8", "0 @I1@ INDI", "1 NAME Paul /ESSAI/", "1 BIRT", "2 DATE 1850", "2 CAUS Y", "1 DEAT Y", "2 CAUS y", "0 TRLR", ""].join("\n");
+    const { rows } = importGedcom(file, { now: "2026-12-30T10:00:00.000Z" });
+    expect(rows.events.map((e) => e.details)).toEqual([null, null]);
+  });
+});
+
 describe("birth estimated from a stated age", () => {
   it("counts completed years back from the record", async () => {
     const { birthFromAge } = await import("../src/ages.ts");

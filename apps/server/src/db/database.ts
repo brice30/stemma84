@@ -51,9 +51,14 @@ export function migrate(db: DatabaseSync): string[] {
       .all()
       .map((row) => String(row.name)),
   );
-  const pending = readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith(".sql") && !applied.has(f))
-    .sort();
+  const known = knownMigrations();
+  const newer = [...applied].filter((name) => !known.includes(name));
+  // Une version plus ancienne ne connaît pas ces colonnes ni leurs règles : elle abîmerait l'arbre.
+  if (newer.length)
+    throw new Error(
+      `Cette base vient d'une version plus récente de Stemma84 (${newer.join(", ")}). Installez cette version ou une plus récente, ou remettez la copie du dossier « avant-mise-a-jour ». Rien n'a été modifié.`,
+    );
+  const pending = known.filter((f) => !applied.has(f));
 
   for (const name of pending) {
     const sql = readFileSync(path.join(MIGRATIONS_DIR, name), "utf8");

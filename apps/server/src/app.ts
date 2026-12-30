@@ -89,6 +89,23 @@ function registerErrorHandler(app: FastifyInstance): void {
   });
 }
 
+/** Modifications étendues, qu'une sauvegarde précède (backup/service.ts, beforeChange). */
+const BACKED_UP: Record<string, string> = {
+  "/api/persons/:a/merge/:b": "avant une fusion",
+  "/api/repositories/:id/merge": "avant une fusion",
+  "/api/sources/:id/delete-duplicate": "avant une fusion",
+  "/api/dictionaries/given-names/rename": "avant un remplacement",
+  "/api/dictionaries/occupations/rename": "avant un remplacement",
+  "/api/places/:id/replace": "avant un remplacement",
+  "/api/places/:id/subdivisions/replace": "avant un remplacement",
+  "/api/places/remove-unused": "avant une suppression en masse",
+  "/api/media/delete": "avant une suppression en masse",
+  "/api/cleanup/delete": "avant une suppression en masse",
+  "/api/research/purge": "avant une suppression en masse",
+  "/api/research/delete": "avant une suppression en masse",
+  "/api/corrections/purge": "avant une suppression en masse",
+};
+
 export async function buildApp({ config, store, backups, trees, images: sharedImages }: AppDependencies): Promise<FastifyInstance> {
   // Titres standard des sources : rattrape les bases d'avant cette règle (sans effet ensuite).
   transaction(store.db, () => refreshSourceTitles(store.db));
@@ -138,6 +155,13 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   registerSecurityHeaders(app);
   registerGuard(app, store, config);
   registerErrorHandler(app);
+  app.addHook("preHandler", async (request) => {
+    const reason = request.method === "POST" ? BACKED_UP[request.routeOptions.url ?? ""] : undefined;
+    // Ni pour un simple décompte, ni pour l'aperçu d'une proposition (essai sur une copie).
+    if (!reason || (request.body as { dryRun?: unknown } | null)?.dryRun === true || requestDatabase.getStore()) return;
+    const { user } = request;
+    if (user?.role === "owner" || user?.role === "editor") await backups.beforeChange(reason, { userId: user.id, username: user.username });
+  });
 
   // Every API route lives under /api, so that the web app can use all other paths.
   await app.register(healthRoutes(store), { prefix: "/api" });

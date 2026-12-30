@@ -114,6 +114,67 @@ describe("backups", () => {
     expect(countPersons()).toBe(2);
   });
 
+  it("refait une copie d'image abîmée à la sauvegarde suivante, et le dit", async () => {
+    addMedia("autres/photo.jpg", "image fictive");
+    const first = await t.backups.backup("manual", "test");
+    writeFileSync(t.backups.blobPath(first.media[0]!.sha256), "abîmé");
+    const second = await t.backups.backup("manual", "test 2");
+    expect(second.warnings[0]).toContain("autres/photo.jpg");
+    expect((await t.backups.verify(first.id)).ok).toBe(true);
+  });
+
+  it("restaure l'arbre malgré une image abîmée, et la nomme", async () => {
+    addPerson("p1");
+    addMedia("autres/perdue.jpg", "image perdue");
+    addMedia("autres/saine.jpg", "image saine");
+    const saved = await t.backups.backup("manual", "test");
+    writeFileSync(t.backups.blobPath(saved.media.find((m) => m.path === "autres/perdue.jpg")!.sha256), "abîmé");
+    rmSync(path.join(t.config.mediaDir, "autres/perdue.jpg"));
+    rmSync(path.join(t.config.mediaDir, "autres/saine.jpg"));
+    addPerson("p2");
+    const { missingMedia } = await t.backups.restore(saved.id);
+    expect(missingMedia).toEqual(["autres/perdue.jpg"]);
+    expect(countPersons()).toBe(1);
+    expect(readFileSync(path.join(t.config.mediaDir, "autres/saine.jpg"), "utf8")).toBe("image saine");
+  });
+
+  it("refuse toujours une base abîmée, sans rien changer", async () => {
+    addPerson("p1");
+    const saved = await t.backups.backup("manual", "test");
+    writeFileSync(path.join(t.backups.snapshotDir(saved.id), "stemma84.db"), "abîmé");
+    addPerson("p2");
+    await expect(t.backups.restore(saved.id)).rejects.toThrow(/invalide/);
+    expect(countPersons()).toBe(2);
+  });
+
+  it("ne fait pas revenir les comptes et liens supprimés depuis la sauvegarde", async () => {
+    const owner = browser(t.app);
+    await owner.request("POST", "/api/auth/setup", OWNER);
+    const account = await owner.request("POST", "/api/accounts", { username: "cousine", displayName: "Une cousine", role: "reader" });
+    expect(account.status).toBe(200);
+    const saved = await t.backups.backup("manual", "test");
+    expect((await owner.request("DELETE", `/api/accounts/${account.json.id}`)).status).toBe(200);
+    const users = () => t.store.realDb.prepare("SELECT username FROM users WHERE disabled_at IS NULL ORDER BY username").all().map((u) => u.username);
+    const before = users();
+    await t.backups.restore(saved.id);
+    expect(users()).toEqual(before);
+    // Le propriétaire reste connecté.
+    expect((await owner.request("GET", "/api/persons")).status).toBe(200);
+    expect(t.store.realDb.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+  });
+
+  it("sauvegarde avant une fusion ou une suppression en masse, une fois par heure au plus", async () => {
+    const owner = browser(t.app);
+    await owner.request("POST", "/api/auth/setup", OWNER);
+    const person = async (given: string) => (await owner.request("POST", "/api/persons", { given, surname: "Fictif", sex: "M" })).json.id as string;
+    const [a, b, c] = [await person("Jean"), await person("Jean"), await person("Jean")];
+    const merge = (x: string, y: string) => owner.request("POST", `/api/persons/${x}/merge/${y}`, { choices: {}, confirm: true });
+    expect((await merge(a, b)).status).toBe(200);
+    expect(t.backups.list().map((s) => [s.kind, s.reason, s.counts.persons])).toEqual([["before-operation", "avant une fusion", 3]]);
+    expect((await merge(a, c)).status).toBe(200);
+    expect(t.backups.list()).toHaveLength(1);
+  });
+
   it("records failures for the alert banner", async () => {
     expect(t.backups.status().alert).toBeNull();
     t.store.db.exec("DROP TABLE media"); // makes the backup fail

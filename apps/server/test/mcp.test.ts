@@ -332,6 +332,22 @@ describe("serveur MCP", () => {
     expect(second).toMatchObject({ doubt: null, act: { id: cited.sourceId } });
   });
 
+  it("propose l'heure d'un événement, sur 24 heures seulement", async () => {
+    const { jean } = await family();
+    const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;
+    const client = await connect(await token("propose"));
+    const propose = (time: string) =>
+      client.callTool({ name: "propose_change", arguments: { operation: "update_event", targetId: birth, fields: { time }, summary: "Ajouter l'heure", reason: "Lue dans l'acte" } });
+    expect((await propose("onze heures du soir")).isError).toBe(true);
+    expect((await propose("23:00")).isError).toBeFalsy();
+    await client.close();
+
+    const [proposal] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string }[];
+    expect((await owner.request("POST", `/api/proposals/${proposal!.id}/accept`)).status).toBe(200);
+    const event = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { id: string }) => e.id === birth);
+    expect(event.time).toBe("23:00");
+  });
+
   it("refuse dès la proposition un champ inconnu, mais applique encore une ancienne proposition avec « path »", async () => {
     const { jean } = await family();
     const birth = (await owner.request("GET", `/api/persons/${jean}`)).json.events.find((e: { type: string }) => e.type === "BIRT").id as string;

@@ -96,4 +96,37 @@ describe("fusion de deux personnes", () => {
     expect((await b.request("GET", `/api/persons/${father}/merge/${a}`)).json).toEqual({ error: "merge_relatives" });
     expect((await b.request("GET", `/api/persons/${a}/merge/inconnu`)).status).toBe(404);
   });
+
+  it("garde les notes, le secret et les étiquettes de l'événement écarté", async () => {
+    const [a, bis] = [await person("Jean", "Dupont", "M"), await person("Jean", "Dupont", "M")];
+    await b.request("POST", "/api/events", { personId: a, type: "DEAT", date: "1880", notes: "Note de la fiche 1" });
+    await b.request("POST", "/api/events", { personId: bis, type: "DEAT", date: "1880", notes: "Note secrète de la fiche 2", isPrivate: true });
+    expect((await b.request("POST", `/api/persons/${a}/merge/${bis}`, { choices: {}, confirm: true })).status).toBe(200);
+    const [death] = (await record(a)).events;
+    expect(death.notes).toBe("Note de la fiche 1\n\nNote secrète de la fiche 2");
+    expect(death.isPrivate).toBe(true);
+  });
+
+  it("l'annulation rend aussi l'individu principal et les accès limités à la branche", async () => {
+    const [a, bis] = [await person("Jean", "Dupont", "M"), await person("Jean", "Dupont", "M")];
+    const db = t.store.realDb;
+    db.prepare("INSERT INTO preferences (id, value, updated_at) VALUES (1, ?, 'x') ON CONFLICT(id) DO UPDATE SET value = excluded.value").run(JSON.stringify({ general: { rootPersonId: bis } }));
+    const account = await b.request("POST", "/api/accounts", { username: "cousin", displayName: "Cousin", role: "reader", branch: { personId: bis, kind: "ancestors" } });
+    expect(account.status).toBe(200);
+    const state = () => [
+      JSON.parse(String(db.prepare("SELECT value FROM preferences WHERE id = 1").get()!.value)).general.rootPersonId,
+      db.prepare("SELECT branch_person_id AS p FROM users WHERE username = 'cousin'").get()!.p,
+    ];
+    expect(state()).toEqual([bis, bis]);
+    await b.request("POST", `/api/persons/${a}/merge/${bis}`, { choices: {}, confirm: true });
+    expect(state()).toEqual([a, a]);
+    const undoLast = async () => {
+      const [last] = (await b.request("GET", "/api/revisions")).json.revisions;
+      expect((await b.request("POST", `/api/revisions/${last.id}/undo`, {})).status).toBe(200);
+    };
+    await undoLast();
+    expect(state()).toEqual([bis, bis]);
+    await undoLast(); // annuler l'annulation refait la fusion
+    expect(state()).toEqual([a, a]);
+  });
 });

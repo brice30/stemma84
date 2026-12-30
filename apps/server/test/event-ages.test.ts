@@ -80,6 +80,23 @@ describe("age in a record", () => {
   });
 });
 
+describe("« Cause : Y » left by an older import", () => {
+  it("is removed, and only that line", async () => {
+    const paul = await person("Paul", "M");
+    const db = t.store.db;
+    const cases = ["Cause : Y", "Cause : Y\nAdresse : 3 rue Fictive", "Jumeau\nCause : Y", "Cause : Yersiniose", "Cause : fièvre"];
+    const ids: string[] = [];
+    for (const details of cases) {
+      const id = await event({ personId: paul, type: "EVEN", date: "1890" });
+      db.prepare("UPDATE events SET details = ? WHERE id = ?").run(details, id);
+      ids.push(id);
+    }
+    db.exec(readFileSync(new URL("../src/db/migrations/030_cause_y.sql", import.meta.url), "utf8"));
+    const left = ids.map((id) => db.prepare("SELECT details FROM events WHERE id = ?").get(id)!.details);
+    expect(left).toEqual([null, "Adresse : 3 rue Fictive", "Jumeau", "Cause : Yersiniose", "Cause : fièvre"]);
+  });
+});
+
 describe("birth estimated from an age", () => {
   it("is given when no birth or baptism is dated, from the most precise record", async () => {
     const paul = await person("Paul", "M");

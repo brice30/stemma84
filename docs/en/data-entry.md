@@ -168,11 +168,11 @@ When the same person was entered twice, the two records are brought together, as
 What the merge does:
 - everything else from person 2 moves to person 1: other names, events, notes, sources cited, media, research, corrections, roles as witness or godparent, unions and parents;
 - the main name set aside, if different, becomes an **other name** of person 1 (no spelling is lost);
-- the event set aside gives its sources, images and witnesses to the one kept, and completes what it lacks (date, place, details, notes); two identical events (same type, date and place) become one;
+- the event set aside gives its sources, images and witnesses to the one kept, and completes what it lacks (date, place…); different details, notes and causes are put one after the other, and the event stays **private** if either was; two identical events (same type, date and place) become one;
 - two unions with the same spouse become one, with all the children, events and notes; a child counted twice in a family is counted once;
-- if person 2 was the main person, person 1 becomes it.
+- if person 2 was the main person, person 1 becomes it, and accesses limited to their branch start from person 1.
 
-The merge is a single change in the history (**Follow-up → Change history**): it can be undone there like the others, and person 2 comes back. You cannot merge a person with their spouse, parent or child. To merge two duplicate sets of parents, merge the parents first: their identical unions then join by themselves.
+The merge is a single change in the history (**Follow-up → Change history**): it can be undone there like the others, and person 2 comes back, with their role as main person and their accesses if any. You cannot merge a person with their spouse, parent or child. To merge two duplicate sets of parents, merge the parents first: their identical unions then join by themselves.
 
 ## Family links
 
@@ -882,7 +882,7 @@ The story is written by your server, without AI or the Internet. It stops at 400
 
   Good to know: a record shared by two branches can be read in full, with the names it contains. If the starting person is deleted from the tree, or if you replace the whole tree with a GEDCOM import, the access shows nothing any more: choose a person again. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
 - **Letting an editor connect their AI**: The **May connect their own AI** box, unticked at first, opens the **AI access** tab in an editor's settings. Their assistant has the same limits as their account, and its proposals bear their name in your list. Untick the box and the access stops at once.
-- **Who is deemed living**: as long as they are hidden, living people appear nowhere (list, tree, dashboard, map, sources). A person without any sign of death is deemed living: no death or burial, no birth 100 or more years ago, no marriage or child born 80 or more years ago. **To show an elderly person whose death is not noted** without showing living people, add a death, even undated.
+- **Who is deemed living**: as long as they are hidden, living people appear nowhere (list, tree, dashboard, map, sources). A person without any sign of death is deemed living: no death or burial, no birth 100 or more years ago, no marriage or child born 80 or more years ago. An imprecise date counts by the latest it allows: "between 1920 and 1960" counts as 1960, and "after 1920" proves nothing. A source that nothing cites is hidden too. **To show an elderly person whose death is not noted** without showing living people, add a death, even undated.
 - **Privacy rules** (third box): change the duration after the birth (100 years at first, from 75 to 130), the one after a marriage or a child (80 years at first, from 50 to 130), and the case of **people without any date** (deemed living at first). The number of people deemed living is shown once the rules are saved. You also choose there the boxes ticked in advance for a new access; accesses already created keep their choice. These rules also apply to the GEDCOM export without living people and to the dashboard's birthdays.
 - To hide a deceased person, an event or a source, tick **Private**. The images of a private source are hidden with it.
 - Disabling or deleting an account or a link signs out at once the devices that use it. Sign-ins are in the **Activity log**.

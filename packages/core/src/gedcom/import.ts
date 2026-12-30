@@ -482,6 +482,15 @@ function research(ctx: Context, rech: GedcomNode, owner: { person_id?: string; f
   });
 }
 
+/**
+ * Cause écrite dans le fichier. « Y » seul n'en est pas une : des logiciels
+ * (MyHeritage, Family Tree) l'écrivent pour dire que l'événement a eu lieu.
+ */
+function causeOf(node: GedcomNode): string | null {
+  const cause = childValue(node, "CAUS")?.trim();
+  return cause && cause.toUpperCase() !== "Y" ? cause : null;
+}
+
 /** Events whose meaning is in TYPE; their value then says more about them. */
 const TYPED = new Set(["EVEN", "FACT"]);
 
@@ -502,7 +511,7 @@ function event(ctx: Context, node: GedcomNode, owner: { person_id?: string; fami
   const own = node.tag === "EVEN" && kind && OWN_EVENTS[kind] ? kind : null;
   const details = [
     node.value && node.value !== "Y" && node.tag !== "OCCU" && (!TYPED.has(node.tag) || own || (childValue(node, "TYPE") && childValue(node, "TYPE") !== node.value)) ? node.value : null,
-    childValue(node, "CAUS") ? `Cause : ${childValue(node, "CAUS")}` : null,
+    causeOf(node) ? `Cause : ${causeOf(node)}` : null,
     childValue(node, "ADDR") ? `Adresse : ${childValue(node, "ADDR")}` : null,
     datePhrase ? `${DATE_PHRASE} ${datePhrase}` : null,
   ].filter(Boolean);

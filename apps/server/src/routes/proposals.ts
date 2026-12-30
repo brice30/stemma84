@@ -367,9 +367,10 @@ export const proposalRoutes =
       const copy = memoryCopy(db());
       try {
         const since = lastChangeSeq(copy);
-        // Le même appel que l'acceptation, mais toute la requête voit la copie.
-        const response = await requestDatabase.run(copy, () =>
-          app.inject({
+        // Le même appel que l'acceptation, mais toute la requête voit la copie. « await » est à l'intérieur :
+        // l'appel ne part qu'à ce moment, et dehors il écrirait dans le vrai arbre.
+        const response = await requestDatabase.run(copy, async () =>
+          await app.inject({
             method: p.method as "POST" | "PATCH" | "DELETE",
             url: p.path,
             headers: {

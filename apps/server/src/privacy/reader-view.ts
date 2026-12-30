@@ -29,7 +29,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { branchMembers, type Branch } from "./branch.ts";
-import { livingPersonIds, privacyRules } from "./living.ts";
+import { addLatestYear, livingPersonIds, privacyRules } from "./living.ts";
 
 /** Ce que le propriétaire choisit de montrer à un lecteur ou par un lien ; masqué par défaut. */
 export interface ReaderShows {
@@ -62,9 +62,14 @@ const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 /** Une copie par combinaison de choix utilisée, toutes tirées du même état de l'arbre. */
 const caches = new WeakMap<DatabaseSync, { fingerprint: string; copies: Map<string, DatabaseSync> }>();
 
-/** Empreinte de l'état de l'arbre : nombre de lignes et dernière modification de chaque table. */
+/**
+ * Empreinte de l'état de l'arbre : dernier numéro du journal, qui ne fait que monter, plus le nombre de
+ * lignes et la dernière modification de chaque table pour ce qui n'y passe pas. Les dates seules ne
+ * suffisent pas : un portable à l'heure en avance cacherait les modifications suivantes.
+ */
 function fingerprint(db: DatabaseSync): string {
   const parts = TREE_TABLES.map((t) => `(SELECT COUNT(*) || '/' || IFNULL(MAX(updated_at), '') FROM ${t})`);
+  parts.push("(SELECT IFNULL(MAX(seq), 0) FROM change_log)", "IFNULL((SELECT value FROM preferences WHERE id = 1), '')");
   const row = db.prepare(`SELECT ${parts.join(" || '|' || ")} AS f`).get() as { f: string };
   // L'année compte aussi : une personne peut cesser d'être « vivante » au 1er janvier.
   return `${new Date().getFullYear()}|${row.f}`;
@@ -121,7 +126,10 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
   }
   /** Année du plus récent recensement dont tous les inscrits sont tenus pour morts. */
   const oldCensus = shows.living ? 9999 : now.getFullYear() - privacyRules(db).livingYears;
-  const recent = `CAST(substr(date_sort, 1, 4) AS INTEGER) > ${oldCensus}`;
+  addLatestYear(db);
+  const recent = shows.living ? "0" : `latest_year(date_gedcom, date_sort) > ${oldCensus}`;
+  /** Rien n'est masqué : une source que rien ne cite peut se montrer. */
+  const showsAll = shows.living && shows.privatePeople && shows.privateActs && !branch;
   db.exec(`
     INSERT OR IGNORE INTO hp SELECT id FROM persons WHERE ${privatePerson};
     INSERT INTO hf SELECT id FROM families WHERE partner1_id IN (SELECT id FROM hp) OR partner2_id IN (SELECT id FROM hp);
@@ -157,9 +165,11 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     DELETE FROM families WHERE partner1_id IS NULL AND partner2_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM family_children c WHERE c.family_id = families.id);
 
-    -- Sources privées, et sources qui ne servaient qu'aux personnes cachées.
+    -- Sources privées, et sources que plus rien de visible ne cite : on ne sait pas de qui elles parlent
+    -- (l'acte d'une personne vivante supprimée, par exemple). Un vieux recensement saisi se montre seul.
     INSERT INTO hs SELECT id FROM sources WHERE ${privateAct}
-      OR (${branch ? "1" : "id IN (SELECT id FROM touched)"} AND NOT EXISTS (SELECT 1 FROM citations c WHERE c.source_id = sources.id));
+      OR (${showsAll ? "0" : "1"} AND NOT EXISTS (SELECT 1 FROM citations c WHERE c.source_id = sources.id)
+        ${branch ? "" : `AND (id IN (SELECT id FROM touched) OR NOT EXISTS (SELECT 1 FROM census_households h WHERE h.source_id = sources.id AND NOT (${recent})))`});
     DELETE FROM citations WHERE source_id IN (SELECT id FROM hs);
     UPDATE research_tasks SET result_source_id = NULL WHERE result_source_id IN (SELECT id FROM hs);
     -- Une preuve tirée d'un acte retiré disparaît avec lui.

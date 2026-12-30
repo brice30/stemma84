@@ -154,7 +154,7 @@ export const backupRoutes =
       if (!backups.get(request.params.id)) return reply.code(404).send({ error: "not_found" });
       try {
         const result = await backups.restore(request.params.id, by(request));
-        return { restored: summary(result.restored), safetyBackup: summary(result.safetyBackup) };
+        return { restored: summary(result.restored), safetyBackup: summary(result.safetyBackup), missingMedia: result.missingMedia };
       } catch (error) {
         return reply.code(422).send({ error: "restore_failed", message: (error as Error).message });
       }

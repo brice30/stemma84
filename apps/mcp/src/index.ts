@@ -83,9 +83,9 @@ export const OPERATIONS = {
     path: () => "/api/events",
     target: false,
     fields:
-      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, placeName (commune) ou placeId, placeDepartment (code du département français, « 38 ») ou placeCountry (« Autriche ») pour dire lequel des lieux de ce nom (créé s'il manque), placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label (pour une profession, OCCU : le métier, un événement par métier)",
+      "personId ou familyId, type (code GEDCOM : BIRT, BAPM, DEAT, BURI, MARR, OCCU, RESI, CENS…), date, time (heure de l'événement écrite dans l'acte, sur 24 heures : « 04:30 »), placeName (commune) ou placeId, placeDepartment (code du département français, « 38 ») ou placeCountry (« Autriche ») pour dire lequel des lieux de ce nom (créé s'il manque), placeDetail (hameau, rue), age (âge de la personne écrit dans l'acte : « 35 ans », « 3 mois »), husbandAge et wifeAge (âges des époux dans un acte de mariage), details, notes, label (pour une profession, OCCU : le métier, un événement par métier)",
   },
-  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, placeName ou placeId, placeDepartment ou placeCountry, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
+  update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, time (heure de l'événement écrite dans l'acte, sur 24 heures : « 04:30 » ; \"\" la retire), placeName ou placeId, placeDepartment ou placeCountry, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
   create_note: { method: "POST", path: () => "/api/notes", target: false, fields: "personId ou familyId, title, text" },
   update_note: { method: "PATCH", path: (id: string) => `/api/notes/${id}`, target: true, fields: "title, text" },
   create_source: {
@@ -865,6 +865,9 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
           return failure(
             `${operation} : champ(s) inconnu(s) ${unknown.join(", ")}. Champs acceptés : ${OPERATION_FIELDS[operation].join(", ") || "aucun (fields vide)"}.${operation === "attach_media" && (unknown.includes("path") || unknown.includes("filePath")) ? " Le chemin du fichier va dans « file »." : ""}`,
           );
+        // L'heure est rangée telle quelle et exportée en GEDCOM : une seule forme.
+        if (fields.time !== undefined && fields.time !== "" && !(typeof fields.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(fields.time)))
+          return failure(`${operation} : fields.time s'écrit sur 24 heures, « 04:30 » (« quatre heures et demie du soir » : « 16:30 »).`);
         let body = fields;
         if (operation === "delete_research") {
           // Une recherche (targetId) ou plusieurs (fields.ids) : une seule proposition.

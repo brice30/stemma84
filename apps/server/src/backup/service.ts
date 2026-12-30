@@ -39,7 +39,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { ServerConfig, BackupRetention } from "../config.ts";
 import type { Store } from "../db/store.ts";
-import { findOwner, keepCredentials } from "../auth/accounts.ts";
+import { findOwner, keepCredentials, readAccess, writeAccess } from "../auth/accounts.ts";
 import { audit } from "../auth/audit.ts";
 import { knownMigrations } from "../db/database.ts";
 import { extractEntry, readTarIndex } from "./archive.ts";
@@ -103,6 +103,8 @@ export class BackupDeleteError extends Error {
 
 /** Number of "before an operation" backups kept, newest first. */
 const KEEP_OPERATION_BACKUPS = 10;
+/** Une modification qui s'annule dans l'Historique (fusion…) se contente d'une sauvegarde de moins d'une heure. */
+const RECENT_BACKUP_MS = 3600_000;
 /** Hours without a successful backup before the alert is shown. */
 export const STALE_AFTER_HOURS = 48;
 
@@ -298,7 +300,25 @@ export class BackupService {
     return this.backup("before-operation", reason, by);
   }
 
+  /**
+   * Avant une modification étendue mais annulable dans l'Historique (fusion, remplacement,
+   * suppression en masse) : une sauvegarde, sauf s'il y en a une de moins d'une heure. Un échec
+   * n'empêche pas la modification : il est noté, et le bandeau d'alerte s'affiche.
+   */
+  async beforeChange(reason: string, by?: { userId: string; username: string }): Promise<void> {
+    await this.#enqueue(async () => {
+      const last = this.list()[0];
+      if (last && Date.now() - Date.parse(last.createdAt) < RECENT_BACKUP_MS) return;
+      await this.#backupNow("before-operation", reason, by);
+    }).catch(() => {});
+  }
+
+  /**
+   * `thorough` : relit aussi les copies d'images déjà rangées, et refait celles qui sont
+   * abîmées. Fait chaque nuit, à la demande et avant une restauration ; trop long avant une saisie.
+   */
   async #backupNow(kind: BackupKind, reason: string, by?: { userId: string; username: string }): Promise<BackupManifest> {
+    const thorough = kind !== "before-operation";
     const createdAt = new Date();
     const id = `${createdAt.toISOString().slice(0, 19).replace(/:/g, "-")}Z-${randomBytes(2).toString("hex")}`;
     const finalDir = this.snapshotDir(id);
@@ -306,7 +326,8 @@ export class BackupService {
     try {
       mkdirSync(workDir, { recursive: true });
       const dbCopy = path.join(workDir, "stemma84.db");
-      this.#store.db.prepare("VACUUM INTO ?").run(dbCopy);
+      // La vraie base : pendant la requête d'un compte limité, store.db n'en est qu'une copie réduite.
+      this.#store.realDb.prepare("VACUUM INTO ?").run(dbCopy);
 
       // Everything else is read from the copy, so it matches it exactly.
       const copy = new DatabaseSync(dbCopy, { readOnly: true });
@@ -336,7 +357,7 @@ export class BackupService {
           warnings.push(`Fichier absent : ${row.path}`);
           continue;
         }
-        media.push(await this.#storeBlob(source, row.path, row.sha256, warnings));
+        media.push(await this.#storeBlob(source, row.path, row.sha256, warnings, thorough));
       }
 
       const database = await hashFile(dbCopy);
@@ -356,7 +377,7 @@ export class BackupService {
       renameSync(workDir, finalDir);
 
       this.#writeStatus({ ...this.#readStatus(), lastSuccessAt: new Date().toISOString() });
-      audit(this.#store.db, {
+      audit(this.#store.realDb, {
         action: "backup",
         userId: by?.userId,
         username: by?.username,
@@ -370,7 +391,7 @@ export class BackupService {
       const message = (error as Error).message;
       this.#writeStatus({ ...this.#readStatus(), lastFailure: { at: new Date().toISOString(), message } });
       try {
-        audit(this.#store.db, { action: "backup_failed", userId: by?.userId, username: by?.username, detail: { kind, reason, message } });
+        audit(this.#store.realDb, { action: "backup_failed", userId: by?.userId, username: by?.username, detail: { kind, reason, message } });
       } catch {
         // The database itself may be the problem; the status file still records the failure.
       }
@@ -379,10 +400,15 @@ export class BackupService {
     }
   }
 
-  /** Copies a media file into the store if it is not there yet. */
-  async #storeBlob(source: string, relative: string, expected: string, warnings: string[]): Promise<BackupMediaEntry> {
+  /** Copies a media file into the store if it is not there yet, or if the copy there is damaged. */
+  async #storeBlob(source: string, relative: string, expected: string, warnings: string[], thorough: boolean): Promise<BackupMediaEntry> {
     const target = this.blobPath(expected);
-    if (existsSync(target)) return { path: relative, sha256: expected, size: statSync(target).size };
+    let damaged = false;
+    if (existsSync(target)) {
+      const { size } = statSync(target);
+      damaged = thorough ? (await hashFile(target)).sha256 !== expected : size !== statSync(source).size;
+      if (!damaged) return { path: relative, sha256: expected, size };
+    }
     mkdirSync(path.dirname(target), { recursive: true });
     const temp = `${target}.tmp`;
     copyFileSync(source, temp);
@@ -397,6 +423,7 @@ export class BackupService {
       return { path: relative, ...actual };
     }
     renameSync(temp, target);
+    if (damaged) warnings.push(`Copie abîmée dans les sauvegardes, refaite : ${relative}`);
     return { path: relative, ...actual };
   }
 
@@ -562,7 +589,7 @@ export class BackupService {
             continue;
           }
           const target = this.blobPath(item.sha256);
-          if (!existsSync(target)) {
+          if (!existsSync(target) || (await hashFile(target)).sha256 !== item.sha256) {
             mkdirSync(path.dirname(target), { recursive: true });
             const temp = `${target}.tmp`;
             await extractEntry(tarFile, entry, temp);
@@ -617,6 +644,11 @@ export class BackupService {
   async #verifyNow(id: string): Promise<VerifyReport> {
     const manifest = this.get(id);
     if (!manifest) return { ok: false, problems: ["Sauvegarde introuvable"] };
+    const problems = [...(await this.#databaseProblems(id, manifest)), ...(await this.#damagedMedia(manifest)).map((m) => m.problem)];
+    return { ok: problems.length === 0, problems };
+  }
+
+  async #databaseProblems(id: string, manifest: BackupManifest): Promise<string[]> {
     const problems: string[] = [];
     const dbFile = path.join(this.snapshotDir(id), "stemma84.db");
     if (!existsSync(dbFile)) problems.push("Base de données absente");
@@ -633,12 +665,18 @@ export class BackupService {
         }
       }
     }
+    return problems;
+  }
+
+  /** Images de la sauvegarde dont la copie est absente ou abîmée. */
+  async #damagedMedia(manifest: BackupManifest): Promise<{ path: string; problem: string }[]> {
+    const out: { path: string; problem: string }[] = [];
     for (const entry of manifest.media) {
       const blob = this.blobPath(entry.sha256);
-      if (!existsSync(blob)) problems.push(`Média absent : ${entry.path}`);
-      else if ((await hashFile(blob)).sha256 !== entry.sha256) problems.push(`Média abîmé : ${entry.path}`);
+      if (!existsSync(blob)) out.push({ path: entry.path, problem: `Média absent : ${entry.path}` });
+      else if ((await hashFile(blob)).sha256 !== entry.sha256) out.push({ path: entry.path, problem: `Média abîmé : ${entry.path}` });
     }
-    return { ok: problems.length === 0, problems };
+    return out;
   }
 
   /**
@@ -646,24 +684,38 @@ export class BackupService {
    * The current state is backed up first, so a restore can itself be undone.
    * Media files that are not in the backup are not deleted: they are moved to
    * a "media-retires-<date>" folder next to the media folder.
+   *
+   * Une image dont la copie est abîmée n'empêche pas de retrouver l'arbre : elle est
+   * reprise dans les médias actuels si elle y est encore, sinon elle est rendue dans
+   * `missingMedia`. Seule une base abîmée arrête tout, avant d'avoir rien changé.
+   *
+   * Les accès (comptes, liens, jetons, portables) restent ceux d'aujourd'hui quand la
+   * sauvegarde est du même propriétaire : un lien supprimé depuis ne redevient pas valable.
    */
-  restore(id: string, by?: { userId: string; username: string }): Promise<{ restored: BackupManifest; safetyBackup: BackupManifest }> {
+  restore(id: string, by?: { userId: string; username: string }): Promise<{ restored: BackupManifest; safetyBackup: BackupManifest; missingMedia: string[] }> {
     return this.#enqueue(async () => {
       const manifest = this.get(id);
       if (!manifest) throw new Error("Sauvegarde introuvable");
-      const report = await this.#verifyNow(id);
-      if (!report.ok) throw new Error(`Sauvegarde invalide : ${report.problems.slice(0, 3).join(" ; ")}`);
+      const problems = await this.#databaseProblems(id, manifest);
+      const known = new Set(knownMigrations());
+      if (manifest.database.migrations.some((m) => !known.has(m))) problems.push("elle vient d'une version plus récente de Stemma84");
+      if (problems.length) throw new Error(`Sauvegarde invalide : ${problems.join(" ; ")}`);
 
       const safetyBackup = await this.#backupNow("before-restore", `avant restauration de la sauvegarde du ${manifest.createdAt}`, by);
+      // Après cette sauvegarde, qui a refait les copies abîmées des images encore présentes.
+      const missingMedia = (await this.#damagedMedia(manifest)).map((m) => m.path);
 
       const ownerBefore = findOwner(this.#store.realDb);
+      const access = readAccess(this.#store.realDb);
       this.#store.swap((file) => copyFileSync(path.join(this.snapshotDir(id), "stemma84.db"), file));
-      keepCredentials(this.#store.realDb, ownerBefore);
+      if (ownerBefore && findOwner(this.#store.realDb)?.id === ownerBefore.id) writeAccess(this.#store.realDb, access);
+      else keepCredentials(this.#store.realDb, ownerBefore);
 
       const media = this.#config.mediaDir;
       mkdirSync(media, { recursive: true });
-      const wanted = new Map(manifest.media.map((e) => [e.path, e]));
-      for (const entry of manifest.media) {
+      const lost = new Set(missingMedia);
+      const wanted = new Map(manifest.media.filter((e) => !lost.has(e.path)).map((e) => [e.path, e]));
+      for (const entry of wanted.values()) {
         const target = insideFolder(media, entry.path);
         if (existsSync(target) && statSync(target).size === entry.size && (await hashFile(target)).sha256 === entry.sha256) continue;
         mkdirSync(path.dirname(target), { recursive: true });
@@ -681,10 +733,10 @@ export class BackupService {
         action: "restore",
         userId: by?.userId,
         username: by?.username,
-        detail: { id, createdAt: manifest.createdAt, safetyBackup: safetyBackup.id },
+        detail: { id, createdAt: manifest.createdAt, safetyBackup: safetyBackup.id, missingMedia: missingMedia.length },
       });
       this.#log(`Restored backup ${id} (safety backup ${safetyBackup.id})`);
-      return { restored: manifest, safetyBackup };
+      return { restored: manifest, safetyBackup, missingMedia };
     });
   }
 
