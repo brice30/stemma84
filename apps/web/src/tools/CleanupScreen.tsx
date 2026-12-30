@@ -1,17 +1,33 @@
 /**
- * Outils → Ménage : les sources citées nulle part, les images rattachées à rien
+ * Outils → Ménage : les naissances et décès sans source, en double avec un autre
+ * qui en a une (à réunir), les sources citées nulle part, les images rattachées à rien
  * et, pour le propriétaire, les fichiers du dossier des médias que l'arbre ne
- * connaît pas. Listes à trier et à cocher ; rien n'est supprimé sans confirmation.
+ * connaît pas. Listes à trier et à cocher ; rien n'est changé sans confirmation.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { IconRefresh, IconTrash } from "@tabler/icons-react";
+import { IconGitMerge, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { fold } from "@stemma84/core";
 import { api } from "../api.ts";
-import { errorText, localeTag, t, type TextKey } from "../i18n.ts";
+import { dateText, errorText, localeTag, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { EraseQuestion } from "../media/DeleteMedia.tsx";
+import { eventLabel } from "../research/ResearchScreen.tsx";
 import { fileUrl, opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
 
+interface VitalSide {
+  id: string;
+  date: string | null;
+  place: string | null;
+  placeDetail: string | null;
+}
+interface RepeatedVital {
+  personId: string;
+  person: { surname: string; given: string };
+  type: string;
+  kept: VitalSide & { sources: { id: string; title: string }[] };
+  dropped: VitalSide;
+  comparison: "same" | "completes" | "differs";
+}
 interface UnusedSource {
   id: string;
   title: string;
@@ -35,6 +51,7 @@ interface LooseFile {
   size: number;
 }
 interface Cleanup {
+  events: RepeatedVital[];
   sources: UnusedSource[];
   media: UnusedMedia[];
   files: LooseFile[];
@@ -53,7 +70,11 @@ const weight = (bytes: number) => {
   return mb >= 1 ? t("cleanup.mb", { n: mb.toLocaleString(localeTag(), { maximumFractionDigits: 1 }) }) : t("cleanup.kb", { n: Math.max(1, Math.round(bytes / 1024)).toLocaleString(localeTag()) });
 };
 
-function Section<T>({ title, intro, empty, rows, idOf, columns, onDelete }: { title: string; intro: string; empty: string; rows: T[]; idOf: (row: T) => string; columns: Column<T>[]; onDelete: (rows: T[]) => void }) {
+const personName = (r: RepeatedVital) => `${r.person.surname} ${r.person.given}`.trim() || t("people.unknownName");
+const sideText = (e: VitalSide) => [dateText(e.date) ?? e.date, e.placeDetail, e.place].filter(Boolean).join(", ") || t("cleanup.noDatePlace");
+
+/** `merges` : le bouton réunit les lignes cochées au lieu de les supprimer. */
+function Section<T>({ title, intro, empty, rows, idOf, columns, onDelete, merges = false }: { title: string; intro: string; empty: string; rows: T[]; idOf: (row: T) => string; columns: Column<T>[]; onDelete: (rows: T[]) => void; merges?: boolean }) {
   const [sort, setSort] = useState({ column: 0, up: true });
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -86,8 +107,8 @@ function Section<T>({ title, intro, empty, rows, idOf, columns, onDelete }: { ti
         <>
           <div className="media-toolbar">
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("cleanup.search")} aria-label={t("cleanup.search")} />
-            <button type="button" className="danger" disabled={selected.length === 0} onClick={() => onDelete(selected)}>
-              <IconTrash size={16} /> {t("cleanup.delete", { count: selected.length })}
+            <button type="button" className={merges ? "primary" : "danger"} disabled={selected.length === 0} onClick={() => onDelete(selected)}>
+              {merges ? <IconGitMerge size={16} /> : <IconTrash size={16} />} {t(merges ? "cleanup.merge" : "cleanup.delete", { count: selected.length })}
             </button>
           </div>
           <div className="table-scroll folder-table">
@@ -134,7 +155,7 @@ function Section<T>({ title, intro, empty, rows, idOf, columns, onDelete }: { ti
   );
 }
 
-export function CleanupScreen({ isOwner, onOpenSource }: { isOwner: boolean; onOpenSource: (id: string) => void }) {
+export function CleanupScreen({ isOwner, onOpenPerson, onOpenSource }: { isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
   const [data, setData] = useState<Cleanup | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -150,6 +171,19 @@ export function CleanupScreen({ isOwner, onOpenSource }: { isOwner: boolean; onO
   };
   const now = (question: string, body: Record<string, unknown>) => {
     if (confirm(question)) remove(body).catch((e) => setError(errorText(e)));
+  };
+
+  const merge = async (rows: RepeatedVital[]) => {
+    const differs = rows.filter((r) => r.comparison === "differs").length;
+    if (!confirm([t("cleanup.confirmEvents", { count: rows.length }), differs && t("cleanup.confirmDiffers", { count: differs })].filter(Boolean).join("\n\n"))) return;
+    try {
+      const done = await api<{ merged: number }>("POST", "/api/cleanup/events", { pairs: rows.map((r) => ({ keptId: r.kept.id, droppedId: r.dropped.id })) });
+      setError("");
+      setMessage(t("cleanup.merged", { count: done.merged }));
+      await load();
+    } catch (e) {
+      setError(errorText(e));
+    }
   };
 
   if (!data) return error ? <p className="error">{error}</p> : <p className="hint">{t("common.loading")}</p>;
@@ -168,6 +202,35 @@ export function CleanupScreen({ isOwner, onOpenSource }: { isOwner: boolean; onO
       <p className="hint">{t("cleanup.intro")}</p>
       {message && <p className="notice">{message}</p>}
       {error && <p className="error">{error}</p>}
+      <Section
+        merges
+        title={t("cleanup.events")}
+        intro={t("cleanup.eventsIntro")}
+        empty={t("cleanup.eventsNone")}
+        rows={data.events}
+        idOf={(r) => r.dropped.id}
+        columns={[
+          { label: "cleanup.person", value: personName, show: (r) => <button type="button" className="link" onClick={() => onOpenPerson(r.personId)}>{personName(r)}</button> },
+          { label: "cleanup.event", value: (r) => eventLabel(r.type) },
+          {
+            label: "cleanup.kept",
+            value: (r) => [sideText(r.kept), ...r.kept.sources.map((s) => s.title)].join(" "),
+            show: (r) => (
+              <>
+                {sideText(r.kept)}
+                {r.kept.sources.map((s) => (
+                  <div key={s.id}>
+                    <button type="button" className="link" onClick={() => onOpenSource(s.id)}>{s.title}</button>
+                  </div>
+                ))}
+              </>
+            ),
+          },
+          { label: "cleanup.dropped", value: (r) => sideText(r.dropped) },
+          { label: "cleanup.comparison", value: (r) => t(`cleanup.comparison.${r.comparison}`), show: (r) => (r.comparison === "differs" ? <strong>{t("cleanup.comparison.differs")}</strong> : t(`cleanup.comparison.${r.comparison}`)) },
+        ]}
+        onDelete={(rows) => void merge(rows)}
+      />
       <Section
         title={t("cleanup.sources")}
         intro={t("cleanup.sourcesIntro")}

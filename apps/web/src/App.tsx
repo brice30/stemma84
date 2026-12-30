@@ -227,7 +227,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.checks":
         return <ChecksScreen canEdit={canEditAll} onOpenPerson={openPerson} onOpenSource={openSource} onOpenCorrections={() => openScreen("nav.corrections")} />;
       case "nav.cleanup":
-        return <CleanupScreen isOwner={user.role === "owner"} onOpenSource={openSource} />;
+        return <CleanupScreen isOwner={user.role === "owner"} onOpenPerson={openPerson} onOpenSource={openSource} />;
       case "nav.home":
         return <DashboardScreen key={treeVersion} role={user.role} onNavigate={(screen, options) => go({ screen, ...options })} onOpenPerson={openPerson} />;
       case "nav.tree":

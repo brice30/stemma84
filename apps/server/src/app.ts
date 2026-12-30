@@ -101,6 +101,7 @@ const BACKED_UP: Record<string, string> = {
   "/api/places/remove-unused": "avant une suppression en masse",
   "/api/media/delete": "avant une suppression en masse",
   "/api/cleanup/delete": "avant une suppression en masse",
+  "/api/cleanup/events": "avant une fusion",
   "/api/research/purge": "avant une suppression en masse",
   "/api/research/delete": "avant une suppression en masse",
   "/api/corrections/purge": "avant une suppression en masse",

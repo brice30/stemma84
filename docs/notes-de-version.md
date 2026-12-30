@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.41.0
+
+- **Naissances et décès en double** : quand une personne a deux naissances ou deux décès, et qu'un seul a une source, **Outils → Ménage** le détecte et propose de les réunir. L'événement sourcé est gardé, complété par l'autre ; une date ou un lieu différent est signalé avant. Annulable dans l'historique.
+- **Fusion de deux personnes** : une recherche notée sur un événement réuni à un autre le suit désormais.
+- **Confidentialité des liens et des comptes limités** : un acte commun à une personne montrée et à une personne masquée gardait dans son titre (« Recensement - DUPONT Pierre ») et ses noms de fichiers le nom de la seconde, visible dans les Sources, les Médias et les fiches. Ces noms sont maintenant retirés. Rien à refaire : les liens déjà envoyés sont corrigés aussi.
+
 ## 0.40.0
 
 - **Relier deux personnes dans l'arbre** : dans l'**affichage complet**, choisissez deux personnes d'un clic ou par leur nom. Le chemin qui les relie ressort en traits épais, le reste s'efface, et un bandeau dit le lien (« … est l'oncle de … »), par le sang ou par alliance.

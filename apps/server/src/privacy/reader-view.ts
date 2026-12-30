@@ -9,7 +9,8 @@
  *     les notes du couple (l'autre conjoint et les enfants visibles restent) ;
  *   - les sources, médias, événements et notes privés ;
  *   - les sources qui ne servaient qu'aux personnes cachées (leur titre porte le
- *     nom de la personne) et leurs images ;
+ *     nom de la personne) et leurs images ; un acte commun reste, sans le nom des
+ *     personnes cachées dans son titre ni ses noms de fichiers (shared-sources.ts) ;
  *   - dans les foyers recensés, les lignes des personnes cachées (vidées, pour dire
  *     qu'il manque quelqu'un), et, tant que les vivants sont cachés, les noms sans
  *     fiche et les notes d'un recensement trop récent pour que tous soient morts ;
@@ -29,6 +30,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { branchMembers, type Branch } from "./branch.ts";
+import { maskSharedSources, namesBySource } from "./shared-sources.ts";
 import { addLatestYear, livingPersonIds, privacyRules } from "./living.ts";
 
 /** Ce que le propriétaire choisit de montrer à un lecteur ou par un lien ; masqué par défaut. */
@@ -115,6 +117,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
   db.exec("PRAGMA foreign_keys = OFF");
   for (const t of SOFT_DELETED) db.exec(`DELETE FROM ${t} WHERE deleted_at IS NOT NULL`);
 
+  const names = namesBySource(db);
   const hidden = shows.living ? [] : [...livingPersonIds(db, now)];
   db.exec("CREATE TEMP TABLE hp (id TEXT PRIMARY KEY); CREATE TEMP TABLE hf (id TEXT PRIMARY KEY); CREATE TEMP TABLE he (id TEXT PRIMARY KEY);");
   db.exec("CREATE TEMP TABLE hs (id TEXT PRIMARY KEY); CREATE TEMP TABLE hm (id TEXT PRIMARY KEY);");
@@ -205,6 +208,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       AND NOT EXISTS (SELECT 1 FROM census_households h WHERE h.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM places p2 WHERE p2.merged_into_id = places.id);
   `);
+  maskSharedSources(db, names);
   if (branch) startFrom(db, branch.personId);
   for (const t of WIPED_TABLES) db.exec(`DELETE FROM ${t}`);
   db.exec("DROP TABLE hp; DROP TABLE hf; DROP TABLE he; DROP TABLE hs; DROP TABLE hm; DROP TABLE touched;");

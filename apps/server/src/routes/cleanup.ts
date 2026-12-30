@@ -1,12 +1,15 @@
 /**
- * Outils → Ménage : ce qui ne sert à rien dans l'arbre, à trier et à supprimer.
+ * Outils → Ménage : ce qui est en double ou ne sert à rien dans l'arbre, à trier, réunir ou supprimer.
  *
- *   GET  /api/cleanup         -> {sources, media, files}
+ *   GET  /api/cleanup         -> {events, sources, media, files}
+ *                                events : naissances et décès sans source, à côté du même
+ *                                événement sourcé (persons/repeated-vitals.ts) ;
  *                                sources : actes cités nulle part ;
  *                                media : images rattachées à rien ;
  *                                files : fichiers du dossier des médias que l'arbre ne connaît
  *                                pas (propriétaire seulement)
  *   POST /api/cleanup/delete  {sourceIds, mediaIds, files, eraseFiles} -> {sources, media, erased}
+ *   POST /api/cleanup/events  {pairs: [{keptId, droppedId}]} -> {merged}
  *
  * Rien n'est supprimé sans demande. Au moment de supprimer, chaque élément est
  * vérifié de nouveau : ce qui sert entre-temps est laissé. Avec eraseFiles, les
@@ -17,6 +20,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { eraseFiles, looseFiles, removeMedia } from "../media/remove.ts";
+import { fuseRepeatedVitals, repeatedVitals } from "../persons/repeated-vitals.ts";
 import { edit, Invalid } from "./edit.ts";
 import { deleteSource } from "./sources.ts";
 
@@ -78,8 +82,16 @@ export const cleanupRoutes =
   async (app) => {
     app.get("/", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return reply;
-      return { ...unused(store.db), files: request.user?.role === "owner" ? looseFiles(store.realDb, mediaDir) : [] };
+      return { events: repeatedVitals(store.db), ...unused(store.db), files: request.user?.role === "owner" ? looseFiles(store.realDb, mediaDir) : [] };
     });
+
+    app.post("/events", { bodyLimit: 4 * 1024 * 1024 }, async (request, reply) =>
+      edit(store, request, reply, (db, body) => {
+        const pairs = body.pairs;
+        if (!Array.isArray(pairs) || pairs.length > 20_000 || !pairs.every((p) => p && typeof p.keptId === "string" && typeof p.droppedId === "string")) throw new Invalid();
+        return { merged: fuseRepeatedVitals(db, pairs) };
+      }),
+    );
 
     app.post("/delete", { bodyLimit: 4 * 1024 * 1024 }, async (request, reply) => {
       const isOwner = request.user?.role === "owner";

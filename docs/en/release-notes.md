@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.41.0
+
+- **Duplicate births and deaths**: when a person has two births or two deaths and only one has a source, **Tools → Clean-up** detects it and offers to merge them. The event with the source is kept, completed with the other; a different date or place is flagged first. Can be undone in the history.
+- **Merging two people**: a research task noted on an event merged into another now follows it.
+- **Privacy of links and limited accounts**: a record shared by a person shown and a hidden person kept the latter's name in its title (“Recensement - DUPONT Pierre”) and file names, visible in Sources, Media and people's records. These names are now removed. Nothing to redo: links already sent are fixed too.
+
 ## 0.40.0
 
 - **Linking two people in the tree**: in the **whole tree**, choose two people with a click or by name. The path that links them stands out in thick lines, the rest fades, and a banner names the relationship (“… is the uncle of …”), by blood or by marriage.

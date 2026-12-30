@@ -250,6 +250,7 @@ function moveEventLinks(db: DatabaseSync, from: string, to: string) {
   }
   repoint(db, "event_participants", "event_id", from, to);
   repoint(db, "corrections", "event_id", from, to);
+  repoint(db, "research_tasks", "event_id", from, to);
 }
 
 /** Colonnes d'un événement qu'on complète, si elles sont vides, avec celles de l'événement écarté. */
@@ -258,12 +259,15 @@ const FILLABLE = ["label", "date_gedcom", "date_sort", "time", "place_id", "plac
 const JOINED: Record<string, string> = { details: "\n", notes: "\n\n", cause: " ; " };
 
 /** L'événement « drop » est réuni dans « keep » : liens, puis ce qui manque, puis suppression. */
-function fuseEvents(db: DatabaseSync, keep: string, drop: string, swapped = false) {
+export function fuseEvents(db: DatabaseSync, keep: string, drop: string, swapped = false) {
   moveEventLinks(db, drop, keep);
   const k = db.prepare("SELECT * FROM events WHERE id = ?").get(keep) as Row;
   const d = { ...(db.prepare("SELECT * FROM events WHERE id = ?").get(drop) as Row) };
   // Le couple écarté était noté dans l'autre sens : les deux âges aussi.
   if (swapped) [d.husband_age, d.wife_age] = [d.wife_age, d.husband_age];
+  // Un autre lieu ou une autre date : la rue de l'un ou l'heure de l'autre n'iraient pas ensemble.
+  if (value(k.place_id) && value(d.place_id) && k.place_id !== d.place_id) d.place_detail = d.place_detail_latitude = d.place_detail_longitude = null;
+  if (value(k.date_gedcom) && value(d.date_gedcom) && k.date_gedcom !== d.date_gedcom) d.time = null;
   const fill: Values = {};
   for (const c of FILLABLE) if (c in k && (k[c] === null || k[c] === "") && d[c] !== null && d[c] !== "") fill[c] = d[c] as Values[string];
   for (const [c, separator] of Object.entries(JOINED)) {

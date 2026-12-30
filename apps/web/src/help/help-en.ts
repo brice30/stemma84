@@ -507,12 +507,16 @@ Each item is an **error** (impossible), **to check** (unlikely) or a **remark** 
 - **Feast day**: according to the usual French calendar. A name may have other feast days depending on the region and period; the cell stays empty when Stemma84 does not know it.`,
 
   "help.cleanup.title": "Clean-up",
-  "help.cleanup.body": `This screen shows what is of no use in the tree. **Nothing is deleted by itself.**
+  "help.cleanup.body": `This screen shows what is duplicated or of no use in the tree. **Nothing is changed by itself.**
 
 ## The lists
+- **Duplicate births and deaths**: the same person has two births, or two deaths, and one of them has no source.
 - **Sources cited nowhere**: no person, couple or event cites them, and no research found them.
 - **Images linked to nothing**: neither record nor portrait.
 - **Files unknown to the tree** (owner only): files of the media folder that belong to no image.
+
+## Merging two births or two deaths
+Tick, then **Merge**: the event with the source is kept. It receives from the other what it lacks (date, place), its notes, its images and its witnesses. The **Comparison** column warns you when the date or place differs: only those of the event with a source are then kept, so check first. If neither has a source, or both do, the choice is yours: see **Tools → Data check**.
 
 ## Sorting things out
 1. Click a column title to sort; the search narrows the list.
@@ -634,7 +638,7 @@ An account or a link can open only part of the tree: choose **One branch only** 
 
 Everything else is invisible and off limits. A limited editor changes the records, events, sources and images of their branch, and adds parents, spouses and children, who join the branch by themselves. They have no GEDCOM import, history, merging or shared settings (places, dictionaries). You find and undo their changes in **Follow-up → Change history**.
 
-Good to know: a record shared by two branches can be read in full, with the names it contains. If the starting person is deleted from the tree, or if you replace the whole tree with a GEDCOM import, the access shows nothing any more: choose a person again. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
+Good to know: a record shared by two branches can be read in full (image and transcription), with the names it contains; its title and file names mention only the people shown. If the starting person is deleted from the tree, or if you replace the whole tree with a GEDCOM import, the access shows nothing any more: choose a person again. A limited editor works in the browser: the Windows application linked to the server copies the whole tree, so it is closed to them.
 
 ## Letting an editor connect their AI
 The **May connect their own AI** box, unticked at first, opens the **AI access** tab in an editor's settings. Their assistant has the same limits as their account, and its proposals bear their name in your list. Untick the box and the access stops at once.

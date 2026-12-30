@@ -1105,12 +1105,14 @@ export const mediaRoutes =
         return { ok: true, count: strokes.length };
       }),
     );
+    /** Le fichier d'une image déjà trouvée visible : son nom peut être masqué dans la copie d'un lecteur (privacy/shared-sources.ts). */
+    const realPath = (id: string, shown: string) => String(store.realDb.prepare("SELECT path FROM media WHERE id = ?").get(id)?.path ?? shown);
     app.get<{ Params: { id: string }; Querystring: PreviewQuery }>("/:id/preview", async (request, reply) => {
       const media = store.db.prepare("SELECT path, mime_type FROM media WHERE id = ? AND deleted_at IS NULL").get(request.params.id);
       if (!media) return reply.code(404).send({ error: "not_found" });
       let file: string;
       try {
-        file = insideFolder(mediaDir, String(media.path));
+        file = insideFolder(mediaDir, realPath(request.params.id, String(media.path)));
       } catch {
         return reply.code(404).send({ error: "not_found" });
       }
@@ -1126,12 +1128,12 @@ export const mediaRoutes =
       if (!media) return reply.code(404).send({ error: "not_found" });
       let file: string;
       try {
-        file = insideFolder(mediaDir, String(media.path));
+        file = insideFolder(mediaDir, realPath(request.params.id, String(media.path)));
       } catch {
         return reply.code(404).send({ error: "not_found" });
       }
       if (!existsSync(file)) return reply.code(404).send({ error: "not_found" });
-      const thumb = small ? await thumbnails.get({ sha256: String(media.sha256), path: String(media.path), mimeType: String(media.mime_type) }) : null;
+      const thumb = small ? await thumbnails.get({ sha256: String(media.sha256), path: realPath(request.params.id, String(media.path)), mimeType: String(media.mime_type) }) : null;
       const etag = `"${String(media.sha256)}${thumb ? "-v" : ""}"`;
       reply.header("Cache-Control", REVALIDATED).header("ETag", etag).header("X-Content-Type-Options", "nosniff");
       if (request.headers["if-none-match"] === etag) return reply.code(304).send();

@@ -33,6 +33,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { dateSortKey, EVIDENCE_KINDS, fold, imageOrderIssue, longDate, parseDateInput, PRESS_GENRES, repositoryCode, SOURCE_KINDS, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { treeSeenBy } from "../auth/guard.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { recentSince } from "../persons/tree-figures.ts";
 import { duplicateRefusal, originOf } from "../sources/duplicates.ts";
@@ -302,7 +303,13 @@ export const sourceRoutes =
 
     app.post("/", async (request, reply) => edit(store, request, reply, (db, body, prefs) => ({ id: createSource(db, body, prefs) })));
     app.patch<WithId>("/:id", async (request, reply) =>
-      edit(store, request, reply, (db, body, prefs) => updateRow(db, "sources", request.params.id, sourceValues(db, body, prefs)) && { ok: true }),
+      edit(store, request, reply, (db, body, prefs) => {
+        // Un compte limité renvoie le titre qu'il voit, parfois sans un nom caché : celui de l'arbre ne change pas.
+        const seen = request.user?.branch ? treeSeenBy(request, store).prepare("SELECT title FROM sources WHERE id = ?").get(request.params.id) : undefined;
+        const values = sourceValues(db, body, prefs);
+        if (seen && values.title === seen.title) delete values.title;
+        return updateRow(db, "sources", request.params.id, values) && { ok: true };
+      }),
     );
     // Supprime un acte en double, seulement s'il est vide (opération MCP delete_source) : { keepSourceId }.
     app.post<WithId>("/:id/delete-duplicate", async (request, reply) =>

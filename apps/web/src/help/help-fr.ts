@@ -522,12 +522,16 @@ Chaque point est une **erreur** (impossible), **à vérifier** (improbable) ou u
 - **Fête** : d'après le calendrier français usuel. Un prénom peut avoir d'autres fêtes selon les régions et les époques ; la case reste vide quand la fête n'est pas connue de Stemma84.`,
 
   "help.cleanup.title": "Le ménage",
-  "help.cleanup.body": `Cet écran montre ce qui ne sert à rien dans l'arbre. **Rien n'est supprimé tout seul.**
+  "help.cleanup.body": `Cet écran montre ce qui est en double ou ne sert à rien dans l'arbre. **Rien n'est changé tout seul.**
 
 ## Les listes
+- **Naissances et décès en double** : la même personne a deux naissances, ou deux décès, et l'un des deux n'a pas de source.
 - **Sources citées nulle part** : aucune personne, aucun couple ni événement ne les cite, et aucune recherche ne les a trouvées.
 - **Images rattachées à rien** : ni acte, ni portrait.
 - **Fichiers inconnus de l'arbre** (propriétaire seulement) : fichiers du dossier des médias qui n'appartiennent à aucune image.
+
+## Réunir deux naissances ou deux décès
+Cochez, puis **Réunir** : l'événement qui a la source est gardé. Il reçoit de l'autre ce qui lui manque (date, lieu), ses notes, ses images et ses témoins. La colonne **Comparaison** prévient quand la date ou le lieu diffèrent : seuls ceux de l'événement sourcé sont alors gardés, vérifiez avant. Si aucun des deux n'a de source, ou si les deux en ont, c'est à vous de choisir : voyez **Outils → Contrôle des données**.
 
 ## Faire le tri
 1. Cliquez sur un titre de colonne pour trier ; la recherche réduit la liste.
@@ -652,7 +656,7 @@ Un compte ou un lien peut n'ouvrir qu'une partie de l'arbre : choisissez **Une b
 
 Le reste est invisible et interdit. Un éditeur limité modifie les fiches, les événements, les sources et les images de sa branche, et y ajoute des parents, conjoints et enfants, qui entrent d'eux-mêmes dans la branche. Il n'a pas l'import GEDCOM, l'historique, les fusions, ni les réglages communs (lieux, dictionnaires). Vous retrouvez et annulez ses modifications dans **Suivi → Historique des modifications**.
 
-À savoir : un acte commun à deux branches se lit en entier, avec les noms qu'il contient. Si la personne de départ est supprimée de l'arbre, ou si vous remplacez tout l'arbre par un import GEDCOM, l'accès ne montre plus rien : choisissez de nouveau une personne. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
+À savoir : un acte commun à deux branches se lit en entier (image et transcription), avec les noms qu'il contient ; son titre et ses noms de fichiers ne nomment que les personnes montrées. Si la personne de départ est supprimée de l'arbre, ou si vous remplacez tout l'arbre par un import GEDCOM, l'accès ne montre plus rien : choisissez de nouveau une personne. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
 
 ## Laisser un éditeur brancher son IA
 La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.

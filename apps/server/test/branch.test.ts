@@ -107,6 +107,49 @@ describe("ce qu'on voit", () => {
     }
   });
 
+  it("un acte commun ne livre pas le nom des personnes cachées, ni par son titre ni par ses fichiers", async () => {
+    const census = async (personId: string) => (await post("/api/events", { personId, type: "CENS", date: "1861" })).id as string;
+    // Titre automatique au nom de Guy (hors branche), titre écrit à la main, et image à son nom.
+    const { sourceId } = await post("/api/citations", { eventId: await census(f.guy), newSource: { title: "Recensement", kind: "census" } });
+    const { mediaId } = await post(`/api/sources/${sourceId}/images`, { data: PNG, fileName: "guy-dehors.png" });
+    await post("/api/citations", { eventId: await census(f.jean), sourceId });
+    const manual = (await post("/api/citations", { eventId: await census(f.guy), newSource: { title: "Liste de Guy", titleAuto: false, kind: "census" } })).sourceId;
+    await post("/api/citations", { eventId: await census(f.jean), sourceId: manual });
+    await post("/api/participants", { eventId: f.inside.eventId, personId: f.guy, role: "witness" });
+    const titleOf = (id: string) => t.store.realDb.prepare("SELECT title FROM sources WHERE id = ?").get(id)!.title;
+    const real = titleOf(sourceId);
+    expect(real).toMatch(/dehors/i);
+
+    for (const [kind, personId] of [["ancestors", f.mother], ["descendants", f.jean], ["family", f.mother]] as const) {
+      for (const all of [false, true]) {
+        const link = await post("/api/accounts/links", { label: "Lien", days: 7, shows: { living: all, privatePeople: all, privateActs: all }, branch: { personId, kind } });
+        const b = browser(t.app);
+        await b.request("POST", "/api/auth/link", { token: link.token });
+        const idsOf = (table: string) => (t.store.realDb.prepare(`SELECT id FROM ${table}`).all() as { id: string }[]).map((r) => r.id);
+        const urls = [
+          "/api/persons", "/api/sources", "/api/media", "/api/census", "/api/timeline", "/api/tree/full", "/api/tree/details", "/api/tree/compact", "/api/dashboard", "/api/research", "/api/research/leads",
+          "/api/corrections", "/api/places/index", "/api/places/map", "/api/related/births", "/api/related/marks", "/api/related/couples", "/api/media/order-check", "/api/preferences",
+          ...idsOf("persons").flatMap((p) => [`/api/persons/${p}`, `/api/tree?id=${p}`, `/api/tree/kinship?a=${f.jean}&b=${p}`, `/api/tree/timeline?id=${p}`, `/api/timeline?person=${p}`, `/api/story?id=${p}`, `/api/entourage?personId=${p}`, `/api/census?personId=${p}`, `/api/places/journey?id=${p}`]),
+          ...idsOf("sources").flatMap((id) => [`/api/sources/${id}`, `/api/sources/${id}/named`]),
+          ...idsOf("places").map((id) => `/api/places/${id}/events`),
+        ];
+        for (const url of urls) expect((await b.request("GET", url)).response.body, `${kind} ${all} ${url}`).not.toMatch(/guy|lointain/i);
+        const shown = (await b.request("GET", "/api/sources")).json as { id: string; title: string }[];
+        expect(shown.find((s) => s.id === sourceId)?.title).toBe("Recensement - DEDANS Jean");
+        // Sous un autre nom, l'image s'ouvre toujours.
+        expect((await b.request("GET", `/api/media/${mediaId}/file`)).status).toBe(200);
+      }
+    }
+    // Un éditeur limité qui enregistre l'acte avec le titre qu'il voit ne change pas celui de l'arbre.
+    const b = await account("editor", maternal());
+    const seen = (await b.request("GET", `/api/sources/${manual}`)).json.title;
+    expect(seen).not.toMatch(/guy/i);
+    expect((await b.request("PATCH", `/api/sources/${manual}`, { title: seen, titleAuto: false, transcription: "Relu" })).status).toBe(200);
+    expect(titleOf(manual)).toBe("Liste de Guy");
+    expect((await b.request("PATCH", `/api/sources/${sourceId}`, { title: "Recensement - DEDANS Jean", titleAuto: true, transcription: "Relu" })).status).toBe(200);
+    expect(titleOf(sourceId)).toBe(real);
+  }, 30_000);
+
   it("un lecteur et un lien de partage gardent en plus leurs réglages", async () => {
     const link = await post("/api/accounts/links", { label: "Cousins", days: 7, shows: { living: false }, ...maternal() });
     const b = browser(t.app);
