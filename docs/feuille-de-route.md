@@ -87,4 +87,5 @@ Puis :
 - [x] **Imprimer l'arbre** du A4 au A0 (éventail, ascendants, sablier), avec une découpe par branche pour remonter sans limite. Voir [saisie.md](saisie.md#imprimer-larbre).
 - [x] **Récits enregistrés** : retouches gardées, plusieurs récits, passages à revoir quand l'arbre a changé. Voir [saisie.md](saisie.md#garder-un-récit-et-le-reprendre).
 - [x] **Actes notariés et successions** détaillés : personnes, parts, biens et valeurs, à la main ou proposés par l'IA. Voir [saisie.md](saisie.md#les-actes-notariés-et-les-successions).
+- [x] **Messages de la famille** : « Je sais quelque chose » depuis un lien de partage, gardé ou refusé par le propriétaire. Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md#partage-avec-la-famille).
 - [ ] Articles de presse en PDF (numéro entier) : ouvrir la bonne page et en tirer l'article.

@@ -31,13 +31,15 @@ import { MediaScreen } from "./media/MediaScreen.tsx";
 import { ChecksScreen } from "./tools/ChecksScreen.tsx";
 import { GivenNamesScreen } from "./tools/GivenNamesScreen.tsx";
 import { CleanupScreen } from "./tools/CleanupScreen.tsx";
+import { ContributionsScreen } from "./contributions/ContributionsScreen.tsx";
+import { KnowSomething } from "./contributions/KnowSomething.tsx";
 import { ProposalsScreen } from "./research/ProposalsScreen.tsx";
 import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
 import { ActEntryScreen } from "./acts/ActEntryScreen.tsx";
 import { setActOpener } from "./acts/opener.ts";
-import { setLimitedToBranch, api, isWithoutPassword } from "./api.ts";
+import { setCanContribute, setLimitedToBranch, api, isWithoutPassword } from "./api.ts";
 import { NAV, Sidebar } from "./Sidebar.tsx";
 import { TreeSwitcher } from "./settings/TreeSwitcher.tsx";
 import { HoverCard } from "./people/HoverCard.tsx";
@@ -117,6 +119,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   /** Compte limité à une branche : ni lieux communs, ni contrôles à ignorer (voir isLimitedToBranch). */
   const canEditAll = canEdit && !user.branch;
   setLimitedToBranch(Boolean(user.branch));
+  setCanContribute(user.contributes);
   const openPerson = (id: string, edit = false) => go({ screen: "nav.people", personId: id, edit });
   // Depuis une fiche, l'arbre s'ouvre en affichage complet, centré sur la personne ; par le menu, l'arbre part de l'individu principal.
   const openTree = (id: string) => go({ screen: "nav.tree", treePersonId: id });
@@ -150,6 +153,14 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
     if (!canEdit) return;
     api<unknown[]>("GET", "/api/proposals?status=pending").then((l) => setPendingProposals(l.length), () => setPendingProposals(0));
   }, [canEdit, current, proposalsDecided]);
+
+  // Messages de la famille en attente ; ils restent sur le serveur, donc jamais dans l'application Windows.
+  const [messages, setMessages] = useState(0);
+  const [messagesDecided, setMessagesDecided] = useState(0);
+  useEffect(() => {
+    if (user.role !== "owner") return;
+    api<{ pending: number }>("GET", "/api/contributions/count").then((r) => setMessages(r.pending), () => setMessages(0));
+  }, [user.role, current, messagesDecided]);
 
   /** Application Windows : nombre de modifications à envoyer au serveur (null sur le serveur). */
   const [desktopPending, setDesktopPending] = useState<number | null>(null);
@@ -261,6 +272,8 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         );
       case "nav.proposals":
         return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCensus={openCensusProposal} onDecided={() => setProposalsDecided((n) => n + 1)} />;
+      case "nav.contributions":
+        return user.role === "owner" ? <ContributionsScreen onOpenPerson={(id) => openPerson(id)} onOpenAccounts={() => openSettings("accounts")} onDecided={() => setMessagesDecided((n) => n + 1)} /> : null;
       case "nav.revisions":
         return <HistoryScreen canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.corrections":
@@ -325,7 +338,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       <Sidebar
         current={current === "nav.actEntry" ? (view.census || view.proposalId ? "nav.census" : "nav.sources") : current}
         canEdit={canEdit}
-        hidden={user.branch ? ["nav.revisions", "nav.cleanup", "nav.gedcom", "nav.searchLog", ...(user.ai ? [] : ["nav.proposals" as const])] : []}
+        hidden={[
+          ...(user.role === "owner" && desktopPending === null ? [] : ["nav.contributions" as const]),
+          ...(user.branch ? (["nav.revisions", "nav.cleanup", "nav.gedcom", "nav.searchLog", ...(user.ai ? [] : ["nav.proposals" as const])] as const) : []),
+        ]}
+        messages={messages > 0 ? { text: String(messages), label: t("contributions.pendingCount", { count: messages }) } : null}
         proposals={
           batch && !batch.finished
             ? { text: `${batch.done}/${batch.total}`, label: t("proposals.progress", { done: batch.done, total: batch.total }), working: true }
@@ -339,6 +356,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       />
       <main className="content">
         {user.branch && current === "nav.home" && <p className="notice branch-notice">{t(canEdit ? "branch.noticeEditor" : "branch.notice")}</p>}
+        {user.contributes && current === "nav.home" && (
+          <div className="notice contribute-notice">
+            <span>{t("contribute.notice")}</span> <KnowSomething />
+          </div>
+        )}
         {screen()}
       </main>
       <HoverCard />

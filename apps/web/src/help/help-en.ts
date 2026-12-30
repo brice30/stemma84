@@ -491,6 +491,33 @@ At the bottom of the timeline, the main events of French history set the family 
 
 Only dated events appear; a year alone ("1790") is placed in the middle of the year.`,
 
+  "help.contributions.title": "Family messages",
+  "help.contributions.body": `A cousin viewing the tree through a link can write to you what they know: a date, a memory, a mistake, a photo they own. Nothing enters the tree without your agreement.
+
+## Opening the door
+1. **Settings → Accounts and sharing**: tick **Can write to me what they know** on a share link or a reader account. The box is empty at first.
+2. The visitor then sees **I know something** on every record and on the home page.
+3. They write their message, their name and, if they wish, how to reply.
+
+A link already sent follows your choice: no need to create another one.
+
+## Reading and deciding
+The messages wait for you in **Follow-up → Messages**, with their number in the menu. For each one:
+- **Keep as a note**: adds a note to the record, with the name and date. You can edit the text first. The note is private unless you untick the box.
+- **To check: create a research task**: a family memory is a lead. It goes into your research, to be confirmed by a record.
+- **Already dealt with**: you corrected the record yourself.
+- **Refuse**: the message is set aside. The sender is not told.
+
+Messages dealt with stay at the bottom of the page. **Put back to read** brings them back; **Erase** deletes them for good, with the name and contact details.
+
+## What protects the tree
+- **Text only**: no file can be sent. For a photo, the person describes it and you reply to them.
+- **A limited number** of messages, to prevent mass sending.
+- **Only you read them**: not readers, editors or the AI.
+- The name given is **not checked**: anyone who has the link can write. In case of abuse, untick the box or suspend the link.
+
+Messages stay on the server: the Windows application does not show them.`,
+
   "help.history.title": "Change history",
   "help.history.body": `Every save in the tree becomes a **revision**: who made it, when, where it came from (editing, an accepted AI proposal, an undo, a sync with the Windows app), and the records touched.
 

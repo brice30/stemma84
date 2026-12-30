@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.48.0
+
+- **« Je sais quelque chose »** : depuis un lien de partage ou un compte lecteur, la famille peut vous écrire ce qu'elle sait sur une personne. À permettre pour chaque accès dans **Réglages → Comptes et partage** (fermé au départ).
+- **Suivi → Messages** : vous gardez chaque message en note, vous en faites une recherche à vérifier, ou vous le refusez. Rien n'entre dans l'arbre sans vous.
+- **Sécurité** : texte seulement, sans fichier, en nombre limité. Vous seul lisez les messages : ni les lecteurs, ni les éditeurs, ni l'IA.
+
 ## 0.47.0
 
 - **Actes notariés et successions** : sur une source de type **Acte notarié**, **Détailler l'acte** note le notaire, les personnes avec leur rôle et leur part, les biens et leur valeur. Contrat de mariage, testament, inventaire, partage, succession, vente, bail…

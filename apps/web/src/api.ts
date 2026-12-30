@@ -98,6 +98,8 @@ export interface User {
   branch: { personId: string; kind: string } | null;
   /** Peut brancher son IA. */
   ai: boolean;
+  /** Lecteur ou lien autorisé à écrire au propriétaire (« Je sais quelque chose »). */
+  contributes: boolean;
 }
 
 /**
@@ -107,6 +109,11 @@ export interface User {
 let limitedToBranch = false;
 export const isLimitedToBranch = (): boolean => limitedToBranch;
 export const setLimitedToBranch = (value: boolean): void => void (limitedToBranch = value);
+
+/** Ce visiteur peut écrire au propriétaire : ses fiches montrent « Je sais quelque chose ». */
+let contributes = false;
+export const canContribute = (): boolean => contributes;
+export const setCanContribute = (value: boolean): void => void (contributes = value);
 
 /** Vrai quand l'application Windows a ouvert l'arbre sans mot de passe : rien à déconnecter ni à changer. */
 let withoutPassword = false;

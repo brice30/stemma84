@@ -62,7 +62,9 @@ const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_lo
   // Le journal des dépouillements nomme qui l'on veut : jamais montré aux lecteurs.
   "search_log",
   // Un récit gardé peut nommer des personnes vivantes ou privées.
-  "stories"];
+  "stories",
+  // Ce que la famille a écrit au propriétaire, avec des noms et des adresses.
+  "contributions"];
 /** Tables où les lignes supprimées (deleted_at) sont effacées pour de bon. */
 const SOFT_DELETED = TREE_TABLES.filter((t) => t !== "preferences");
 

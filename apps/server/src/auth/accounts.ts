@@ -26,6 +26,8 @@ export interface User {
   shows: ReaderShows;
   /** Accès limité à une branche de l'arbre ; null : tout l'arbre (toujours, pour le propriétaire). */
   branch: Branch | null;
+  /** Lecteur ou lien autorisé à écrire au propriétaire (« Je sais quelque chose »). */
+  contributes: boolean;
   /** Peut brancher son IA : le propriétaire, et les éditeurs à qui il l'a permis. */
   ai: boolean;
 }
@@ -51,6 +53,7 @@ const branchOf = (row: Record<string, unknown>): Branch | null =>
     ? null
     : { personId: String(row.branch_person_id ?? ""), kind: BRANCH_KINDS.includes(row.branch_kind as BranchKind) ? (row.branch_kind as BranchKind) : "descendants" };
 const aiOf = (row: Record<string, unknown>) => row.role === "owner" || (row.role === "editor" && row.ai_allowed === 1);
+const contributesOf = (row: Record<string, unknown>) => row.role === "reader" && row.can_contribute === 1;
 
 function toUserRow(row: Record<string, unknown>): UserRow {
   return {
@@ -66,6 +69,7 @@ function toUserRow(row: Record<string, unknown>): UserRow {
     shows: showsOf(row),
     branch: branchOf(row),
     ai: aiOf(row),
+    contributes: contributesOf(row),
     passwordHash: String(row.password_hash),
     totpSecret: (row.totp_secret as string | null) ?? null,
     totpLastStep: (row.totp_last_step as number | null) ?? null,
@@ -87,6 +91,7 @@ export function publicUser(u: UserRow): User {
     shows: u.shows,
     branch: u.branch,
     ai: u.ai,
+    contributes: u.contributes,
   };
 }
 
@@ -135,6 +140,7 @@ export interface AccountSummary {
   /** `personName` : null quand la personne de départ n'est plus dans l'arbre (l'accès ne montre alors rien). */
   branch: (Branch & { personName: string | null }) | null;
   ai: boolean;
+  contributes: boolean;
 }
 
 export function listAccounts(db: DatabaseSync): AccountSummary[] {
@@ -166,6 +172,7 @@ export function listAccounts(db: DatabaseSync): AccountSummary[] {
     shows: showsOf(r),
     branch: named(branchOf(r)),
     ai: aiOf(r),
+    contributes: contributesOf(r),
   }));
 }
 
@@ -200,12 +207,13 @@ export function findShareLink(db: DatabaseSync, token: string): UserRow | null {
   return row ? toUserRow(row) : null;
 }
 
-export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows; branch?: Branch | null; ai?: boolean }): void {
+export function updateAccount(db: DatabaseSync, id: string, changes: { role?: Role; displayName?: string; disabled?: boolean; shows?: ReaderShows; branch?: Branch | null; ai?: boolean; contributes?: boolean }): void {
   const now = new Date().toISOString();
   if (changes.branch !== undefined) {
     db.prepare("UPDATE users SET branch_person_id = ?, branch_kind = ?, updated_at = ? WHERE id = ?").run(changes.branch?.personId ?? null, changes.branch?.kind ?? null, now, id);
   }
   if (changes.ai !== undefined) db.prepare("UPDATE users SET ai_allowed = ?, updated_at = ? WHERE id = ?").run(Number(changes.ai), now, id);
+  if (changes.contributes !== undefined) db.prepare("UPDATE users SET can_contribute = ?, updated_at = ? WHERE id = ?").run(Number(changes.contributes), now, id);
   if (changes.shows) {
     db.prepare("UPDATE users SET shows_living = ?, shows_private_people = ?, shows_private_acts = ?, updated_at = ? WHERE id = ?").run(
       Number(changes.shows.living),
@@ -261,7 +269,9 @@ export function removePassword(db: DatabaseSync, userId: string): void {
 }
 
 /** Ce qui donne accès à l'arbre, parents avant enfants. */
-const ACCESS_TABLES = ["users", "sessions", "oauth_clients", "oauth_requests", "oauth_grants", "api_tokens", "sync_devices", "login_failures"];
+const ACCESS_TABLES = ["users", "sessions", "oauth_clients", "oauth_requests", "oauth_grants", "api_tokens", "sync_devices", "login_failures",
+  // Les messages reçus depuis restent, et ceux qu'on a effacés ne reviennent pas.
+  "contributions"];
 export type AccessRows = Record<string, Record<string, SQLInputValue>[]>;
 
 /** Comptes, liens, sessions, jetons et portables reliés, avant une restauration. */

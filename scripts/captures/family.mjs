@@ -391,7 +391,18 @@ export async function complete(call, chrome, base) {
   // La famille et le partage ; un second arbre.
   await call("POST", "/api/accounts", { username: "tante.isabelle", displayName: "Tante Isabelle", role: "editor", branch: { personId: id(3), kind: "ancestors" } }).catch(() => call("POST", "/api/accounts", { username: "tante.isabelle", displayName: "Tante Isabelle", role: "editor" }));
   await call("POST", "/api/accounts", { username: "cousin.paul", displayName: "Cousin Paul", role: "reader" });
-  await call("POST", "/api/accounts/links", { label: "Cousinade 2027", days: 90 });
+  const shared = await call("POST", "/api/accounts/links", { label: "Cousinade 2027", days: 90, contributes: true });
+  // Deux cousins écrivent depuis le lien.
+  const headers = { "content-type": "application/json" };
+  const visit = await fetch(`${base}/api/auth/link`, { method: "POST", headers, body: JSON.stringify({ token: shared.token }) });
+  const visitor = { ...headers, cookie: visit.headers.getSetCookie()[0].split(";")[0], "x-csrf-token": (await visit.json()).csrfToken };
+  for (const m of [
+    { personId: joseph, topic: "add", message: "Ma grand-mère disait que Joseph avait fait la porte de la chapelle Saint-Fictif.\nSon nom serait gravé derrière.", sender: "Hélène Modèle", contact: "helene@example.org" },
+    { personId: marius, topic: "document", message: "J'ai une photo de Marius devant l'atelier, vers 1930.", sender: "Paul Exemple" },
+  ]) {
+    const sent = await fetch(`${base}/api/contributions`, { method: "POST", headers: visitor, body: JSON.stringify(m) });
+    if (!sent.ok) throw new Error(`message : ${await sent.text()}`);
+  }
   await call("POST", "/api/trees", { name: "Famille Martin (exemple)" });
   await call("POST", "/api/backups", {});
   return { joseph, rose, marius, pierre, jean, root: id(1), eight: id(8), birthSource: born.source, marriageSource: wed.source, censusSource: second.id, pressSource: press.sourceId, deedSource: deed, household: household.id };

@@ -432,6 +432,7 @@ export function mergePersons(db: DatabaseSync, a: string, b: string, choices: Re
   // personne retirée, partent de celle qu'on garde. Noté dans la révision, pour l'annulation.
   const root = db.prepare("SELECT json_extract(value, '$.general.rootPersonId') AS id FROM preferences WHERE id = 1").get() as Row | undefined;
   const moves: Move[] = (db.prepare("SELECT id FROM users WHERE branch_person_id = ?").all(b) as Row[]).map((u) => ({ kind: "branch", user: String(u.id), from: b, to: a }));
+  for (const c of db.prepare("SELECT id FROM contributions WHERE person_id = ?").all(b) as Row[]) moves.push({ kind: "contribution", message: String(c.id), from: b, to: a });
   if (root?.id === b) moves.push({ kind: "root", from: b, to: a });
   moveAccess(db, moves, currentRevisionId());
   return { kept: a, removed: b };

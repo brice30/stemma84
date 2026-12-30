@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.48.0
+
+- **"I know something"**: from a share link or a reader account, relatives can write to you what they know about a person. To be allowed for each access in **Settings → Accounts and sharing** (closed at first).
+- **Follow-up → Messages**: you keep each message as a note, turn it into a research task to check, or refuse it. Nothing enters the tree without you.
+- **Security**: text only, no files, in limited numbers. Only you read the messages: not readers, editors or the AI.
+
 ## 0.47.0
 
 - **Notarial deeds and estates**: on a source of type **Notarial deed**, **Detail the deed** records the notary, the people with their role and share, the assets and their value. Marriage contract, will, inventory, division, estate, sale, lease…

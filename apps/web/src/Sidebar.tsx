@@ -5,7 +5,7 @@
  * téléphone, le menu est une seule ligne qui défile : tout y est déplié.
  */
 import { useState, type ComponentType } from "react";
-import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconNotebook, IconRoute, IconUsersGroup, IconChecklist, IconRobot, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2, IconListDetails } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronsLeft, IconChevronsRight, IconRefresh, IconSettings, IconHome, IconUsers, IconSitemap, IconTimeline, IconBooks, IconPhoto, IconMapPin, IconListCheck, IconZoomQuestion, IconNotebook, IconRoute, IconUsersGroup, IconChecklist, IconRobot, IconMessages, IconHistory, IconTool, IconShieldCheck, IconEraser, IconFileImport, IconSignature, IconCalendarEvent, IconBook2, IconListDetails } from "@tabler/icons-react";
 import { t, type TextKey } from "./i18n.ts";
 import type { SettingsTab } from "./settings/SettingsScreen.tsx";
 
@@ -31,6 +31,7 @@ export const NAV: NavEntry[] = [
       { key: "nav.searchLog", icon: IconNotebook, short: "nav.short.searchLog" },
       { key: "nav.corrections", icon: IconChecklist },
       { key: "nav.proposals", icon: IconRobot },
+      { key: "nav.contributions", icon: IconMessages, short: "nav.short.contributions" },
       { key: "nav.revisions", icon: IconHistory, short: "nav.short.revisions" },
     ],
   },
@@ -77,6 +78,7 @@ export function Sidebar({
   canEdit,
   hidden,
   proposals,
+  messages,
   desktopPending,
   onOpen,
   onOpenSettings,
@@ -87,6 +89,8 @@ export function Sidebar({
   hidden: TextKey[];
   /** Propositions de l'IA en attente, ou avancement de celles qu'on accepte. */
   proposals: Count | null;
+  /** Messages de la famille en attente (propriétaire). */
+  messages: Count | null;
   /** Application Windows : modifications à synchroniser ; null ailleurs. */
   desktopPending: number | null;
   onOpen: (key: TextKey) => void;
@@ -122,6 +126,7 @@ export function Sidebar({
                 <Icon size={19} stroke={1.75} className="icon" /> <span className="nav-label">{t(key)}</span>
                 {/* Replié, le groupe porte le compteur de ce qu'il cache. */}
                 {!unfolded && proposals && canEdit && children.some((c) => c.key === "nav.proposals") && <Badge {...proposals} />}
+                {!unfolded && messages && children.some((c) => c.key === "nav.contributions") && <Badge {...messages} />}
                 <IconChevronDown size={15} className="nav-chevron" />
               </button>
               {children
@@ -136,6 +141,7 @@ export function Sidebar({
                   >
                     <ChildIcon size={17} stroke={1.75} className="icon" /> <span className="nav-label">{t(short ?? child)}</span>
                     {child === "nav.proposals" && proposals && <Badge {...proposals} />}
+                    {child === "nav.contributions" && messages && <Badge {...messages} />}
                   </button>
                 ))}
             </div>

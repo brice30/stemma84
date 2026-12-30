@@ -118,6 +118,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Family story**: part of the tree told in sentences, with its sources, photos and indexes, to print or save as a PDF; your changes are kept, and you are told when the tree has changed since.
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.
+- **"I know something"**: relatives write to you from a share link; you keep or refuse.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.
 - Automatic **backups**, accounts, two-factor authentication.
 - **Windows application**, usable on a PC without the Internet, on its own or linked to your server, with a copy that takes over when there is no connection.

@@ -24,6 +24,7 @@ import { compactRoutes } from "./routes/compact.ts";
 import { dashboardRoutes } from "./routes/dashboard.ts";
 import { checkRoutes } from "./routes/checks.ts";
 import { storiesRoutes } from "./routes/stories.ts";
+import { contributionRoutes } from "./routes/contributions.ts";
 import { deedRoutes } from "./routes/deeds.ts";
 import { storyRoutes } from "./routes/story.ts";
 import { cleanupRoutes } from "./routes/cleanup.ts";
@@ -220,6 +221,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(localFactRoutes(store), { prefix: "/api/local-facts" });
   await app.register(conclusionRoutes(store), { prefix: "/api/conclusions" });
   await app.register(deedRoutes(store), { prefix: "/api/deeds" });
+  await app.register(contributionRoutes(store), { prefix: "/api/contributions" });
   await app.register(entourageRoutes(store), { prefix: "/api/entourage" });
   await app.register(treeRoutes(store), { prefix: "/api/tree" });
   await app.register(kinshipRoutes(store), { prefix: "/api/tree" });

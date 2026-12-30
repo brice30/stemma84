@@ -85,6 +85,7 @@ const BRANCH_NO_READ = [
   "/api/act-entry",
   "/api/backups",
   "/api/cleanup",
+  "/api/contributions",
   "/api/desktop",
   "/api/gedcom",
   "/api/media/import",

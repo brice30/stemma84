@@ -14,7 +14,8 @@
  *    copie de la base sans les personnes vivantes ni les données privées
  *    (privacy/reader-view.ts), sauf ce que le propriétaire a choisi de lui
  *    montrer, et sauf pour /api/auth (son propre compte).
- *    Il ne peut rien modifier.
+ *    Il ne peut rien modifier. Il peut seulement écrire au propriétaire, si celui-ci
+ *    l'a permis pour cet accès (routes/contributions.ts).
  * 6. Un compte limité à une branche (privacy/branch.ts) lit une copie réduite à
  *    cette branche, éditeur compris ; il n'enregistre que par les adresses de
  *    privacy/branch-edit.ts, et routes/edit.ts vérifie chaque changement.
@@ -260,8 +261,9 @@ export function registerGuard(
     }
     if (path.startsWith("/api/auth/")) return;
     const { role, shows, branch } = request.user;
-    if (role === "reader" && unsafe) return reply.code(403).send({ error: "forbidden" });
-    if (branch && template && !branchMayUse(request.method, template)) return reply.code(403).send({ error: "branch_forbidden" });
+    const writesToOwner = request.user.contributes && `${request.method} ${template.replace(/\/$/, "")}` === "POST /api/contributions";
+    if (role === "reader" && unsafe && !writesToOwner) return reply.code(403).send({ error: "forbidden" });
+    if (branch && template && !writesToOwner && !branchMayUse(request.method, template)) return reply.code(403).send({ error: "branch_forbidden" });
     // Une modification passe sur la vraie base : edit() vérifie qu'elle reste dans la branche.
     if (role === "reader" || (branch && !unsafe)) request.readerDb = readerDatabase(store.realDb, role === "reader" ? shows : SHOWS_ALL, branch);
   });

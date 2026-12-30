@@ -35,6 +35,7 @@ interface Account {
   shows: Shows;
   branch: Branch | null;
   ai: boolean;
+  contributes: boolean;
 }
 
 /** Durées proposées pour un lien, en jours ; null = jusqu'à ce qu'on le retire. */
@@ -201,6 +202,7 @@ function LinkRow({ link: l, act }: { link: Account; act: (run: () => Promise<unk
           <br />
           <small>{showsSummary(l.shows)}</small>
           <BranchLine branch={l.branch} />
+          {!l.expired && <ContributesChoice checked={l.contributes} onChange={(contributes) => void act(() => api("PATCH", `/api/accounts/${l.id}`, { contributes }))} />}
         </td>
         <td>
           {l.disabled
@@ -314,6 +316,16 @@ function BranchRow({ account, act, onClose }: { account: Account; act: (run: () 
   );
 }
 
+/** « Je sais quelque chose » : ce visiteur peut écrire au propriétaire. */
+function ContributesChoice({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="checkbox" title={t("accounts.contributesHint")}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {t("accounts.contributes")}
+    </label>
+  );
+}
+
 function AiChoice({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="checkbox">
@@ -342,6 +354,7 @@ function AccountRow({ account: a, act }: { account: Account; act: (run: () => Pr
             </>
           )}
           <BranchLine branch={a.branch} />
+          {a.role === "reader" && <ContributesChoice checked={a.contributes} onChange={(contributes) => void act(() => api("PATCH", `/api/accounts/${a.id}`, { contributes }))} />}
           {a.role === "editor" && <AiChoice checked={a.ai} onChange={(ai) => void act(() => api("PATCH", `/api/accounts/${a.id}`, { ai }))} />}
         </td>
         <td>
@@ -415,6 +428,7 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
   const [shows, setShows] = useState(defaults);
   const [branch, setBranch] = useState<BranchDraft>(null);
   const [ai, setAi] = useState(false);
+  const [contributes, setContributes] = useState(false);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -423,7 +437,7 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
     setError(null);
     if (branch === "incomplete") return setError(t("branch.missing"));
     try {
-      const result = await api<{ password: string }>("POST", "/api/accounts", { username, displayName, role, shows, branch: branchBody(branch), ai: role === "editor" && ai });
+      const result = await api<{ password: string }>("POST", "/api/accounts", { username, displayName, role, shows, branch: branchBody(branch), ai: role === "editor" && ai, contributes: role === "reader" && contributes });
       setCreated({ username, password: result.password });
       setUsername("");
       setDisplayName("");
@@ -446,6 +460,7 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
             setShows(defaults);
             setBranch(null);
             setAi(false);
+            setContributes(false);
             setOpen(true);
           }}
         >
@@ -474,6 +489,7 @@ function NewAccount({ defaults, onCreated }: { defaults: Shows; onCreated: () =>
           </fieldset>
           {role === "reader" && <ShowsChoice value={shows} onChange={(change) => setShows({ ...shows, ...change })} />}
           <BranchChoice initial={null} onChange={setBranch} />
+          {role === "reader" && <ContributesChoice checked={contributes} onChange={setContributes} />}
           {role === "editor" && <AiChoice checked={ai} onChange={setAi} />}
           {error && <p className="error">{error}</p>}
           <div className="form-buttons">
@@ -494,6 +510,7 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
   const [days, setDays] = useState<number | null>(30);
   const [shows, setShows] = useState(defaults);
   const [branch, setBranch] = useState<BranchDraft>(null);
+  const [contributes, setContributes] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -502,7 +519,7 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
     setError(null);
     if (branch === "incomplete") return setError(t("branch.missing"));
     try {
-      const result = await api<{ token: string }>("POST", "/api/accounts/links", { label, days, shows, branch: branchBody(branch) });
+      const result = await api<{ token: string }>("POST", "/api/accounts/links", { label, days, shows, branch: branchBody(branch), contributes });
       setUrl(shareUrl(result.token));
       setLabel("");
       setOpen(false);
@@ -526,6 +543,7 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
           onClick={() => {
             setShows(defaults);
             setBranch(null);
+            setContributes(false);
             setOpen(true);
           }}
         >
@@ -549,6 +567,8 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
           </label>
           <ShowsChoice value={shows} onChange={(change) => setShows({ ...shows, ...change })} />
           <BranchChoice initial={null} onChange={setBranch} />
+          <ContributesChoice checked={contributes} onChange={setContributes} />
+          {contributes && <p className="hint">{t("accounts.contributesHint")}</p>}
           {error && <p className="error">{error}</p>}
           <div className="form-buttons">
             <button className="primary">{t("links.create")}</button>

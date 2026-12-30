@@ -63,7 +63,7 @@ A single process serves all the trees, on a single port. `TreeHost` (`apps/serve
 
 - **Owner**: everything.
 - **Editor**: edits the tree, does not manage accounts.
-- **Reader** (family), by account or share link: viewing only. Living people and everything marked "private" are removed by the server, except what the owner chooses to show; the server answers from an expurgated copy of the database (see [backups-and-security.md](backups-and-security.md#sharing-with-the-family) for the rule that decides who is living).
+- **Reader** (family), by account or share link: viewing only; they can write a message to the owner if allowed to. Living people and everything marked "private" are removed by the server, except what the owner chooses to show; the server answers from an expurgated copy of the database (see [backups-and-security.md](backups-and-security.md#sharing-with-the-family) for the rule that decides who is living).
 
 ## Synchronisation (offline work)
 

@@ -34,6 +34,7 @@ export type HelpTopic =
   | "entourage"
   | "corrections"
   | "proposals"
+  | "contributions"
   | "history"
   | "chronology"
   | "checks"

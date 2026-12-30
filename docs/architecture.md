@@ -63,7 +63,7 @@ Un seul processus sert tous les arbres, sur un seul port. `TreeHost` (`apps/serv
 
 - **Propriétaire** : tout.
 - **Éditeur** : modifie l'arbre, ne gère pas les comptes.
-- **Lecteur** (famille), par compte ou par lien de partage : consulte uniquement. Les personnes vivantes et tout ce qui est marqué « privé » sont retirés par le serveur, sauf ce que le propriétaire choisit de lui montrer ; le serveur lui répond depuis une copie expurgée de la base (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md), « Partage avec la famille », pour la règle qui décide qui est vivant).
+- **Lecteur** (famille), par compte ou par lien de partage : consulte uniquement ; il peut écrire un message au propriétaire si celui-ci l'a permis. Les personnes vivantes et tout ce qui est marqué « privé » sont retirés par le serveur, sauf ce que le propriétaire choisit de lui montrer ; le serveur lui répond depuis une copie expurgée de la base (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md), « Partage avec la famille », pour la règle qui décide qui est vivant).
 
 ## Synchronisation (travail hors ligne)
 

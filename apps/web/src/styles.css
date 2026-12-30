@@ -2111,3 +2111,18 @@ mark { background: color-mix(in srgb, #f5b301 38%, transparent); color: inherit;
   .deed-people li { grid-template-columns: 1fr; }
   .deed-assets li { flex-wrap: wrap; }
 }
+
+/* Messages de la famille (« Je sais quelque chose ») */
+.contribute-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; color: inherit; margin: auto; }
+.contribute-dialog::backdrop { background: rgb(15 23 42 / 0.4); }
+.contribute-dialog h2 { overflow-wrap: anywhere; }
+.contribute-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.contribution-head { margin: 0 0 6px; }
+.contribution-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; }
+.contribution-from { overflow-wrap: anywhere; }
+.contribution-list > li { padding: 12px 0; border-top: 1px solid var(--border); }
+.contributions summary { cursor: pointer; font-weight: 600; }
+.contribute-dialog .edit-form { border: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
+.contribute-notice { margin-bottom: 14px; }
+.contributions .form-buttons { margin-top: 12px; align-items: center; }
+.nav-count + .nav-count { margin-left: 4px; }

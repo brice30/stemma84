@@ -504,6 +504,33 @@ En bas de la chronologie, les grands faits de l'histoire de France situent la fa
 
 Seuls les événements datés y figurent ; une année seule (« 1790 ») est placée au milieu de l'année.`,
 
+  "help.contributions.title": "Les messages de la famille",
+  "help.contributions.body": `Un cousin qui consulte l'arbre par un lien peut vous écrire ce qu'il sait : une date, un souvenir, une erreur, une photo qu'il possède. Rien n'entre dans l'arbre sans votre accord.
+
+## Ouvrir la porte
+1. **Réglages → Comptes et partage** : cochez **Peut m'écrire ce qu'il sait** sur un lien de partage ou un compte lecteur. La case est vide au départ.
+2. Le visiteur voit alors **Je sais quelque chose** sur chaque fiche et sur l'accueil.
+3. Il écrit son message, son nom et, s'il veut, comment lui répondre.
+
+Un lien déjà envoyé suit votre choix : inutile d'en créer un autre.
+
+## Lire et décider
+Les messages vous attendent dans **Suivi → Messages**, avec leur nombre dans le menu. Pour chacun :
+- **Garder en note** : ajoute une note à la fiche, avec le nom et la date. Vous pouvez reprendre le texte avant. La note est privée, sauf si vous décochez la case.
+- **À vérifier : créer une recherche** : un souvenir de famille est une piste. Il va dans vos recherches, à confirmer par un acte.
+- **Déjà traité** : vous avez corrigé la fiche vous-même.
+- **Refuser** : le message est écarté. L'expéditeur n'en est pas averti.
+
+Les messages traités restent en bas de la page. **Remettre à lire** les fait revenir ; **Effacer** les supprime pour de bon, avec le nom et le contact.
+
+## Ce qui protège l'arbre
+- **Du texte seulement** : aucun fichier ne peut être envoyé. Pour une photo, la personne la décrit et vous lui répondez.
+- **Un nombre limité** de messages, pour éviter les envois en masse.
+- **Vous seul les lisez** : ni les lecteurs, ni les éditeurs, ni l'IA.
+- Le nom indiqué n'est **pas vérifié** : toute personne qui a le lien peut écrire. En cas d'abus, décochez la case ou suspendez le lien.
+
+Les messages restent sur le serveur : l'application Windows ne les montre pas.`,
+
   "help.history.title": "L'historique des modifications",
   "help.history.body": `Chaque enregistrement fait dans l'arbre devient une **révision** : qui l'a fait, quand, d'où (saisie, proposition de l'IA acceptée, annulation, synchronisation avec l'application Windows), et les fiches touchées.
 

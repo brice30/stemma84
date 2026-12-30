@@ -47,6 +47,7 @@ const HELP = [
     ["searchLog", "Le-journal-des-dépouillements", "The-archive-log"],
     ["corrections", "Les-corrections", "Corrections"],
     ["proposals", "Les-propositions-de-l'IA", "AI-proposals"],
+    ["contributions", "Les-messages-de-la-famille", "Family-messages"],
     ["history", "L'historique-des-modifications", "Change-history"],
   ]],
   ["Outils", "Tools", [
@@ -96,6 +97,7 @@ const SHOTS = {
   searchLog: [[0, "journal", "Le journal des dépouillements", "The archive log"]],
   corrections: [[0, "corrections", "Les corrections en cours", "Corrections in progress"]],
   proposals: [[0, "propositions", "Des propositions qui attendent votre décision", "Proposals waiting for your decision"]],
+  contributions: [[0, "messages", "Un message à lire", "A message to read"]],
   history: [[0, "historique", "Les dernières modifications", "The latest changes"]],
   checks: [[0, "controle", "Des incohérences trouvées dans l'arbre", "Inconsistencies found in the tree"]],
   cleanup: [[0, "menage", "L'écran Ménage", "The Clean-up screen"]],

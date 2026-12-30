@@ -123,6 +123,7 @@ Vous avez déjà un arbre dans Heredis, Geneatique ou Gramps ? Exportez-le en GE
 - **Récit de famille** : une partie de l'arbre racontée en phrases, avec ses sources, ses photos et ses index, à imprimer ou à enregistrer en PDF ; retouches gardées, et signalées quand l'arbre a changé depuis.
 - **Plusieurs arbres** sur le même serveur ou le même PC, complètement séparés : personnes, images, comptes, partages et sauvegardes.
 - **Accès limité à une branche** : un proche complète ou consulte sa partie de l'arbre, le reste lui est invisible et interdit.
+- **« Je sais quelque chose »** : la famille vous écrit depuis un lien de partage ; vous gardez ou refusez.
 - **Partage en lecture seule** avec la famille : vous choisissez si les personnes vivantes et ce qui est privé sont montrés (masqués au départ).
 - **Sauvegardes** automatiques chaque jour et avant chaque opération risquée, sauvegarde à la demande et restauration.
 - **Accès sécurisé** : comptes, double authentification, partage révocable.
