@@ -493,7 +493,7 @@ export function LabelsEditor({
   );
 }
 
-export function IdentityForm({ person, onSaved, onCancel, onDeleted }: { person: Identity; onSaved: () => void; onCancel: () => void; onDeleted: () => void }) {
+export function IdentityForm({ person, onSaved, onCancel }: { person: Identity; onSaved: () => void; onCancel: () => void }) {
   const [initial] = useState(() => ({ ...person, nickname: person.nickname ?? "", title: person.title ?? "" }));
   const [v, setV] = useState(initial);
   const { busy, error, run } = useSave(onSaved);
@@ -511,14 +511,6 @@ export function IdentityForm({ person, onSaved, onCancel, onDeleted }: { person:
         title: v.title,
       }),
     );
-  };
-  const remove = () => {
-    const name = `${person.given} ${person.surname}`.trim();
-    if (!confirm(t("edit.confirmDeletePerson", { name }))) return;
-    void run(async () => {
-      await api("DELETE", `/api/persons/${person.id}`);
-      onDeleted();
-    });
   };
 
   return (
@@ -542,7 +534,7 @@ export function IdentityForm({ person, onSaved, onCancel, onDeleted }: { person:
       </div>
       {!v.given.trim() && !v.surname.trim() && <p className="error">{t("edit.nameRequired")}</p>}
       {error && <p className="error">{error}</p>}
-      <Buttons busy={busy} onCancel={onCancel} onDelete={remove} deleteLabel={t("edit.deletePerson")} keys="enter" />
+      <Buttons busy={busy} onCancel={onCancel} keys="enter" />
     </EditForm>
   );
 }

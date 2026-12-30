@@ -33,6 +33,7 @@ import {
   IconPhoto,
   IconSitemap,
   IconTimeline,
+  IconTrash,
   IconPlus,
   IconZoomQuestion,
   IconGitMerge,
@@ -42,6 +43,7 @@ import { MergeDialog } from "./MergeDialog.tsx";
 import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
+import { FamilyMini } from "./FamilyMini.tsx";
 import { Portrait } from "./Portrait.tsx";
 import {
   EventForm,
@@ -251,7 +253,7 @@ export interface PersonRecordData {
     people: MentionedPerson[];
     sources: { id: string; title: string }[];
   }[];
-  parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[] }[];
+  parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[]; rank?: number }[];
   unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: Note[]; citations: Citation[] }[];
   notes: Note[];
   pending: Pending;
@@ -324,6 +326,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
   const [merging, setMerging] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [version, setVersion] = useState(0);
   /** Mode « Modifier » : les commandes de saisie ne sont montrées qu'à ce moment-là ; il reste actif en passant à un proche. */
   const [editMode, setEditModeState] = useState(() => Boolean(startEditing) || rememberedEditMode());
@@ -697,6 +700,18 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
   /** Prénom et nom modifiables d'un clic ; il faut garder l'un des deux. */
   const saveName = (field: "given" | "surname") => (value: string) => api("PATCH", `/api/persons/${record.id}`, { [field]: value }).then(refresh);
   const nameRequired = (other: string) => (text: string) => (text.trim() || other.trim() ? null : t("edit.nameRequired"));
+  /** Supprime la fiche affichée, après confirmation ; l'historique permet d'annuler. */
+  const removePerson = () => {
+    if (!confirm(t("edit.confirmDeletePerson", { name: fullName || t("people.unknownName") }))) return;
+    setDeleting(true);
+    api("DELETE", `/api/persons/${record.id}`)
+      .then(() => {
+        forgetHoverCards();
+        onDeleted();
+      })
+      .catch((e) => alert(errorText(e)))
+      .finally(() => setDeleting(false));
+  };
   // Terminer ferme le mode Modifier ; tant qu'un formulaire est ouvert, il faut d'abord l'enregistrer ou l'annuler.
   const modeButton = canEdit ? (
     editMode ? (
@@ -801,6 +816,11 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               <IconGitMerge size={16} /> {t("merge.open")}
             </button>
           )}
+          {changing && (
+            <button className="secondary danger mode-button" onClick={removePerson} disabled={editing !== null || deleting} title={editing !== null ? t("record.closeFormFirst") : t("edit.deletePerson")}>
+              <IconTrash size={16} /> {t("edit.delete")}
+            </button>
+          )}
           {modeButton}
         </div>
       </div>
@@ -821,9 +841,9 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           person={{ ...record, given: main.given, surname: main.surname, nickname: record.names[0]?.nickname ?? null }}
           onSaved={saved}
           onCancel={cancel}
-          onDeleted={onDeleted}
         />
       )}
+      <FamilyMini record={record} onOpen={onOpen} locked={editing !== null} />
       {record.research.length > 0 && (
         <section className="record-research" aria-labelledby="record-research-title">
           <h2 id="record-research-title">

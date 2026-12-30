@@ -71,7 +71,7 @@ Stemma84 is developed by an amateur genealogist, in their spare time, with the h
 
 **Feedback is welcome**: bug reports, ideas, feature requests. Open an *issue*, in English or French, describing what you expected and what happened. Please attach **no real personal data** (names, records, a GEDCOM of your tree): a made-up example is enough.
 
-**Supporting the project**: Stemma84 is free and will stay so. Donations are welcome: they pay for the Claude subscription that keeps the project moving.
+**Supporting the project**: Stemma84 is free and will stay so. Donations are welcome: they pay for the Claude subscription that keeps the project moving: [donate on Ko-fi](https://ko-fi.com/brice_stemma84).
 
 ## Reference data
 

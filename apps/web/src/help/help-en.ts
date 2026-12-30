@@ -54,6 +54,7 @@ To link the person to their family, open the record and use the **Parents** and 
 - Click an event to **unfold** it: full date, place, details, cited sources. Click again to fold it.
 - The **dot** before an event shows whether it is complete (filled), to complete (orange: hover to see what is missing) or empty.
 - On iPad, **holding the Apple Pencil over a name**, without touching the screen, shows a small card: years, birth, death, parents.
+- **Close family**, below the name: a small tree of the parents, siblings, spouses and children. A click opens the relative's record without leaving the screen, and **Edit** mode stays on. Click the title to fold the box; your choice is kept.
 - Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
 - **“Related, degree 6”** on a union: the spouses share an ancestor. Click to see the relationship, the civil and canonical degrees, the inbreeding of the children and both lines. **“Crossing”**: both spouses are related to the main person, but not to each other.
 - **“Twins with…”** above the siblings leads to the other children of the same birth.
@@ -61,7 +62,8 @@ To link the person to their family, open the record and use the **Parents** and 
 ## Editing
 1. Click **Edit**, at the top right: the editing controls appear. The mode stays on when you move to a relative, until **Done**.
 2. **Click the date or the place** of an event, the given name or the surname, to change it on the spot: **Enter** saves, **Esc** cancels, **Tab** saves and moves on.
-3. The pencil ✎ opens the full form: next to the name (identity; that is also where the record is deleted), on the line of an event, next to a note.
+3. The pencil ✎ opens the full form: next to the name (identity), on the line of an event, next to a note.
+   To **delete the person**, the red **Delete** button is at the top of the record, next to **Done**. You are asked to confirm, and **Follow-up → Change history** lets you undo.
 4. Above the events, buttons suggest what is missing: **+ Birth**, **+ Death**, **+ Occupation**, **+ Other event…**
 5. The event form shows the type, the date, the place and the record images; the rest is under **More details**. **Save and add** (Shift+Enter) chains several events.
    **Age in the record**: write it as the record does ("52 years", "3 months", "about 40"). Without it, the age is computed from the birth and shown in italics; an orange triangle flags an age that does not match the dates. Without a birth date, the birth is **estimated** from the age in the record; **Save as the birth** keeps it.
@@ -761,7 +763,7 @@ In the Windows app, **Check for updates** tells whether a more recent version ex
 
 Stemma84 is free and open source. To take part:
 - **Report a problem, suggest an idea** opens the requests page on GitHub. Put no real data there (names, records, GEDCOM file).
-- **Support the project** opens the page that explains how to help. Nothing is ever asked for using Stemma84.`,
+- **Donate on Ko-fi** opens the project's donation page. Nothing is ever asked for using Stemma84.`,
   "help.settings.sync.title": "Synchronising a laptop (offline work)",
   "help.settings.sync.body": `The **Windows app** keeps a full copy of the tree and the images on a laptop, to work without a connection (at the archives), then send everything back to the server.
 

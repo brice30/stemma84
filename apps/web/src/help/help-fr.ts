@@ -59,6 +59,7 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 - Un clic sur un événement le **déplie** : date complète, lieu, détails, sources citées. Un second clic le replie.
 - Le **point** devant un événement dit s'il est complet (plein), à compléter (orange : le survol dit ce qui manque) ou vide.
 - Sur iPad, l'**Apple Pencil approché d'un nom**, sans toucher l'écran, montre une petite carte : années, naissance, décès, parents.
+- **Famille proche**, sous le nom : un petit arbre des parents, des frères et sœurs, des conjoints et des enfants. Un clic ouvre la fiche du proche sans quitter l'écran, et le mode **Modifier** reste actif. Cliquez sur le titre pour replier l'encart ; le choix est retenu.
 - Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
 - **« Apparentés, 6e degré »** sur une union : les conjoints ont un ancêtre commun. Un clic montre le lien, les degrés civil et canonique, la consanguinité des enfants et les deux lignées. **« Croisement »** : les deux conjoints sont apparentés à l'individu principal, mais pas entre eux.
 - **« Jumeaux avec… »** au-dessus des frères et sœurs mène aux autres enfants de la même naissance.
@@ -66,7 +67,8 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 ## Modifier
 1. Cliquez sur **Modifier**, en haut à droite : les commandes de saisie apparaissent. Le mode reste actif quand on passe à un proche, jusqu'à **Terminer**.
 2. **Un clic sur la date ou le lieu** d'un événement, sur le prénom ou le nom, les modifie sur place : **Entrée** enregistre, **Échap** annule, **Tab** enregistre et passe à la suite.
-3. Le crayon ✎ ouvre le formulaire complet : à côté du nom (identité ; c'est aussi là qu'on supprime la fiche), sur la ligne d'un événement, à côté d'une note.
+3. Le crayon ✎ ouvre le formulaire complet : à côté du nom (identité), sur la ligne d'un événement, à côté d'une note.
+   Pour **supprimer la personne**, le bouton rouge **Supprimer** est en haut de la fiche, à côté de **Terminer**. Une confirmation est demandée, et **Suivi → Historique des modifications** permet d'annuler.
 4. En tête des événements, des boutons proposent ce qui manque : **+ Naissance**, **+ Décès**, **+ Profession**, **+ Autre événement…**
 5. Le formulaire d'un événement montre le type, la date, le lieu et les images de l'acte ; le reste est sous **Plus de détails**. **Enregistrer et ajouter** (Maj+Entrée) enchaîne plusieurs événements.
    **Âge dans l'acte** : on l'écrit comme dans l'acte (« 52 ans », « 3 mois », « environ 40 ans »). Sans lui, l'âge est calculé d'après la naissance et montré en italique ; un triangle orange signale un âge qui ne concorde pas avec les dates. Sans date de naissance, celle-ci est **estimée** d'après l'âge de l'acte ; **Enregistrer comme naissance** la garde.
@@ -783,7 +785,7 @@ Dans l'application Windows, **Rechercher une mise à jour** dit si une version p
 
 Stemma84 est libre et gratuit. Pour participer :
 - **Signaler un problème, proposer une idée** ouvre la page des demandes sur GitHub. N'y mettez aucune donnée réelle (noms, actes, fichier GEDCOM).
-- **Soutenir le projet** ouvre la page qui explique comment aider. Rien n'est jamais demandé pour utiliser Stemma84.`,
+- **Faire un don sur Ko-fi** ouvre la page de don du projet. Rien n'est jamais demandé pour utiliser Stemma84.`,
   "help.settings.sync.title": "Synchroniser un portable (travail hors ligne)",
   "help.settings.sync.body": `L'**application Windows** garde sur un portable une copie complète de l'arbre et des images, pour travailler sans connexion (en salle d'archives), puis tout renvoyer au serveur.
 

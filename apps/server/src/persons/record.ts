@@ -150,7 +150,7 @@ export interface PersonRecord {
   events: RecordEvent[];
   /** Sources cited for the person as a whole, not for one event. */
   citations: RecordCitation[];
-  parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[] }[];
+  parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[]; /** Place de la personne parmi les enfants du couple (0 : l'aîné). */ rank: number }[];
   unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: RecordNote[]; citations: RecordCitation[] }[];
   notes: RecordNote[];
   /** Actes d'autres personnes où celle-ci est nommée (témoin, parrain, déclarant…). */
@@ -405,12 +405,14 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     const b = ref(f.partner2_id);
     // partner1 is the husband in GEDCOM, but go by sex when it is known.
     const [father, mother] = a?.sex === "F" || b?.sex === "M" ? [b, a] : [a, b];
+    const children = childrenOf(String(f.family_id));
     return {
       familyId: String(f.family_id),
       relation: String(f.relation),
       father,
       mother,
-      siblings: childrenOf(String(f.family_id)).filter((c) => c.id !== id),
+      siblings: children.filter((c) => c.id !== id),
+      rank: Math.max(0, children.findIndex((c) => c.id === id)),
     };
   });
 

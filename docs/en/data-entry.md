@@ -17,6 +17,8 @@ The record opens **for reading**, in two columns (one on a narrow screen):
 - **on the left**, the person's life: their events, one line each (type, date, place, and on the right the number of sources), then their sources and notes;
 - **on the right**, their family: parents, brothers and sisters, then each union with the spouse, the couple's events and the children (→).
 
+Below the identity, the **Close family** box shows a small tree: the parents, the person among their siblings, their spouses and their children. A click opens the relative's record without changing screen, and Edit mode stays on. While a form is open, it must first be saved or cancelled. Click the box's title to fold it; the choice is kept on the device.
+
 The person's **research to do** has its own box, below the identity and above the two columns, so as not to be confused with the notes.
 
 Clicking an event unfolds it: full date (with its republican or Gregorian equivalent), full place, details, sources cited. A second click folds it. Hovering over the date or the place also gives the full version. A small dot shows the state of the event: solid teal if complete, orange if something is missing, empty if not entered. **Hovering over the orange dot** says what is missing: for example exact date, place, source. Occupations have no dot: a trade is never "to complete". A record without a permalink is not counted as incomplete for that reason; what makes an event complete is described in [preferences.md](preferences.md#when-is-an-event-complete).
@@ -47,7 +49,7 @@ On a touch screen, with a finger or a stylus (Apple Pencil included), **swipe le
 
 The pencil ✎ opens the item's full form:
 
-- **next to the name**: identity (given names, surname, nickname, sex, title). This is also where you **delete the record**;
+- **next to the name**: identity (given names, surname, nickname, sex, title);
 - **on an event's line**: the event (no need to unfold it);
 - **next to a note**: the note;
 - **next to a citation**: the citation, and the repository, call number, view and record number of its source (see below).
@@ -154,7 +156,7 @@ A new event's form also has a **Record images** field, which does the same on sa
 
 The **Add a note** button is under each section and each union, as is **Add a source** for a union: when the couple has only one event (marriage, civil partnership…), the source is cited for that event; otherwise, for the couple.
 
-Deleting a record also removes its events, its notes and its links with families. You are asked to confirm; a mistake can be undone in **Follow-up → Change history**.
+The red **Delete** button, at the top of the record next to **Done**, deletes the person. Deleting a record also removes its events, its notes and its links with families. You are asked to confirm; a mistake can be undone in **Follow-up → Change history**.
 
 ### Merging two people (duplicate)
 

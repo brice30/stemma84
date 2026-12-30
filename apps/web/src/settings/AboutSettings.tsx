@@ -1,7 +1,7 @@
 /** Réglages → À propos : version, licence et code source (AGPL), documentation, et comment aider le projet. */
 import { IconBook, IconBrandGithub, IconHeart, IconMessageReport, IconRefresh } from "@tabler/icons-react";
 import { t } from "../i18n.ts";
-import { DESKTOP_APP, ISSUES_URL, SOURCE_URL, UPDATE_LINK, supportUrl, wikiUrl } from "../links.ts";
+import { DESKTOP_APP, DONATE_URL, ISSUES_URL, SOURCE_URL, UPDATE_LINK, wikiUrl } from "../links.ts";
 
 export function AboutSettings() {
   const link = (href: string, Icon: typeof IconBook, text: string) => (
@@ -34,7 +34,7 @@ export function AboutSettings() {
         <p>{t("about.support")}</p>
         <p className="about-links">
           {link(ISSUES_URL, IconMessageReport, t("about.feedback"))}
-          {link(supportUrl(), IconHeart, t("about.donate"))}
+          {link(DONATE_URL, IconHeart, t("about.donate"))}
         </p>
       </div>
     </>

@@ -78,9 +78,8 @@ Stemma84 est développé par un généalogiste amateur, **par passion**, sur son
 
 **Vos retours sont les bienvenus** : signalements de bug, idées d'amélioration, demandes de fonctionnalités. Ouvrez une *issue* sur le dépôt, en décrivant ce que vous attendiez et ce qui s'est passé. Merci de ne joindre **aucune donnée personnelle réelle** (noms, actes, GEDCOM de votre arbre) : un exemple inventé suffit.
 
-**Soutenir le projet** : Stemma84 est gratuit et le restera. Si vous voulez aider, les dons servent à payer l'abonnement à Claude qui permet de le faire avancer.
-<!-- L'installateur Windows et l'écran « À propos » mènent à ce titre : ne pas le renommer sans changer desktop/installer.nsh, desktop/main.cjs et apps/web/src/links.ts. -->
-<!-- TODO avant publication : ajouter le lien de don (GitHub Sponsors, Liberapay, Ko-fi...). -->
+**Soutenir le projet** : Stemma84 est gratuit et le restera. Si vous voulez aider, les dons servent à payer l'abonnement à Claude qui permet de le faire avancer : [faire un don sur Ko-fi](https://ko-fi.com/brice_stemma84).
+<!-- L'installateur Windows et l'écran « À propos » mènent à ce titre : ne pas le renommer sans changer desktop/installer.nsh, desktop/main.cjs. -->
 
 ## Données de référence
 

@@ -17,6 +17,8 @@ La fiche s'ouvre **en lecture**, sur deux colonnes (une seule sur un écran étr
 - **à gauche**, la vie de la personne : ses événements, une ligne chacun (type, date, lieu, et à droite le nombre de sources 📖), puis ses sources et ses notes ;
 - **à droite**, sa famille : parents, frères et sœurs, puis chaque union avec le conjoint, les événements du couple et les enfants (→).
 
+Sous l'identité, l'encart **Famille proche** montre un petit arbre : les parents, la personne parmi ses frères et sœurs, ses conjoints et ses enfants. Un clic ouvre la fiche du proche sans changer d'écran, et le mode Modifier reste actif. Tant qu'un formulaire est ouvert, il faut d'abord l'enregistrer ou l'annuler. L'encart se replie d'un clic sur son titre ; le choix est retenu sur l'appareil.
+
 Les **recherches à faire** de la personne ont leur propre cadre, sous l'identité et au-dessus des deux colonnes, pour ne pas les confondre avec les notes.
 
 Un clic sur un événement le déplie : date complète (avec l'équivalent républicain ou grégorien), lieu complet, détails, sources citées. Un second clic le replie. Le survol de la date ou du lieu donne aussi la version complète. Un petit point indique l'état de l'événement : plein en sarcelle s'il est complet, orange s'il reste à compléter, vide s'il n'est pas renseigné. Le **survol du point orange** dit ce qui manque : par exemple « À compléter : date exacte, lieu, source ». Les professions n'ont pas de point : un métier n'est jamais « à compléter ». Un acte sans permalien n'est pas compté comme incomplet pour autant : ce qui rend un acte complet se règle dans les préférences (date exacte, lieu, source, preuve directe, recherches terminées).
@@ -49,7 +51,7 @@ Sur un écran tactile, au doigt ou au stylet (Apple Pencil compris), **faites gl
 
 Le crayon ✎ ouvre le formulaire complet de l'élément :
 
-- **à côté du nom** : identité (prénoms, nom, surnom, sexe, qualité). C'est aussi là qu'on **supprime la fiche** ;
+- **à côté du nom** : identité (prénoms, nom, surnom, sexe, qualité) ;
 - **sur la ligne d'un événement** : l'événement (sans avoir à le déplier) ;
 - **à côté d'une note** : la note ;
 - **à côté d'une citation** : la citation, et le dépôt, la cote, la vue et le n° d'acte de sa source (voir plus bas).
@@ -156,7 +158,7 @@ Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui
 
 Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union, comme **+ Ajouter une source** pour une union : quand le couple n'a qu'un événement (mariage, PACS…), la source est citée pour cet événement ; sinon, pour le couple.
 
-Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on annule dans **Suivi → Historique des modifications**.
+Le bouton rouge **Supprimer**, en haut de la fiche à côté de **Terminer**, supprime la personne. Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on annule dans **Suivi → Historique des modifications**.
 
 ### Fusionner deux personnes (doublon)
 

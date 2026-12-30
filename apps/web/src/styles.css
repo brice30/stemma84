@@ -251,6 +251,37 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
   .record-family { border-left: 1px solid var(--border); padding-left: 24px; }
 }
 
+/* Petit arbre de la famille proche : les traits relient chaque couple au crochet de ses enfants. */
+.family-mini { margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
+.family-mini > summary { cursor: pointer; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.mini-tree { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+.mini-level { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px 24px; max-width: 100%; }
+.mini-unions { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); align-self: stretch; }
+.mini-group { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; }
+.mini-couple { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; max-width: 100%; }
+.mini-self { font-size: 0.85rem; font-weight: 600; }
+.mini-children {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; margin-top: 10px; padding: 7px 8px 0;
+  border: 1px solid var(--text-muted); border-bottom: 0; border-radius: 6px 6px 0 0;
+  border-image: linear-gradient(var(--text-muted) 7px, transparent 7px) 1;
+}
+.mini-children::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 10px; border-left: 1px solid var(--text-muted); }
+.mini-box {
+  display: flex; flex-direction: column; max-width: 170px; min-width: 0; padding: 3px 8px; text-align: left; font: inherit; font-size: 0.82rem; line-height: 1.25;
+  border: 1px solid var(--border); border-left: 4px solid var(--text-muted); border-radius: 6px; background: var(--surface); color: var(--text);
+}
+button.mini-box { cursor: pointer; }
+button.mini-box:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+button.mini-box:disabled { cursor: not-allowed; opacity: 0.6; }
+.mini-box.sex-M { border-left-color: #3b82f6; }
+.mini-box.sex-F { border-left-color: #ec4899; }
+.mini-box.current { font-weight: 600; box-shadow: 0 0 0 2px var(--accent); }
+.mini-box.unknown { border-style: dashed; border-left-width: 1px; background: none; color: var(--text-muted); }
+.mini-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-years { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+/* Au doigt : des cases plus hautes. */
+@media (pointer: coarse) { .mini-box { min-height: 40px; justify-content: center; } }
+
 /* Événements en lignes compactes, dépliables. */
 .event-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .event-row { border-radius: var(--radius); }

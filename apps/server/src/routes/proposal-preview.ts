@@ -77,7 +77,8 @@ const short = (v: unknown, n = 80) => {
 
 function personName(db: DatabaseSync, id: unknown): string {
   if (!id) return "";
-  const n = db.prepare("SELECT given, surname FROM person_names WHERE person_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(String(id)) as Row | undefined;
+  // Une personne supprimée garde son nom dans l'historique : à défaut d'un nom en vigueur, le dernier supprimé.
+  const n = db.prepare("SELECT given, surname FROM person_names WHERE person_id = ? ORDER BY deleted_at IS NOT NULL, deleted_at DESC, position LIMIT 1").get(String(id)) as Row | undefined;
   return n ? `${str(n.given)} ${str(n.surname)}`.trim() || "?" : "?";
 }
 

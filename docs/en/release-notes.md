@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.39.5
+
+- **Support the project**: in **Settings → About**, the **Donate on Ko-fi** button opens the donation page directly.
+- **A person's record**: a **Close family** box, below the name, shows a small tree of the parents, siblings, spouses and children. A click goes to the relative's record without changing menu, and Edit mode stays on. Click the box's title to fold it.
+- **Deleting a person**: after **Edit**, a red **Delete** button is at the top of the record, next to **Done**. It was hidden in the name form. You are asked to confirm, and the history lets you undo: the deleted person keeps their name there, instead of a “?”.
+
 ## 0.39.4
 
 - **AI proposals**: buttons above the list show only one kind of proposal: censuses, images, events, sources… **Check all** takes only those displayed. The filter stays in place when you come back from checking a household.

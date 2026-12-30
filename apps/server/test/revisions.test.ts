@@ -80,4 +80,13 @@ describe("historique des modifications", () => {
     const [restore] = await list();
     expect((await owner.request("GET", `/api/revisions/${restore!.id}`)).json.changes[0]).toMatchObject({ kind: "restore" });
   });
+
+  it("nomme une personne supprimée, et la remet", async () => {
+    const jean = (await owner.request("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
+    await owner.request("DELETE", `/api/persons/${jean}`);
+    const [removal] = await list();
+    expect(removal!.subjects[0]!.name).toBe("Jean FICTIF");
+    expect((await owner.request("POST", `/api/revisions/${removal!.id}/undo`, {})).status).toBe(200);
+    expect((await owner.request("GET", `/api/persons/${jean}`)).json.names[0]).toMatchObject({ given: "Jean", surname: "FICTIF" });
+  });
 });

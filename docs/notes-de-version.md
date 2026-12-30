@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.39.5
+
+- **Soutenir le projet** : dans **Réglages → À propos**, le bouton **Faire un don sur Ko-fi** ouvre directement la page de don.
+- **Fiche d'une personne** : un encart **Famille proche**, sous le nom, montre un petit arbre des parents, des frères et sœurs, des conjoints et des enfants. Un clic passe à la fiche du proche sans changer de menu, et le mode Modifier reste actif. L'encart se replie d'un clic sur son titre.
+- **Supprimer une personne** : après **Modifier**, un bouton rouge **Supprimer** est en haut de la fiche, à côté de **Terminer**. Il était caché dans le formulaire du nom. Une confirmation est demandée, et l'historique permet d'annuler : la personne supprimée y garde son nom, au lieu d'un « ? ».
+
 ## 0.39.4
 
 - **Propositions de l'IA** : des boutons au-dessus de la liste ne montrent qu'un genre de propositions : recensements, images, événements, sources… **Tout cocher** ne prend que celles qui sont affichées. Le filtre reste en place quand vous revenez de la vérification d'un foyer.
