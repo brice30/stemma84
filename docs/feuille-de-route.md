@@ -84,4 +84,5 @@ Puis :
 - [x] **Recensements par foyer** : une ligne par personne, comparaison avec le recensement précédent (arrivées, départs), liens de parenté à cocher, foyers entiers proposés par l'IA et relus à côté de l'image. Voir [saisie.md](saisie.md#saisir-un-recensement-par-foyer).
 - [x] **Contexte historique** dans la chronologie, la frise et le récit, avec les faits d'histoire locale de l'utilisateur.
 - [x] **Recherche dans le texte des actes** et **variantes des noms de famille**.
+- [x] **Imprimer l'arbre** du A4 au A0 (éventail, ascendants, sablier), avec une découpe par branche pour remonter sans limite. Voir [saisie.md](saisie.md#imprimer-larbre).
 - [ ] Articles de presse en PDF (numéro entier) : ouvrir la bonne page et en tirer l'article.

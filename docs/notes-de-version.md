@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.45.0
+
+- **Imprimer l'arbre** : le bouton **Imprimer** de l'arbre prépare un éventail, les ascendants ou un sablier, du A4 au A0, à imprimer ou à enregistrer en PDF. L'aperçu suit chaque réglage : générations, dates, lieux, numéros Sosa, couleurs, titre.
+- **Une feuille par branche** : quand l'écriture devient trop petite, l'écran le dit et propose la découpe. On remonte alors jusqu'aux derniers ancêtres connus, avec des renvois d'une feuille à l'autre.
+- **Feuilles A4 à coller** : pour faire une affiche avec une imprimante ordinaire.
+- **Personnes vivantes et privées** : masquées au départ à l'impression.
+
 ## 0.44.0
 
 - **Recherche dans le texte des actes** : dans **Sources**, la recherche porte aussi sur les transcriptions et les notes. Un extrait surligné s'affiche sous chaque source trouvée. **Orthographes proches** retrouve les noms mal écrits. Une case permet de s'en tenir aux titres.

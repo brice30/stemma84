@@ -2020,3 +2020,44 @@ mark { background: color-mix(in srgb, #f5b301 38%, transparent); color: inherit;
 .surname-variant { margin-left: 6px; }
 .dict-row .surname-variant { margin-left: 8px; }
 .dict-bar .segmented { flex-wrap: wrap; }
+
+/* Impression de l'arbre. */
+.modal.tree-print { width: min(1280px, calc(100vw - 24px)); height: calc(100vh - 32px); max-height: none; display: flex; flex-direction: column; gap: 12px; overflow: hidden; outline: none; }
+.tree-print-head { display: flex; justify-content: space-between; align-items: center; }
+.tree-print-head h2 { margin: 0; }
+.tree-print-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; }
+.tree-print-options { overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 8px 2px 2px; }
+.tree-print-options > label { display: grid; gap: 4px; font-size: 0.88rem; }
+.tree-print-options select, .tree-print-options input:not([type="checkbox"]) { width: 100%; }
+.tree-print-checks { display: grid; gap: 8px; margin-top: 4px; }
+.tree-print-checks label { display: flex; flex-direction: row; gap: 8px; align-items: center; font-weight: 400; }
+.tree-print-checks input { width: auto; margin: 0; }
+.tree-print-view { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tree-print-view > p { margin: 0; text-align: center; }
+.tree-print-small { color: var(--warn); font-weight: 600; }
+.tree-print-pager { display: flex; gap: 6px; align-items: center; max-width: 100%; }
+.tree-print-pager select { min-width: 0; max-width: 420px; }
+.tree-print-sheet { flex: 1; min-height: 0; width: 100%; padding: 12px; box-sizing: border-box; background: var(--surface-muted); border-radius: var(--radius); }
+.tree-print-sheet svg { display: block; width: 100% !important; height: 100% !important; }
+.tree-print-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tree-print-foot .hint { flex: 1; min-width: 200px; }
+.tree-print-pages { display: none; }
+@media (max-width: 800px) {
+  .modal.tree-print { overflow: auto; }
+  .tree-print-body { display: flex; flex-direction: column; flex: none; }
+  .tree-print-options { overflow: visible; }
+  .tree-print-sheet { flex: none; height: 60vw; min-height: 260px; }
+}
+@media print {
+  body:has(.tree-print-pages) { background: #fff; margin: 0; }
+  body:has(.tree-print-pages) > :not(.tree-print-pages) { display: none !important; }
+  .tree-print-pages { display: block; }
+  .tree-print-page { position: relative; overflow: hidden; break-after: page; break-inside: avoid; }
+  .tree-print-page:last-child { break-after: auto; }
+  .tree-print-page svg { display: block; }
+  .tree-print-tile { position: absolute; left: 10mm; top: 10mm; overflow: hidden; }
+  .tree-print-fold { position: absolute; border: 0 dashed #999; }
+  .tree-print-fold.right { top: 0; bottom: 0; border-left-width: 0.2mm; }
+  .tree-print-fold.bottom { left: 0; right: 0; border-top-width: 0.2mm; }
+  .tree-print-page small { position: absolute; left: 10mm; bottom: 4mm; font-size: 7pt; color: #666; }
+}

@@ -36,6 +36,26 @@ export function addLatestYear(db: DatabaseSync): void {
 }
 const year = (alias: string) => `latest_year(${alias}.date_gedcom, ${alias}.date_sort)`;
 
+/**
+ * Ancêtres des personnes nées il y a assez longtemps (`parentYears`) pour que leurs parents
+ * soient tenus pour décédés : tous le sont, même sans date. Pour l'impression seulement ;
+ * les comptes et les liens de partage gardent la règle plus prudente de livingPersonIds.
+ */
+export function ancestorsOfThePast(db: DatabaseSync, parents: Record<string, { fatherId: string | null; motherId: string | null }>, now = new Date()): Set<string> {
+  addLatestYear(db);
+  const limit = now.getFullYear() - privacyRules(db).parentYears;
+  const old = db.prepare(`SELECT 1 FROM events e WHERE e.person_id = ? AND e.deleted_at IS NULL AND e.type IN (${list(BIRTH)}) AND e.date_sort IS NOT NULL AND ${year("e")} <= ? LIMIT 1`);
+  const past = new Set<string>();
+  const queue = Object.keys(parents).filter((id) => old.get(id, limit));
+  for (let id = queue.pop(); id !== undefined; id = queue.pop())
+    for (const parent of [parents[id]?.fatherId, parents[id]?.motherId])
+      if (parent && !past.has(parent)) {
+        past.add(parent);
+        queue.push(parent);
+      }
+  return past;
+}
+
 export function livingPersonIds(db: DatabaseSync, now = new Date()): Set<string> {
   addLatestYear(db);
   const rules = privacyRules(db);

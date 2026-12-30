@@ -565,6 +565,18 @@ The **Fan** view replaces the cards with a fan of ancestors: the central person 
 - The **spread** can be set: 180° (half circle), 240° or 360° (full circle). The choice is remembered.
 - Same gestures as for the cards: click to centre, double-click to open the record, drag and zoom. Dotted boxes are the unknown parents: a click to add them.
 
+### Printing the tree
+
+The **Print** button, at the top of the tree, starts from the person at the centre and prepares one or more sheets, from **A4 to A0**, to print or to save as a PDF for a print shop.
+
+![The settings and the sheet preview](../images/en/arbre-imprimer.webp)
+
+- **Three drawings**: the fan (the one on screen, at 180, 240 or 360°), the ancestors from left to right, the hourglass. Optional: years or full dates, places of birth and death, Sosa numbers, colours by line, legend, title. Photos are not printed.
+- **Readable or not**: the screen gives the size of the smallest writing and warns below 5 points. Then use larger paper, fewer generations, or one sheet per branch.
+- **One sheet per branch**: this goes back to the last known ancestors, with no limit on generations. The first sheet shows the closest ones; at its edge, “→3” points to sheet 3, and each branch says which sheet it continues. Branches that stop have no sheet; small ones share a sheet, 2, 4 or 6 at a time.
+- **Living and private people**: hidden each time you open the screen, their box stays without a name or date. The ancestors of someone born more than 80 years ago (the period set in **Settings → Accounts and sharing**) are taken as deceased, even without a date. The title you write is printed as it is.
+- **Cut into A4 sheets to glue**: a large format on an ordinary printer. Sheets overlap by 8 mm, up to the dashed line; at the bottom of each, its row and column. Keep the scale at 100%.
+
 ### The compact tree
 
 ![The compact tree](../images/en/arbre-compact.webp)

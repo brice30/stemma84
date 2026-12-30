@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.45.0
+
+- **Print the tree**: the tree's **Print** button prepares a fan, the ancestors or an hourglass, from A4 to A0, to print or save as a PDF. The preview follows every setting: generations, dates, places, Sosa numbers, colours, title.
+- **One sheet per branch**: when the writing gets too small, the screen says so and offers to split. This goes back to the last known ancestors, with references from one sheet to the next.
+- **A4 sheets to glue**: to make a poster with an ordinary printer.
+- **Living and private people**: hidden by default when printing.
+
 ## 0.44.0
 
 - **Search in the text of records**: in **Sources**, the search also covers transcriptions and notes. A highlighted extract shows under each source found. **Similar spellings** finds misspelt names. A box lets you search titles only.

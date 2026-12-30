@@ -13,7 +13,7 @@
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconRoute, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
+import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconPrinter, IconRoute, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
@@ -35,6 +35,7 @@ import { relationPath } from "./relationPath.ts";
 import { pick, RelateBar, type Relating } from "./RelateBar.tsx";
 import { PanelResizer, usePanelWidth } from "./PanelResizer.tsx";
 import { TimelineView } from "./TimelineView.tsx";
+import { TreePrint } from "./TreePrint.tsx";
 import { CardDetails } from "./CardDetails.tsx";
 import { DETAIL_FROM, type PersonDetails } from "./cardDetails.ts";
 import { TreeLegend, type LegendContent } from "./TreeLegend.tsx";
@@ -168,6 +169,7 @@ export function TreeScreen({
   }, [adding]);
   const [version, setVersion] = useState(0);
   const [choosing, setChoosing] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const marks = useMarks(version);
   /** Personne survolée quand elle figure plusieurs fois : toutes ses places ressortent. */
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -688,6 +690,9 @@ export function TreeScreen({
           <button type="button" className="secondary" onClick={() => onOpenPerson(root.id)}>
             <IconUser size={16} /> {t("tree.openRecord")}
           </button>
+          <button type="button" className="secondary" onClick={() => setPrinting(true)} title={t("treePrint.openHint")}>
+            <IconPrinter size={16} aria-hidden="true" /> {t("treePrint.open")}
+          </button>
           {canEdit && (
             <button
               type="button"
@@ -777,6 +782,8 @@ export function TreeScreen({
           )}
         </span>
       </div>
+
+      {printing && <TreePrint rootId={root.id} drawing={mode === "cards" ? "cards" : wantsDown ? "hourglass" : "fan"} up={up} down={down} span={span} onClose={() => setPrinting(false)} />}
 
       <div className="tree-union-bar">
         {mode !== "full" && tree.unions.length > 1 && (

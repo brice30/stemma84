@@ -7,12 +7,18 @@
  * ses frères et sœurs, ses unions avec le conjoint, la date du mariage et les
  * enfants. Sans `id`, l'arbre part de la personne de référence (Sosa 1), sinon de la première personne
  * de la liste ; `{ rootId: null }` si l'arbre est vide.
+ *
+ *   GET /api/tree/print?id=…&down=1
+ *
+ * Le même arbre pour l'imprimer : tous les ancêtres connus, dates et lieux
+ * de naissance et de décès, et qui est vivant ou privé, pour pouvoir le masquer.
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { longDate, shortYear } from "@stemma84/core";
+import { longDate, placeShortLabel, shortYear } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { BIRTH, DEATH, UNION } from "../persons/record.ts";
+import { ancestorsOfThePast, livingPersonIds } from "../privacy/living.ts";
 import { readPreferences } from "./preferences.ts";
 
 export interface TreePerson {
@@ -67,6 +73,8 @@ export interface Tree {
 type Row = Record<string, unknown>;
 /** Générations d'ancêtres au plus. */
 export const MAX_UP = 15;
+/** À l'impression, l'arbre se découpe par branche : on remonte aussi loin que connu. */
+const PRINT_UP = 100;
 /** Générations de descendants au plus, et nombre de personnes au plus dans la descendance. */
 export const MAX_DOWN = 10;
 const MAX_DESCENDANTS = 3000;
@@ -82,6 +90,22 @@ function mainDate(db: DatabaseSync, personId: string, types: string[], year = fa
     if (e) return year ? shortYear(String(e.date_gedcom)) : longDate(String(e.date_gedcom), false);
   }
   return null;
+}
+
+/** Date (GEDCOM) et commune (« La Cluse (05) ») trouvées parmi les types donnés, dans l'ordre. */
+function dateAndPlace(db: DatabaseSync, personId: string, types: string[]): { date: string | null; place: string | null } {
+  const rows = db
+    .prepare(
+      `SELECT e.type, e.date_gedcom, p.name, p.department_code, p.country FROM events e LEFT JOIN places p ON p.id = e.place_id
+       WHERE e.person_id = ? AND e.deleted_at IS NULL AND e.type IN (${types.map(() => "?").join(",")})`,
+    )
+    .all(personId, ...types) as Row[];
+  const first = (column: string) => types.flatMap((type) => rows.filter((r) => r.type === type && r[column])).at(0);
+  const at = first("name");
+  return {
+    date: str(first("date_gedcom")?.date_gedcom),
+    place: at ? placeShortLabel({ name: String(at.name), departmentCode: str(at.department_code) ?? undefined, country: str(at.country) ?? undefined }) : null,
+  };
 }
 
 /** La famille où la personne est enfant : de préférence la filiation biologique. */
@@ -317,5 +341,24 @@ export const treeRoutes =
       if (!rootId) return { rootId: null, mainId, people: {}, parents: {}, siblings: [], unions: [], otherUnions: {}, descendants: {} } satisfies Tree;
       if (!alive(db, rootId)) return reply.code(404).send({ error: "not_found" });
       return { ...buildTree(db, rootId, up, down), mainId };
+    });
+
+    app.get<{ Querystring: { id?: string; down?: string } }>("/print", async (request, reply) => {
+      const db = store.db;
+      const id = request.query.id;
+      if (!id || !alive(db, id)) return reply.code(404).send({ error: "not_found" });
+      const down = Math.min(MAX_DOWN, Math.max(1, Number.parseInt(request.query.down ?? "1", 10) || 1));
+      const tree = buildTree(db, id, PRINT_UP, down);
+      const living = livingPersonIds(db);
+      for (const p of ancestorsOfThePast(db, tree.parents)) living.delete(p);
+      const isPrivate = db.prepare("SELECT 1 FROM persons WHERE id = ? AND is_private = 1");
+      const masked: Record<string, "living" | "private"> = {};
+      const details: Record<string, { birth: { date: string | null; place: string | null }; death: { date: string | null; place: string | null } }> = {};
+      for (const p of Object.keys(tree.people)) {
+        if (living.has(p)) masked[p] = "living";
+        else if (isPrivate.get(p)) masked[p] = "private";
+        details[p] = { birth: dateAndPlace(db, p, BIRTH), death: dateAndPlace(db, p, DEATH) };
+      }
+      return { ...tree, mainId: null, masked, details };
     });
   };

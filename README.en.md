@@ -97,7 +97,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **GEDCOM import and export**, 5.5.1 and 7.0 ([details](docs/en/gedcom.md)), keeping the tags specific to Heredis and other programs, with or without the images.
 - **Person's record** showing at a glance whether birth or baptism, marriage and death are entered and sourced.
 - **Merging duplicates**, detail by detail, with two confirmations; it can be undone from the history.
-- **Browsable tree**: ancestors, descendants, hourglass, fan, compact tree, whole tree, named relationships, highlighted path between two people; relatives can be added from the chart.
+- **Browsable tree**: ancestors, descendants, hourglass, fan, compact tree, whole tree, named relationships, highlighted path between two people; relatives can be added from the chart. It can be **printed** from A4 to A0, on one sheet or by branch.
 - **Related couples and twins**: common ancestors, civil and canonical degrees, consanguinity, pedigree collapse, crossings between branches, multiple births.
 - **Timeline**, **change history** with undo, **dictionaries** of given names, occupations and archive repositories.
 - **Historical context**: wars, epidemics, regimes and laws beside each life, in the timeline and the family story; add your own local events; can be hidden.

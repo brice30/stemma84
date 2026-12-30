@@ -20,6 +20,7 @@ export type HelpTopic =
   | "people"
   | "person"
   | "tree"
+  | "treePrint"
   | "sources"
   | "source"
   | "actEntry"

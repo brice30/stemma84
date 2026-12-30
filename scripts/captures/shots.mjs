@@ -34,6 +34,7 @@ export const SHOTS = [
   { name: "arbre-sablier", view: (i) => ({ screen: "nav.tree", treePersonId: i.joseph }), store: tree("hourglass", { "stemma84.tree.up": "2", "stemma84.tree.down": "2" }), size: [1440, 900], wait: 2200 },
   { name: "arbre-descendants", view: (i) => ({ screen: "nav.tree", treePersonId: i.jean }), store: tree("descendants"), size: [1440, 900], wait: 2200 },
   { name: "arbre-eventail", view: at("nav.tree"), store: tree("fan", { "stemma84.tree.up": "7", "stemma84.tree.legend": "1" }), size: [1440, 1100], wait: 2200 },
+  { name: "arbre-imprimer", view: at("nav.tree"), store: tree("fan", { "stemma84.tree.up": "6" }), size: [1280, 860], wait: 2200, act: ({ page, sleep }) => press(page, ".tree-actions button:has(.tabler-icon-printer)").then(() => sleep(1200)) },
   { name: "arbre-compact", view: at("nav.tree"), store: tree("compact"), size: [1440, 900], act: zoom(1), wait: 2200 },
   { name: "arbre-complet", view: at("nav.tree"), store: tree("full"), size: [1440, 900], act: zoom(7), wait: 2800 },
   { name: "chronologie", view: (i) => ({ screen: "nav.chronology", chronoPersonId: i.joseph }), wait: 1800 },

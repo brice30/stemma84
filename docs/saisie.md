@@ -564,6 +564,18 @@ Le bouton **Éventail**, en haut de l'arbre, remplace les cartes par un éventai
 - L'**ouverture** se règle : 180° (demi-cercle), 240° ou 360° (cercle complet). Le choix Cartes / Éventail et l'ouverture sont retenus.
 - Mêmes gestes que pour les cartes : clic pour centrer, double-clic pour ouvrir la fiche, glisser et zoomer. Les cases en pointillés sont les parents inconnus : un clic pour les ajouter.
 
+### Imprimer l'arbre
+
+Le bouton **Imprimer**, en haut de l'arbre, part de la personne au centre et prépare une ou plusieurs feuilles, du **A4 au A0**, à imprimer ou à enregistrer en PDF pour un imprimeur.
+
+![Les réglages et l'aperçu de la feuille](images/fr/arbre-imprimer.webp)
+
+- **Trois dessins** : l'éventail (celui de l'écran, à 180, 240 ou 360°), les ascendants de gauche à droite, le sablier. Au choix : années ou dates complètes, lieux de naissance et de décès, numéros Sosa, couleurs par lignée, légende, titre. Les photos ne sont pas imprimées.
+- **Lisible ou non** : l'écran donne la taille de la plus petite écriture et avertit en dessous de 5 points. Prenez alors un papier plus grand, moins de générations, ou une feuille par branche.
+- **Une feuille par branche** : on remonte jusqu'aux derniers ancêtres connus, sans limite de générations. La première feuille montre les plus proches ; au bord, « →3 » renvoie à la feuille 3, et chaque branche dit de quelle feuille elle est la suite. Les branches qui s'arrêtent n'ont pas de feuille ; les petites se partagent une feuille, à 2, 4 ou 6.
+- **Personnes vivantes et privées** : masquées à chaque ouverture, leur case reste sans nom ni date. Les ancêtres d'une personne née il y a plus de 80 ans (la durée réglée dans **Réglages → Comptes et partage**) sont tenus pour décédés, même sans date. Le titre que vous écrivez est imprimé tel quel.
+- **Découper en feuilles A4 à coller** : un grand format sur une imprimante ordinaire. Les feuilles se recouvrent de 8 mm, jusqu'au trait pointillé ; en bas de chacune, sa rangée et sa colonne. Gardez l'échelle à 100 %.
+
 ### L'arbre compact
 
 ![L'arbre compact](images/fr/arbre-compact.webp)

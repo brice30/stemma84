@@ -410,6 +410,29 @@ A research task is never deleted by itself: only **Delete the research found**, 
 
 Open corrections count in the orange badge of the record.`,
 
+  "help.treePrint.title": "Printing the tree",
+  "help.treePrint.body": `The tree's **Print** button starts from the person named at the top and prepares a sheet from A4 to A0, to print or to save as a PDF for a print shop. The preview follows every setting.
+
+## The drawing
+- **Fan**: the one on screen, opened to 180, 240 or 360 degrees.
+- **Ancestors**: from left to right, the father above the mother.
+- **Hourglass**: ancestors above, descendants and their partners below.
+- In the ancestors and hourglass drawings, an unknown branch takes no room. Names are never cut: the writing shrinks to fit.
+- Optional: years or full dates, places of birth and death, Sosa numbers, colours, legend, title. Photos are not printed.
+
+## Going further back: one sheet per branch
+- The screen gives the size of the **smallest writing**. Below 5 points it can no longer be read, and it offers **Split by branch**.
+- The first sheet shows the closest generations. At its edge, “→3” means: continued on sheet 3. Each sheet says which one it continues.
+- This goes back to the last known ancestors. Branches that stop have no sheet, and an ancestor who appears several times has only one. Small branches share a sheet, 2, 4 or 6 at a time.
+- **Generations per sheet**: “Automatic” puts on each sheet as many as stay readable, so a narrow branch goes further back.
+
+## Living people
+**Hide living and private people** is ticked each time you open the screen: their box stays, without a name or date. The title you write is printed as it is.
+
+## Printing
+- **Print or PDF** opens the browser's print window. Keep the scale at 100% and the paper shown.
+- **Cut into A4 sheets to glue**: a large format on an ordinary printer. The orange dashes in the preview show the cuts; sheets overlap by 8 mm, up to the dashed line. At the bottom of each: its row and column.`,
+
   "help.chronology.title": "The timeline",
   "help.chronology.body": `Every dated event of the tree (births, marriages, deaths…) on a horizontal time line, oldest on the left, newest on the right. It starts on the last ten events.
 

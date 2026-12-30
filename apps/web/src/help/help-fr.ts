@@ -423,6 +423,29 @@ Une recherche n'est jamais supprimée toute seule : seuls **Supprimer les recher
 Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
   // ---------------------------------------------------------------------------
+  "help.treePrint.title": "Imprimer l'arbre",
+  "help.treePrint.body": `Le bouton **Imprimer** de l'arbre part de la personne affichée en titre et prépare une feuille du A4 au A0, à imprimer ou à enregistrer en PDF pour un imprimeur. L'aperçu suit chaque réglage.
+
+## Le dessin
+- **Éventail** : celui de l'écran, ouvert à 180, 240 ou 360 degrés.
+- **Ascendants** : de gauche à droite, le père au-dessus de la mère.
+- **Sablier** : les ancêtres au-dessus, les descendants et leurs conjoints en dessous.
+- Dans les ascendants et le sablier, une branche inconnue ne prend pas de place. Les noms ne sont jamais coupés : l'écriture rétrécit pour tenir.
+- Au choix : années ou dates complètes, lieux de naissance et de décès, numéros Sosa, couleurs, légende, titre. Les photos ne sont pas imprimées.
+
+## Remonter plus loin : une feuille par branche
+- L'écran donne la taille de la **plus petite écriture**. En dessous de 5 points elle ne se lit plus, et il propose **Découper par branche**.
+- La première feuille montre les générations proches. Au bord, « →3 » veut dire : suite sur la feuille 3. Chaque feuille dit de laquelle elle est la suite.
+- On remonte ainsi jusqu'aux derniers ancêtres connus. Les branches qui s'arrêtent n'ont pas de feuille, et un ancêtre présent plusieurs fois n'en a qu'une. Les petites branches se partagent une feuille, à 2, 4 ou 6.
+- **Générations par feuille** : « Automatique » en met sur chaque feuille autant qu'il en reste de lisibles ; une branche étroite remonte donc plus loin.
+
+## Personnes vivantes
+**Masquer les personnes vivantes et privées** est coché à chaque ouverture : leur case reste, sans nom ni date. Le titre que vous écrivez est imprimé tel quel.
+
+## Imprimer
+- **Imprimer ou PDF** ouvre la fenêtre d'impression du navigateur. Gardez l'échelle à 100 % et le papier indiqué.
+- **Découper en feuilles A4 à coller** : un grand format sur une imprimante ordinaire. Les pointillés orange de l'aperçu montrent les coupes ; les feuilles se recouvrent de 8 mm, jusqu'au trait pointillé. En bas de chacune, sa rangée et sa colonne.`,
+
   "help.chronology.title": "La chronologie",
   "help.chronology.body": `Tous les événements datés de l'arbre (naissances, mariages, décès…) sur une ligne de temps horizontale, du plus ancien à gauche au plus récent à droite. Au départ, elle montre les dix derniers événements.
 
