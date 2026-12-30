@@ -19,7 +19,7 @@ La fiche s'ouvre **en lecture**, sur deux colonnes (une seule sur un écran étr
 - **à gauche**, la vie de la personne : ses événements, une ligne chacun (type, date, lieu, et à droite le nombre de sources 📖), puis ses sources et ses notes ;
 - **à droite**, sa famille : parents, frères et sœurs, puis chaque union avec le conjoint, les événements du couple et les enfants (→).
 
-Sous l'identité, l'encart **Famille proche** montre un petit arbre : les parents, la personne parmi ses frères et sœurs, ses conjoints et ses enfants. Un clic ouvre la fiche du proche sans changer d'écran, et le mode Modifier reste actif. Tant qu'un formulaire est ouvert, il faut d'abord l'enregistrer ou l'annuler. L'encart se replie d'un clic sur son titre ; le choix est retenu sur l'appareil.
+En bas à droite de la fiche, l'encart **Famille proche** reste visible pendant le défilement et montre un petit arbre : les parents, la personne parmi ses frères et sœurs, ses conjoints et ses enfants. Un clic ouvre la fiche du proche sans changer d'écran, et le mode Modifier reste actif. Il s'efface tant qu'un formulaire est ouvert, pour ne pas perdre la saisie. L'encart se replie d'un clic sur son titre ; le choix est retenu sur l'appareil. Sur un téléphone, il est replié au départ.
 
 Les **recherches à faire** de la personne ont leur propre cadre, sous l'identité et au-dessus des deux colonnes, pour ne pas les confondre avec les notes.
 
@@ -332,6 +332,8 @@ Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de 
 
 **Une image déjà dans l'arbre.** **Choisir dans les médias** ouvre la médiathèque en vignettes, avec une recherche dans le nom du fichier, le titre de l'acte, les personnes et la vue. **Choisir** range l'image dans l'acte : elle reste dans le sien, et une copie est rangée dans celui-ci sous son nom, comme pour une page qui porte plusieurs actes. Les images de l'acte lui-même ne sont pas proposées.
 
+**Une image du dossier d'import.** **Dossier d'import**, à côté (sur une source, sur un événement en mode Modifier et dans le formulaire d'un nouvel événement), montre les images copiées dans ce dossier du serveur, avec une recherche. Celles que leur nom désigne pour cet acte sont en tête, avec la raison. **Choisir** range l'image dans l'acte, puis la retire du dossier. Un compte limité à une branche n'y a pas accès.
+
 **TIFF et BMP convertis en JPEG.** Stemma84 vérifie le format de chaque image au moment de la ranger. Un TIFF ou un BMP est converti en JPEG, en pleine résolution et en qualité 90 : la différence ne se voit pas, et le fichier est 5 à 10 fois plus léger. Il s'affiche alors partout (vignette, visionneuse, transcription, annotations) et Claude peut le lire. Un TIFF de plusieurs pages devient une image par page, dans l'ordre. L'original n'est pas gardé : la copie de qualité reste aux archives, à l'adresse du permalien. Les TIFF et BMP rangés avant la version 0.20 sont convertis une fois, au démarrage du serveur. Un fichier illisible (abîmé, ou variante rare du format) est refusé avec un message, ou laissé tel quel s'il était déjà rangé. Cela vaut pour tous les chemins : ajout depuis une fiche, rattachement d'un dossier, dossier d'import, propositions de Claude. Le PDF reste un PDF.
 
 Le nom suit la source : si son titre est recalculé (une personne renommée, une citation corrigée) ou si sa cote ou sa vue changent, ses images sont renommées aussitôt, et au démarrage du serveur pour rattraper les anciens noms. Le nom d'origine ne change pas. Une image n'est pas renommée quand sa source est citée par des événements sans rapport, ni quand le même fichier sert à une autre source.
@@ -466,13 +468,14 @@ Indiquez l'année (ou la date), la commune et l'adresse, puis **une ligne par pe
 
 Un foyer proposé par l'IA s'ouvre à côté de l'image de la liste. Si elle n'est pas encore dans l'arbre :
 
+- **Elle est déjà dans le dossier d'import** : Stemma84 propose le fichier d'après son nom, soit le même que l'image du lien (`FRAD030_135_1886_6M239_0015.jpg`), soit la même cote, la même vue et la même année, soit le nom et un prénom des personnes. **C'est ce fichier** l'affiche ; **Autre image** l'écarte. **Dossier d'import** montre tous les fichiers, avec une recherche. À l'enregistrement, l'image est rangée avec l'acte et quitte le dossier d'import ; elle y reste si une proposition de l'IA l'attend pour un autre acte.
 - **La même page a déjà servi** à un autre foyer (même dépôt, même cote, même vue, même année, même commune) : elle s'affiche d'elle-même, et sera rangée aussi avec ce foyer. **Autre image** l'écarte si ce n'est pas la bonne.
 - **Le lien mène à l'image elle-même** (fichier JPEG, PDF, adresse IIIF) : **Télécharger l'image** la récupère d'un clic.
 - **Sinon**, **Voir la page aux archives** l'ouvre dans un autre onglet. Beaucoup de sites, dont celui du Gard, refusent les téléchargements automatiques et l'affichage de leurs pages dans une autre ; Stemma84 ne contourne pas ces refus. Téléchargez l'image sur le site et déposez-la dans la page, ou copiez-la (l'image, son adresse directe, ou une capture d'écran avec Windows + Maj + S) puis cliquez sur **Coller** ou faites Ctrl + V.
 
 L'image est rangée avec le recensement à l'enregistrement. Une fois affichée, la flèche au-dessus l'enregistre sur votre appareil.
 
-Coller une image et ouvrir le lien marchent aussi pour les autres actes sans image.
+Prendre un fichier du dossier d'import, coller une image et ouvrir le lien marchent aussi pour les autres actes sans image.
 
 ### Comparer avec le recensement précédent
 

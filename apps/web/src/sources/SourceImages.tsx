@@ -11,8 +11,10 @@ import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MAX_ZOOM, nextZoom } from "../acts/zoom.ts";
 import { actOpener } from "../acts/opener.ts";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconForms, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconLibraryPhoto } from "@tabler/icons-react";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconForms, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconFolderOpen, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
+import { ImportPicker } from "../media/ImportPicker.tsx";
+import { useImportFiles, useImportSuggestions } from "../media/importFiles.ts";
 import { useImageRemoval } from "../media/DeleteMedia.tsx";
 import { useFileDrop } from "./fileDrop.ts";
 import { AnnotationLayer, AnnotationTools, useAnnotations, type Color, type Tool } from "./Annotations.tsx";
@@ -85,6 +87,9 @@ export function SourceImages({
   onChanged,
   pageSuggestions = [],
   callNumber = null,
+  view = null,
+  url = null,
+  date = null,
   onOpenSource,
 }: {
   sourceId: string;
@@ -93,6 +98,10 @@ export function SourceImages({
   /** Pages déjà dans l'arbre pour la même cote et la même vue, à reprendre pour cet acte. */
   pageSuggestions?: PageSuggestion[];
   callNumber?: string | null;
+  /** Avec la cote et le titre, de quoi reconnaître le fichier de l'acte dans le dossier d'import. */
+  view?: string | null;
+  url?: string | null;
+  date?: string | null;
   /** Ouvre un autre acte de la même page. */
   onOpenSource?: (id: string) => void;
   /** Ordre attendu d'après les noms des fichiers, quand il diffère de l'ordre actuel. */
@@ -109,6 +118,25 @@ export function SourceImages({
   const [moving, setMoving] = useState<{ id: string; mode: "move" | "share" } | null>(null);
   const [reusing, setReusing] = useState("");
   const [picking, setPicking] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const importFiles = useImportFiles(canEdit, importing);
+  const importSuggestions = useImportSuggestions(importFiles, { url, callNumber, view, date, people: title });
+  /** Range ici un fichier du dossier d'import ; il quitte ce dossier. */
+  const attach = async (file: string) => {
+    setReusing(file);
+    removal.clear();
+    setError("");
+    setNotice("");
+    try {
+      const answer = await api<{ notice?: string; importFileKept?: boolean }>("POST", "/api/media/import/attach", { file, sourceId });
+      setImporting(false);
+      setNotice([formatNotices([{ name: file, notice: answer.notice }]), answer.importFileKept ? t("importPicker.kept") : ""].filter(Boolean).join("\n"));
+      onChanged();
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setReusing("");
+  };
   const removal = useImageRemoval(onChanged);
   const reuse = async (mediaId: string) => {
     setReusing(mediaId);
@@ -267,11 +295,17 @@ export function SourceImages({
           </button>{" "}
           <button type="button" className="secondary" onClick={() => setPicking((v) => !v)} disabled={Boolean(busy)} title={t("picker.openHint")}>
             <IconLibraryPhoto size={16} /> {t("picker.open")}
-          </button>
+          </button>{" "}
+          {importFiles.length > 0 && (
+            <button type="button" className="secondary" onClick={() => setImporting((v) => !v)} disabled={Boolean(busy)} aria-expanded={importing}>
+              <IconFolderOpen size={16} /> {t("importPicker.open", { count: importFiles.length })}
+            </button>
+          )}
           <span className="hint add-hint">{t("sourceImages.addHint")}</span>
         </p>
       )}
       {picking && <MediaPicker excludeSourceId={sourceId} busy={reusing !== ""} onPick={(id) => void reuse(id)} onCancel={() => setPicking(false)} />}
+      {importing && <ImportPicker files={importFiles} suggestions={importSuggestions} busy={reusing !== ""} hint={t("importPicker.hint")} onPick={(file) => void attach(file)} onCancel={() => setImporting(false)} />}
       {error && <p className="error pre">{error}</p>}
       {notice && <p className="notice pre">{notice}</p>}
       {open !== null && pictures[open] && (

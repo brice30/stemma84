@@ -59,7 +59,7 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
 - Un clic sur un événement le **déplie** : date complète, lieu, détails, sources citées. Un second clic le replie.
 - Le **point** devant un événement dit s'il est complet (plein), à compléter (orange : le survol dit ce qui manque) ou vide.
 - Sur iPad, l'**Apple Pencil approché d'un nom**, sans toucher l'écran, montre une petite carte : années, naissance, décès, parents.
-- **Famille proche**, sous le nom : un petit arbre des parents, des frères et sœurs, des conjoints et des enfants. Un clic ouvre la fiche du proche sans quitter l'écran, et le mode **Modifier** reste actif. Cliquez sur le titre pour replier l'encart ; le choix est retenu.
+- **Famille proche**, en bas à droite : un petit arbre, toujours visible quand la fiche défile, des parents, des frères et sœurs, des conjoints et des enfants. Un clic ouvre la fiche du proche sans quitter l'écran, et le mode **Modifier** reste actif. Cliquez sur le titre pour replier l'encart ; le choix est retenu.
 - Les noms des proches ouvrent leur fiche ; le bouton **Arbre** (ou la touche A) ouvre l'arbre centré sur la personne.
 - **« Apparentés, 6e degré »** sur une union : les conjoints ont un ancêtre commun. Un clic montre le lien, les degrés civil et canonique, la consanguinité des enfants et les deux lignées. **« Croisement »** : les deux conjoints sont apparentés à l'individu principal, mais pas entre eux.
 - **« Jumeaux avec… »** au-dessus des frères et sœurs mène aux autres enfants de la même naissance.
@@ -210,14 +210,14 @@ Si une source est citée par deux événements du même type pour des personnes 
 
 - Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.
 - Pour corriger un foyer enregistré, annulez sa saisie puis recommencez.
-- Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,
+- Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image. Si vous l'avez déjà mise dans le dossier d'import, Stemma84 la reconnaît à son nom de fichier : **C'est ce fichier** l'affiche. Sinon, **Dossier d'import** montre tous ses fichiers. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,
   "help.source.title": "La fiche d'une source",
   "help.source.body": `Tout ce que l'on sait d'une source : ses références, ses images, sa transcription, et qui la cite.
 
 ## Ajouter les images de l'acte
 1. Remplissez d'abord le dépôt, la cote et la vue (crayon ✎) : ils servent à nommer le fichier.
 2. Cliquez sur **Ajouter des images** et choisissez les photos ou scans (JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au plus). Un TIFF ou un BMP est converti en JPEG au moment d'être rangé, en pleine résolution ; un TIFF de plusieurs pages donne une image par page.
-   **Choisir dans les médias** prend plutôt une image déjà dans l'arbre (la même page qu'un autre acte, par exemple) : recherchez-la par nom de fichier, acte, personne ou vue, puis **Choisir**. Elle reste dans son acte, et une copie est rangée dans celui-ci sous son nom. Le même bouton existe sur un événement en mode Modifier et dans le formulaire d'un nouvel événement.
+   **Choisir dans les médias** prend plutôt une image déjà dans l'arbre (la même page qu'un autre acte, par exemple) : recherchez-la par nom de fichier, acte, personne ou vue, puis **Choisir**. Elle reste dans son acte, et une copie est rangée dans celui-ci sous son nom. **Dossier d'import** prend une image que vous avez copiée dans ce dossier du serveur ; elle le quitte une fois rangée. Les mêmes boutons existent sur un événement en mode Modifier et dans le formulaire d'un nouvel événement.
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
 Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.

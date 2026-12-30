@@ -1,8 +1,10 @@
 /**
- * Petit arbre de la famille proche, sous l'en-tête de la fiche : les parents,
+ * Petit arbre de la famille proche, en encart flottant en bas à droite de la
+ * fiche (il suit le défilement) : les parents,
  * la personne parmi ses frères et sœurs, puis chaque union avec ses enfants.
  * Un clic ouvre la fiche du proche sans changer d'écran ; le mode Modifier suit.
- * L'encart se replie, et le choix est retenu sur l'appareil.
+ * L'encart se replie, et le choix est retenu sur l'appareil ; sur un petit
+ * écran, il est replié au départ. Il s'efface pendant la saisie d'un formulaire.
  */
 import { useState } from "react";
 import { t, yearText } from "../i18n.ts";
@@ -11,10 +13,12 @@ import { miniFamily, type MiniPerson, type MiniSource } from "./familyMini.ts";
 const OPEN_KEY = "stemma84.familyMini";
 const rememberedOpen = () => {
   try {
-    return localStorage.getItem(OPEN_KEY) !== "0";
+    const choice = localStorage.getItem(OPEN_KEY);
+    if (choice !== null) return choice !== "0";
   } catch {
-    return true;
+    // Stockage refusé : comme au premier affichage.
   }
+  return window.matchMedia("(min-width: 768px)").matches;
 };
 const rememberOpen = (on: boolean) => {
   try {
@@ -24,16 +28,7 @@ const rememberOpen = (on: boolean) => {
   }
 };
 
-export function FamilyMini({
-  record,
-  onOpen,
-  locked,
-}: {
-  record: MiniSource;
-  onOpen: (id: string) => void;
-  /** Un formulaire est ouvert : changer de fiche perdrait la saisie. */
-  locked: boolean;
-}) {
+export function FamilyMini({ record, onOpen }: { record: MiniSource; onOpen: (id: string) => void }) {
   const [open, setOpen] = useState(rememberedOpen);
   const family = miniFamily(record);
   if (!family) return null;
@@ -64,8 +59,7 @@ export function FamilyMini({
         type="button"
         className={`mini-box sex-${person.sex}`}
         data-person-id={person.id}
-        disabled={locked}
-        title={locked ? t("record.closeFormFirst") : name}
+        title={name}
         onClick={() => onOpen(person.id)}
       >
         {content}
@@ -79,6 +73,7 @@ export function FamilyMini({
       open={open}
       onToggle={(e) => {
         const now = e.currentTarget.open;
+        if (now === open) return;
         setOpen(now);
         rememberOpen(now);
       }}

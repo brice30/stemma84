@@ -1,4 +1,6 @@
 // Recensement saisi par foyer : enregistrement, liens à cocher, comparaison, annulation, IA. Arbre fictif.
+import { existsSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { householdKind, relationSex } from "@stemma84/core";
 import { browser, testServer } from "./helpers.ts";
@@ -352,6 +354,34 @@ describe("l'IA", () => {
     expect(await pages({ newSource: { callNumber: "10 M 12", view: "5" } })).toEqual([]);
     const second = await saved(census({ mediaId: m!.id, place: place("La Tour") }));
     expect(all("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL", second.sourceId)).toHaveLength(1);
+  });
+
+  it("prend l'image dans le dossier d'import, qu'elle quitte une fois le foyer enregistré", async () => {
+    const drop = (name: string, data = Buffer.from(PNG, "base64")) => (writeFileSync(path.join(t.config.importDir, name), data), path.join(t.config.importDir, name));
+    const file = drop("FRAD030_135_1891_10M12_0004.png");
+    const list = (await owner.request("GET", "/api/media/import?names=1")).json as Any;
+    expect(list.files).toMatchObject([{ path: "FRAD030_135_1891_10M12_0004.png", proposed: false }]);
+    expect((await owner.request("POST", "/api/act-entry/file", { importPath: list.files[0].path })).json).toMatchObject({ mimeType: "image/png", known: [] });
+
+    // Refusé : le fichier reste où il est.
+    expect((await owner.request("POST", "/api/census", { ...census(), file: { importPath: list.files[0].path }, fingerprint: "autre" })).status).toBe(409);
+    expect((await save(census(), { file: { importPath: "../stemma.db" } })).json.error).toBe("import_path_invalid");
+    expect((await save(census(), { file: { importPath: "absent.png" } })).json.error).toBe("import_file_missing");
+    expect(existsSync(file)).toBe(true);
+    expect(count("persons")).toBe(0);
+
+    const first = await saved(census(), { file: { importPath: list.files[0].path } });
+    expect(all("SELECT original_name FROM media WHERE source_id = ? AND deleted_at IS NULL", first.sourceId)).toEqual([{ original_name: "FRAD030_135_1891_10M12_0004.png" }]);
+    expect(existsSync(file)).toBe(false);
+
+    // Une proposition de l'IA attend ce fichier pour un autre acte : il reste dans le dossier.
+    const waited = drop("autre.png");
+    const ai = await bearer("propose");
+    const attach = { operation: "attach_media", method: "POST", path: "/api/media/import/attach", summary: "Ranger la page", reason: "Lu", body: { file: "autre.png", sourceId: first.sourceId } };
+    const sent = await ai("POST", "/api/proposals", attach);
+    expect(sent.status, JSON.stringify(sent.json)).toBeLessThan(300);
+    await saved(census({ date: "1896" }), { file: { importPath: "autre.png" } });
+    expect(existsSync(waited)).toBe(true);
   });
 
   it("range l'image donnée pour un recensement qui n'en avait pas", async () => {

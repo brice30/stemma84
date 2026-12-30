@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.42.1
+
+- **Import folder**: when checking a census or entering a record, choose the image among the files of the server's import folder. Stemma84 suggests the right one from its name (same image as the link, or same call number, view and year): click **This is the file**. The same choice exists on a source, on an event and in a new event's form.
+- **Close family**: the record's small tree is now a box at the bottom right, always in view as you scroll. Click its title to fold it; on a phone, it is folded at first. It disappears while you are filling in a form.
+
 ## 0.42.0
 
 - **Censuses menu**: all the census households in the tree, to search by name, town, address or year, and unfold with a click. At the top, the censuses already filed whose household is still to be entered, and the number of households read by the AI to check.

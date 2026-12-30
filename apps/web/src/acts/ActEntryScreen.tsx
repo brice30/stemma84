@@ -14,7 +14,7 @@
  * Ce qui est tapé est gardé sur l'appareil jusqu'à l'enregistrement.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconCheck, IconClipboard, IconDownload, IconExternalLink, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconCheck, IconClipboard, IconDownload, IconExternalLink, IconFolderOpen, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { ageText, dateForInput, errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -29,6 +29,8 @@ import { emptyMember, isMemberFilled, nextMemberKey, proposedMembers, type Membe
 import { HouseholdTable } from "./HouseholdTable.tsx";
 import { PreviousHousehold, type PreviousOption } from "./PreviousHousehold.tsx";
 import { PersonCard, type Candidate } from "./PersonCard.tsx";
+import { ImportPicker } from "../media/ImportPicker.tsx";
+import { readImportFile, useImportFiles, useImportSuggestions } from "../media/importFiles.ts";
 import { isDirectImage } from "./directImage.ts";
 import { webLink } from "../research/ProposalAct.tsx";
 
@@ -149,7 +151,8 @@ export function ActEntryScreen({
   const [ready, setReady] = useState(false);
   const [resumed, setResumed] = useState<string | null>(null);
   const [kept, setKept] = useState(true);
-  const [file, setFile] = useState<{ file: File; url: string; mimeType: string } | null>(null);
+  const [file, setFile] = useState<{ file: File; url: string; mimeType: string; importPath?: string } | null>(null);
+  const [importing, setImporting] = useState(false);
   /** La page trouvée dans l'arbre n'est pas la bonne : on dépose la sienne. */
   const [noPage, setNoPage] = useState(false);
   const [duplicates, setDuplicates] = useState<{ id: string; title: string }[]>([]);
@@ -161,7 +164,7 @@ export function ActEntryScreen({
   const [changed, setChanged] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [births, setBirths] = useState<Record<string, boolean>>({});
-  const [saved, setSaved] = useState<{ personId: string | null; sourceId: string; revisionId: string | null } | null>(null);
+  const [saved, setSaved] = useState<{ personId: string | null; sourceId: string; revisionId: string | null; importFileKept?: boolean } | null>(null);
   const [undone, setUndone] = useState(false);
   const [suggestions, setSuggestions] = useState<Record<string, Candidate[]>>({});
   const places = usePlaces();
@@ -226,19 +229,32 @@ export function ActEntryScreen({
   };
 
   // ------------------------------------------------------------------ L'image
-  useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
-  const choose = async (files: File[]) => {
+  useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** `importPath` : le fichier vient du dossier d'import, le serveur l'y prendra lui-même. */
+  const choose = async (files: File[], importPath?: string) => {
     const f = files[0];
     if (!f) return;
     if (f.size > MAX_BYTES) return setError(t("error.too_large"));
     setError("");
     try {
-      const found = await api<{ mimeType: string; known: { id: string; title: string }[] }>("POST", "/api/act-entry/file", { data: await readAsDataUrl(f) });
+      const found = await api<{ mimeType: string; known: { id: string; title: string }[] }>("POST", "/api/act-entry/file", importPath ? { importPath } : { data: await readAsDataUrl(f) });
       setDuplicates(found.known);
-      setFile({ file: f, url: URL.createObjectURL(f.type ? f : new Blob([f], { type: found.mimeType })), mimeType: found.mimeType });
+      setFile({ file: f, url: URL.createObjectURL(f.type ? f : new Blob([f], { type: found.mimeType })), mimeType: found.mimeType, importPath });
+      setImporting(false);
     } catch (e) {
       setError(errorText(e));
     }
+  };
+  /** « C'est ce fichier » : l'image du dossier d'import s'affiche ; elle n'est rangée qu'à l'enregistrement. */
+  const chooseImport = async (path: string) => {
+    setError("");
+    setFetching(true);
+    try {
+      await choose([await readImportFile(path)], path);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setFetching(false);
   };
   const [fetching, setFetching] = useState(false);
   /** Télécharge l'image à son adresse directe, par le serveur : le navigateur n'a pas le droit de lire un autre site. */
@@ -273,6 +289,17 @@ export function ActEntryScreen({
   /** Pas d'image dans l'arbre pour cet acte : on peut en donner une, jusqu'à l'enregistrement. */
   const addable = ready && !start?.images.length && step !== "saved";
   const pages = file || noPage || start?.images.length ? [] : (proposal?.pages ?? []);
+  const importFiles = useImportFiles(addable && !file && !pages.length);
+  const existing = sourceId && !other;
+  const importSuggestions = useImportSuggestions(importFiles, {
+    url: existing ? start?.source.url : form.source.url,
+    callNumber: existing ? start?.source.callNumber : form.source.callNumber,
+    view: existing ? start?.source.view : form.source.view,
+    date: form.date,
+    people: form.census
+      ? form.household.map((m) => `${m.given} ${m.surname}`).join(" ")
+      : form.people.filter((p) => PRINCIPALS[form.type].includes(p.key)).map((p) => `${p.given} ${p.surname}`).join(" "),
+  });
   const drop = useFileDrop(addable, (files) => void choose(files));
   // Une image copiée du site des archives, ou une capture d'écran, se colle n'importe où dans la page.
   useEffect(() => {
@@ -376,9 +403,9 @@ export function ActEntryScreen({
     setBusy(true);
     setError("");
     try {
-      const upload = file ? { file: { data: await readAsDataUrl(file.file), fileName: file.file.name } } : {};
+      const upload = file ? { file: file.importPath ? { importPath: file.importPath } : { data: await readAsDataUrl(file.file), fileName: file.file.name } } : {};
       const answered = proposal && !proposalDone ? { proposalId: proposal.id } : {};
-      const result = await api<{ personId: string | null; sourceId: string; revisionId: string | null }>("POST", route, { ...entry(), ...upload, ...answered, fingerprint: preview.fingerprint });
+      const result = await api<{ personId: string | null; sourceId: string; revisionId: string | null; importFileKept?: boolean }>("POST", route, { ...entry(), ...upload, ...answered, fingerprint: preview.fingerprint });
       if (proposal) {
         setProposalDone(true);
         onDecided();
@@ -408,6 +435,8 @@ export function ActEntryScreen({
       setSaved(null);
       setPreview(null);
       setUndone(true);
+      // Le fichier a quitté le dossier d'import : la page garde sa copie, pour recommencer.
+      setFile((f) => f && { ...f, importPath: undefined });
       // La page garde ce qui a été tapé, pour corriger et recommencer.
       touched.current = true;
       onChanged();
@@ -448,7 +477,6 @@ export function ActEntryScreen({
       onRemove={isPrincipal(p) ? undefined : () => remove(p.key)}
     />
   );
-  const existing = sourceId && !other;
   const online = webLink(existing ? (start?.source.url ?? null) : form.source.url || (start?.source.url ?? null));
 
   return (
@@ -479,14 +507,31 @@ export function ActEntryScreen({
             <div className={`act-drop${drop.over ? " over" : ""}`} {...drop.props}>
               <IconPhotoPlus size={36} aria-hidden="true" />
               {sourceId && <p>{t("actEntry.noImage")}</p>}
+              {importSuggestions.length > 0 && (
+                <div className="act-import">
+                  <p>{t("actEntry.importFound")}</p>
+                  <ul>
+                    {importSuggestions.map((s, i) => (
+                      <li key={s.path}>
+                        <span>
+                          <strong>{s.path}</strong> <span className="hint">{t(`importPicker.reason.${s.reason}`)}</span>
+                        </span>
+                        <button type="button" className={i === 0 ? "primary" : "secondary"} disabled={fetching} onClick={() => void chooseImport(s.path)}>
+                          <IconCheck size={16} /> {t("actEntry.importThis")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {online && (
                 <>
                   {isDirectImage(online) && (
-                    <button type="button" className="primary" disabled={fetching} onClick={() => void download(online)}>
+                    <button type="button" className={importSuggestions.length ? "secondary" : "primary"} disabled={fetching} onClick={() => void download(online)}>
                       <IconDownload size={16} /> {t("actEntry.download")}
                     </button>
                   )}
-                  <a className={isDirectImage(online) ? "" : "primary button"} href={online} target="_blank" rel="noopener noreferrer">
+                  <a className={isDirectImage(online) || importSuggestions.length ? "" : "primary button"} href={online} target="_blank" rel="noopener noreferrer">
                     <IconExternalLink size={16} /> {t("actEntry.openOnline")}
                   </a>
                   <p>{t(isDirectImage(online) ? "actEntry.downloadHint" : "actEntry.openOnlineHint")}</p>
@@ -499,12 +544,20 @@ export function ActEntryScreen({
                     <IconClipboard size={16} /> {t("actEntry.paste")}
                   </button>
                 )}
-                <button type="button" className={online ? "secondary" : "primary"} disabled={fetching} onClick={() => input.current?.click()}>
+                {importFiles.length > 0 && (
+                  <button type="button" className="secondary" disabled={fetching} aria-expanded={importing} onClick={() => setImporting((v) => !v)}>
+                    <IconFolderOpen size={16} /> {t("importPicker.open", { count: importFiles.length })}
+                  </button>
+                )}
+                <button type="button" className={online || importSuggestions.length ? "secondary" : "primary"} disabled={fetching} onClick={() => input.current?.click()}>
                   {t("actEntry.chooseFile")}
                 </button>
               </div>
+              {importing && (
+                <ImportPicker files={importFiles} suggestions={importSuggestions} busy={fetching} hint={t("actEntry.importHint")} onPick={(path) => void chooseImport(path)} onCancel={() => setImporting(false)} />
+              )}
               <p className="hint">{t(sourceId || proposal ? "actEntry.dropHintShort" : "actEntry.dropHint")}</p>
-              {fetching && <p role="status">{t("actEntry.downloading")}</p>}
+              {fetching && <p role="status">{t("actEntry.loadingImage")}</p>}
               {error && step === "form" && <p className="error">{error}</p>}
             </div>
         </ImagePane>
@@ -517,6 +570,7 @@ export function ActEntryScreen({
                 <IconCheck size={20} aria-hidden="true" /> {t(form.census ? "census.saved" : "actEntry.saved")}
               </h2>
               <p>{t("actEntry.savedHint")}</p>
+              {saved.importFileKept && <p className="hint">{t("importPicker.kept")}</p>}
               <div className="act-actions plain">
                 {saved.personId && (
                   <button type="button" className="primary" onClick={() => onOpenPerson(saved.personId!)}>

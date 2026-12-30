@@ -3,7 +3,7 @@
  *
  *   GET  /start?sourceId=   de quoi ouvrir l'écran sur un acte de l'arbre : sa source, ses
  *                           images, et ce que l'arbre en sait déjà (type, date, personnes)
- *   POST /file    {data}    un nouveau fichier : est-il lisible, et déjà dans l'arbre ?
+ *   POST /file    {data | importPath}   un nouveau fichier : est-il lisible, et déjà dans l'arbre ?
  *   POST /fetch   {url}     l'image à cette adresse directe, téléchargée pour la page : {fileName, mimeType, data}.
  *                           Rien n'est rangé ; un site qui refuse n'est pas contourné (media/remote-image.ts)
  *   POST /suggest {type, date, people}   personnes de l'arbre ressemblantes, par clé
@@ -12,6 +12,9 @@
  *                           {personId, sourceId, revisionId}. Refusé si un choix manque
  *                           (act_choices), et si la liste n'est plus celle qui a été
  *                           montrée (act_changed, avec la nouvelle).
+ *                           file : {data, fileName}, ou {importPath} pour un fichier du dossier
+ *                           d'import, qui le quitte une fois rangé (importFileKept s'il y reste
+ *                           parce que le serveur n'a pas pu l'effacer)
  *
  * L'annulation est celle de l'historique : POST /api/revisions/:id/undo.
  * La saisie elle-même est décrite dans acts/entry.ts, ses règles dans acts/apply.ts.
@@ -38,6 +41,7 @@ import { edit, Invalid, text, type Body } from "./edit.ts";
 import { parentFamilies, roles, type FamilyRow } from "./family.ts";
 import { insideFolder } from "../backup/service.ts";
 import { convertFirst, decodeUpload, documentType, MAX_SOURCE_IMAGE_BYTES, preconvertedPages, sourceImages, storeSourceImage } from "./media.ts";
+import { clearImportFile, readImportFile } from "./media-import.ts";
 import { readPreferences } from "./preferences.ts";
 
 type Row = Record<string, unknown>;
@@ -115,7 +119,7 @@ function knownAct(db: DatabaseSync, sourceId: string) {
 }
 
 export const actEntryRoutes =
-  (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
+  (store: Store, mediaDir: string, importDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
     const repeated = new RepeatedEntries();
     app.get<{ Querystring: { sourceId?: string } }>("/start", async (request, reply) => {
@@ -149,7 +153,8 @@ export const actEntryRoutes =
     app.post("/file", { bodyLimit: UPLOAD_LIMIT }, async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return reply;
       try {
-        const data = decodeUpload((request.body as Body | undefined)?.data, MAX_SOURCE_IMAGE_BYTES);
+        const body = (request.body ?? {}) as Body;
+        const data = body.importPath ? readImportFile(importDir, body.importPath).data : decodeUpload(body.data, MAX_SOURCE_IMAGE_BYTES);
         const type = documentType(data);
         if (!type) throw new Invalid("not_document");
         const known = store.realDb
@@ -216,9 +221,12 @@ export const actEntryRoutes =
         const body = (request.body ?? {}) as Body;
         const entry = readEntry(body, prefs);
         // Le fichier d'abord : illisible, rien ne doit être enregistré.
-        const upload = await readUpload(images, body, entry);
-        // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const hash = RepeatedEntries.hash(body);
+        // Déjà enregistré (demande renvoyée) : un fichier d'import a pu quitter son dossier depuis.
+        const done = repeated.find(store.realDb, request.user!.id, hash);
+        if (done) return done;
+        const upload = await readUpload(images, importDir, body, entry);
+        // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const already = repeated.find(store.realDb, request.user!.id, hash);
         if (already) return already;
         const preview = previewAct(store.realDb, entry, prefs);
@@ -235,8 +243,11 @@ export const actEntryRoutes =
           },
           { kind: "edit", summary: revisionSummary(entry) },
         );
-        if (result && typeof result === "object" && "sourceId" in result) repeated.keep(store.realDb, request.user!.id, hash, result);
-        return result;
+        if (!result || typeof result !== "object" || !("sourceId" in result)) return result;
+        const kept = upload?.importPath && !clearImportFile(store.realDb, importDir, upload.importPath);
+        const answer = kept ? { ...result, importFileKept: true } : result;
+        repeated.keep(store.realDb, request.user!.id, hash, answer);
+        return answer;
       } catch (error) {
         return refuse(reply, error);
       }
@@ -248,17 +259,20 @@ interface Upload {
   type: { mime: string; ext: string };
   name: string;
   pages: ReturnType<typeof preconvertedPages>;
+  /** Fichier du dossier d'import : à en retirer une fois rangé. */
+  importPath: string | null;
 }
 /** Le nouveau fichier envoyé avec la saisie, lu et converti ; null s'il n'y en a pas. */
-export async function readUpload(images: ImageJobs, body: Body, entry: { newSource: Body | null; mediaId: string | null }): Promise<Upload | null> {
+export async function readUpload(images: ImageJobs, importDir: string, body: Body, entry: { newSource: Body | null; mediaId: string | null }): Promise<Upload | null> {
   const file = body.file && typeof body.file === "object" ? (body.file as Body) : null;
   if (!file) return null;
   // Un acte déjà dans l'arbre peut aussi recevoir l'image qui lui manquait.
   if (entry.mediaId) throw new Invalid();
-  const data = decodeUpload(file.data, MAX_SOURCE_IMAGE_BYTES);
+  const importPath = text(file.importPath, 500);
+  const { data, name } = importPath ? readImportFile(importDir, importPath) : { data: decodeUpload(file.data, MAX_SOURCE_IMAGE_BYTES), name: text(file.fileName, 300) ?? "" };
   const type = documentType(data);
   if (!type) throw new Invalid("not_document");
-  return { data, type, name: text(file.fileName, 300) ?? "", pages: preconvertedPages(await convertFirst(images, data)) };
+  return { data, type, name, pages: preconvertedPages(await convertFirst(images, data)), importPath };
 }
 /** Range l'image avec sa source : le nouveau fichier, ou une image de l'arbre reprise. */
 export function storeImage(db: DatabaseSync, mediaDir: string, sourceId: string, upload: Upload | null, mediaId: string | null): void {

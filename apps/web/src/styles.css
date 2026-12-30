@@ -251,10 +251,14 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
   .record-family { border-left: 1px solid var(--border); padding-left: 24px; }
 }
 
-/* Petit arbre de la famille proche : les traits relient chaque couple au crochet de ses enfants. */
-.family-mini { margin: 10px 0 4px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
-.family-mini > summary { cursor: pointer; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.mini-tree { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+/* Petit arbre de la famille proche, collé en bas à droite de la fiche : les traits relient chaque couple au crochet de ses enfants. */
+.family-mini {
+  position: sticky; bottom: 12px; z-index: 5; align-self: flex-end; box-sizing: border-box; max-width: min(440px, 100%); max-height: min(50vh, 420px); overflow-y: auto;
+  margin-top: 12px; padding: 0 12px; border: 1px solid var(--text-muted); border-radius: var(--radius); background: var(--surface-muted); box-shadow: 0 4px 16px rgb(15 23 42 / 18%);
+}
+.family-mini[open] { padding-bottom: 10px; }
+.family-mini > summary { position: sticky; top: 0; z-index: 1; padding: 8px 0; background: var(--surface-muted); cursor: pointer; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.mini-tree { display: flex; flex-direction: column; align-items: center; padding: 2px; }
 .mini-level { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px 24px; max-width: 100%; }
 .mini-unions { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); align-self: stretch; }
 .mini-group { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; }
@@ -271,8 +275,7 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
   border: 1px solid var(--border); border-left: 4px solid var(--text-muted); border-radius: 6px; background: var(--surface); color: var(--text);
 }
 button.mini-box { cursor: pointer; }
-button.mini-box:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
-button.mini-box:disabled { cursor: not-allowed; opacity: 0.6; }
+button.mini-box:hover { border-color: var(--accent); background: var(--accent-soft); }
 .mini-box.sex-M { border-left-color: #3b82f6; }
 .mini-box.sex-F { border-left-color: #ec4899; }
 .mini-box.current { font-weight: 600; box-shadow: 0 0 0 2px var(--accent); }
@@ -1389,7 +1392,7 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 /* Choisir une image déjà dans l'arbre pour un acte (MediaPicker). */
 .media-picker { margin: 8px 0; padding: 10px; grid-column: 1 / -1; }
 .media-picker-head { display: flex; justify-content: space-between; align-items: center; }
-.media-picker-search { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; }
+label.media-picker-search { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 6px 0 10px; }
 .media-picker-search input { flex: 1; }
 .media-picker-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: 420px; overflow-y: auto; }
 .media-picker-item { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; padding: 4px; background: none; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
@@ -1398,6 +1401,17 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .media-picker-item img { max-width: 100%; max-height: 100px; object-fit: contain; }
 .media-picker-caption { font-size: 0.85em; word-break: break-word; }
 .media-picker-choose { font-size: 0.8em; color: var(--accent-text); }
+/* Dossier d'import : une ligne par fichier (sans vignette). */
+.import-picker { text-align: left; }
+.import-picker-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 320px; overflow-y: auto; }
+.import-picker-list li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.import-picker-list li.suggested { background: var(--accent-soft); }
+.import-picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.9em; }
+.import-picker-name .hint { display: block; }
+.act-drop .import-picker { width: 100%; box-sizing: border-box; }
+.act-import { width: 100%; max-width: 480px; box-sizing: border-box; padding: 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
+.act-import ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.act-import li { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; overflow-wrap: anywhere; }
 
 /* Recherches et Corrections : liste ou tableau par statut (taskViews.tsx). */
 .layout-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-left: auto; }
@@ -1861,9 +1875,9 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .act-image-frame.zoomed:active { cursor: grabbing; }
 .act-image-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .act-image-frame img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; }
-.act-image-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; touch-action: auto; cursor: default; overflow: auto; }
+.act-image-none { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px; padding: 16px; text-align: center; touch-action: auto; cursor: default; overflow: auto; }
 .act-image-none a { display: inline-flex; align-items: center; gap: 6px; }
-.act-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; box-sizing: border-box; padding: 16px; border: 2px dashed var(--border); border-radius: var(--radius); }
+.act-drop { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 16px; border: 2px dashed var(--border); border-radius: var(--radius); }
 .act-drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .act-drop p { margin: 0; max-width: 420px; }
 .act-drop a.primary { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 500; text-decoration: none; }

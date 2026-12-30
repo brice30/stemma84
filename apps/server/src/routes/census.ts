@@ -35,6 +35,7 @@ import { currentRevisionId, exists } from "../tree/write.ts";
 import { Changed, placeLabel, readUpload, refuse, storeImage, UPLOAD_LIMIT } from "./act-entry.ts";
 import { edit, Invalid, text, type Body } from "./edit.ts";
 import { viewNumbers } from "./media.ts";
+import { clearImportFile } from "./media-import.ts";
 import { readPreferences } from "./preferences.ts";
 
 type Row = Record<string, unknown>;
@@ -128,7 +129,7 @@ function pageInTree(db: DatabaseSync, body: Body) {
 }
 
 export const censusRoutes =
-  (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
+  (store: Store, mediaDir: string, importDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
     const repeated = new RepeatedEntries();
     /** L'arbre à lire : pour l'IA, sans les vivants ni les données privées. */
@@ -237,9 +238,12 @@ export const censusRoutes =
         const body = (request.body ?? {}) as Body;
         const entry = readHousehold(body, prefs);
         const proposalId = text(body.proposalId, 100);
-        const upload = await readUpload(images, body, entry);
-        // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const hash = RepeatedEntries.hash(body);
+        // Déjà enregistré (demande renvoyée) : un fichier d'import a pu quitter son dossier depuis.
+        const done = repeated.find(store.realDb, request.user!.id, hash);
+        if (done) return done;
+        const upload = await readUpload(images, importDir, body, entry);
+        // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const already = repeated.find(store.realDb, request.user!.id, hash);
         if (already) return already;
         const proposal = proposalId ? (store.realDb.prepare("SELECT id, summary, status FROM proposals WHERE id = ? AND operation = 'enter_census'").get(proposalId) as Row | undefined) : undefined;
@@ -264,8 +268,11 @@ export const censusRoutes =
           },
           { kind: proposal ? "proposal" : "edit", summary: householdSummary(entry) },
         );
-        if (result && typeof result === "object" && "sourceId" in result) repeated.keep(store.realDb, request.user!.id, hash, result);
-        return result;
+        if (!result || typeof result !== "object" || !("sourceId" in result)) return result;
+        const kept = upload?.importPath && !clearImportFile(store.realDb, importDir, upload.importPath);
+        const answer = kept ? { ...result, importFileKept: true } : result;
+        repeated.keep(store.realDb, request.user!.id, hash, answer);
+        return answer;
       } catch (error) {
         return refuse(reply, error);
       }

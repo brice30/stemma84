@@ -19,7 +19,7 @@ The record opens **for reading**, in two columns (one on a narrow screen):
 - **on the left**, the person's life: their events, one line each (type, date, place, and on the right the number of sources), then their sources and notes;
 - **on the right**, their family: parents, brothers and sisters, then each union with the spouse, the couple's events and the children (→).
 
-Below the identity, the **Close family** box shows a small tree: the parents, the person among their siblings, their spouses and their children. A click opens the relative's record without changing screen, and Edit mode stays on. While a form is open, it must first be saved or cancelled. Click the box's title to fold it; the choice is kept on the device.
+At the bottom right of the record, the **Close family** box stays in view as you scroll and shows a small tree: the parents, the person among their siblings, their spouses and their children. A click opens the relative's record without changing screen, and Edit mode stays on. It disappears while a form is open, so that nothing you typed is lost. Click the box's title to fold it; the choice is kept on the device. On a phone, it is folded at first.
 
 The person's **research to do** has its own box, below the identity and above the two columns, so as not to be confused with the notes.
 
@@ -332,6 +332,8 @@ In a source's record, **Add images** attaches the photo or scan of the record: J
 
 **An image already in the tree.** **Choose from media** opens the media library as thumbnails, with a search in the file name, the record's title, the people and the view. **Choose** stores the image in the record: it stays in its own, and a copy is filed in this one under its name, as for a page carrying several records. The images of the record itself are not offered.
 
+**An image from the import folder.** **Import folder**, next to it (on a source, on an event in Edit mode and in a new event's form), lists the images copied into that folder on the server, with a search. Those whose name points to this record come first, with the reason. **Choose** files the image in the record, then removes it from the folder. An account limited to a branch has no access to it.
+
 **TIFF and BMP converted to JPEG.** Stemma84 checks the format of each image when filing it. A TIFF or BMP is converted to JPEG, at full resolution and quality 90: the difference cannot be seen, and the file is 5 to 10 times lighter. It is then shown everywhere (thumbnail, viewer, transcription, annotations) and Claude can read it. A multi-page TIFF becomes one image per page, in order. The original is not kept: the quality copy stays at the archives, at the permalink's address. An unreadable file (damaged, or a rare variant of the format) is refused with a message. This applies to every way in: adding from a record, attaching a folder, the import folder, Claude's proposals. PDF stays PDF.
 
 The name follows the source: if its title is recomputed (a person renamed, a citation corrected) or if its call number or view changes, its images are renamed at once. The original name does not change. An image is not renamed when its source is cited by unrelated events, nor when the same file serves another source.
@@ -466,13 +468,14 @@ Enter the year (or date), the town and the address, then **one line per person**
 
 A household proposed by the AI opens beside the image of the list. If it is not in the tree yet:
 
+- **It is already in the import folder**: Stemma84 suggests the file from its name, either the same as the image in the link (`FRAD030_135_1886_6M239_0015.jpg`), or the same call number, view and year, or the surname and a given name of the people. **This is the file** shows it; **Other image** sets it aside. **Import folder** lists all the files, with a search. When you save, the image is filed with the record and leaves the import folder; it stays there if an AI proposal is waiting for it for another record.
 - **The same page was already used** for another household (same repository, call number, view, year and town): it is shown by itself, and will be filed with this household too. **Other image** sets it aside if it is not the right one.
 - **The link leads to the image itself** (JPEG file, PDF, IIIF address): **Download the image** gets it in one click.
 - **Otherwise**, **View the page at the archives** opens it in another tab. Many sites, including the Gard archives, refuse automatic downloads and do not allow their pages to be shown inside another; Stemma84 does not work around this. Download the image on the site and drop it on the page, or copy it (the image, its direct address, or a screenshot with Windows + Shift + S) then click **Paste** or press Ctrl + V.
 
 The image is filed with the census when you save. Once shown, the arrow above it saves it on your device.
 
-Pasting an image and opening the link also work for other records without an image.
+Taking a file from the import folder, pasting an image and opening the link also work for other records without an image.
 
 ### Comparing with the previous census
 

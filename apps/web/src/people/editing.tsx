@@ -5,12 +5,14 @@
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { useFileDrop } from "../sources/fileDrop.ts";
-import { IconLibraryPhoto, IconCheck, IconChevronDown, IconChevronRight, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
+import { IconFolderOpen, IconLibraryPhoto, IconCheck, IconChevronDown, IconChevronRight, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
+import { ImportPicker } from "../media/ImportPicker.tsx";
+import { useImportFiles, useImportSuggestions } from "../media/importFiles.ts";
 import { parseDateInput, suggestSourceTitle, type ComputedAge } from "@stemma84/core";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { ACCEPTED_TYPES, MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, yearText } from "../i18n.ts";
 import { NoteField } from "../notes/NoteText.tsx";
 import { noteSource } from "../notes/format.ts";
@@ -709,6 +711,11 @@ export function EventForm({
   const [files, setFiles] = useState<File[]>([]);
   // Images déjà dans l'arbre, choisies pour l'acte (rangées aussi dans sa source à l'enregistrement).
   const [picked, setPicked] = useState<string[]>([]);
+  /** Fichiers choisis dans le dossier d'import, rangés à l'enregistrement. */
+  const [imported, setImported] = useState<string[]>([]);
+  const [importing, setImporting] = useState(false);
+  const importFiles = useImportFiles(importing);
+  const importSuggestions = useImportSuggestions(importFiles, { date: v.date, people: actSourceTitle(v.type, people) });
   const [picking, setPicking] = useState(false);
   const fileDrop = useFileDrop(!event, (dropped) => setFiles((old) => [...old, ...dropped]));
   // Nouvel événement : l'état de recherche proposé est celui des préférences, pour que le formulaire montre ce qui sera enregistré.
@@ -788,7 +795,7 @@ export function EventForm({
       let eventId = event?.id;
       if (event) await api("PATCH", `/api/events/${event.id}`, body);
       else eventId = (await api<{ id: string }>("POST", "/api/events", { ...owner, ...body })).id;
-      if ((files.length === 0 && picked.length === 0) || !eventId) return;
+      if ((files.length === 0 && picked.length === 0 && imported.length === 0) || !eventId) return;
       // L'événement est enregistré : un fichier refusé ne doit pas le faire saisir une seconde fois.
       const title = actSourceTitle(v.type, people) || typeName(v.type);
       const draft = { ...emptySource(title, KIND_OF_EVENT[v.type] ?? "civil"), documentDate: v.date };
@@ -809,6 +816,13 @@ export function EventForm({
           failed.push(errorText(err));
         }
       }
+      for (const file of imported) {
+        try {
+          await api("POST", "/api/media/import/attach", { file, sourceId });
+        } catch (err) {
+          failed.push(`${file} : ${errorText(err)}`);
+        }
+      }
       if (failed.length > 0) alert(`${t("edit.actFilesFailed")}\n${failed.join("\n")}`);
     });
   };
@@ -824,7 +838,7 @@ export function EventForm({
     e.preventDefault();
     e.currentTarget.requestSubmit(saveNextButton.current);
   };
-  const dirty = JSON.stringify(v) !== JSON.stringify(initial) || files.length > 0 || picked.length > 0;
+  const dirty = JSON.stringify(v) !== JSON.stringify(initial) || files.length > 0 || picked.length > 0 || imported.length > 0;
 
   // Âge écrit dans l'acte ; l'âge calculé d'après la naissance est donné en exemple.
   const computedFor = (role: "person" | "husband" | "wife") => {
@@ -888,7 +902,21 @@ export function EventForm({
             <input type="file" multiple accept={ACCEPTED_TYPES} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
             <button type="button" className="secondary small" onClick={() => setPicking((p) => !p)} title={t("picker.openHint")}>
               <IconLibraryPhoto size={14} /> {t("picker.open")}
-            </button>
+            </button>{" "}
+            {!isLimitedToBranch() && (
+              <button type="button" className="secondary small" onClick={() => setImporting((p) => !p)} aria-expanded={importing}>
+                <IconFolderOpen size={14} /> {t("importPicker.openPlain")}
+              </button>
+            )}
+            {imported.length > 0 && (
+              <span className="hint">
+                {" "}
+                {imported.join(", ")}{" "}
+                <button type="button" className="link" onClick={() => setImported([])}>
+                  {t("picker.clear")}
+                </button>
+              </span>
+            )}
             {picked.length > 0 && (
               <span className="hint">
                 {" "}
@@ -899,6 +927,19 @@ export function EventForm({
               </span>
             )}
           </Field>
+        )}
+        {!event && importing && (
+          <ImportPicker
+            files={importFiles}
+            suggestions={importSuggestions}
+            busy={false}
+            hint={t("importPicker.hintLater")}
+            onPick={(file) => {
+              setImported((p) => (p.includes(file) ? p : [...p, file]));
+              setImporting(false);
+            }}
+            onCancel={() => setImporting(false)}
+          />
         )}
         {!event && picking && (
           <MediaPicker

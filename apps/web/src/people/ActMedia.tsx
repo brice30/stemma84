@@ -11,10 +11,12 @@
  * à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
  */
 import { useRef, useState } from "react";
-import { IconFile, IconFileTypePdf, IconLibraryPhoto, IconPhotoPlus, IconTrash } from "@tabler/icons-react";
+import { IconFile, IconFileTypePdf, IconFolderOpen, IconLibraryPhoto, IconPhotoPlus, IconTrash } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
+import { ImportPicker } from "../media/ImportPicker.tsx";
+import { useImportFiles, useImportSuggestions } from "../media/importFiles.ts";
 import { useImageRemoval } from "../media/DeleteMedia.tsx";
-import { api } from "../api.ts";
+import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
 import { emptySource, sourceBody } from "../sources/forms.tsx";
 import { ACCEPTED_TYPES, MAX_BYTES, Viewer, fileUrl, formatNotices, opensAsFile, readAsDataUrl, thumbUrl, type SourceImage } from "../sources/SourceImages.tsx";
@@ -68,6 +70,10 @@ export function ActMedia({
   const removal = useImageRemoval(onChanged);
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
+  const [importing, setImporting] = useState(false);
+  // Lu seulement à l'ouverture : la fiche a un bloc comme celui-ci par événement.
+  const importFiles = useImportFiles(canAdd && importing);
+  const importSuggestions = useImportSuggestions(importFiles, { date: documentDate, people: newSourceTitle });
   // En mode Modifier : glisser une image pour changer sa place, ou la poser sur une autre source de l'événement.
   const drag = useImageDrag(
     all.map((i) => ({ id: i.id, sourceId: i.sourceId })),
@@ -88,16 +94,21 @@ export function ActMedia({
     const draft = { ...emptySource(newSourceTitle, newSourceKind), documentDate };
     return (await api<{ sourceId: string }>("POST", "/api/citations", { eventId, newSource: await sourceBody(draft) })).sourceId;
   };
-  /** Une image déjà dans l'arbre, rangée aussi dans l'acte. */
-  const pick = async (mediaId: string) => {
+  /** Range dans l'acte une image déjà dans l'arbre, ou un fichier du dossier d'import (qui le quitte). */
+  const pick = async (image: { mediaId: string } | { importFile: string }) => {
     removal.clear();
     setError("");
     setNotice("");
     try {
       const sourceId = await targetSource();
       setBusy(t("picker.attaching"));
-      await api("POST", `/api/sources/${sourceId}/images/reuse`, { mediaId });
+      if ("mediaId" in image) await api("POST", `/api/sources/${sourceId}/images/reuse`, image);
+      else {
+        const answer = await api<{ notice?: string; importFileKept?: boolean }>("POST", "/api/media/import/attach", { file: image.importFile, sourceId });
+        setNotice([formatNotices([{ name: image.importFile, notice: answer.notice }]), answer.importFileKept ? t("importPicker.kept") : ""].filter(Boolean).join("\n"));
+      }
       setPicking(false);
+      setImporting(false);
     } catch (e) {
       setError(errorText(e));
     }
@@ -219,12 +230,20 @@ export function ActMedia({
           <button type="button" className="add-button small" onClick={() => setPicking((v) => !v)} disabled={Boolean(busy)} title={t("picker.openHint")}>
             <IconLibraryPhoto size={14} /> {t("picker.open")}
           </button>
+          {!isLimitedToBranch() && (
+            <button type="button" className="add-button small" onClick={() => setImporting((v) => !v)} disabled={Boolean(busy)} aria-expanded={importing}>
+              <IconFolderOpen size={14} /> {t("importPicker.openPlain")}
+            </button>
+          )}
           <span className="hint">{t(unique.length === 0 ? "act.addHintNew" : "act.addHint")}</span>
         </div>
       )}
       {!canAdd && canEdit && <span className="hint">{busy || t("act.dropHint")}</span>}
       {canAdd && picking && (
-        <MediaPicker excludeSourceId={unique.length === 1 ? unique[0]!.sourceId : undefined} busy={Boolean(busy)} onPick={(id) => void pick(id)} onCancel={() => setPicking(false)} />
+        <MediaPicker excludeSourceId={unique.length === 1 ? unique[0]!.sourceId : undefined} busy={Boolean(busy)} onPick={(mediaId) => void pick({ mediaId })} onCancel={() => setPicking(false)} />
+      )}
+      {canAdd && importing && (
+        <ImportPicker files={importFiles} suggestions={importSuggestions} busy={Boolean(busy)} hint={t("importPicker.hint")} onPick={(importFile) => void pick({ importFile })} onCancel={() => setImporting(false)} />
       )}
       {error && <p className="error pre">{error}</p>}
       {notice && <p className="notice pre">{notice}</p>}

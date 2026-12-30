@@ -3,6 +3,9 @@
  * l'utilisateur sur le serveur (dossier « import » à côté des médias, voir
  * docs/ia-mcp.md), que l'assistant IA propose de rattacher aux sources.
  *
+ *   GET  /api/media/import?names=1
+ *                       tous les fichiers, sans ce que Stemma84 lit dans leur nom : pour en
+ *                       choisir un dans l'application (propriétaire, éditeurs, jetons)
  *   GET  /api/media/import?offset=&limit=
  *                       les fichiers du dossier, avec leur chemin, leur taille,
  *                       leur date et ce que Stemma84 lit dans leur nom
@@ -183,12 +186,50 @@ export function cleanImportPath(relative: unknown): string {
 }
 
 /** Chemin complet d'un fichier du dossier d'import, ou erreur s'il sort du dossier. */
-function importPath(importDir: string, relative: unknown): string {
+export function importPath(importDir: string, relative: unknown): string {
   const value = cleanImportPath(relative);
   try {
     return insideFolder(importDir, value);
   } catch {
     throw new Invalid("import_path_invalid");
+  }
+}
+
+/** Fichiers pour lesquels une proposition de rattachement attend déjà une décision. */
+function proposedFiles(db: DatabaseSync): Set<string> {
+  const rows = db.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[];
+  return new Set(
+    rows.flatMap((r) => {
+      try {
+        const body = JSON.parse(r.body) as Record<string, unknown>;
+        const names = Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)];
+        return names.map((name) => cleanImportPath(name));
+      } catch {
+        return [];
+      }
+    }),
+  );
+}
+
+/** Lit un fichier du dossier d'import choisi par l'utilisateur. */
+export function readImportFile(importDir: string, relative: unknown): { data: Buffer; name: string } {
+  const file = importPath(importDir, relative);
+  if (!existsSync(file) || !statSync(file).isFile()) throw new Invalid("import_file_missing");
+  if (statSync(file).size > MAX_SOURCE_IMAGE_BYTES) throw new Invalid("too_large");
+  return { data: readFileSync(file), name: path.basename(file) };
+}
+
+/**
+ * Le fichier est rangé dans l'arbre : il quitte le dossier d'import, sauf si une proposition de
+ * rattachement l'attend encore pour un autre acte. Faux si le serveur n'a pas pu l'effacer.
+ */
+export function clearImportFile(db: DatabaseSync, importDir: string, relative: unknown): boolean {
+  if (proposedFiles(db).has(cleanImportPath(relative))) return true;
+  try {
+    unlinkSync(importPath(importDir, relative));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -219,28 +260,16 @@ export const mediaImportRoutes =
   async (app) => {
     prepareImportDir(importDir);
 
-    app.get<{ Querystring: { offset?: string; limit?: string } }>("/", async (request, reply) => {
+    app.get<{ Querystring: { offset?: string; limit?: string; names?: string } }>("/", async (request, reply) => {
       if (!request.tokenScope && !requireRole(request, reply, "owner", "editor")) return;
       if (request.user?.role === "reader") return reply.code(403).send({ error: "forbidden" });
       const offset = Math.max(0, Number(request.query.offset ?? 0) || 0);
       const limit = Math.min(500, Math.max(1, Number(request.query.limit ?? 200) || 200));
       const files = listImportFiles(importDir);
+      const proposed = proposedFiles(store.realDb);
+      if (request.query.names === "1") return { folder: "import", total: files.length, offset: 0, files: files.map((f) => ({ ...f, proposed: proposed.has(f.path) })) };
       const page = files.slice(offset, offset + limit);
       const matches = page.length ? matchMediaFiles(store.db, page) : [];
-      // Fichiers pour lesquels une proposition de rattachement attend déjà une décision.
-      const proposed = new Set(
-        (store.realDb.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[]).flatMap(
-          (r) => {
-            try {
-              const body = JSON.parse(r.body) as Record<string, unknown>;
-              const names = Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)];
-              return names.map((name) => cleanImportPath(name));
-            } catch {
-              return [];
-            }
-          },
-        ),
-      );
       return {
         folder: "import",
         total: files.length,

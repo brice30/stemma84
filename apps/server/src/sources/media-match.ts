@@ -23,8 +23,8 @@
  * Rien n'est modifié ici : l'utilisateur valide, puis l'écran envoie les fichiers.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { DOCUMENT_WORDS, fold, readMediaFileName } from "@stemma84/core";
-import { compact, existingSourceFinder, viewMatches, type ExistingSource } from "./existing.ts";
+import { DOCUMENT_WORDS, fold, readMediaFileName, viewMatches } from "@stemma84/core";
+import { compact, existingSourceFinder, type ExistingSource } from "./existing.ts";
 
 export interface FileToMatch {
   /** Chemin relatif dans le dossier choisi (« naissances/AD30/x.jpg »). */

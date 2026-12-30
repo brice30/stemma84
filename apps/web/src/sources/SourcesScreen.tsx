@@ -460,6 +460,9 @@ function SourceView({
         imageOrder={source.imageOrder ?? null}
         pageSuggestions={source.pageSuggestions ?? []}
         callNumber={source.callNumber}
+        view={source.view}
+        url={source.url}
+        date={source.documentDateText}
         onOpenSource={onOpenSource}
         transcription={source.transcription}
         canEdit={canEdit}

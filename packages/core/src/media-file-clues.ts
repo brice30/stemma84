@@ -178,3 +178,12 @@ export function viewFromFileName(fileName: string | null | undefined): string | 
   const callLike = tokens.some((t) => /[A-Za-z]/.test(t) && /\d/.test(t) && !/^\d{4}$/.test(t));
   return clues.departmentCode || callLike ? clues.view : null;
 }
+
+/** Les vues d'une source : « 71 », « 71, 73 », « 13-18 » ou « 13 à 18 » couvrent les vues dites. */
+export function viewMatches(sourceView: string | null, view: string | null): boolean {
+  if (!sourceView || !view) return true;
+  // Un fichier de deux vues (« 12-13 ») se reconnaît à la première.
+  const n = Number.parseInt(view, 10);
+  const ranges = [...sourceView.matchAll(/(\d+)(?:\s*(?:-|à|a)\s*(\d+))?/g)];
+  return ranges.length === 0 || ranges.some((r) => n >= Number(r[1]) && n <= Number(r[2] ?? r[1]));
+}

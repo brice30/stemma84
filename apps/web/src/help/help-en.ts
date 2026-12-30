@@ -54,7 +54,7 @@ To link the person to their family, open the record and use the **Parents** and 
 - Click an event to **unfold** it: full date, place, details, cited sources. Click again to fold it.
 - The **dot** before an event shows whether it is complete (filled), to complete (orange: hover to see what is missing) or empty.
 - On iPad, **holding the Apple Pencil over a name**, without touching the screen, shows a small card: years, birth, death, parents.
-- **Close family**, below the name: a small tree of the parents, siblings, spouses and children. A click opens the relative's record without leaving the screen, and **Edit** mode stays on. Click the title to fold the box; your choice is kept.
+- **Close family**, at the bottom right: a small tree, always in view as the record scrolls, of the parents, siblings, spouses and children. A click opens the relative's record without leaving the screen, and **Edit** mode stays on. Click the title to fold the box; your choice is kept.
 - Relatives' names open their record; the **Tree** button (or the A key) opens the tree centred on the person.
 - **“Related, degree 6”** on a union: the spouses share an ancestor. Click to see the relationship, the civil and canonical degrees, the inbreeding of the children and both lines. **“Crossing”**: both spouses are related to the main person, but not to each other.
 - **“Twins with…”** above the siblings leads to the other children of the same birth.
@@ -202,14 +202,14 @@ If a source is cited by two events of the same type for different people (two ma
 
 - On a person's record, unfold the Census event, then **Show the household**.
 - To correct a saved household, undo its entry and start again.
-- A household read by the AI opens here from **AI proposals**: compare each line with the image. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
+- A household read by the AI opens here from **AI proposals**: compare each line with the image. If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
   "help.source.title": "A source's record",
   "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.
 
 ## Adding images of the record
 1. First fill in the archive, reference and image number (pencil ✎): they are used to name the file.
 2. Click **Add images** and choose the photos or scans (JPEG, PNG, WebP, TIFF, BMP or PDF, 30 MB at most). A TIFF or BMP is converted to JPEG when it is stored, at full resolution; a multi-page TIFF gives one image per page.
-   **Choose from media** takes an image already in the tree instead (the same page as another record, for example): search it by file name, record, person or view, then **Choose**. It stays in its record, and a copy is stored in this one under its name. The same button exists on an event in Edit mode and in the new event form.
+   **Choose from media** takes an image already in the tree instead (the same page as another record, for example): search it by file name, record, person or view, then **Choose**. It stays in its record, and a copy is stored in this one under its name. **Import folder** takes an image you copied into that folder on the server; it leaves the folder once filed. The same buttons exist on an event in Edit mode and in the new event form.
 3. The files are copied, renamed and stored automatically in the media folder.
 
 Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, the arrows change image, Esc closes.

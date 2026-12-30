@@ -843,7 +843,6 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           onCancel={cancel}
         />
       )}
-      <FamilyMini record={record} onOpen={onOpen} locked={editing !== null} />
       {record.research.length > 0 && (
         <section className="record-research" aria-labelledby="record-research-title">
           <h2 id="record-research-title">
@@ -1054,6 +1053,8 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       </div>
       {canEdit && !isLimitedToBranch() && <PersonHistory personId={record.id} onOpen={onOpen} onUndone={refresh} />}
       {undoable.bar}
+      {/* En dernier, pour rester collé au bas de l'écran. Un formulaire ouvert : changer de fiche perdrait la saisie. */}
+      {editing === null && <FamilyMini record={record} onOpen={onOpen} />}
     </div>
   );
 }

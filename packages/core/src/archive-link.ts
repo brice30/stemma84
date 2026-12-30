@@ -66,6 +66,33 @@ function fromImageName(stem: string, number: string): ArchiveLinkClues {
   return { callNumber, view: viewOf(number), departmentCode };
 }
 
+/** Paramètres de l'adresse (« ? » et « # »), décodés. */
+function paramsOf(url: URL): Map<string, string> {
+  const params = new Map<string, string>();
+  for (const query of [url.search, url.hash]) {
+    for (const part of query.replace(/^[?#]/, "").split(/[&;]/)) {
+      const at = part.indexOf("=");
+      if (at > 0) params.set(decode(part.slice(0, at)).toLowerCase(), decode(part.slice(at + 1)));
+    }
+  }
+  return params;
+}
+/**
+ * L'image montrée : paramètre « img » ou « image » (la vue affichée, quand la plage s–e donne le début
+ * et la fin du registre), puis « e » (fin de la plage affichée), sinon le dernier nom de l'adresse.
+ */
+function shownImage(raw: string, params: Map<string, string>): RegExpMatchArray | undefined {
+  const named = (key: string) => (params.get(key) ? [...params.get(key)!.matchAll(IMAGE)].at(-1) : undefined);
+  return named("img") ?? named("image") ?? named("e") ?? [...decode(raw).matchAll(IMAGE)].at(-1);
+}
+/** Nom, sans extension, de l'image que montre un lien (« FRAD030_5E1234_0071 »), ou null. */
+export function archiveImageName(url: string | null | undefined): string | null {
+  const raw = (url ?? "").trim();
+  if (!/^https?:\/\//i.test(raw) || !URL.canParse(raw)) return null;
+  const image = shownImage(raw, paramsOf(new URL(raw)));
+  return image ? `${image[1]}_${image[2]}` : null;
+}
+
 /** Cote et vue lues dans un lien, ou null quand il n'en dit rien. */
 export function readArchiveLink(url: string | null | undefined): ArchiveLinkClues | null {
   const raw = (url ?? "").trim();
@@ -76,23 +103,11 @@ export function readArchiveLink(url: string | null | undefined): ArchiveLinkClue
   } catch {
     return null;
   }
-  const params = new Map<string, string>();
-  const readParams = (query: string) => {
-    for (const part of query.replace(/^[?#]/, "").split(/[&;]/)) {
-      const at = part.indexOf("=");
-      if (at > 0) params.set(decode(part.slice(0, at)).toLowerCase(), decode(part.slice(at + 1)));
-    }
-  };
-  readParams(parsed.search);
-  readParams(parsed.hash);
+  const params = paramsOf(parsed);
 
   let found: ArchiveLinkClues = { callNumber: null, view: null, departmentCode: null };
-  // 1. Le nom de l'image montrée : paramètre « img » ou « image » (la vue affichée, quand la plage s–e
-  //    donne le début et la fin du registre), puis « e » (fin de la plage affichée), sinon le dernier nom de l'adresse.
-  const names = [...decode(raw).matchAll(IMAGE)];
-  const named = (key: string) => (params.get(key) ? [...params.get(key)!.matchAll(IMAGE)].at(-1) : undefined);
-  const shown = named("img") ?? named("image") ?? named("e");
-  const image = shown ?? names.at(-1);
+  // 1. Le nom de l'image montrée.
+  const image = shownImage(raw, params);
   if (image) found = fromImageName(image[1]!, image[2]!);
 
   // 2. Les paramètres nommés complètent (ou remplacent, s'ils sont plus sûrs).

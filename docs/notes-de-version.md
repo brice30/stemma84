@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.42.1
+
+- **Dossier d'import** : en vérifiant un recensement ou en saisissant un acte, choisissez l'image parmi les fichiers du dossier d'import du serveur. Stemma84 propose le bon d'après son nom (même image que le lien, ou même cote, même vue et même année) : cliquez sur **C'est ce fichier**. Le même choix existe sur une source, sur un événement et dans le formulaire d'un nouvel événement.
+- **Famille proche** : le petit arbre de la fiche est maintenant un encart en bas à droite, toujours visible quand vous faites défiler. Un clic sur son titre le replie ; sur téléphone, il est replié au départ. Il s'efface pendant la saisie d'un formulaire.
+
 ## 0.42.0
 
 - **Menu Recensements** : tous les foyers recensés de l'arbre, à chercher par nom, commune, adresse ou année, et à déplier d'un clic. En haut, les recensements déjà rangés dont le foyer reste à saisir, et le nombre de foyers lus par l'IA à vérifier.
