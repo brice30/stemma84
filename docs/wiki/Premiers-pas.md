@@ -20,9 +20,13 @@ On peut commencer sur le PC et [le relier à un serveur](Synchroniser-un-portabl
 - **Vous avez déjà un arbre** : exportez-le en GEDCOM depuis votre logiciel, puis **Outils → Import / export GEDCOM**. Voir [Import et export GEDCOM](Import-et-export-GEDCOM).
 - **Vous partez de zéro** : **Individus → Nouvelle personne**, puis ajoutez les parents, conjoints et enfants depuis sa fiche.
 
+![L'écran d'import](../images/fr/gedcom.webp)
+
 ## 4. Choisir l'individu principal
 
 C'est la personne dont on compte les ancêtres, en général vous. Sur l'**Accueil**, tuile **Ancêtres**, cliquez sur **Choisir l'individu principal**. Les numéros Sosa, les générations et le tableau de bord en dépendent.
+
+![Les ancêtres de l'individu principal, en éventail](../images/fr/arbre-eventail.webp)
 
 ## 5. Faire le tour de ce qui a été importé
 
@@ -30,11 +34,17 @@ C'est la personne dont on compte les ancêtres, en général vous. Sur l'**Accue
 2. **Outils → Contrôle des données** signale les dates impossibles et les doublons. Voir [Le contrôle des données](Le-contrôle-des-données).
 3. **Lieux** place les communes sur la carte. Voir [Les lieux et la carte](Les-lieux-et-la-carte).
 
+![Le contrôle des données après un import](../images/fr/controle.webp)
+
 ## 6. Travailler vos sources
 
 1. Sur la fiche d'une personne, cliquez sur **Modifier**, puis ajoutez une source à un événement et déposez l'image de l'acte.
 2. Notez ce qui reste à trouver dans **Suivi → Recherches**. Voir [Les recherches à faire](Les-recherches-à-faire).
 
+![Un acte saisi à côté de son image](../images/fr/saisir-un-acte.webp)
+
 ## 7. Vérifier les sauvegardes
 
 Elles se font seules chaque jour. Gardez-en une copie sur un autre disque, et regardez de temps en temps la tuile **Sauvegarde** de l'accueil. Voir [Les sauvegardes](Les-sauvegardes).
+
+![Les sauvegardes](../images/fr/sauvegardes.webp)

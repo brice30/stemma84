@@ -8,6 +8,8 @@ A tree represents years of research: it must never be lost. It also holds data a
 
 ## Backups
 
+![Settings → Backups](../images/en/sauvegardes.webp)
+
 ### Automatic
 
 - **Every day**, at a time you can set (3 a.m. by default), the server makes a full, consistent copy of the database, even while it is in use (SQLite's `VACUUM INTO` command, which does not block work).
@@ -47,6 +49,8 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 
 ### Accounts
 
+![Settings → Accounts and sharing](../images/en/comptes.webp)
+
 - **At first launch**, the application asks you to create the owner account. There is **no default password**.
 - **Roles**: owner (everything, including settings, accounts and backups), editor (data entry), reader (viewing).
 - **Passwords**: 12 characters minimum, never stored in plain text (salted `scrypt` hash), compared in constant time.
@@ -59,6 +63,8 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 - **Several trees**: accounts and share links exist only in the tree where they were created. Only the owner's account is the same everywhere; changing its password or signing out applies everywhere at once.
 
 ### Signing in
+
+![Settings → Security](../images/en/securite.webp)
 
 - **Sessions** use `HttpOnly`, `Secure`, `SameSite=Strict` cookies, which expire after a period without activity (can be set, 30 days by default with "stay signed in"). The list of signed-in devices is visible and each session can be closed remotely.
 - **Against password guessing**: after 5 failures, a growing wait (one hour at most) for that IP address. The account itself is only closed after 50 failures, all addresses together, so that a stranger cannot keep you out; an address you signed in from less than 90 days ago then stays open. Failures are logged.

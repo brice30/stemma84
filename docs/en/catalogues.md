@@ -6,6 +6,8 @@ Stemma84 distinguishes two things.
 
 ## The tree's dictionaries
 
+![Settings → Dictionaries](../images/en/dictionnaires.webp)
+
 The given names, occupations and archive repositories entered make up the tree's dictionaries. **Settings → Dictionaries** (owner and editors) gathers them so they can be corrected at once:
 
 - **Given names**: each given name used, with the number of people who bear it (men and women) and its other spellings. **Replace everywhere** corrects a given name in every name where it appears ("Jean Batiste" → "Jean Baptiste"), without touching the other given names; the quotation marks of the usual name are kept. Towards a name already used, the two become one. A name the catalogue gives as female, borne by a man (or the reverse), is flagged: often it is the person's sex that is wrong.

@@ -20,9 +20,13 @@ When first opened, Stemma84 asks for a username and a password. There is no defa
 - **You already have a tree**: export it as GEDCOM from your program, then **Tools → GEDCOM import / export**. See [GEDCOM import and export](GEDCOM-import-and-export).
 - **You start from scratch**: **People → New person**, then add the parents, spouses and children from their record.
 
+![The import screen](../images/en/gedcom.webp)
+
 ## 4. Choose the main person
 
 This is the person whose ancestors are counted, usually you. On the **Home** screen, in the **Ancestors** tile, choose the main person. The Sosa (Ahnentafel) numbers, the generations and the dashboard depend on it.
+
+![The main person's ancestors, as a fan](../images/en/arbre-eventail.webp)
 
 ## 5. Go over what was imported
 
@@ -30,11 +34,17 @@ This is the person whose ancestors are counted, usually you. On the **Home** scr
 2. **Tools → Data check** reports impossible dates and duplicates. See [Data checks](Data-checks).
 3. **Places** puts the towns on the map. See [Places and the map](Places-and-the-map).
 
+![The data check after an import](../images/en/controle.webp)
+
 ## 6. Work on your sources
 
 1. On a person's record, click **Edit**, then add a source to an event and drop the image of the record there.
 2. Note what remains to be found in **Follow-up → Research**. See [Research to do](Research-to-do).
 
+![A record entered beside its image](../images/en/saisir-un-acte.webp)
+
 ## 7. Check the backups
 
 They are made by themselves every day. Keep a copy on another disk, and look at the backup tile of the home screen from time to time. See [Backups](Backups).
+
+![Backups](../images/en/sauvegardes.webp)

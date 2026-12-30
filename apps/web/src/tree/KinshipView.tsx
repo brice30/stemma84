@@ -5,27 +5,15 @@
  * sans ancêtre commun, le chemin par les unions (lien par alliance).
  */
 import { useEffect, useState } from "react";
-import { IconArrowDown, IconArrowRight } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowRight, IconTopologyStar3 } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import type { TreePerson } from "./layout.ts";
-import { article, kinshipName } from "./kinshipName.ts";
+import { kinPersonName, kinshipSentence, kinshipUrl, type Kinship } from "./kinship.ts";
 
-interface Kinship {
-  kind: "same" | "blood" | "spouse" | "alliance" | "none";
-  up: number;
-  down: number;
-  half: boolean;
-  ancestors: string[];
-  pathA: string[];
-  pathB: string[];
-  chain: { id: string; link: "parent" | "child" | "spouse" | null }[];
-  people: Record<string, TreePerson>;
-}
-
-const nameOf = (p: TreePerson | undefined) => (p ? [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName") : "");
+const nameOf = kinPersonName;
 
 function KinCard({ person, onOpen, highlight }: { person: TreePerson | undefined; onOpen: (id: string) => void; highlight?: boolean }) {
   if (!person) return null;
@@ -41,7 +29,18 @@ function KinCard({ person, onOpen, highlight }: { person: TreePerson | undefined
   );
 }
 
-export function KinshipView({ rootId, mainId, onOpen }: { rootId: string; mainId: string | null; onOpen: (id: string) => void }) {
+export function KinshipView({
+  rootId,
+  mainId,
+  onOpen,
+  onShowInTree,
+}: {
+  rootId: string;
+  mainId: string | null;
+  onOpen: (id: string) => void;
+  /** Montre le même chemin dans l'affichage complet. */
+  onShowInTree: (a: string, b: string) => void;
+}) {
   const [other, setOther] = useState<{ id: string; label: string } | null>(mainId && mainId !== rootId ? { id: mainId, label: "" } : null);
   const [choosing, setChoosing] = useState(other === null);
   const [result, setResult] = useState<Kinship | null>(null);
@@ -50,7 +49,7 @@ export function KinshipView({ rootId, mainId, onOpen }: { rootId: string; mainId
   useEffect(() => {
     setResult(null);
     if (!other) return;
-    api<Kinship>("GET", `/api/tree/kinship?a=${encodeURIComponent(rootId)}&b=${encodeURIComponent(other.id)}`)
+    api<Kinship>("GET", kinshipUrl(rootId, other.id))
       .then((k) => {
         setResult(k);
         setError("");
@@ -58,19 +57,8 @@ export function KinshipView({ rootId, mainId, onOpen }: { rootId: string; mainId
       .catch((e) => setError(errorText(e)));
   }, [rootId, other]);
 
-  const a = result?.people[rootId];
   const b = other ? result?.people[other.id] : undefined;
-  let sentence = "";
-  if (result && a && b) {
-    if (result.kind === "same") sentence = t("tree.kinSame");
-    else if (result.kind === "spouse") sentence = t("tree.kinSpouse", { a: nameOf(a), b: nameOf(b) });
-    else if (result.kind === "alliance") sentence = t("tree.kinAlliance", { a: nameOf(a), b: nameOf(b) });
-    else if (result.kind === "none") sentence = t("tree.kinNone", { a: nameOf(a), b: nameOf(b) });
-    else {
-      const name = kinshipName(result.up, result.down, result.half, a.sex);
-      sentence = t("tree.kinIs", { a: nameOf(a), rel: `${article(name, a.sex)}${name}`, b: nameOf(b) });
-    }
-  }
+  const sentence = result && other ? kinshipSentence(result, rootId, other.id) : "";
   const linkText = (link: "parent" | "child" | "spouse" | null) => (link ? t(`tree.kinLink.${link}`) : "");
 
   return (
@@ -100,6 +88,11 @@ export function KinshipView({ rootId, mainId, onOpen }: { rootId: string; mainId
       {result && (
         <>
           <p className="kinship-sentence">{sentence}</p>
+          {other && ["blood", "spouse", "alliance"].includes(result.kind) && (
+            <button type="button" className="secondary kinship-show" onClick={() => onShowInTree(rootId, other.id)}>
+              <IconTopologyStar3 size={16} aria-hidden="true" /> {t("tree.relate.show")}
+            </button>
+          )}
           {result.kind === "blood" && (
             <p className="hint">
               {t("tree.kinDegree", { n: result.up + result.down })}

@@ -12,6 +12,8 @@ Le but : emporter l'arbre sur un portable Windows, y travailler sans connexion (
 
 **Application installée en mode « Relié à mon serveur »** : l'adresse du serveur et la connexion habituelle suffisent, et les échanges se font ensuite d'eux-mêmes (voir [application-windows.md](application-windows.md), « Travailler relié au serveur »). L'application se connecte une fois au serveur, y crée la clé décrite ci-dessous, puis referme cette session ; le mot de passe n'est pas conservé en clair. À chaque échange, le serveur donne à ce PC le nom et l'empreinte du mot de passe du compte qui l'a relié, jamais ceux des autres comptes ni la double authentification : la copie s'ouvre ainsi avec la même connexion.
 
+![Réglages → Synchronisation](images/fr/synchroniser.webp)
+
 Le même formulaire existe en mode **Seul sur ce PC**, dans Réglages → Synchronisation ; le compte du PC reste alors séparé et l'échange se lance à la main. On peut aussi relier avec une clé :
 
 1. Sur le **serveur**, le propriétaire ouvre Réglages → Synchronisation → **Portables**, donne un nom au portable et clique sur **Ajouter un portable**.

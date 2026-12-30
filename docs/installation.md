@@ -157,6 +157,8 @@ Si sharp ne peut pas se charger (machine imprévue), ou avec `STEMMA_IMAGE_ENGIN
 
 Ouvrez l'adresse du serveur : l'application demande de créer le **compte propriétaire**. Il n'y a aucun mot de passe par défaut.
 
+![L'accueil, une fois l'arbre importé](images/fr/tableau-de-bord.webp)
+
 ## Plusieurs arbres
 
 Un même conteneur peut contenir plusieurs arbres indépendants : **Réglages → Arbres → Ajouter un arbre**. Rien n'est à changer dans le conteneur ni dans le reverse proxy : le port et l'adresse restent les mêmes, et chaque arbre ajouté est à `https://genealogie.example.org/arbres/<nom>/`.

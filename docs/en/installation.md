@@ -157,6 +157,8 @@ If sharp cannot load (unexpected machine), or with `STEMMA_IMAGE_ENGINE=js`, Ste
 
 Open the server's address: the application asks you to create the **owner account**. There is no default password.
 
+![The home screen, once the tree is imported](../images/en/tableau-de-bord.webp)
+
 ## Several trees
 
 A single container can hold several independent trees: **Settings → Trees → Add a tree**. Nothing needs changing in the container or the reverse proxy: the port and the address stay the same, and each added tree is at `https://genealogy.example.org/arbres/<name>/`.

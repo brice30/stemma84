@@ -4,7 +4,7 @@
 
 *[Accueil en français](Home)*
 
-![The dashboard, with a fictional tree (French interface)](images/tableau-de-bord.jpg)
+![The dashboard, with a fictional tree](../images/en/tableau-de-bord.webp)
 
 ## Where to start
 
@@ -18,7 +18,29 @@
 | work with an AI | [Working with Claude](Working-with-Claude) |
 | know what has changed | [Release notes](Release-notes) |
 
-The same explanations are in the application: the **?** button next to the title of each screen. The language, French or English, is chosen in **Settings → Display**; the screenshots of this wiki show the French interface.
+The same explanations are in the application: the **?** button next to the title of each screen. The language, French or English, is chosen in **Settings → Display**. In the screenshots, the invented tree itself is in French: the data are never translated.
+
+## At a glance
+
+**A person's record**: events, their sources and the family ([more](A-person's-record)).
+
+![A fictional person's record](../images/en/fiche.webp)
+
+**The tree**: ancestors, descendants, fan, whole tree ([more](The-trees)).
+
+![Seven generations as a fan](../images/en/arbre-eventail.webp)
+
+**Entering a record** beside its image ([more](Entering-a-record)).
+
+![A birth record being entered](../images/en/saisir-un-acte.webp)
+
+**Places**: what happened in each town ([more](Places-and-the-map)).
+
+![A fictional place on the map](../images/en/lieux.webp)
+
+**The AI proposes, you decide** ([more](AI-proposals)).
+
+![Proposals to accept or reject](../images/en/propositions.webp)
 
 ## Taking part
 

@@ -130,8 +130,16 @@ En mode **Modifier**, **Écrire une conclusion** note la question, les preuves p
 - **Compact** : toute la descendance d'un ancêtre d'un coup, avec le lien de parenté de chacun ; la liste **Depuis** choisit l'ancêtre de départ.
 - **Affichage complet** : tous les individus de l'arbre, chacun une fois : fratries, conjoints, leurs parents et leurs enfants. Les branches reliées à personne d'autre sont en dessous, les personnes sans aucun lien tout en bas. De loin, chacun est un rectangle de couleur : zoomez pour lire. Chaque union a sa couleur de trait, pour la suivre quand des traits se croisent ; un clic sur une personne épaissit les traits de ses unions et de ses parents. **Trouver quelqu'un dans l'arbre** amène la vue sur une personne.
 - **Éventail** : les ancêtres en cercle, idéal pour 10 générations et plus ; l'ouverture se règle (180°, 240°, 360°).
-- **Parenté** : le lien entre la personne au centre et une autre (« cousin issu de germain »), avec le schéma depuis l'ancêtre commun.
+- **Parenté** : le lien entre la personne au centre et une autre (« cousin issu de germain »), avec le schéma depuis l'ancêtre commun. **Voir dans l'arbre complet** montre le même chemin au milieu de toute la famille.
 - **Frise** : la vie de la personne dans l'ordre, avec son âge et les événements de ses proches.
+
+## Relier deux personnes
+1. Dans l'**affichage complet**, cliquez sur **Relier deux personnes**. Depuis une fiche ouverte à côté de l'arbre, **Relier à…** prend cette personne comme personne 1.
+2. Cliquez sur la personne 1, puis sur la personne 2, ou choisissez-les avec **Trouver quelqu'un dans l'arbre**.
+3. La vue se cadre sur le chemin qui les relie, en traits épais ; le reste s'efface. Le bandeau dit le lien, par le sang ou par alliance.
+4. Un clic sur un nom du bandeau change cette personne, les flèches inversent les deux. La **croix** ou la touche **Échap** quitte.
+
+Pendant le choix, un clic n'ouvre pas la fiche. Une fois les deux personnes choisies, il l'ouvre de nouveau, et le chemin reste affiché. Si deux personnes sont parentes de plusieurs façons, seul le lien le plus proche est montré.
 
 ## Les repères
 - **Plus on zoome, plus la vignette en dit** : dates complètes, lieux, profession, unions, enfants, parents.
@@ -623,6 +631,8 @@ Si une sauvegarde échoue, un bandeau rouge s'affiche en haut de l'application. 
 2. Copiez l'adresse affichée et envoyez-la (courriel, message).
 3. En l'ouvrant, on consulte l'arbre comme un lecteur, sans rien pouvoir modifier.
 4. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
+
+Pour l'essayer vous-même, ouvrez-le dans une fenêtre de **navigation privée**. Dans votre navigateur habituel, Stemma84 vous prévient d'abord : ouvrir le lien vous déconnecte. Pour revenir, cliquez sur **Se connecter à mon compte**, en haut de l'écran.
 
 ## Choisir ce qui est montré
 Au départ, un lecteur ou un lien ne montre que les personnes décédées, sans ce qui est privé : **vous n'y apparaissez donc pas vous-même**. Trois cases, à la création ou plus tard avec **Ce qui est montré**, permettent d'ajouter :

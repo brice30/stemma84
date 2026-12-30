@@ -1,0 +1,79 @@
+/* Site de présentation : couleurs de l'application, titres d'un livre de famille. */
+:root {
+  color-scheme: light dark;
+  --page: #f6f8fa;
+  --surface: #ffffff;
+  --text: #1f2933;
+  --muted: #55647a;
+  --line: #dce3ea;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+  --link: #0f766e;
+  --shadow: 0 18px 50px rgb(15 42 40 / 14%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1419;
+    --surface: #171e25;
+    --text: #e4e9ee;
+    --muted: #9fadbd;
+    --line: #2b3641;
+    --link: #5fd0c2;
+    --shadow: 0 18px 50px rgb(0 0 0 / 45%);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 600; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.5rem, 6.5vw, 4.6rem); max-width: 15ch; }
+h2 { font-size: clamp(1.8rem, 3.8vw, 2.7rem); }
+h3 { margin: 18px 0 4px; font-size: 1.1rem; }
+p { margin: 0; }
+a { color: var(--link); }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px; }
+img { display: block; max-width: 100%; height: auto; }
+
+.bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 28px; padding: 12px max(20px, calc((100vw - 1160px) / 2)); background: color-mix(in srgb, var(--page) 94%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--text); text-decoration: none; }
+.bar nav { display: flex; gap: 22px; margin-left: auto; }
+.bar nav a, .lang { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+.bar nav a:hover, .lang:hover { color: var(--link); }
+
+main { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+.hero { padding: clamp(48px, 9vw, 104px) 0 0; }
+.lead { max-width: 60ch; margin-top: 22px; font-size: 1.2rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 clamp(36px, 6vw, 64px); }
+.button { display: inline-block; padding: 12px 20px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.button:hover { background: #115e59; }
+.button.quiet { background: transparent; color: var(--link); border-color: var(--line); }
+.button.quiet:hover { border-color: var(--link); }
+.shot { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.shot img { width: 100%; }
+.note { margin-top: 18px; font-size: 0.93rem; color: var(--muted); max-width: 75ch; }
+
+.part { padding-top: clamp(80px, 12vw, 144px); }
+.intro { display: grid; grid-template-columns: 5fr 6fr; gap: 20px 56px; align-items: end; margin-bottom: 36px; }
+.intro p { color: var(--muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 36px; }
+.pair p { color: var(--muted); }
+.pair .shot { box-shadow: none; aspect-ratio: 16 / 10; }
+.pair .shot img { height: 100%; object-fit: cover; object-position: top; }
+.card { padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.card h3 { margin: 0; }
+.card .button { margin-top: auto; }
+.card p { margin-bottom: 12px; }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin: 28px 0 0; }
+dl div { padding: 20px 0; border-top: 1px solid var(--line); }
+dt { font-weight: 650; }
+dd { margin: 4px 0 0; color: var(--muted); }
+footer { max-width: 1160px; margin: clamp(80px, 12vw, 144px) auto 0; padding: 28px 20px 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.93rem; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; }
+
+@media (max-width: 760px) {
+  .bar nav { display: none; }
+  .lang { margin-left: auto; }
+  .intro, .pair { grid-template-columns: 1fr; }
+  dl { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

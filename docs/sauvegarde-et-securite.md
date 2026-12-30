@@ -8,6 +8,8 @@ Un arbre représente des années de recherches : il ne doit jamais pouvoir être
 
 ## Sauvegardes
 
+![Réglages → Sauvegardes](images/fr/sauvegardes.webp)
+
 ### Automatiques
 
 - **Chaque jour**, à une heure réglable (3 h par défaut), le serveur fait une copie complète et cohérente de la base, même pendant qu'on s'en sert (commande SQLite `VACUUM INTO`, qui ne bloque pas le travail).
@@ -47,6 +49,8 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 
 ### Comptes
 
+![Réglages → Comptes et partage](images/fr/comptes.webp)
+
 - **Au premier lancement**, l'application demande de créer le compte propriétaire. Il n'existe **aucun mot de passe par défaut**.
 - **Rôles** : propriétaire (tout, y compris réglages, comptes, sauvegardes), éditeur (saisie), lecteur (consultation).
 - **Mots de passe** : 12 caractères minimum, jamais stockés en clair (empreinte `scrypt` avec sel), comparés en temps constant.
@@ -59,6 +63,8 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 - **Plusieurs arbres** : les comptes et les liens de partage n'existent que dans l'arbre où ils ont été créés. Seul le compte du propriétaire est le même partout ; il change de mot de passe ou se déconnecte partout à la fois.
 
 ### Connexion
+
+![Réglages → Sécurité](images/fr/securite.webp)
 
 - **Sessions** dans des cookies `HttpOnly`, `Secure`, `SameSite=Strict`, qui expirent après inactivité (réglable, 30 jours par défaut avec « rester connecté »). La liste des appareils connectés est visible et chaque session peut être fermée à distance.
 - **Contre les essais de mots de passe** : après 5 échecs, attente croissante (une heure au plus) pour cette adresse IP. Le compte lui-même n'est fermé qu'après 50 échecs, toutes adresses confondues, pour qu'un inconnu ne puisse pas vous en priver ; une adresse d'où vous vous êtes connecté depuis moins de 90 jours reste alors ouverte. Les échecs sont journalisés.

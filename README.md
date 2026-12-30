@@ -1,19 +1,103 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="88" alt="">
+
 # Stemma84
 
-> *stemma* : en latin, l'arbre généalogique.
+**La généalogie qui part des actes.**
 
-Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les sources : chaque acte est sourcé, transcrit, rattaché à ses images, et les recherches restant à faire sont suivies comme dans un tableur.
+Logiciel libre et gratuit, installé chez vous : chaque acte est sourcé, transcrit, relié à son image,<br>et ce qui reste à trouver est suivi. *Stemma*, en latin : l'arbre généalogique.
 
-*English: free, self-hosted genealogy software focused on sources, transcriptions and research tracking. See [README.en.md](README.en.md).*
+[![Dernière version](https://img.shields.io/github/v/release/brice30/stemma84?label=version&color=0f766e)](https://github.com/brice30/stemma84/releases/latest)
+[![Vérification](https://github.com/brice30/stemma84/actions/workflows/verification.yml/badge.svg)](https://github.com/brice30/stemma84/actions/workflows/verification.yml)
+[![Licence AGPL v3](https://img.shields.io/badge/licence-AGPL%20v3-0f766e)](LICENSE)
 
-> **État du projet : utilisable, en développement actif (versions 0.x).** Saisie, sources et images, arbre, recherches, partage, sauvegardes, IA et application Windows sont en place. Des changements arrivent à chaque version : gardez les sauvegardes automatiques activées. Ce qui change : [docs/notes-de-version.md](docs/notes-de-version.md).
+[**Site**](https://brice30.github.io/stemma84/) · [**Essayer sur Windows**](https://github.com/brice30/stemma84/releases/latest) · [**Installer sur un serveur**](docs/installation.md) · [**Wiki**](https://github.com/brice30/stemma84/wiki) · [**English**](README.en.md)
 
-## Ce que fait Stemma84
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fr/sombre.webp">
+  <img src="docs/images/fr/arbre.webp" alt="L'arbre d'une famille fictive">
+</picture>
+
+</div>
+
+*Toutes les captures montrent une famille inventée. Cliquez sur une image pour l'agrandir.*
+
+> **Utilisable, en développement actif (versions 0.x).** Des changements arrivent à chaque version : gardez les sauvegardes automatiques activées. Ce qui change : [notes de version](docs/notes-de-version.md).
+
+## Pourquoi Stemma84
+
+- **Vos données restent chez vous** : sur votre PC, votre NAS ou votre serveur. Vous les reprenez quand vous voulez, en GEDCOM, images comprises.
+- **La source d'abord** : on voit d'un coup d'œil ce qui est prouvé, et ce qui ne l'est pas encore.
+- **Fait pour les archives françaises** : calendrier républicain, registres matricules, recensements, cotes et vues lues dans les liens.
+- **L'IA si vous le voulez** : Claude lit les actes et propose ; rien n'entre dans l'arbre sans votre accord.
+
+## Partir de l'acte
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/saisir-un-acte.webp"><img src="docs/images/fr/saisir-un-acte.webp" alt="Saisir un acte"></a><br><strong>Saisir un acte</strong><br>Une seule page à côté de l'image. Les doublons sont évités, tout se vérifie avant d'enregistrer.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/recensement.webp"><img src="docs/images/fr/recensement.webp" alt="Recenser un foyer"></a><br><strong>Recenser un foyer</strong><br>Une ligne par personne, comparée au recensement précédent. Aucun lien de parenté sans votre accord.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/source.webp"><img src="docs/images/fr/source.webp" alt="Garder la preuve"></a><br><strong>Garder la preuve</strong><br>Cote, vue, permalien, images et transcription, avec les témoins reliés à leur fiche.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/presse.webp"><img src="docs/images/fr/presse.webp" alt="Lire la presse"></a><br><strong>Lire la presse</strong><br>Journal, date, page et colonne ; les personnes nommées sont reliées à l'article.</td>
+</tr>
+</table>
+
+## Voir la famille
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/fiche.webp"><img src="docs/images/fr/fiche.webp" alt="La fiche"></a><br><strong>La fiche</strong><br>La famille proche, les événements et leurs sources, les notes.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/arbre-eventail.webp"><img src="docs/images/fr/arbre-eventail.webp" alt="L'éventail"></a><br><strong>L'éventail</strong><br>Et aussi : ascendants, descendants, sablier, arbre compact, affichage complet.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/lieux.webp"><img src="docs/images/fr/lieux.webp" alt="La carte"></a><br><strong>La carte</strong><br>Ce qui s'est passé dans chaque commune, sur OpenStreetMap, l'IGN, l'état-major ou Cassini.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/chronologie.webp"><img src="docs/images/fr/chronologie.webp" alt="La chronologie"></a><br><strong>La chronologie</strong><br>Tous les événements datés, pour une personne, ses ancêtres ou un lieu.</td>
+</tr>
+</table>
+
+## Mener l'enquête
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/recherches.webp"><img src="docs/images/fr/recherches.webp" alt="Les recherches à faire"></a><br><strong>Les recherches à faire</strong><br>En liste ou en tableau, avec priorité, registre et vue estimée.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/feuille-de-route.webp"><img src="docs/images/fr/feuille-de-route.webp" alt="La feuille de route"></a><br><strong>La feuille de route</strong><br>Les mêmes, rangées par dépôt et par registre, à emporter aux archives.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/conclusion.webp"><img src="docs/images/fr/conclusion.webp" alt="Les cas difficiles"></a><br><strong>Les cas difficiles</strong><br>Preuves pour, preuves contre, degré de certitude.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/propositions.webp"><img src="docs/images/fr/propositions.webp" alt="Les propositions de l'IA"></a><br><strong>Les propositions de l'IA</strong><br>Chacune avec l'acte d'où elle vient. Vous acceptez ou vous refusez.</td>
+</tr>
+</table>
+
+## Partager
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/images/fr/recit.webp"><img src="docs/images/fr/recit.webp" alt="Le récit de famille"></a><br><strong>Le récit de famille</strong><br>L'arbre raconté en phrases, avec ses sources, à imprimer ou en PDF.</td>
+<td width="50%" valign="top"><a href="docs/images/fr/comptes.webp"><img src="docs/images/fr/comptes.webp" alt="Des accès choisis"></a><br><strong>Des accès choisis</strong><br>Lecture seule, une seule branche, ou un simple lien. Les personnes vivantes sont masquées au départ.</td>
+</tr>
+</table>
+
+## Installation
+
+| Sur | Comment |
+|---|---|
+| **Un PC Windows** | Télécharger `Stemma84-Setup-….exe` sur la [page des versions](https://github.com/brice30/stemma84/releases/latest). Fonctionne sans Internet, seul ou relié à votre serveur. [Détail](docs/application-windows.md) |
+| **Un NAS Synology, Proxmox, un serveur** | Docker, avec le [docker-compose.yml](docker-compose.yml) du dépôt. [Pas à pas](docs/installation.md) |
+
+Vous avez déjà un arbre dans Heredis, Geneatique ou Gramps ? Exportez-le en GEDCOM et suivez les [premiers pas](https://github.com/brice30/stemma84/wiki/Premiers-pas).
+
+## Tout ce que fait Stemma84
+
+<details>
+<summary><strong>La liste complète des fonctions</strong></summary>
 
 - **Import et export GEDCOM** 5.5.1 et 7.0 ([détail](docs/gedcom.md)), en conservant les balises propres à Heredis et aux autres logiciels ; à l'export, on choisit ce que contient le fichier, images comprises (archive ZIP, ou `.gdz` en 7.0) ; les images d'une archive sont reprises à l'import.
 - **Fiche individu** avec un bandeau qui montre d'un coup d'œil si naissance ou baptême, mariage et décès sont saisis et sourcés, et qui se met à jour immédiatement.
 - **Fusion de doublons** : deux fiches de la même personne mises face à face ; on choisit détail par détail ce qu'on garde, avec deux confirmations, et la fusion s'annule depuis l'historique.
-- **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, affichage complet de tous les individus, lien de parenté nommé ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).
+- **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, affichage complet de tous les individus, lien de parenté nommé, chemin surligné entre deux personnes ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis).
 - **Couples apparentés et jumeaux** : ancêtres communs des conjoints, degrés civil et canonique, consanguinité, taux d'implexe, croisements entre les branches paternelle et maternelle, naissances multiples ; repérés sur les fiches et dans les arbres, avec leurs statistiques.
 - **Chronologie** : tous les événements datés sur une frise que l'on zoome et fait glisser, filtrée sur une personne, ses ancêtres, ses descendants ou un lieu.
 - **Historique des modifications** : qui a changé quoi et quand, champ par champ, avec annulation (pour tout l'arbre ou pour une personne).
@@ -42,9 +126,7 @@ Logiciel de généalogie libre, auto-hébergé, pensé pour le travail sur les s
 - **Application Windows** : installable et utilisable sur un PC sans Internet, seule (sans serveur) ou reliée au vôtre, avec une copie qui prend le relais sans connexion.
 - **Interface en français et en anglais**, aide intégrée sur chaque écran.
 
-## Installation
-
-Voir [docs/installation.md](docs/installation.md) : Docker (Synology, Proxmox, serveur loué), ou en local pour le développement.
+</details>
 
 ## Documentation
 

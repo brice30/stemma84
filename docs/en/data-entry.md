@@ -12,6 +12,8 @@ Names are formatted automatically: surname in capitals, given names with an init
 
 ## Reading a record
 
+![A person's record](../images/en/fiche.webp)
+
 The record opens **for reading**, in two columns (one on a narrow screen):
 
 - **on the left**, the person's life: their events, one line each (type, date, place, and on the right the number of sources), then their sources and notes;
@@ -30,6 +32,8 @@ In the list, a record marked **finished** carries a green ✓ badge instead of t
 ## Editing a record
 
 The **Edit** button, at the top right, brings out all the entry controls; **Done** returns to reading (an open form must first be saved or cancelled). Edit mode **stays on from one record to the next** (when going to the father, a child…) until Done, for as long as the browser session lasts. Readers never see these controls.
+
+![The record in Edit mode](../images/en/fiche-modifier.webp)
 
 ### Editing in place
 
@@ -124,6 +128,8 @@ An empty line separates two paragraphs; a simple line break is kept. This format
 **Notes imported in HTML.** Heredis writes its notes in HTML. They are shown formatted, with their lists, bold and links. At the first edit, the note is saved in the form above. HTML is never shown as it is: no script, no style, no link other than `http` or `https`. On GEDCOM export, a note goes as it is saved (with its `**`, `-`, `[…](…)`), readable in any program.
 
 ### The military register
+
+![Military service and physical description](../images/en/service-militaire.webp)
 
 A French military register sheet ("registre matricule", kept by the recruiting office) is stored in **two notes** of the person, apart from the others, in the **Military service** section of the record:
 
@@ -274,9 +280,13 @@ A cited source counts for the gauge: depending on the preferences, an event beco
 
 All the tree's sources, with a search on the title, call number and repository, and the number of citations of each. The **Filters** button, below the search, filters the catalogue. Each criterion is chosen "with" or "without": **Transcribed** or **Not transcribed**, **With images** or **No image**, with or without a call number, cited or not, private or not. **Record type** shows only births, baptisms, marriages, deaths…; you can choose several, for example births and baptisms. Several filters combine, and a source must meet them all: **With images** and **Not transcribed** give the records still to be transcribed. Next to each choice is the number of sources you would get. A second click removes a filter, **Show all** removes them all; the filters chosen stay visible as badges when the panel is closed, and are kept when you come back from a record.
 
+![A source's record](../images/en/source.webp)
+
 On each line, **T** marks a transcribed source and **M** a source with images. These two marks are changed in **Settings → Display**: letters, emojis (📝 🖼️) or signs of your choice; the choice applies to the device. A source's record shows its details, its transcription, its notes, and **Cited by**: each event or person that cites it, with a link to the record. The pencil opens all the fields (certainty of the source; nature: original, copy, abstract; author, personal classification, transcription, private source). **New source** creates a source without citing it right away. Deleting a source also removes all its citations.
 
 ### Newspaper articles
+
+![A newspaper article](../images/en/presse.webp)
 
 A press cutting (birth, marriage or death notice, obituary, news item, legal notice, military column, award) is a source of type **Press**. Its form changes:
 
@@ -399,6 +409,8 @@ The iPad does not pass the other Apple Pencil gestures (squeezing, double tap, r
 
 A single page to fill in, beside the image of a **birth**, **baptism**, **marriage**, **death** or **burial** record, or of a [census](#entering-a-census-by-household). For the owner and the editors of the whole tree.
 
+![A birth record being entered](../images/en/saisir-un-acte.webp)
+
 ### Opening the page
 
 - **The image is already in the tree**: open it from **Sources**, **Media** or a person's record, then **Enter this record**. What the tree already knows is filled in.
@@ -439,6 +451,8 @@ Next: open the person, enter the **next record on this page** (the image and cal
 
 Same page and same rules as for [a record](#entering-a-record-beside-its-image): choose **Census** at the top of the page. A source of type census opens there directly.
 
+![A household beside the census page](../images/en/recensement.webp)
+
 ### Filling in the household
 
 Enter the year (or date), the town and the address, then **one line per person**, in the order of the list: surname, given names, age or year of birth ("35 years" or "1866"), occupation and relation to the head. The first line is the head of household.
@@ -466,6 +480,8 @@ In a GEDCOM export, a household containing names without a record becomes a note
 
 On the record, in **Edit** mode, the **Conclusions** block is for uncertain parentage and records that contradict each other: the **question**, what it is about (father, mother, something else), the **evidence for** and **against** (a sentence and, if any, the record), the **conclusion** and its degree: **certain**, **probable**, **possible** or **unresolved**.
 
+![A conclusion on the record](../images/en/conclusion.webp)
+
 - A conclusion **changes no link**: links are edited as usual.
 - In the **family story**, a father or mother whose parentage is discussed is followed by "probable parentage", "only possible" or "not established". The discussion is told with its records; an unresolved case goes with the open questions when they are requested.
 - A **private** conclusion, or one about a living person, is hidden like the rest. A record used as evidence is not offered for clean-up.
@@ -474,6 +490,8 @@ On the record, in **Edit** mode, the **Conclusions** block is for uncertain pare
 ## The tree
 
 The **Tree** screen opens on the **main person** (Sosa 1, see below). It shows one card per person around the central one: their ancestors above (1 to 15 generations, your choice is remembered), their brothers and sisters on the left, **all their spouses** on the right (in the order of the unions) and under each one the children of that union. Each card carries the photo or initials, the SURNAME, the given names, and the birth and death preceded by their symbol. The date and town of the marriage are in a banner below each couple, preceded by the union symbol ⚭.
+
+![A person's ancestors](../images/en/arbre.webp)
 
 - The **ancestors' other unions** are shown too, up to the great-grandparents: the first wife of a grandfather who divorced and remarried appears next to him, on a card with a dotted border, joined by a line marked ⚭ (hover for the date and place). They are placed on the outside: left of the fathers, right of the mothers.
 - **A click** on a card centres the tree on that person and opens **their record next to the tree** (below on a phone); you can read it and edit it, and **Full screen** opens it in the People screen. The cross, always visible at the top of the record, or a click on the tree's background closes it (the background closes nothing while an entry is in progress). **A double-click** opens the record full screen, in Edit mode (the **Open the record** button does the same from the keyboard).
@@ -500,7 +518,7 @@ The view bar, at the top of the tree, changes the way you see the central person
 - **Hourglass**: ancestors above and all the descendants below; two lists set the number of generations on each side.
 - **Descendants**: children, grandchildren… over 1 to 10 generations, each with their spouses (all their unions) and the children of each union under the line leading to them. Each branch takes the width of its own descendants, so that nothing overlaps.
 - **Fan**: see below.
-- **Relationship**: the link between the central person and another, at first the main person ("change" to choose another). The sentence gives the relationship and the **civil degree**, that is the number of generations from each to the common ancestor, added together. The diagram shows the common ancestor (or couple) at the top and each line coming down. Without a known common ancestor, the view shows the path through unions (relationship by marriage).
+- **Relationship**: the link between the central person and another, at first the main person ("change" to choose another). The sentence gives the relationship and the **civil degree**, that is the number of generations from each to the common ancestor, added together. The diagram shows the common ancestor (or couple) at the top and each line coming down. Without a known common ancestor, the view shows the path through unions (relationship by marriage). **See in the whole tree** shows the same path in the whole tree view.
 - **Timeline**: the person's life in order, with their age at each event; added to it, during their lifetime, are the births of their brothers, sisters and children, the deaths of their parents, spouse and children, and the events of their unions. One colour per relative; a name opens the record next to it.
 - **Compact** and **Whole tree**: see below.
 
@@ -508,12 +526,16 @@ The view bar, at the top of the tree, changes the way you see the central person
 
 The **Fan** view replaces the cards with a fan of ancestors: the central person in the middle, each generation on a ring, the father to the left of the mother. It is the way to see **10 generations and more** at a glance.
 
+![Seven generations as a fan](../images/en/arbre-eventail.webp)
+
 - The four lines (paternal grandfather and grandmother, maternal grandfather and grandmother) each have their colour.
 - On the first four rings, the surname, given names and years follow the arc; beyond, the text starts from the centre and shrinks with the space available. Hovering over a box gives its **Sosa number**, the name and the years.
 - The **spread** can be set: 180° (half circle), 240° or 360° (full circle). The choice is remembered.
 - Same gestures as for the cards: click to centre, double-click to open the record, drag and zoom. Dotted boxes are the unknown parents: a click to add them.
 
 ### The compact tree
+
+![The compact tree](../images/en/arbre-compact.webp)
 
 The **Compact** view shows **all the descendants of an ancestor at once** (inspired by MyFamilyTree): the central person's line and all the collateral branches, uncles, cousins and their children. Each person fits in a small box:
 
@@ -527,11 +549,14 @@ Spouses are on the right, in a dotted box; the date and town of the marriage are
 
 The **Whole tree** view shows **every person in the tree**, each only once: siblings, siblings' spouses, their parents, their children, in-laws… People in a union are side by side, their children below. Branches linked to nobody else are drawn apart, below the main branch, and people without any link in a grid at the very bottom.
 
+![The whole tree](../images/en/arbre-complet.webp)
+
 - From afar, each person is just a blue, pink or grey rectangle; when you zoom in, their name, years and place appear. Only what is on screen is drawn, so that thousands of people stay smooth.
 - **The more you zoom, the more the box says**: full dates and places, then occupation, unions, children, parents and photo, as far as there is room. The same goes for every view made of boxes (not the fan).
 - **Find someone in the tree**: type a surname, a given name or a year, choose, and the view goes to the person.
 - A click opens the record next to the tree without moving it; a double-click opens it large.
 - **Union lines**: each union has its colour (six colours, never the same for two neighbouring unions, unless there are too many). Lines inevitably cross in a large family, but do not overlap: they are shifted by a few points. A click on a person thickens the lines of their unions and parents, and fades the others.
+- **Link two people**: click the button, then person 1 and person 2 (or choose them by name). The view frames the path that links them, in thick lines and outlines, and the rest fades; the banner names the relationship, by blood or by marriage. You can change either person, swap them, or leave with the cross or the **Esc** key. While choosing, a click does not open the record. On a record open beside the tree, **Link to…** takes that person as person 1. Only the closest link is shown.
 
 ### Marks in the tree
 
@@ -547,6 +572,8 @@ The **Whole tree** view shows **every person in the tree**, each only once: sibl
 This is the person whose ancestors are counted (Sosa 1), usually yourself. The owner chooses them either in the tree, with the **Set as main person** button when the person is at the centre, or in the **Ancestors** tile of the dashboard. Their name then carries the "main person" label at the top of the tree.
 
 ## The dashboard
+
+![The dashboard](../images/en/tableau-de-bord.webp)
 
 The **Home** screen, opened when you sign in, sums up the tree:
 
@@ -593,6 +620,8 @@ The two screens can be shown as a **list** (the table, sortable) or as a **board
 
 The **Research** screen lists what remains to be found: priority (1 urgent to 5 "one day"), Sosa number, person, record, expected date, town, department, register and estimated view, status. The form adds the reliability of the register, a landmark, a link to the online archives, what to compare on the record, the call number found and notes.
 
+![Research to do](../images/en/recherches.webp)
+
 - The **Record or subject** column says what you are looking for: the record, followed by the beginning of the note. Research without a record shows the beginning of its note, and the whole note on hover.
 - **Clicking a column title** sorts the table; a second click reverses the order.
 - The **status badges** (To do, In progress, Found, Not found) filter the rows and give the number of each; by default, only research to do and in progress is shown. **Finished** adds or removes those found and not found with one click. Two lists filter by record and by department, and the search box looks in names, towns, registers and notes.
@@ -627,6 +656,8 @@ Research noted in Heredis **stays as notes**: on import, it becomes research not
 
 The **Corrections** screen notes the errors and anomalies to check: person, what is concerned, problem, proposed correction, reference that supports it, how it was checked, status (To correct, In progress, Fixed, Dropped). Sorting, filters, editing and tick boxes work as for research. The **Data check** button opens the automatic search for inconsistencies (see below); from there, each problem found is noted here with a click.
 
+![Corrections](../images/en/corrections.webp)
+
 At the top of the screen, Stemma84 suggests the events that must be missing:
 
 - **Deaths to add**: the person has no death, burial or cremation, although a date more than 100 years old concerns them. It is one of their events, or that of a union, a child or a descendant; the reason is shown on the row. "After 1900" is not enough, since the real date may be more recent.
@@ -645,12 +676,16 @@ Open research and corrections count in the **badge** of the person's record. A r
 
 **Follow-up → Associates** (and a folded box on the person's record) points out leads, with the records concerned. No kinship is deduced.
 
+![Associates](../images/en/entourage.webp)
+
 - **Witnesses, godparents, informants** present in at least two records of the same household (a couple and their children) without belonging to it. The officiant is left out. Only people linked to the records count, not names in a transcription.
 - **Neighbours**: different households at the same town and place detail, in births, deaths, censuses and residences. Marriages, baptisms and public places are left out.
 
 ### The visit plan
 
 **Follow-up → Visit plan** sorts the research **to do** and **in progress** for a visit to the archives: by **repository**, then by **town** and by **register** (failing that, by record type). Read it on a tablet or print it (**Print**), with a box to tick in pencil before each line. The list at the top keeps a single repository.
+
+![The visit plan](../images/en/feuille-de-route.webp)
 
 The repository is chosen in the research entry. With no choice, it is the **departmental archives** of its department, under the name they have in the repository dictionary if there is one.
 
@@ -659,6 +694,8 @@ Each search is compared with the archive log (same town, same record type, expec
 ### The archive log
 
 **Follow-up → Archive log** keeps track of what has been gone through, with or without a result: town, department, record types, years, result (**Found**, **Nothing found**, **To be resumed**), what was sought, call number and images, link, date, remarks. The filters answer "have I looked already?": town or name, record type, year covered, result.
+
+![The archive log](../images/en/journal.webp)
 
 The log is not tied to any person: it is left out of the GEDCOM export, an import replacing the tree keeps it, and only the owner and whole-tree editors see it.
 
@@ -673,6 +710,8 @@ In the left menu, the everyday screens stay visible; a click on **Follow-up** or
 ## The media library
 
 The **Media** screen shows all the tree's images as thumbnails: record images, stored in their source, and portraits. The **All**, **Records**, **Portraits** and **Unused** buttons filter; the search covers people's names, the source's title and the file name. Below each thumbnail, the title opens the source and the names open the records. Clicking the image enlarges it: the arrows (buttons or keyboard) go from one image to the next, Esc closes; PDFs open in a new tab.
+
+![The media library](../images/en/medias.webp)
 
 An image is normally added where it makes sense: in the record (**Record images** field), in the source's record, or through a person's photo.
 
@@ -698,6 +737,8 @@ Files named "mariage SURNAME1 SURNAME2" without given names are looked for among
 ## Data check
 
 **Tools → Data check** reads the whole tree again each time it opens (and with the **Refresh** button) and lists what looks wrong, each point with **why it is a problem**, figures included ("born 10 years after the death of their mother"). The owner and the editors have access to it.
+
+![Data check](../images/en/controle.webp)
 
 Problems are sorted into tabs:
 
@@ -765,6 +806,8 @@ Without a choice in the list, a name that is not in the tree creates a new place
 
 The **Places** screen has two tabs: **Map** (below) and **Places index**, the list of all the tree's places in the manner of Heredis, one line per place: town, postcode, department, region, country, latitude, longitude, number of uses (events and research) and the **S** column for subdivisions (black dot: none is placed; yellow dot: at least one is placed on the map).
 
+![The places index](../images/en/lieux-index.webp)
+
 - A click on a column title sorts the list (a second click reverses the order); the search filters by name, department, region or country.
 - Choose a place with a click, several with Ctrl or Shift; a double-click opens its record.
 - **Add**, **Edit**, **Delete** (only a place that is not used), **Show on the map**.
@@ -788,6 +831,8 @@ French towns come with Stemma84. For another country, the owner chooses it in **
 ### The Places screen and the map
 
 The **Places** menu shows on the left the list of the tree's places (with the number of events of each) and on the right the map.
+
+![The map of places](../images/en/lieux.webp)
 
 - **Show**: the whole tree, a person's ancestors or descendants, or a person's **life path**: their places numbered and joined in date order, with the list of steps below the map.
 - **Events**: births (green), unions (pink), deaths (grey), others (orange). **Years**: only the events of that period (undated events are then left out).
@@ -823,6 +868,8 @@ All of this is written back on export, under Heredis's tags.
 
 **Tools → GEDCOM import / export**: drop a `.ged` file (version 5.5.1 or 7.0), or a `.gdz` or `.zip` archive containing the GEDCOM and the images. Nothing changes before you agree: a report shows what the file contains, and a backup is made just before the import.
 
+![The import and export screen](../images/en/gedcom.webp)
+
 With an archive, the images are filed after the tree, with their progress on screen: a record's image in its source, the portrait on the person's record. Keep the page open to follow the progress; if it closes, the server carries on by itself, as long as it is not restarted. A file already present in the media folder is reused, not copied.
 
 Witnesses and godparents who have a record in the tree appear in the unfolded event and on the page of the record; a click opens their page. Others can be linked: see [Linking the people named in a record](#linking-the-people-named-in-a-record).
@@ -843,6 +890,8 @@ Witnesses and godparents who have a record in the tree appear in the unfolded ev
 ## Telling and printing the family's history
 
 **Tools → Story.** The story tells part of the tree in sentences, as a genealogist would: birth, parents, occupations, marriage, children, death. It is made to be read and given to the family.
+
+![The family story](../images/en/recit.webp)
 
 ### Writing a story
 1. Choose the **starting person** (the main person is suggested).
@@ -869,6 +918,8 @@ The story is written by your server, without AI or the Internet. It stops at 400
 ## Sharing the tree with the family
 
 **Settings → Accounts and sharing** (owner only).
+
+![Accounts and sharing](../images/en/comptes.webp)
 
 - **Add an account**: display name, username, and the role:
   - **editor**: enters and edits the tree, and sees everything;

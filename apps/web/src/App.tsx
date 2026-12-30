@@ -302,7 +302,9 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           <span className="user-chip" title={user.kind === "link" ? t("links.visitor") : user.displayName}>
             <IconUserCircle size={18} /> <span className="topbar-label">{user.kind === "link" ? t("links.visitor") : user.displayName}</span>
           </span>
-          {!isWithoutPassword() && <button className="link" onClick={signOut} title={t("auth.logout")} aria-label={t("auth.logout")}>
+          {/* Visite par lien : quitter la visite mène à l'écran de connexion, le bouton le dit en toutes lettres. */}
+          {user.kind === "link" && <button className="secondary" onClick={signOut}>{t("links.signIn")}</button>}
+          {user.kind !== "link" && !isWithoutPassword() && <button className="link" onClick={signOut} title={t("auth.logout")} aria-label={t("auth.logout")}>
             <IconLogout size={18} style={{ verticalAlign: -4 }} /> <span className="topbar-label">{t("auth.logout")}</span>
           </button>}
         </span>

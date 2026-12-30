@@ -2,7 +2,7 @@
 
 **Stemma84** est un logiciel de généalogie libre et gratuit, centré sur les sources : chaque acte est cité, transcrit, relié à ses images, et les recherches qui restent à faire sont suivies. Il s'installe chez vous, sur un NAS, un serveur ou un PC Windows : votre arbre reste à vous.
 
-![Le tableau de bord, sur un arbre fictif](images/tableau-de-bord.jpg)
+![Le tableau de bord, sur un arbre fictif](../images/fr/tableau-de-bord.webp)
 
 ## Par où commencer
 
@@ -20,17 +20,35 @@ Les mêmes explications sont dans l'application : le bouton **?** à côté du t
 
 ## Un aperçu
 
+Toutes les images de ce wiki montrent un arbre inventé.
+
 **La fiche d'une personne** : ses événements, leurs sources et sa famille ([en savoir plus](La-fiche-d'une-personne)).
 
-![La fiche d'une personne fictive](images/fiche.jpg)
+![La fiche d'une personne fictive](../images/fr/fiche.webp)
 
 **L'arbre** : ancêtres, descendants, éventail, arbre complet ([en savoir plus](Les-arbres)).
 
-![L'arbre d'une famille fictive](images/arbre.jpg)
+![Sept générations en éventail](../images/fr/arbre-eventail.webp)
+
+**Saisir un acte** à côté de son image ([en savoir plus](Saisir-un-acte)).
+
+![Un acte de naissance pendant la saisie](../images/fr/saisir-un-acte.webp)
 
 **Les lieux** : ce qui s'est passé dans chaque commune ([en savoir plus](Les-lieux-et-la-carte)).
 
-![Un lieu fictif sur la carte](images/lieux.jpg)
+![Un lieu fictif sur la carte](../images/fr/lieux.webp)
+
+**Les recherches** : ce qui reste à trouver, et où ([en savoir plus](Les-recherches-à-faire)).
+
+![Les recherches à faire](../images/fr/recherches.webp)
+
+**L'IA propose, vous décidez** ([en savoir plus](Les-propositions-de-l'IA)).
+
+![Des propositions à accepter ou refuser](../images/fr/propositions.webp)
+
+**Le récit de famille**, à imprimer ou à enregistrer en PDF ([en savoir plus](Le-récit-de-famille)).
+
+![Un récit écrit à partir des fiches](../images/fr/recit.webp)
 
 ## Participer
 

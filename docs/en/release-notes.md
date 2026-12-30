@@ -6,8 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
-## 0.39.5
+## 0.40.0
 
+- **Linking two people in the tree**: in the **whole tree**, choose two people with a click or by name. The path that links them stands out in thick lines, the rest fades, and a banner names the relationship (“… is the uncle of …”), by blood or by marriage.
+- **Two shortcuts**: **Link to…** on the record open beside the tree, and **See in the whole tree** in the **Relationship** view.
+- **Share links**: opening a link in a browser where you are already signed in no longer replaces your account without warning. Stemma84 asks first, with the choice **Stay signed in** or **Open the link**.
+- **When visiting through a link**, a **Sign in to my account** button is at the top of the screen. Below a newly created link, a tip reminds you to try it in private browsing.
+- **Presenting the project**: redesigned GitHub home page, a website in French and English, and screenshots throughout the wiki and the documentation, showing an invented family.
 - **Support the project**: in **Settings → About**, the **Donate on Ko-fi** button opens the donation page directly.
 - **A person's record**: a **Close family** box, below the name, shows a small tree of the parents, siblings, spouses and children. A click goes to the relative's record without changing menu, and Edit mode stays on. Click the box's title to fold it.
 - **Deleting a person**: after **Edit**, a red **Delete** button is at the top of the record, next to **Done**. It was hidden in the name form. You are asked to confirm, and the history lets you undo: the deleted person keeps their name there, instead of a “?”.

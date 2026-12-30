@@ -514,7 +514,12 @@ function NewLink({ defaults, onCreated }: { defaults: Shows; onCreated: () => vo
 
   return (
     <>
-      {url && <OneTimeSecret label={t("links.created")} value={url} onClose={() => setUrl(null)} />}
+      {url && (
+        <>
+          <OneTimeSecret label={t("links.created")} value={url} onClose={() => setUrl(null)} />
+          <p className="hint">{t("links.testHint")}</p>
+        </>
+      )}
       {!open ? (
         <button
           className="primary"

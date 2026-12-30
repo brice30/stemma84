@@ -13,6 +13,8 @@ Pour le mode d'emploi : [saisie.md](saisie.md#exporter-en-gedcom).
 
 ## Ce que GEDCOM 7 apporte
 
+![Import et export](images/fr/gedcom.webp)
+
 - **Un seul fichier avec les images.** Une archive `.gdz` (« GEDZIP ») contient `gedcom.ged` et les images citées. À l'import, chaque image est rangée dans sa source ou sur la fiche de la personne (portrait). Une image citée mais absente est comptée, et son nom gardé.
 - **Témoins, parrain, marraine, déclarant, officiant** rattachés à l'événement. Quand la personne a sa fiche dans l'arbre, elle s'affiche dans l'événement déplié ; sinon son nom est écrit dans les notes de l'événement. Les fichiers 5.5.1 de Stemma84 les portent aussi (balise `_ASSO`).
 - **Date telle qu'elle est écrite dans l'acte**, à côté de la date comprise par le logiciel : une ligne « Date dans l'acte : … » dans les détails de l'événement.

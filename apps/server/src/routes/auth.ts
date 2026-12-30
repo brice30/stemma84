@@ -223,6 +223,11 @@ export const authRoutes =
         audit(store.db, { action: "login_failed", username: "(lien)", ip: request.ip, detail: { reason: "invalid_link" } });
         return reply.code(401).send({ error: "invalid_link" });
       }
+      // Le lien prend la place de la session ouverte dans ce navigateur : elle est fermée, pas seulement oubliée.
+      if (request.session && request.user) {
+        deleteSession(store.db, request.session.id, request.session.userId);
+        audit(store.db, { action: "logout", userId: request.user.id, username: request.user.username, ip: request.ip });
+      }
       // Session courte (la fenêtre du navigateur) : rouvrir le lien suffit pour revenir.
       return signIn(request, reply, user, false);
     });

@@ -13,7 +13,7 @@
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
+import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconRoute, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
@@ -30,6 +30,9 @@ import { BOX_H, BOX_W, compactRelations, layoutCompact, lifeText, type CompactDa
 import { fold } from "@stemma84/core";
 import { FullTree, fullMatches } from "./FullTree.tsx";
 import { FULL_H, FULL_W, layoutFull, type FullData } from "./fullTree.ts";
+import { kinshipUrl, type Kinship } from "./kinship.ts";
+import { relationPath } from "./relationPath.ts";
+import { pick, RelateBar, type Relating } from "./RelateBar.tsx";
 import { PanelResizer, usePanelWidth } from "./PanelResizer.tsx";
 import { TimelineView } from "./TimelineView.tsx";
 import { CardDetails } from "./CardDetails.tsx";
@@ -223,6 +226,33 @@ export function TreeScreen({
   }, [mode, version]);
   const fullDrawing = useMemo(() => (mode === "full" && full ? layoutFull(full, marks.twins) : null), [mode, full, marks.twins]);
   const [findQuery, setFindQuery] = useState("");
+  /** « Relier deux personnes » : les deux choisies dans l'affichage complet, et leur lien. */
+  const [relating, setRelating] = useState<Relating | null>(null);
+  const [kin, setKin] = useState<{ pair: string; kinship: Kinship | null; error: string } | null>(null);
+  const pair = relating?.a && relating.b ? `${relating.a}|${relating.b}` : null;
+  useEffect(() => {
+    if (!pair) return;
+    let current = true;
+    const [a, b] = pair.split("|") as [string, string];
+    api<Kinship>("GET", kinshipUrl(a, b)).then(
+      (kinship) => current && setKin({ pair, kinship, error: "" }),
+      (e) => current && setKin({ pair, kinship: null, error: errorText(e) }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [pair, version]);
+  const found = kin && kin.pair === pair ? kin : null;
+  const path = useMemo(() => (full && fullDrawing && found?.kinship ? relationPath(full, fullDrawing, found.kinship) : null), [full, fullDrawing, found]);
+  useEffect(() => {
+    if (!relating) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || (e.target instanceof Element && e.target.closest("input, textarea, select, .tree-panel, .tree-form"))) return;
+      setRelating(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [relating !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   const panelRef = useRef(panelId);
   const panelElement = useRef<HTMLElement>(null);
   panelRef.current = panelId;
@@ -344,6 +374,19 @@ export function TreeScreen({
     return () => observer.disconnect();
   }, [centre, ready]);
 
+  // Lien trouvé : la vue se cadre une fois sur tout le chemin, puis reste où on la met.
+  const framed = useRef<string | null>(null);
+  useEffect(() => {
+    const el = viewport.current;
+    if (!pair) framed.current = null;
+    if (!el || !path || !pair || framed.current === pair) return;
+    framed.current = pair;
+    const [w, h] = [path.x2 - path.x1, path.y2 - path.y1];
+    const s = clamp(Math.min((el.clientWidth - 80) / w, (el.clientHeight - 80) / h), minScaleRef.current, 1);
+    adjusted.current = true;
+    setView({ s, x: el.clientWidth / 2 - (path.x1 + w / 2) * s, y: el.clientHeight / 2 - (path.y1 + h / 2) * s });
+  }, [pair, path]);
+
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
     const box = viewport.current?.getBoundingClientRect();
     if (!box) return;
@@ -445,18 +488,36 @@ export function TreeScreen({
     const from = panelId ?? tree?.rootId;
     setSeen(visit(seen, from ? { id: from, union: 0 } : null, id));
   };
-  const showPerson = (id: string) => {
+  const moveTo = (id: string) => {
     const b = fullDrawing?.boxes.find((x) => x.id === id);
     const box = viewport.current?.getBoundingClientRect();
     if (!b || !box) return;
     const s = Math.max(viewRef.current.s, 0.8);
     setView({ s, x: box.width / 2 - (b.x + FULL_W / 2) * s, y: box.height / 2 - (b.y + FULL_H / 2) * s });
+  };
+  const showPerson = (id: string) => {
+    moveTo(id);
     setFindQuery("");
     setPanelId(id);
+  };
+  const picking = mode === "full" && Boolean(relating?.next);
+  const choose = (id: string) => {
+    if (relating) setRelating(pick(relating, id));
+  };
+  /** Referme la fiche pour laisser la place à l'arbre, sauf si une saisie y est en cours. */
+  const closePanel = () => {
+    if (!panelElement.current?.querySelector("form, .inline-edit")) setPanelId(null);
+  };
+  const relate = (a: string | null, b: string | null) => {
+    window.clearTimeout(clickTimer.current);
+    closePanel();
+    if (mode !== "full") changeMode("full");
+    setRelating({ a, b, next: !a ? "a" : !b ? "b" : null });
   };
   const onCardClick = (id: string) => {
     if (drag.current.moved) return;
     window.clearTimeout(clickTimer.current);
+    if (picking) return choose(id);
     clickTimer.current = window.setTimeout(() => {
       if (mode === "full") look(id);
       else goTo(id);
@@ -488,12 +549,14 @@ export function TreeScreen({
   };
   const onCardDoubleClick = (id: string) => {
     window.clearTimeout(clickTimer.current);
+    if (picking) return;
     onOpenPerson(id, canEdit);
   };
   useEffect(() => () => window.clearTimeout(clickTimer.current), []);
 
   const changeMode = (value: Mode) => {
     setSeen(NO_TRAIL);
+    setRelating(null);
     setMode(value);
     localStorage.setItem(MODE_KEY, value);
   };
@@ -741,7 +804,16 @@ export function TreeScreen({
                     const p = full.people[id]!;
                     return (
                       <li key={id}>
-                        <button type="button" className="link" onClick={() => { look(id); showPerson(id); }}>
+                        <button type="button" className="link" onClick={() => {
+                          if (picking) {
+                            choose(id);
+                            moveTo(id);
+                            setFindQuery("");
+                          } else {
+                            look(id);
+                            showPerson(id);
+                          }
+                        }}>
                           {[p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName")}{" "}
                           <span className="hint">{lifeText(p, (n) => t("tree.compactAge", { n }))}</span>
                         </button>
@@ -752,11 +824,20 @@ export function TreeScreen({
                 </ul>
               )}
             </span>
+            {!relating && (
+              <button type="button" className="secondary" onClick={() => relate(null, null)} title={t("tree.relateHint")}>
+                <IconRoute size={16} aria-hidden="true" /> {t("tree.relate")}
+              </button>
+            )}
             <span className="hint">{t("tree.fullCount", { people: fullDrawing.boxes.length, branches: Math.max(0, fullDrawing.branches - 1), loners: fullDrawing.loners })}</span>
           </>
         )}
         {mode === "compact" && compact?.truncated && <span className="error">{t("tree.compactTruncated")}</span>}
       </div>
+
+      {mode === "full" && full && relating && (
+        <RelateBar relating={relating} people={full.people} kinship={found?.kinship ?? null} error={found?.error ?? ""} onChange={setRelating} onQuit={() => setRelating(null)} />
+      )}
 
       {adding && (
         <div className="tree-form" ref={formRef}>
@@ -778,12 +859,12 @@ export function TreeScreen({
       )}
 
       <div className={`tree-main${panelId ? " with-panel" : ""}`}>
-      {mode === "kinship" && <div className="tree-viewport tree-flat"><KinshipView key={tree.rootId} rootId={tree.rootId} mainId={tree.mainId} onOpen={(id) => setPanelId(id)} /></div>}
+      {mode === "kinship" && <div className="tree-viewport tree-flat"><KinshipView key={tree.rootId} rootId={tree.rootId} mainId={tree.mainId} onOpen={(id) => setPanelId(id)} onShowInTree={relate} /></div>}
       {mode === "timeline" && <div className="tree-viewport tree-flat"><TimelineView personId={tree.rootId} onOpen={(id) => setPanelId(id)} /></div>}
       {layout && (
       <div
         ref={viewport}
-        className="tree-viewport"
+        className={`tree-viewport${picking ? " picking" : ""}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -792,7 +873,7 @@ export function TreeScreen({
       >
         <TreeLegend {...legend} symbol={symbols.union} />
         {fullDrawing && full && (
-          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId} symbols={symbols} details={details} marks={marks} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
+          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId} symbols={symbols} details={details} marks={marks} path={path} ends={[relating?.a ?? null, relating?.b ?? null]} picking={picking} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
         )}
         <div className="tree-canvas" hidden={mode === "full"} style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           {fan && (
@@ -929,6 +1010,9 @@ export function TreeScreen({
             <button type="button" className="secondary" onClick={() => onOpenPerson(panelId, false)} title={t("tree.fullScreenHint")}>
               <IconArrowsMaximize size={15} /> {t("tree.fullScreen")}
             </button>
+            <button type="button" className="secondary" onClick={() => relate(panelId, null)} title={t("tree.relateToHint")}>
+              <IconRoute size={15} /> {t("tree.relateTo")}
+            </button>
             <button type="button" className="icon-button tree-panel-close" onClick={() => setPanelId(null)} title={t("common.close")} aria-label={t("common.close")}>
               <IconX size={24} />
             </button>
@@ -950,6 +1034,7 @@ export function TreeScreen({
               if (panelId === startId) setStartId(undefined);
               setTrail(forget(trail, panelId));
               setSeen(forget(seen, panelId));
+              if (relating && (relating.a === panelId || relating.b === panelId)) setRelating(null);
               setPanelId(null);
               setVersion((v) => v + 1);
             }}

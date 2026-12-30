@@ -12,6 +12,8 @@ Les noms sont mis en forme automatiquement : nom en majuscules, prénoms avec un
 
 ## Lire une fiche
 
+![La fiche d'une personne](images/fr/fiche.webp)
+
 La fiche s'ouvre **en lecture**, sur deux colonnes (une seule sur un écran étroit) :
 
 - **à gauche**, la vie de la personne : ses événements, une ligne chacun (type, date, lieu, et à droite le nombre de sources 📖), puis ses sources et ses notes ;
@@ -32,6 +34,8 @@ Dans la liste, la **barre A à Z** mène directement aux noms de famille qui com
 ## Modifier une fiche
 
 Le bouton **Modifier**, en haut à droite, fait apparaître toutes les commandes de saisie ; **Terminer** revient en lecture (il faut d'abord enregistrer ou annuler un formulaire ouvert). Le mode Modifier **reste actif d'une fiche à l'autre** (en passant au père, à un enfant…) jusqu'à Terminer, le temps de la session du navigateur. Les lecteurs ne voient jamais ces commandes.
+
+![La fiche en mode Modifier](images/fr/fiche-modifier.webp)
 
 ### Modifier sur place
 
@@ -126,6 +130,8 @@ Une ligne vide sépare deux paragraphes ; un simple retour à la ligne est gard�
 **Notes importées en HTML.** Heredis écrit ses notes en HTML : jusqu'ici, on voyait les balises (`<div><ul><li style=…>`). Elles s'affichent maintenant mises en forme, avec leurs listes, leur gras et leurs liens. À la première modification, la note est enregistrée sous la forme ci-dessus. Le HTML n'est jamais affiché tel quel : ni script, ni style, ni lien autre que `http` ou `https`. À l'export GEDCOM, une note part telle qu'elle est enregistrée (avec ses `**`, `-`, `[…](…)`), lisible dans n'importe quel logiciel.
 
 ### Le registre matricule
+
+![Service militaire et description physique](images/fr/service-militaire.webp)
 
 Un registre matricule (fiche du recrutement militaire) se range dans **deux notes** de la personne, à part des autres notes, sous la rubrique **Service militaire** de la fiche :
 
@@ -276,7 +282,11 @@ Une source citée compte pour la jauge : selon les préférences, un événement
 
 Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. **Type d'acte** ne montre que les naissances, les baptêmes, les mariages, les décès… ; on peut en choisir plusieurs, par exemple naissances et baptêmes. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
 
+![La fiche d'une source](images/fr/source.webp)
+
 ### Les articles de presse
+
+![Un article de presse](images/fr/presse.webp)
 
 Une coupure de presse (avis de naissance, de mariage ou de décès, nécrologie, fait divers, annonce légale, rubrique militaire, distinction) est une source de type **Presse**. Son formulaire change :
 
@@ -399,6 +409,8 @@ Les autres gestes de l'Apple Pencil (pression du corps du stylet, double touche,
 
 Une seule page à remplir, à côté de l'image d'un acte de **naissance**, **baptême**, **mariage**, **décès** ou **sépulture**, ou d'un [recensement](#saisir-un-recensement-par-foyer). Réservé au propriétaire et aux éditeurs de tout l'arbre.
 
+![Un acte de naissance pendant la saisie](images/fr/saisir-un-acte.webp)
+
 ### Ouvrir la page
 
 - **L'image est déjà dans l'arbre** : ouvrez-la depuis **Sources**, **Médias** ou la fiche d'une personne, puis **Saisir cet acte**. Ce que l'arbre sait déjà est rempli.
@@ -439,6 +451,8 @@ Ensuite : ouvrir la fiche, saisir l'**acte suivant sur cette page** (l'image et 
 
 Même page, mêmes règles que pour [un acte](#saisir-un-acte-à-côté-de-son-image) : choisissez **Recensement** en haut de la page. Une source de type recensement s'y ouvre directement.
 
+![Un foyer à côté de la page du recensement](images/fr/recensement.webp)
+
 ### Remplir le foyer
 
 Indiquez l'année (ou la date), la commune et l'adresse, puis **une ligne par personne**, dans l'ordre de la liste : nom, prénoms, âge ou année de naissance (« 35 ans » ou « 1866 »), métier et lien avec le chef. La première ligne est le chef de ménage.
@@ -466,6 +480,8 @@ Dans un export GEDCOM, un foyer qui contient des noms sans fiche devient une not
 
 Sur la fiche, en mode **Modifier**, le bloc **Conclusions** sert aux filiations incertaines et aux actes qui se contredisent : la **question**, ce sur quoi elle porte (père, mère, autre chose), les **preuves pour** et **contre** (une phrase et, s'il y en a un, l'acte), la **conclusion** et son degré : **certain**, **probable**, **possible** ou **non tranché**.
 
+![Une conclusion sur la fiche](images/fr/conclusion.webp)
+
 - Une conclusion **ne change aucun lien** : on les modifie comme d'habitude.
 - Dans le **récit de famille**, un père ou une mère dont la filiation est discutée est suivi de « filiation probable », « seulement possible » ou « non établie ». La discussion est racontée avec ses actes ; un cas non tranché va avec les questions ouvertes quand elles sont demandées.
 - Une conclusion **privée**, ou d'une personne vivante, est masquée comme le reste. Un acte utilisé comme preuve n'est pas proposé au ménage.
@@ -474,6 +490,8 @@ Sur la fiche, en mode **Modifier**, le bloc **Conclusions** sert aux filiations 
 ## L'arbre
 
 L'écran **Arbre** s'ouvre sur l'**individu principal** (le Sosa 1, voir plus bas). Il montre une carte par personne autour de la personne centrale : ses ancêtres au-dessus (de 1 à 15 générations, au choix, et le choix est retenu), ses frères et sœurs à sa gauche, **tous ses conjoints** à sa droite (dans l'ordre des unions) et sous chacun les enfants de cette union. Chaque carte porte la photo ou les initiales, le NOM, les prénoms, la naissance et le décès précédés de leur sigle. La date et la commune du mariage figurent dans un bandeau sous chaque couple, précédées du sigle d'union ⚭.
+
+![Les ascendants d'une personne](images/fr/arbre.webp)
 
 - Les **autres unions des ancêtres** sont montrées aussi, jusqu'aux arrière-grands-parents : la première épouse d'un grand-père divorcé puis remarié apparaît à côté de lui, en carte à bord pointillé, reliée par un trait marqué ⚭ (le survol donne la date et le lieu). Elles sont placées à l'extérieur : à gauche des pères, à droite des mères.
 - **Un clic** sur une carte centre l'arbre sur cette personne et ouvre **sa fiche à côté de l'arbre** (en dessous sur un téléphone) ; on la lit, on la modifie, et **Plein écran** l'ouvre dans l'écran Individus. La croix, toujours visible en haut de la fiche, ou un clic sur le fond de l'arbre la referme (le fond ne ferme rien tant qu'une saisie est en cours). **Un double-clic** ouvre directement la fiche en plein écran, en mode Modifier (le bouton « Ouvrir la fiche » fait de même au clavier).
@@ -500,12 +518,14 @@ La barre de vues, en haut de l'arbre, change la façon de voir la famille de la 
 - **Sablier** : les ancêtres au-dessus et toute la descendance en dessous ; deux listes règlent le nombre de générations de chaque côté.
 - **Descendants** : enfants, petits-enfants… sur 1 à 10 générations, chacun avec ses conjoints (toutes ses unions) et les enfants de chaque union sous le trait qui y mène. Chaque branche prend la largeur de sa propre descendance, pour que rien ne se chevauche.
 - **Éventail** : voir ci-dessous.
-- **Parenté** : le lien entre la personne au centre et une autre, l'individu principal au départ (« changer » pour en choisir une autre). La phrase dit le lien (« DUPONT Antoine est le grand-père de DUPONT Jean Pierre ») et le **degré civil**, c'est-à-dire le nombre de générations de chacun jusqu'à l'ancêtre commun, additionnées. Le schéma montre l'ancêtre commun (ou le couple) en haut et chaque lignée qui en descend. Les liens nommés vont jusqu'aux cousins issus de germain, aux oncles et neveux « à la mode de Bretagne », avec « demi- » quand on ne descend que d'un des deux parents. Sans ancêtre commun connu, la vue montre le chemin par les unions (lien par alliance).
+- **Parenté** : le lien entre la personne au centre et une autre, l'individu principal au départ (« changer » pour en choisir une autre). La phrase dit le lien (« DUPONT Antoine est le grand-père de DUPONT Jean Pierre ») et le **degré civil**, c'est-à-dire le nombre de générations de chacun jusqu'à l'ancêtre commun, additionnées. Le schéma montre l'ancêtre commun (ou le couple) en haut et chaque lignée qui en descend. Les liens nommés vont jusqu'aux cousins issus de germain, aux oncles et neveux « à la mode de Bretagne », avec « demi- » quand on ne descend que d'un des deux parents. Sans ancêtre commun connu, la vue montre le chemin par les unions (lien par alliance). **Voir dans l'arbre complet** montre le même chemin dans l'affichage complet.
 - **Frise** : la vie de la personne dans l'ordre, avec son âge à chaque événement ; s'y ajoutent, pendant sa vie, la naissance de ses frères, sœurs et enfants, le décès de ses parents, de son conjoint et de ses enfants, et les événements de ses unions. Une couleur par proche ; un nom ouvre la fiche à côté.
 
 ### L'éventail
 
 Le bouton **Éventail**, en haut de l'arbre, remplace les cartes par un éventail des ancêtres : la personne centrale au milieu, chaque génération sur un anneau, le père à gauche de la mère. C'est la façon de voir **10 générations et plus** d'un coup.
+
+![Sept générations en éventail](images/fr/arbre-eventail.webp)
 
 - Les quatre lignées (grand-père et grand-mère paternels, grand-père et grand-mère maternels) ont chacune leur couleur.
 - Sur les quatre premiers anneaux, le nom, les prénoms et les années suivent l'arc ; au-delà, le texte part du centre et rapetisse avec la place disponible. Le survol d'une case donne son **numéro Sosa**, le nom et les années.
@@ -513,6 +533,8 @@ Le bouton **Éventail**, en haut de l'arbre, remplace les cartes par un éventai
 - Mêmes gestes que pour les cartes : clic pour centrer, double-clic pour ouvrir la fiche, glisser et zoomer. Les cases en pointillés sont les parents inconnus : un clic pour les ajouter.
 
 ### L'arbre compact
+
+![L'arbre compact](images/fr/arbre-compact.webp)
 
 La vue **Compact** montre **toute la descendance d'un ancêtre d'un coup** (inspirée de MyFamilyTree) : la lignée de la personne au centre et toutes les branches collatérales, oncles, cousins et leurs enfants. Chaque personne tient dans une petite case :
 
@@ -526,11 +548,14 @@ Les conjoints sont à droite, en case pointillée ; la date et la commune du mar
 
 La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun une seule fois : fratries, conjoints des frères et sœurs, leurs parents, leurs enfants, belles-familles… Les personnes unies sont côte à côte, leurs enfants en dessous. Les branches reliées à personne d'autre sont dessinées à part, sous la branche principale, et les personnes sans aucun lien en grille tout en bas.
 
+![L'affichage complet](images/fr/arbre-complet.webp)
+
 - De loin, chaque personne n'est qu'un rectangle bleu, rose ou gris ; en zoomant, son nom, ses années et son lieu apparaissent. Seul ce qui est à l'écran est dessiné, pour que des milliers de personnes restent fluides.
 - **Plus on zoome, plus la vignette en dit** : dates complètes et lieux, puis profession, unions, enfants, parents et photo, dans la limite de la place. Il en va de même dans toutes les vues en cases (pas dans l'éventail).
 - **Trouver quelqu'un dans l'arbre** : tapez un nom, un prénom ou une année, choisissez, la vue va sur la personne.
 - Un clic ouvre la fiche à côté sans déplacer l'arbre ; un double-clic l'ouvre en grand.
 - **Traits des unions** : chaque union a sa couleur (six couleurs, jamais la même pour deux unions voisines, sauf quand elles sont trop nombreuses). Les traits se croisent forcément dans une grande famille, mais ne se superposent pas : ils sont décalés de quelques points. Un clic sur une personne épaissit les traits de ses unions et de ses parents, et atténue les autres.
+- **Relier deux personnes** : cliquez sur le bouton, puis sur la personne 1 et sur la personne 2 (ou choisissez-les par leur nom). La vue se cadre sur le chemin qui les relie, en traits et contours épais, et le reste s'efface ; le bandeau dit le lien, par le sang ou par alliance. On peut changer l'une des deux, les inverser, ou quitter par la croix ou la touche **Échap**. Pendant le choix, un clic n'ouvre pas la fiche. Sur une fiche ouverte à côté de l'arbre, **Relier à…** prend cette personne comme personne 1. Seul le lien le plus proche est montré.
 
 ### Les repères dans l'arbre
 
@@ -546,6 +571,8 @@ La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun un
 C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même. Le propriétaire le choisit soit dans l'arbre, avec le bouton **Définir comme individu principal** quand la personne est au centre, soit dans la tuile **Ancêtres** du tableau de bord. Son nom porte alors l'étiquette « individu principal » en haut de l'arbre.
 
 ## Le tableau de bord
+
+![Le tableau de bord](images/fr/tableau-de-bord.webp)
 
 L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 
@@ -592,6 +619,8 @@ Les deux écrans se présentent au choix en **liste** (le tableau, triable) ou e
 
 L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente à 5 « un jour »), numéro Sosa, personne, acte, date attendue, commune, département, registre et vue estimée, statut. Le formulaire ajoute la fiabilité du registre, un repère, un lien vers les archives en ligne, ce qu'il faudra comparer sur l'acte, la cote trouvée et des notes.
 
+![Les recherches à faire](images/fr/recherches.webp)
+
 - La colonne **Acte ou objet** dit ce que l'on cherche : l'acte, suivi du début de la note. Une recherche sans acte montre le début de sa note, et la note entière au survol.
 - Un **clic sur le titre d'une colonne** trie le tableau ; un second clic inverse l'ordre.
 - Les **pastilles de statut** (À faire, En cours, Trouvé, Introuvable) filtrent les lignes et donnent le nombre de recherches de chacun ; par défaut, seules les recherches à faire et en cours sont montrées. **Terminées** ajoute ou retire d'un clic les trouvées et les introuvables. Deux listes filtrent par acte et par département, et la zone de recherche cherche dans les noms, communes, registres et notes.
@@ -630,6 +659,8 @@ Les recherches notées dans Heredis **restent des notes** : à l'import, elles d
 
 L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres, modification et cases à cocher (statut ou suppression de plusieurs corrections d'un coup) fonctionnent comme pour les recherches. Le bouton **Contrôle des données** ouvre la recherche automatique des incohérences (voir plus bas) ; de là, chaque problème trouvé se note ici d'un clic.
 
+![Les corrections](images/fr/corrections.webp)
+
 En haut de l'écran, Stemma84 propose les événements qui manquent forcément :
 
 - **Décès à ajouter** : la personne n'a ni décès, ni inhumation, ni crémation, alors qu'une date de plus de 100 ans la concerne. C'est l'un de ses événements, celui d'une union, d'un enfant ou d'un descendant ; la raison est indiquée sur la ligne. « Après 1900 » ne suffit pas, puisque la date réelle peut être plus récente.
@@ -643,12 +674,16 @@ Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche
 
 **Suivi → Entourage** (et un encadré replié sur la fiche) signale des pistes, avec les actes concernés. Aucune parenté n'est déduite.
 
+![L'entourage](images/fr/entourage.webp)
+
 - **Témoins, parrains, marraines, déclarants** présents dans au moins deux actes d'un même foyer (un couple et ses enfants) sans en faire partie. L'officiant est écarté. Seules comptent les personnes reliées aux actes, pas les noms d'une transcription.
 - **Voisins** : des foyers différents à la même commune et au même détail de lieu, dans les naissances, décès, recensements et résidences. Mariages, baptêmes et lieux publics sont écartés.
 
 ### La feuille de route
 
 **Suivi → Feuille de route** range les recherches **à faire** et **en cours** pour une visite aux archives : par **dépôt**, puis par **commune** et par **registre** (à défaut, par type d'acte). Elle se consulte sur la tablette ou s'imprime (**Imprimer**), avec une case à cocher au crayon devant chaque ligne. La liste en haut ne garde qu'un dépôt.
+
+![La feuille de route](images/fr/feuille-de-route.webp)
 
 Le dépôt se choisit dans la recherche. Sans choix, ce sont les **Archives départementales** du département de la recherche, sous le nom qu'elles ont dans le dictionnaire des dépôts s'il y en a.
 
@@ -657,6 +692,8 @@ Chaque recherche est comparée au journal des dépouillements (même commune, m�
 ### Le journal des dépouillements
 
 **Suivi → Dépouillements** garde la trace de ce qui a été parcouru, avec ou sans résultat : commune, département, types d'actes, années, résultat (**Trouvé**, **Rien trouvé**, **À reprendre**), ce que l'on cherchait, cote et vues, lien, date, remarques. Les filtres répondent à « ai-je déjà regardé ? » : commune ou nom, type d'acte, année couverte, résultat.
+
+![Le journal des dépouillements](images/fr/journal.webp)
 
 Le journal n'est rattaché à aucune personne : il ne passe pas dans l'export GEDCOM, un import qui remplace l'arbre le garde, et seuls le propriétaire et les éditeurs de tout l'arbre le voient.
 
@@ -671,6 +708,8 @@ Dans le menu de gauche, les écrans de tous les jours restent visibles ; un clic
 ## La médiathèque
 
 L'écran **Médias** montre toutes les images de l'arbre en vignettes : les images d'actes, rangées dans leur source, et les portraits. Les boutons **Tout**, **Actes** et **Portraits** filtrent, avec leur nombre ; la recherche porte sur les noms des personnes, le titre de la source et le nom du fichier. Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches. Un clic sur l'image l'agrandit : les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme ; les PDF s'ouvrent dans un nouvel onglet.
+
+![La médiathèque](images/fr/medias.webp)
 
 Une image s'ajoute d'ordinaire là où elle a un sens : dans l'acte (champ « Images de l'acte »), dans la fiche de la source, ou par la photo d'une fiche.
 
@@ -696,6 +735,8 @@ Les « mariage NOM1 NOM2 » sans prénom sont cherchés parmi les mariages dont 
 ## Le contrôle des données
 
 **Outils → Contrôle des données** relit tout l'arbre à chaque ouverture (et au bouton **Actualiser**) et liste ce qui semble faux, chaque point avec **pourquoi c'est un problème**, chiffres à l'appui (« né 10 ans après la mort de sa mère »). Le propriétaire et les éditeurs y ont accès.
+
+![Le contrôle des données](images/fr/controle.webp)
 
 Les problèmes sont rangés en quatre onglets :
 
@@ -765,6 +806,8 @@ Sans choix dans la liste, un nom qui n'est pas dans l'arbre crée un nouveau lie
 
 L'écran **Lieux** a deux onglets : **Carte** (ci-dessous) et **Index des lieux**, la liste de tous les lieux de l'arbre à la manière d'Heredis, une ligne par lieu : ville, code postal, département, région, pays, latitude, longitude, nombre d'utilisations (événements et recherches) et la colonne **S** des subdivisions (point noir : aucune n'est placée ; point jaune : au moins une est placée sur la carte).
 
+![L'index des lieux](images/fr/lieux-index.webp)
+
 - Un clic sur un titre de colonne trie la liste (un second clic inverse l'ordre) ; la recherche filtre par nom, département, région ou pays.
 - On choisit un lieu d'un clic, plusieurs avec Ctrl ou Maj ; un double-clic ouvre sa fiche.
 - **Ajouter**, **Modifier**, **Supprimer** (seulement un lieu qui ne sert à rien), **Voir sur la carte**.
@@ -788,6 +831,8 @@ Les communes de France sont livrées avec Stemma84. Pour un autre pays, le propr
 ### L'écran Lieux et la carte
 
 Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre d'événements de chacun) et à droite la carte, à la manière de la vue « Géographie » de Gramps.
+
+![La carte des lieux](images/fr/lieux.webp)
 
 - **Afficher** : tout l'arbre, les ancêtres ou les descendants d'une personne, ou **le parcours** d'une personne : ses lieux numérotés et reliés dans l'ordre des dates, avec la liste des étapes sous la carte.
 - **Événements** : naissances (vert), unions (rose), décès (gris), autres (orange). **Années** : seulement les événements de cette période (les événements sans date sont alors écartés).
@@ -823,6 +868,8 @@ Tout cela est réécrit à l'export, sous les balises de Heredis.
 
 **Outils → Import / export GEDCOM** : déposez un fichier `.ged` (version 5.5.1 ou 7.0), ou une archive `.gdz` ou `.zip` qui contient le GEDCOM et les images. Rien ne change avant votre accord : un compte rendu montre ce que contient le fichier, et une sauvegarde est faite juste avant l'import.
 
+![L'écran d'import et d'export](images/fr/gedcom.webp)
+
 Avec une archive, les images sont rangées après l'arbre, avec leur avancement à l'écran : l'image d'un acte dans sa source, le portrait sur la fiche. Gardez la page ouverte pour suivre l'avancement ; si elle se ferme, le serveur continue seul, tant qu'il n'est pas redémarré. Un fichier déjà présent dans le dossier des médias est repris, pas copié.
 
 Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent dans l'événement déplié et sur la page de l'acte ; un clic ouvre leur fiche. On peut en relier d'autres : voir [Relier les personnes nommées dans un acte](#relier-les-personnes-nommées-dans-un-acte).
@@ -843,6 +890,8 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 ## Raconter et imprimer l'histoire de la famille
 
 **Outils → Récit.** Le récit raconte une partie de l'arbre en phrases, comme le ferait un généalogiste : naissance, parents, métiers, mariage, enfants, décès. Il est fait pour être lu et donné à la famille.
+
+![Le récit de famille](images/fr/recit.webp)
 
 ### Écrire un récit
 1. Choisissez la **personne de départ** (l'individu principal est proposé).
@@ -869,6 +918,8 @@ Le récit est écrit par votre serveur, sans IA ni Internet. Il s'arrête à 400
 ## Partager l'arbre avec la famille
 
 **Réglages → Comptes et partage** (propriétaire seulement).
+
+![Comptes et partage](images/fr/comptes.webp)
 
 - **Ajouter un compte** : nom affiché, identifiant, et le rôle :
   - **éditeur** : saisit et modifie l'arbre, et voit tout ;

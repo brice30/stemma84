@@ -12,6 +12,8 @@ C'est la même interface et le même serveur que sur le NAS : rien à réapprend
 
 ## Installer
 
+![La même interface que sur un serveur](images/fr/individus.webp)
+
 1. Ouvrir la page des versions du dépôt : <https://github.com/brice30/stemma84/releases>.
 2. Télécharger `Stemma84-Setup-<version>.exe` dans la dernière version.
 3. Le lancer. L'installateur n'est **pas signé** : Windows affiche « Windows a protégé votre ordinateur ». Cliquer sur **Informations complémentaires** puis **Exécuter quand même**.

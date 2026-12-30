@@ -1,0 +1,51 @@
+# Site de présentation (GitHub Pages) : fabriqué par scripts/site.mjs, à chaque envoi
+# sur main qui le touche, lui ou les captures.
+#
+# À faire une seule fois : Settings → Pages → Source : « GitHub Actions ». Tant que ce
+# n'est pas fait, le site est fabriqué et vérifié, sans être mis en ligne.
+# Pour le mettre en ligne ensuite sans attendre : Actions → Site → « Run workflow ».
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/site.mjs", "docs/images/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+
+jobs:
+  site:
+    name: Pages du site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fabriquer le site
+        run: node scripts/site.mjs "$RUNNER_TEMP/site"
+      - name: GitHub Pages est-il activé ?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "actif=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Site pas encore activé::Settings, Pages, Source : GitHub Actions. Puis Actions, Site, Run workflow."
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.actif == 'oui'
+        with:
+          path: ${{ runner.temp }}/site
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outputs.actif == 'oui'

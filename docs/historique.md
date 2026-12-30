@@ -11,6 +11,8 @@ Stemma84 garde la trace de chaque enregistrement fait dans l'arbre, depuis la ve
 
 ## Ce que montre une modification
 
+![L'historique des modifications](images/fr/historique.webp)
+
 Chaque ligne est un enregistrement : la date et l'heure, le compte qui l'a fait, son origine et les fiches touchées. Les origines sont :
 
 - **Saisie** : une modification faite à l'écran ;

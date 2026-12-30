@@ -12,6 +12,7 @@ import { DETAIL_FROM, type PersonDetails } from "./cardDetails.ts";
 import type { TreeSymbols } from "./symbols.ts";
 import { PersonMarks } from "../related/Badges.tsx";
 import type { Marks } from "../related/marks.ts";
+import type { RelationPath } from "./relationPath.ts";
 import { FULL_H, FULL_W, UNION_COLOURS, type FullBox, type FullData, type FullLayout, type FullLine } from "./fullTree.ts";
 
 /** Un tracé par couleur d'union. */
@@ -24,6 +25,9 @@ const byColour = (lines: FullLine[]) => {
 /** En dessous de cette échelle, le texte serait illisible : rectangles seulement. */
 const READABLE = 0.38;
 
+/** Doigt ou souris posés près d'une personne : de loin, sa case ne fait que quelques pixels. */
+const PICK_REACH = 18;
+
 export function FullTree({
   data,
   layout,
@@ -33,6 +37,9 @@ export function FullTree({
   symbols,
   details,
   marks,
+  path,
+  ends,
+  picking,
   onClick,
   onDoubleClick,
 }: {
@@ -47,6 +54,12 @@ export function FullTree({
   /** Lus quand on zoome assez pour les montrer. */
   details: Record<string, PersonDetails> | null;
   marks: Marks;
+  /** Chemin entre deux personnes : il ressort, le reste s'efface. */
+  path: RelationPath | null;
+  /** Personnes 1 et 2 de « Relier deux personnes ». */
+  ends: [string | null, string | null];
+  /** Un clic choisit une personne : de loin, celle qui est la plus proche du doigt. */
+  picking: boolean;
   onClick: (id: string) => void;
   onDoubleClick: (id: string) => void;
 }) {
@@ -69,10 +82,10 @@ export function FullTree({
   const lines = readable ? byColour(layout.lines.filter((l) => l.x2 >= x1 && l.x1 <= x2 && l.y2 >= y1 && l.y1 <= y2)) : allLines;
   // Les unions de la personne choisie (la sienne, celle de ses parents) ressortent en trait épais, les autres s'effacent.
   const chosen = useMemo(() => {
-    if (!selectedId) return null;
+    if (!selectedId || path) return null;
     const ids = new Set(data.families.filter((f) => f.partners.includes(selectedId) || f.children.includes(selectedId)).map((f) => f.id));
     return byColour(layout.lines.filter((l) => ids.has(l.family)));
-  }, [layout, data, selectedId]);
+  }, [layout, data, selectedId, path]);
 
   // Conjoints apparentés : trait double ; croisement entre deux branches : pointillés. On ne garde que le trait du couple.
   const [related, crossing] = useMemo(
@@ -84,14 +97,23 @@ export function FullTree({
     const box = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - box.left - view.x) / view.s;
     const y = (e.clientY - box.top - view.y) / view.s;
-    return layout.boxes.find((b) => x >= b.x && x <= b.x + FULL_W && y >= b.y && y <= b.y + FULL_H);
+    const under = layout.boxes.find((b) => x >= b.x && x <= b.x + FULL_W && y >= b.y && y <= b.y + FULL_H);
+    if (under || !picking) return under;
+    let near: FullBox | undefined;
+    let least = PICK_REACH / view.s;
+    for (const b of layout.boxes) {
+      const away = Math.hypot(Math.max(b.x - x, 0, x - b.x - FULL_W), Math.max(b.y - y, 0, y - b.y - FULL_H));
+      if (away < least) [near, least] = [b, away];
+    }
+    return near;
   };
-  const marked = [data.refId, selectedId].filter((id): id is string => id !== null);
+  // Un chemin affiché a le même contour : la personne de référence ne doit pas sembler en faire partie.
+  const marked = (path ? [selectedId] : [data.refId, selectedId]).filter((id): id is string => id !== null);
 
   return (
     <>
       <svg
-        className="full-tree"
+        className={`full-tree${path ? " relating" : ""}`}
         width="100%"
         height="100%"
         aria-hidden="true"
@@ -109,11 +131,16 @@ export function FullTree({
           {related && <path className="related-line" d={related} />}
           {related && <path className="related-core" d={related} />}
           {crossing && <path className="crossing-line" d={crossing} />}
+          {path && <path className="path-line" d={path.d} />}
           {!readable && (
             <>
               <path className="full-far sex-U" d={far.U} />
               <path className="full-far sex-M" d={far.M} />
               <path className="full-far sex-F" d={far.F} />
+              {path &&
+                layout.boxes
+                  .filter((b) => path.people.has(b.id))
+                  .map((b) => <rect key={b.id} className={`path-far sex-${data.people[b.id]?.sex ?? "U"}`} x={b.x} y={b.y} width={FULL_W} height={FULL_H} />)}
               {layout.boxes
                 .filter((b) => marked.includes(b.id))
                 .map((b) => (
@@ -124,12 +151,12 @@ export function FullTree({
         </g>
       </svg>
       {readable && (
-        <div className="tree-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
+        <div className={`tree-canvas${path ? " relating" : ""}`} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           {layout.labels.map((l) => {
             const text = [yearText(l.family.marriageYear), l.family.marriagePlace].filter(Boolean).join(" · ");
             if (!text || l.x < x1 || l.x > x2 || l.y < y1 || l.y > y2) return null;
             return (
-              <span key={l.key} className={`compact-marriage union-${l.colour}`} style={{ left: l.x, top: l.y }} title={`${t("tree.union")} : ${text}`}>
+              <span key={l.key} className={`compact-marriage union-${l.colour}${path?.families.has(l.family.id) ? " on-path" : ""}`} style={{ left: l.x, top: l.y }} title={`${t("tree.union")} : ${text}`}>
                 <span className="tree-symbol" aria-hidden="true">{symbols.union}</span> {text}
               </span>
             );
@@ -144,7 +171,7 @@ export function FullTree({
               <button
                 key={b.id}
                 type="button"
-                className={`compact-box sex-${p.sex}${b.id === data.refId ? " reference" : ""}${b.id === selectedId ? " selected" : ""}`}
+                className={`compact-box sex-${p.sex}${b.id === data.refId ? " reference" : ""}${b.id === selectedId ? " selected" : ""}${path?.people.has(b.id) ? " on-path" : ""}`}
                 style={{ left: b.x, top: b.y, width: FULL_W, height: FULL_H }}
                 onClick={() => onClick(b.id)}
                 onDoubleClick={() => onDoubleClick(b.id)}
@@ -167,6 +194,15 @@ export function FullTree({
           })}
         </div>
       )}
+      {/* Pastilles 1 et 2, de la même taille à tous les zooms. */}
+      {ends.map((id, i) => {
+        const b = id && layout.boxes.find((x) => x.id === id);
+        return b ? (
+          <span key={i} className="relate-number relate-pin" style={{ left: view.x + b.x * view.s, top: view.y + b.y * view.s }} aria-hidden="true">
+            {i + 1}
+          </span>
+        ) : null;
+      })}
     </>
   );
 }

@@ -12,6 +12,8 @@ It is the same interface and the same server as on the NAS: nothing new to learn
 
 ## Install
 
+![The same interface as on a server](../images/en/individus.webp)
+
 1. Open the repository's releases page: <https://github.com/brice30/stemma84/releases>.
 2. Download `Stemma84-Setup-<version>.exe` from the latest version.
 3. Run it. The installer is **not signed**: Windows shows "Windows protected your PC". Click **More info**, then **Run anyway**.

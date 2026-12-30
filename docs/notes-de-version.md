@@ -8,8 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
-## 0.39.5
+## 0.40.0
 
+- **Relier deux personnes dans l'arbre** : dans l'**affichage complet**, choisissez deux personnes d'un clic ou par leur nom. Le chemin qui les relie ressort en traits épais, le reste s'efface, et un bandeau dit le lien (« … est l'oncle de … »), par le sang ou par alliance.
+- **Deux raccourcis** : **Relier à…** sur la fiche ouverte à côté de l'arbre, et **Voir dans l'arbre complet** dans la vue **Parenté**.
+- **Liens de partage** : ouvrir un lien dans un navigateur où vous êtes déjà connecté ne remplace plus votre compte sans prévenir. Stemma84 demande d'abord, avec le choix **Rester connecté** ou **Ouvrir le lien**.
+- **En visite par un lien**, un bouton **Se connecter à mon compte** est en haut de l'écran. Sous un lien qui vient d'être créé, un conseil rappelle de l'essayer en navigation privée.
+- **Présentation du projet** : page d'accueil GitHub refaite, site en français et en anglais, et captures d'écran dans tout le wiki et la documentation, sur une famille inventée.
 - **Soutenir le projet** : dans **Réglages → À propos**, le bouton **Faire un don sur Ko-fi** ouvre directement la page de don.
 - **Fiche d'une personne** : un encart **Famille proche**, sous le nom, montre un petit arbre des parents, des frères et sœurs, des conjoints et des enfants. Un clic passe à la fiche du proche sans changer de menu, et le mode Modifier reste actif. L'encart se replie d'un clic sur son titre.
 - **Supprimer une personne** : après **Modifier**, un bouton rouge **Supprimer** est en haut de la fiche, à côté de **Terminer**. Il était caché dans le formulaire du nom. Une confirmation est demandée, et l'historique permet d'annuler : la personne supprimée y garde son nom, au lieu d'un « ? ».

@@ -13,6 +13,8 @@ For instructions: [data-entry.md](data-entry.md#exporting-as-gedcom).
 
 ## What GEDCOM 7 brings
 
+![Import and export](../images/en/gedcom.webp)
+
 - **A single file with the images.** A `.gdz` archive ("GEDZIP") contains `gedcom.ged` and the images cited. On import, each image is stored in its source or on the person's record (portrait). An image cited but missing is counted, and its name kept.
 - **Witnesses, godparents, informant and officiant** attached to the event. When the person has a record in the tree, they appear in the unfolded event; otherwise their name is written in the event's notes. Stemma84's 5.5.1 files carry them too (`_ASSO` tag).
 - **The date as written in the record**, next to the date understood by the program: a "Date dans l'acte : …" line in the event's details.

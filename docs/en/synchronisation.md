@@ -12,6 +12,8 @@ The aim: take the tree away on a Windows laptop, work on it without a connection
 
 **Application installed as "Linked to my server"**: the server's address and your usual sign-in are enough, and the exchanges then happen by themselves (see [windows-app.md](windows-app.md), "Working linked to the server"). The application signs in to the server once, creates there the key described below, then closes that session; the password is not kept in clear text. At each exchange, the server gives this PC the name and password fingerprint of the account that linked it, never those of other accounts nor two-factor authentication: the copy thus opens with the same sign-in.
 
+![Settings → Synchronisation](../images/en/synchroniser.webp)
+
 The same form exists in **On this PC only** mode, in Settings → Synchronisation; the PC's account then stays separate and the exchange is started by hand. You can also link with a key:
 
 1. On the **server**, the owner opens Settings → Synchronisation → **Laptops**, names the laptop and clicks **Add a laptop**.

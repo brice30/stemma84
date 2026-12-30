@@ -27,6 +27,8 @@ Deux façons :
 
 ### Le connecteur (navigateur, tablette, téléphone)
 
+![Réglages → Accès de l'IA](images/fr/brancher-claude.webp)
+
 Préparer Stemma84, une fois :
 
 1. Mettez Stemma84 en ligne derrière un reverse proxy en https (celui du NAS par exemple), et déclarez ce proxy (`STEMMA_TRUST_PROXY`, voir [installation.md](installation.md)).
@@ -235,6 +237,8 @@ Les consignes que Stemma84 donne à Claude sont désormais courtes ; le détail 
 ## 4. Accepter ou refuser les propositions
 
 **Suivi → Propositions de l'IA** (le menu affiche le nombre de propositions en attente). Chaque proposition dit **ce qu'elle fait**, **pourquoi** (l'acte, la cote, la vue, le raisonnement), quel jeton l'a faite, et le détail des champs.
+
+![Les propositions, avec l'acte dont elles viennent](images/fr/propositions.webp)
 
 - **L'acte** d'où vient la proposition est montré sous la raison : son titre, son dépôt, sa cote et sa vue, la vignette de sa première image, et **L'acte en ligne** quand la source a un lien. **Voir l'acte** ouvre l'image en grand, zoomable, avec la transcription à côté, pour comparer la lecture de Claude à l'acte. Claude nomme l'acte qu'il a lu (`sourceId` de **propose_change**) ; s'il ne le fait pas, Stemma84 le retrouve quand l'opération le désigne (source modifiée ou citée, sources de l'événement modifié, citation retirée).
 

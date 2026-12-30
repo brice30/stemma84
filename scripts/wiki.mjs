@@ -69,6 +69,47 @@ const HELP = [
     ["settings.about", "À-propos", "About"],
   ]],
 ];
+/**
+ * Captures d'un sujet d'aide (docs/images/fr et docs/images/en, prises par scripts/captures/run.mjs) :
+ * [place, fichier, légende, légende anglaise]. Place 0 : après l'introduction ; n : sous le n-ième titre.
+ */
+const SHOTS = {
+  dashboard: [[0, "tableau-de-bord", "Le tableau de bord", "The dashboard"], [1, "statistiques", "Naissances et décès, générations, couples apparentés", "Births and deaths, generations, related couples"]],
+  people: [[0, "individus", "La liste et la fiche choisie", "The list and the chosen record"]],
+  person: [[0, "fiche", "Une fiche en lecture", "A record, read-only"], [2, "fiche-modifier", "La même fiche après un clic sur « Modifier »", "The same record after a click on “Edit”"], [3, "service-militaire", "Ce que donne un registre matricule", "What a military register gives"], [8, "conclusion", "Une conclusion : preuves pour, preuves contre, degré de certitude", "A conclusion: evidence for and against, degree of certainty"]],
+  tree: [[0, "arbre", "Les ascendants", "Ancestors"], [1, "arbre-sablier", "Le sablier : ancêtres et descendants", "The hourglass: ancestors and descendants"], [1, "arbre-descendants", "Les descendants", "Descendants"], [1, "arbre-eventail", "L'éventail, une couleur par grand-parent", "The fan, one colour per grandparent"], [1, "arbre-compact", "L'arbre compact", "The compact tree"], [1, "arbre-complet", "L'affichage complet", "The whole tree"]],
+  chronology: [[0, "chronologie", "La vie d'une personne sur la frise", "A person's life on the timeline"]],
+  places: [[1, "lieux", "La carte et ce qui s'est passé dans une commune", "The map and what happened in a town"], [2, "lieux-index", "L'index des lieux", "The places index"]],
+  sources: [[0, "sources", "La liste des sources", "The list of sources"]],
+  source: [[0, "source", "Un acte de naissance, son image et sa transcription", "A birth record, its image and transcription"], [7, "presse", "Un article de presse", "A newspaper article"]],
+  actEntry: [[0, "saisir-un-acte", "L'image à gauche, la page à remplir à droite", "The image on the left, the page to fill in on the right"], [1, "recensement", "Un foyer de recensement lu par l'IA, à vérifier", "A census household read by the AI, to be checked"]],
+  media: [[0, "medias", "La médiathèque", "The media library"]],
+  research: [[0, "recherches", "Les recherches à faire", "Research to do"]],
+  entourage: [[0, "entourage", "Un témoin qui revient d'un acte à l'autre", "A witness who comes back from one record to the next"]],
+  roadmap: [[0, "feuille-de-route", "Les recherches rangées par dépôt, commune et registre", "Research sorted by repository, town and register"]],
+  searchLog: [[0, "journal", "Le journal des dépouillements", "The archive log"]],
+  corrections: [[0, "corrections", "Les corrections en cours", "Corrections in progress"]],
+  proposals: [[0, "propositions", "Des propositions qui attendent votre décision", "Proposals waiting for your decision"]],
+  history: [[0, "historique", "Les dernières modifications", "The latest changes"]],
+  checks: [[0, "controle", "Des incohérences trouvées dans l'arbre", "Inconsistencies found in the tree"]],
+  cleanup: [[0, "menage", "L'écran Ménage", "The Clean-up screen"]],
+  gedcom: [[0, "gedcom", "L'import, et le choix de ce que contient l'export", "Importing, and choosing what the export contains"]],
+  story: [[0, "recit", "Un récit écrit à partir des fiches", "A story written from the records"]],
+  givenNames: [[0, "prenoms", "Les prénoms de l'arbre", "The given names of the tree"]],
+  calendar: [[0, "calendrier", "Une date convertie dans les deux sens", "A date converted both ways"]],
+  "settings.trees": [[0, "arbres-multiples", "Deux arbres séparés", "Two separate trees"]],
+  "settings.accounts": [[0, "comptes", "Les comptes de la famille", "The family's accounts"]],
+  "settings.backups": [[0, "sauvegardes", "Les sauvegardes disponibles", "The backups available"]],
+  "settings.tokens": [[0, "brancher-claude", "L'adresse à donner à Claude", "The address to give Claude"]],
+  "settings.dictionaries": [[0, "dictionnaires", "Le dictionnaire des prénoms", "The dictionary of given names"]],
+  "settings.places": [[0, "pays", "Les pays à télécharger", "Countries to download"]],
+  "settings.display": [[0, "affichage", "Langue, sigles et repères", "Language, symbols and marks"]],
+  "settings.security": [[0, "securite", "Clé de secours, double authentification, mot de passe", "Recovery key, two-factor authentication, password"]],
+  "settings.sync": [[0, "synchroniser", "Ajouter un portable", "Adding a laptop"]],
+  "settings.devices": [[0, "appareils", "Les appareils connectés", "Signed-in devices"]],
+  "settings.activity": [[0, "activite", "Le journal d'activité", "The activity log"]],
+  "settings.about": [[0, "a-propos", "L'écran À propos", "The About screen"]],
+};
 /** Document de docs/ → page. Les autres (architecture…) restent des liens vers le dépôt. */
 const DOCS = [
   ["installation.md", "Installation", "Installer le serveur"],
@@ -136,8 +177,27 @@ function links(text, from) {
       problems.push(`lien vers un fichier absent : ${from}/ → ${target}`);
       return whole;
     }
-    return /\.(png|jpe?g|webp|gif|svg)$/i.test(full) ? `](https://raw.githubusercontent.com/${REPO}/main/${full})` : `](${blobUrl(full)}${hash})`;
+    return /\.(png|jpe?g|webp|gif|svg)$/i.test(full) ? `](${rawUrl(full)})` : `](${blobUrl(full)}${hash})`;
   });
+}
+const rawUrl = (file) => `https://raw.githubusercontent.com/${REPO}/main/${file}`;
+/** Le texte d'un sujet, avec ses captures à leur place. */
+function illustrated(topic, text, lang) {
+  const parts = text.split(/^(?=## )/m);
+  // L'introduction s'arrête au premier paragraphe : l'image vient tout de suite après.
+  const [first, ...rest] = parts[0].startsWith("## ") ? [""] : parts.shift().split("\n\n");
+  const slots = [[first, rest.join("\n\n")], ...parts.map((p) => [p.split("\n")[0], p.split("\n").slice(1).join("\n").trim()])];
+  if (!SHOTS[topic]) problems.push(`sujet d'aide sans capture : ${topic}`);
+  const shown = slots.map(() => []);
+  for (const [slot, name, fr, en] of SHOTS[topic] ?? []) {
+    const file = `docs/images/${lang}/${name}.webp`;
+    if (!existsSync(path.join(ROOT, file))) problems.push(`capture absente : ${file}`);
+    const caption = lang === "fr" ? fr : en;
+    if (shown[slot]) shown[slot].push(`![${caption}](${rawUrl(file)})\n\n*${caption}*`);
+    else problems.push(`${topic} : pas de titre n° ${slot} pour la capture ${name}`);
+  }
+  // Sous un titre, le texte d'abord, l'image ensuite ; en tête de page, l'image suit la première phrase.
+  return slots.map(([head, body], i) => (i === 0 ? [head, ...shown[0], body] : [head, body, ...shown[i]]).filter(Boolean).join("\n\n")).join("\n\n");
 }
 const read = (file) => readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
 /** Le wiki écrit lui-même le titre de la page : on retire celui du document. */
@@ -145,8 +205,8 @@ const withoutTitle = (text) => text.replace(/^# .*\n+/, "");
 
 for (const [, , topics] of HELP)
   for (const [topic, fr, en] of topics) {
-    pages.set(fr, `*[English version](${wikiUrl(en)})*\n\n${helpText(helpFr[`help.${topic}.body`])}`);
-    pages.set(en, `*[Version française](${wikiUrl(fr)})*\n\n${helpText(helpEn[`help.${topic}.body`])}`);
+    pages.set(fr, `*[English version](${wikiUrl(en)})*\n\n${illustrated(topic, helpText(helpFr[`help.${topic}.body`]), "fr")}`);
+    pages.set(en, `*[Version française](${wikiUrl(fr)})*\n\n${illustrated(topic, helpText(helpEn[`help.${topic}.body`]), "en")}`);
   }
 const missing = Object.keys(helpFr).filter((k) => /^help\..*\.title$/.test(k) && !HELP.some(([, , t]) => t.some(([topic]) => k === `help.${topic}.title`)));
 for (const k of missing) problems.push(`sujet d'aide sans page : ${k}`);

@@ -6,7 +6,8 @@
  * - not signed in: the sign-in form (with the 2FA code when needed);
  * - an obligation (password to change, 2FA to enable): that step only;
  * - an address #/partage/<jeton> (lien de partage): opens a reading session
- *   with that link, then removes the token from the address bar;
+ *   with that link, then removes the token from the address bar. Si un compte est
+ *   déjà connecté dans ce navigateur, on demande d'abord : le lien le déconnecte ;
  * - an address #/autoriser/<demande> (connecteur Claude, OAuth): once signed
  *   in, the « Autoriser » screen comes first. The request is kept in this tab
  *   (sessionStorage) while the user signs in.
@@ -30,6 +31,7 @@ import {
   TwoFactorSetup,
 } from "../settings/SecuritySettings.tsx";
 import { OAuthConsent } from "./OAuthConsent.tsx";
+import { OpenLinkScreen } from "./OpenLinkScreen.tsx";
 
 const OAUTH_KEY = "stemma84.oauthRequest";
 
@@ -51,6 +53,8 @@ export function AuthGate({
   const [status, setStatus] = useState<AuthStatus | null>(null);
 
   const [linkError, setLinkError] = useState<string | null>(null);
+  /** Lien de partage en attente de l'accord du compte déjà connecté. */
+  const [pendingLink, setPendingLink] = useState<string | null>(null);
   const [oauthRequest, setOAuthRequest] = useState<string | null>(
     takeOAuthRequest,
   );
@@ -68,6 +72,7 @@ export function AuthGate({
     setWithoutPassword(Boolean(s.opensAlone));
     setCsrfToken(s.csrfToken);
     setStatus(s);
+    return s;
   }, []);
 
   useEffect(() => {
@@ -75,13 +80,22 @@ export function AuthGate({
     if (shared) {
       // Le jeton ne reste pas dans la barre d'adresse ni dans l'historique.
       history.replaceState(null, "", location.pathname + location.search);
-      api<SignedIn>("POST", "/api/auth/link", { token: shared[1] }).then(
-        signedIn,
-        (e) => {
+      const token = shared[1]!;
+      void (async () => {
+        // Toute la page attend cette réponse : un compte connecté n'est pas remplacé sans prévenir.
+        const current = await api<AuthStatus>("GET", "/api/auth/status").catch(() => null);
+        if (current?.user?.kind === "account") {
+          setPendingLink(token);
+          await refresh();
+          return;
+        }
+        try {
+          signedIn(await api<SignedIn>("POST", "/api/auth/link", { token }));
+        } catch (e) {
           setLinkError(errorText(e));
-          void refresh();
-        },
-      );
+          await refresh();
+        }
+      })();
       return onSignedOut(() => void refresh());
     }
     void refresh();
@@ -126,6 +140,19 @@ export function AuthGate({
         version={status.version}
       />
     );
+  if (pendingLink) {
+    return (
+      <OpenLinkScreen
+        token={pendingLink}
+        user={status.user}
+        onStay={() => setPendingLink(null)}
+        onOpened={(result) => {
+          setPendingLink(null);
+          signedIn(result);
+        }}
+      />
+    );
+  }
   if (status.obligation) {
     return (
       <div className="auth-page">

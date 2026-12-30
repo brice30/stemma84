@@ -47,6 +47,8 @@ export interface FullBox {
 export const UNION_COLOURS = 6;
 export interface FullLine {
   d: string;
+  /** Les points du trait, pour suivre un chemin d'une case à l'autre (relationPath.ts). */
+  points: (readonly [number, number])[];
   /** Union que le trait dessine : toutes ses parties ont la même couleur. */
   family: string;
   colour: number;
@@ -579,5 +581,5 @@ function lineOf({ family, colour, couple, points }: Segment, dx: number, dy: num
   const at = points.map(([x, y]) => [x + dx, y + dy] as const);
   const xs = at.map((p) => p[0]);
   const ys = at.map((p) => p[1]);
-  return { family, colour, couple, d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+  return { family, colour, couple, points: at, d: at.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(""), x1: Math.min(...xs), y1: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
 }

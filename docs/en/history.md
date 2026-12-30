@@ -11,6 +11,8 @@ Stemma84 has kept a trace of each save made in the tree since version 0.22.0. Yo
 
 ## What a change shows
 
+![Change history](../images/en/historique.webp)
+
 Each line is a save: the date and time, the account that made it, where it came from and the records touched. It can come from:
 
 - **data entry**: a change made on screen;

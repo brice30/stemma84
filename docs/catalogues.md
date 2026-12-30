@@ -6,6 +6,8 @@ Stemma84 distingue deux choses.
 
 ## Les dictionnaires de l'arbre
 
+![Réglages → Dictionnaires](images/fr/dictionnaires.webp)
+
 Les prénoms, les professions et les dépôts d'archives saisis forment les dictionnaires de l'arbre. **Réglages → Dictionnaires** (propriétaire et éditeurs) les rassemble pour les corriger d'un coup :
 
 - **Prénoms** : chaque prénom employé, avec le nombre de personnes qui le portent (dont hommes et femmes) et ses autres orthographes. **Remplacer partout** corrige un prénom dans tous les noms où il figure (« Jean Batiste » → « Jean Baptiste »), sans toucher aux autres prénoms ; les guillemets du prénom usuel sont gardés. Vers un prénom déjà employé, les deux n'en font plus qu'un. Un prénom que le catalogue donne féminin, porté par un homme (ou l'inverse), est signalé : c'est souvent le sexe de la personne qui est faux.

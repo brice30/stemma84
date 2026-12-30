@@ -29,6 +29,8 @@ Two ways:
 
 ### The connector (browser, tablet, phone)
 
+![Settings → AI access](../images/en/brancher-claude.webp)
+
 Preparing Stemma84, once:
 
 1. Put Stemma84 online behind an https reverse proxy (the NAS one, for example), and declare that proxy (`STEMMA_TRUST_PROXY`, see [installation.md](installation.md#access-from-outside)).
@@ -241,6 +243,8 @@ The instructions Stemma84 gives Claude are now short; the details (images, resea
 ## 4. Accept or reject proposals
 
 **Follow-up → AI proposals** (the menu shows how many are waiting). Each proposal says **what it does**, **why** (the record, the call number, the view, the reasoning), which token made it, and the detail of the fields.
+
+![Proposals, with the record they come from](../images/en/propositions.webp)
 
 - **The record** the proposal comes from is shown below the reason: its title, repository, call number and view, the thumbnail of its first image, and **The record online** when the source has a link. **Show the record** opens the image large, zoomable, with the transcription next to it, to compare Claude's reading with the record. Claude names the record it read (`sourceId` of **propose_change**); if it does not, Stemma84 finds it when the operation points to it (source changed or cited, sources of the event changed, citation removed).
 

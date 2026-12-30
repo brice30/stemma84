@@ -124,8 +124,16 @@ In **Edit** mode, **Write a conclusion** records the question, the evidence for 
 - **Compact**: all the descendants of one ancestor at once, with everyone's relationship; **From** picks the starting ancestor.
 - **Whole tree**: everyone in the tree, each once: siblings, spouses, their parents and their children. Branches linked to no one else are below, people with no link at the very bottom. From afar, each person is a coloured rectangle: zoom in to read. Each union has its own line colour, so you can follow it where lines cross; clicking a person thickens the lines of their unions and parents. **Find someone in the tree** brings the view to a person.
 - **Fan**: ancestors in a circle, best for 10 generations and more; the opening can be set (180°, 240°, 360°).
-- **Relationship**: how the person in the centre is related to someone else, drawn from the common ancestor.
+- **Relationship**: how the person in the centre is related to someone else, drawn from the common ancestor. **See in the whole tree** shows the same path in the middle of the whole family.
 - **Timeline**: the person's life in order, with their age and their relatives' events.
+
+## Linking two people
+1. In the **whole tree**, click **Link two people**. From a record open beside the tree, **Link to…** takes that person as person 1.
+2. Click person 1, then person 2, or choose them with **Find someone in the tree**.
+3. The view frames the path that links them, in thick lines; the rest fades. The banner names the relationship, by blood or by marriage.
+4. Clicking a name in the banner changes that person, the arrows swap the two. The **cross** or the **Esc** key leaves.
+
+While choosing, a click does not open the record. Once both people are chosen it does again, and the path stays on screen. If two people are related in several ways, only the closest link is shown.
 
 ## Marks
 - **The more you zoom, the more the box says**: full dates, places, occupation, unions, children, parents.
@@ -605,6 +613,8 @@ If a backup fails, a red banner appears at the top of the application. An error 
 2. Copy the address shown and send it (email, message).
 3. Opening it, one browses the tree as a reader.
 4. Anyone with the address can open it: **Suspend** or delete the link when it is no longer needed.
+
+To try it yourself, open it in a **private browsing** window. In your usual browser, Stemma84 warns you first: opening the link signs you out. To come back, click **Sign in to my account**, at the top of the screen.
 
 ## Choosing what is shown
 At first, a reader or a link only shows deceased people, without anything private: **so you do not appear yourself**. Three boxes, when creating it or later with **What is shown**, let you add:

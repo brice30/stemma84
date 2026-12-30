@@ -31,13 +31,29 @@ tests/fixtures  données de test fictives
 
 ## Le wiki
 
-Ses pages sont fabriquées par `scripts/wiki.mjs` : l'aide de l'application, les documents utiles de `docs/`, et `docs/wiki/` pour l'accueil, les premiers pas, les questions fréquentes (dans les deux langues) et les captures (toujours sur un arbre fictif). On corrige donc ici, jamais dans le wiki.
+Ses pages sont fabriquées par `scripts/wiki.mjs` : l'aide de l'application, les documents utiles de `docs/`, et `docs/wiki/` pour l'accueil, les premiers pas, les questions fréquentes (dans les deux langues). Les captures viennent de `docs/images/`. On corrige donc ici, jamais dans le wiki.
 
 - **Correctif** (0.30.0 → 0.30.1) : le wiki ne change pas.
 - **Nouvelle version 0.x** (0.29 → 0.30) : il est réécrit tout seul par `.github/workflows/wiki.yml`.
 - **Version majeure** (0.x → 1.0) : avant de publier, tout relire et vérifier dans l'application, en français et en anglais : aide, documents, pages de `docs/wiki/`, et refaire les captures.
 
-`node scripts/wiki.mjs <dossier>` fabrique les pages chez soi et signale les liens cassés.
+`node scripts/wiki.mjs <dossier>` fabrique les pages chez soi et signale les liens cassés et les captures manquantes. Une nouvelle page d'aide doit avoir la sienne (`SHOTS`, dans ce script).
+
+## Les captures d'écran
+
+Le README, la documentation, le wiki et le site emploient les mêmes images : `docs/images/fr/` et `docs/images/en/`. Elles sont prises toutes seules, sur une famille inventée et un serveur temporaire effacé à la fin. Jamais de capture d'un vrai arbre.
+
+```
+npm run build --workspace @stemma84/web
+node scripts/captures/run.mjs              # toutes, environ 1 min 30
+node scripts/captures/run.mjs fiche arbre  # celles dont le nom contient ces mots
+```
+
+Il faut Chrome (autre emplacement : variable `STEMMA_CHROME`). La liste est dans `scripts/captures/shots.mjs`, la famille dans `scripts/captures/family.mjs`.
+
+## Le site de présentation
+
+https://brice30.github.io/stemma84/ est fabriqué par `scripts/site.mjs` (textes dans les deux langues) et `site/style.css`, puis mis en ligne par `.github/workflows/site.yml` à chaque envoi qui le touche. Chez soi : `node scripts/site.mjs <dossier>`.
 
 ## Commandes
 

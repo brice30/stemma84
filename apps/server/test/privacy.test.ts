@@ -174,6 +174,19 @@ describe("comptes et liens de partage", () => {
   });
 });
 
+describe("lien ouvert par un compte déjà connecté", () => {
+  it("un lien faux ne déconnecte pas ; un bon lien ferme la session remplacée", async () => {
+    const link = (await owner.request("POST", "/api/accounts/links", { label: "Famille", days: 30 })).json as { token: string };
+    const sessions = () => Number(t.store.db.prepare("SELECT count(*) AS n FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.role = 'owner'").get()!.n);
+    const before = sessions();
+    expect((await owner.request("POST", "/api/auth/link", { token: "faux-jeton-faux-jeton-faux" })).status).toBe(401);
+    expect((await owner.request("GET", "/api/auth/status")).json.user).toMatchObject({ role: "owner" });
+    expect((await owner.request("POST", "/api/auth/link", { token: link.token })).status).toBe(200);
+    expect((await owner.request("GET", "/api/auth/status")).json.user).toMatchObject({ kind: "link" });
+    expect(sessions()).toBe(before - 1);
+  });
+});
+
 describe("choix de ce qui est montré", () => {
   const PLACE_NOTE = "note de lieu discrète";
   /** La famille, avec un événement privé et une note privée sur Pierre. */
