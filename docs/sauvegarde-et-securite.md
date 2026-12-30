@@ -61,7 +61,7 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 ### Connexion
 
 - **Sessions** dans des cookies `HttpOnly`, `Secure`, `SameSite=Strict`, qui expirent après inactivité (réglable, 30 jours par défaut avec « rester connecté »). La liste des appareils connectés est visible et chaque session peut être fermée à distance.
-- **Contre les essais de mots de passe** : après 5 échecs, attente croissante pour ce compte et cette adresse IP ; les échecs sont journalisés.
+- **Contre les essais de mots de passe** : après 5 échecs, attente croissante (une heure au plus) pour cette adresse IP. Le compte lui-même n'est fermé qu'après 50 échecs, toutes adresses confondues, pour qu'un inconnu ne puisse pas vous en priver ; une adresse d'où vous vous êtes connecté depuis moins de 90 jours reste alors ouverte. Les échecs sont journalisés.
 - **Protection CSRF** sur toutes les requêtes qui modifient des données.
 
 ### Partage avec la famille
@@ -75,7 +75,7 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 
 - Pour le propriétaire, et pour les éditeurs à qui il l'a permis (case « Peut brancher son IA »). L'IA d'un compte a exactement ses limites : limitée à une branche, elle ne lit et ne propose que pour cette branche.
 - Par **jeton personnel**, créé dans **Réglages → Accès de l'IA**, retirable à tout moment ; la liste montre la dernière utilisation de chacun.
-- Le jeton s'envoie dans l'en-tête `Authorization: Bearer stemma84_…` au serveur MCP (`/api/mcp`). Il agit au nom de la personne qui l'a créé, mais **sur l'arbre seulement** : il ne peut atteindre ni les comptes, ni les sauvegardes, ni les autres jetons, ni les réglages de sécurité (refus `token_not_allowed`), même s'il était volé.
+- Le jeton s'envoie dans l'en-tête `Authorization: Bearer stemma84_…` au serveur MCP (`/api/mcp`). Il agit au nom de la personne qui l'a créé, mais **sur l'arbre seulement** : il ne peut atteindre ni les comptes, ni les sauvegardes, ni les autres jetons, ni l'export complet, ni l'historique, ni les portables reliés, ni les réglages (refus `token_not_allowed`), même s'il était volé.
 - **Deux portées** : « lecture seule », ou « lecture et propositions ». Aucun jeton ne modifie l'arbre directement (refus `read_only_token`) : une proposition attend dans Suivi → Propositions de l'IA que le propriétaire ou un éditeur l'accepte ; elle est alors appliquée avec son compte, avec les contrôles habituels. Les propositions ne peuvent ni supprimer, ni toucher autre chose que la saisie courante de l'arbre.
 - Ce que l'assistant lit part dans la conversation, chez son éditeur (Anthropic pour Claude), personnes vivantes comprises : voir [ia-mcp.md](ia-mcp.md).
 - Les jetons sont stockés sous forme d'empreinte et ne sont montrés qu'une fois, à leur création. Leur création et leur retrait sont au journal d'activité.

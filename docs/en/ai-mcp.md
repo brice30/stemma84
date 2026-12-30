@@ -16,7 +16,7 @@ Stemma84 contains no artificial intelligence and asks for no API key. It publish
 
 The token (it starts with `stemma84_`) is shown only once: copy it right away. Create one token per device or use, and remove it when it is no longer needed: it stops working at once. The list shows when each token was last used.
 
-In every case, a token **never changes anything directly** and reaches **only the tree**: neither accounts, nor backups, nor other tokens, nor security settings.
+In every case, a token **never changes anything directly** and reaches **only the tree**: neither accounts, nor backups, nor other tokens, nor the full export, nor the history, nor the linked laptops, nor the settings.
 
 The connector described below needs no token.
 

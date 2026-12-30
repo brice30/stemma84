@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { attemptKeys, recordFailure } from "../src/auth/accounts.ts";
 import { browser, testServer } from "./helpers.ts";
 import { SERVER_VERSION } from "../src/routes/health.ts";
 import { totpCode } from "../src/security/totp.ts";
@@ -80,6 +81,18 @@ describe("sign-in", () => {
     const locked = await b.request("POST", "/api/auth/login", OWNER);
     expect(locked.status).toBe(429);
     expect(locked.json).toMatchObject({ error: "too_many_attempts" });
+  });
+
+  it("n'est pas bloqué par un inconnu qui se trompe depuis une autre adresse", async () => {
+    const from = (ip: string, password: string) => t.app.inject({ method: "POST", url: "/api/auth/login", remoteAddress: ip, payload: { username: "proprietaire", password } });
+    expect((await from("192.0.2.10", OWNER.password)).statusCode).toBe(200);
+    for (let i = 0; i < 12; i++) recordFailure(t.store.db, attemptKeys("proprietaire", "198.51.100.7"));
+    expect((await from("198.51.100.7", OWNER.password)).statusCode).toBe(429);
+    expect((await from("203.0.113.5", OWNER.password)).statusCode).toBe(200);
+    // Beaucoup d'adresses à la fois : le compte se ferme aux inconnus, pas à une adresse déjà connue.
+    for (let i = 0; i < 60; i++) recordFailure(t.store.db, attemptKeys("proprietaire", `198.51.100.${20 + i}`));
+    expect((await from("203.0.113.99", OWNER.password)).statusCode).toBe(429);
+    expect((await from("192.0.2.10", OWNER.password)).statusCode).toBe(200);
   });
 
   it("refuses a change without the CSRF token, and non-JSON requests", async () => {

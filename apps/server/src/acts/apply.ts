@@ -29,6 +29,7 @@ import {
   splitOccupations,
   suggestSourceTitle,
   type Preferences,
+  parseTimeInput,
 } from "@stemma84/core";
 import { exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { Invalid, names, placeFor, text, type Body } from "../routes/edit.ts";
@@ -420,7 +421,7 @@ export function applyAct(db: DatabaseSync, entry: ActEntry, prefs: Preferences):
   const values: Values = { ...dated.values, ...placePart(event, entry.place, "event.place", "place", null) };
   if (entry.time) {
     const current = str(event?.time);
-    if (!current || (current !== entry.time && decide({ id: "event.time", topic: "time", person: null, format: "text", tree: current, act: entry.time, suggested: null }) === "act")) values.time = entry.time;
+    if (!current || ((parseTimeInput(current) || current) !== entry.time && decide({ id: "event.time", topic: "time", person: null, format: "text", tree: current, act: entry.time, suggested: null }) === "act")) values.time = entry.time;
   }
   if (type === "MARR") {
     const r = roles(db, db.prepare("SELECT id, partner1_id, partner2_id FROM families WHERE id = ?").get(familyId!) as unknown as FamilyRow);

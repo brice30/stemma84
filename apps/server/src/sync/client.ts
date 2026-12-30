@@ -218,7 +218,7 @@ export const syncClientRoutes =
           const d = db();
           d.exec("PRAGMA defer_foreign_keys = ON");
           for (const table of [...SYNC_TABLES].reverse()) d.exec(`DELETE FROM ${table}`);
-          d.exec("DELETE FROM change_log");
+          d.exec("DELETE FROM change_log; DELETE FROM revisions");
           for (const table of SYNC_TABLES) for (const row of snapshot.tables[table] ?? []) upsertRow(d, table, row);
           if (snapshot.preferences) savePreferences(d, snapshot.preferences);
           if (linkedMode) followAccount(d, snapshot.account, justSignedIn);

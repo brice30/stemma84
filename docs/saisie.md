@@ -413,7 +413,9 @@ Dès qu'un nom est tapé, Stemma84 montre les personnes **déjà dans l'arbre** 
 - Une personne principale (enfant, parents, époux, défunt, conjoint) sans fiche choisie aura une **nouvelle fiche**.
 - Un témoin, déclarant, parrain ou une marraine sans fiche choisie est **cité par son nom** dans la note de l'acte. Si le déclarant est le père, choisissez « c'est : père » à côté de son rôle.
 
-La page est gardée sur l'appareil jusqu'à l'enregistrement : on peut la quitter et y revenir. L'image d'un nouveau fichier n'est pas gardée, il faudra la choisir à nouveau.
+**Heure** : « 16:30 », « 4h30 », « 16 heures », « midi » ou « minuit » sont compris et écrits sur 24 heures ; une heure impossible est refusée.
+
+La page est gardée sur l'appareil dès le premier champ rempli et jusqu'à l'enregistrement : on peut la quitter et y revenir. L'image d'un nouveau fichier n'est pas gardée, il faudra la choisir à nouveau.
 
 ### Vérifier avant d'enregistrer
 
@@ -530,7 +532,7 @@ La vue **Affichage complet** montre **tous les individus de l'arbre**, chacun un
 
 ### Les repères dans l'arbre
 
-- La **légende**, dans le coin en haut à gauche du dessin, explique les couleurs, les traits et les repères de la vue affichée. Un clic sur **Légende** la replie ou la rouvre ; l'appareil retient ce choix.
+- La **légende**, dans le coin en haut à gauche du dessin, explique les couleurs, les traits et les repères de la vue affichée. Un clic sur **Légende** la replie ou la rouvre ; l'appareil retient ce choix. Sur un petit écran ou une tablette, elle est repliée au départ.
 - **Trait double** entre deux conjoints apparentés, **tirets** pour un croisement : les deux conjoints sont de la famille de l'individu principal, sans être parents entre eux.
 - **×2, ×3** sur une personne présente plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
 - Les enfants d'une **naissance multiple** partent d'un même trait et portent le badge « Jumeaux ».
@@ -819,7 +821,7 @@ Tout cela est réécrit à l'export, sous les balises de Heredis.
 
 **Outils → Import / export GEDCOM** : déposez un fichier `.ged` (version 5.5.1 ou 7.0), ou une archive `.gdz` ou `.zip` qui contient le GEDCOM et les images. Rien ne change avant votre accord : un compte rendu montre ce que contient le fichier, et une sauvegarde est faite juste avant l'import.
 
-Avec une archive, les images sont rangées après l'arbre, avec leur avancement à l'écran : l'image d'un acte dans sa source, le portrait sur la fiche. Gardez la page ouverte jusqu'à la fin. Un fichier déjà présent dans le dossier des médias est repris, pas copié.
+Avec une archive, les images sont rangées après l'arbre, avec leur avancement à l'écran : l'image d'un acte dans sa source, le portrait sur la fiche. Gardez la page ouverte pour suivre l'avancement ; si elle se ferme, le serveur continue seul, tant qu'il n'est pas redémarré. Un fichier déjà présent dans le dossier des médias est repris, pas copié.
 
 Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent dans l'événement déplié et sur la page de l'acte ; un clic ouvre leur fiche. On peut en relier d'autres : voir [Relier les personnes nommées dans un acte](#relier-les-personnes-nommées-dans-un-acte).
 

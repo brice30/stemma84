@@ -498,6 +498,22 @@ export function deleteAllSessions(db: DatabaseSync, userId: string, except?: str
 
 /** Failures allowed before waiting. */
 export const FREE_ATTEMPTS = 5;
+/**
+ * Pour un compte, toutes adresses confondues : bien plus, sinon un inconnu qui tape de mauvais
+ * mots de passe empêcherait son propriétaire d'entrer. Chaque adresse reste arrêtée après FREE_ATTEMPTS.
+ */
+export const FREE_ATTEMPTS_ACCOUNT = 50;
+const KNOWN_ADDRESS_DAYS = 90;
+
+/** Ce qui compte les échecs d'une connexion : son adresse et le compte visé. */
+export const attemptKeys = (username: string, ip: string): string[] => [`user:${username.toLowerCase()}`, `ip:${ip}`];
+
+/** Attente avant un nouvel essai. Une adresse d'où ce compte s'est connecté récemment ne répond que de ses propres échecs. */
+export function loginWait(db: DatabaseSync, username: string, ip: string): number {
+  const since = new Date(Date.now() - KNOWN_ADDRESS_DAYS * 24 * 3600_000).toISOString();
+  const known = db.prepare("SELECT 1 FROM audit_log WHERE action = 'login' AND username = ? COLLATE NOCASE AND ip = ? AND at > ? LIMIT 1").get(username, ip, since);
+  return lockedFor(db, known ? [`ip:${ip}`] : attemptKeys(username, ip));
+}
 
 /** Seconds to wait before the next attempt is allowed for any of the keys, or 0. */
 export function lockedFor(db: DatabaseSync, keys: string[]): number {
@@ -512,7 +528,7 @@ export function lockedFor(db: DatabaseSync, keys: string[]): number {
 }
 
 /**
- * Records a failure. After FREE_ATTEMPTS failures, each new one locks the key
+ * Records a failure. After FREE_ATTEMPTS failures (FREE_ATTEMPTS_ACCOUNT for an account), each new one locks the key
  * for 1, 2, 4, 8... minutes, at most one hour. Counts restart after a day
  * without failure.
  */
@@ -522,7 +538,8 @@ export function recordFailure(db: DatabaseSync, keys: string[]): void {
     const row = db.prepare("SELECT failures, last_failure_at FROM login_failures WHERE key = ?").get(key);
     const stale = row && now.getTime() - Date.parse(String(row.last_failure_at)) > 24 * 3600_000;
     const failures = row && !stale ? Number(row.failures) + 1 : 1;
-    const minutes = failures >= FREE_ATTEMPTS ? Math.min(2 ** (failures - FREE_ATTEMPTS), 60) : 0;
+    const free = key.startsWith("user:") ? FREE_ATTEMPTS_ACCOUNT : FREE_ATTEMPTS;
+    const minutes = failures >= free ? Math.min(2 ** (failures - free), 60) : 0;
     const lockedUntil = minutes ? new Date(now.getTime() + minutes * 60_000).toISOString() : null;
     db.prepare(
       `INSERT INTO login_failures (key, failures, last_failure_at, locked_until) VALUES (?, ?, ?, ?)

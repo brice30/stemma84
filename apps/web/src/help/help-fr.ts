@@ -133,7 +133,7 @@ En mode **Modifier**, **Écrire une conclusion** note la question, les preuves p
 
 ## Les repères
 - **Plus on zoome, plus la vignette en dit** : dates complètes, lieux, profession, unions, enfants, parents.
-- La **légende**, en haut à gauche du dessin, explique les couleurs et les traits de la vue ; un clic sur **Légende** la replie.
+- La **légende**, en haut à gauche du dessin, explique les couleurs et les traits de la vue ; un clic sur **Légende** la replie ou l'ouvre.
 - **Trait double** entre deux conjoints : ils ont un ancêtre commun. **Tirets** : croisement, les deux conjoints sont de la famille de l'individu principal mais pas parents entre eux.
 - **×2, ×3** : la personne figure plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
 - Les **jumeaux** partent d'un même trait et portent le badge « Jumeaux ».
@@ -529,7 +529,7 @@ Une source ou une image supprimée se retrouve par l'historique ; un fichier eff
 1. Dans votre ancien logiciel, exportez l'arbre en GEDCOM : un fichier .ged, ou une archive .gdz ou .zip avec les images.
 2. Ici, choisissez le fichier. Une sauvegarde de l'arbre actuel est faite d'abord.
 3. Le compte rendu dit ce qui a été importé et signale ce qui n'a pas pu être lu.
-4. Avec une archive, les images sont rangées ensuite : gardez la page ouverte jusqu'à la fin.
+4. Avec une archive, les images sont rangées ensuite : gardez la page ouverte pour suivre l'avancement. Si elle se ferme, le serveur continue seul.
 
 Les versions 5.5.1 et 7.0 sont lues. Ce que Heredis ajoute (coordonnées GPS des précisions de lieu, étiquettes, recherches…) est aussi repris.
 
@@ -686,7 +686,7 @@ Claude ouvre lui-même les images des actes, sans que vous ayez à les afficher 
 
 ## Sécurité
 - Un jeton ne modifie jamais rien directement : ses propositions attendent votre accord dans **Suivi → Propositions de l'IA**.
-- Il n'atteint que l'arbre : ni les comptes, ni les sauvegardes, ni les réglages.
+- Il n'atteint que l'arbre : ni les comptes, ni les sauvegardes, ni l'historique, ni les réglages.
 - Ce que Claude lit (personnes vivantes comprises, et les images des actes qu'il ouvre) part dans la conversation, chez Anthropic.
 - **Retirer** coupe l'accès aussitôt. Créez un jeton par ordinateur, pour pouvoir en retirer un seul.`,
 

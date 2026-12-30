@@ -127,7 +127,7 @@ In **Edit** mode, **Write a conclusion** records the question, the evidence for 
 
 ## Marks
 - **The more you zoom, the more the box says**: full dates, places, occupation, unions, children, parents.
-- The **legend**, at the top left of the drawing, explains the colours and lines of the view; a click on **Legend** folds it.
+- The **legend**, at the top left of the drawing, explains the colours and lines of the view; a click on **Legend** folds or opens it.
 - **Double line** between two spouses: they share an ancestor. **Dashes**: crossing, both spouses are relatives of the main person but not of each other.
 - **×2, ×3**: the person appears several times in the view; hovering lights up all their places. In the whole tree, where everyone is drawn once, the figure counts their places among the main person's ancestors.
 - **Twins** start from the same line and bear the badge “Twins”.
@@ -514,7 +514,7 @@ A deleted source or image can be found again through the history; an erased file
 1. In your previous software, export the tree as GEDCOM: a .ged file, or a .gdz or .zip archive with the images.
 2. Here, choose the file. The current tree is backed up first.
 3. The report says what was imported and flags what could not be read.
-4. With an archive, the images are filed afterwards: keep the page open until the end.
+4. With an archive, the images are filed afterwards: keep the page open to follow the progress. If it closes, the server carries on by itself.
 
 Versions 5.5.1 and 7.0 are read. What Heredis adds (GPS coordinates of place details, tags, research…) is read too.
 
@@ -664,7 +664,7 @@ Claude opens the record images itself, without you having to display them: those
 
 ## Security
 - A token never changes anything directly: its proposals wait for your approval in **Follow-up → AI proposals**.
-- It only reaches the tree: not accounts, backups or settings.
+- It only reaches the tree: not accounts, backups, history or settings.
 - What Claude reads (living people included, and the record images it opens) goes into the conversation, to Anthropic.
 - **Remove** cuts access at once. Create one token per computer, so you can remove just one.
 

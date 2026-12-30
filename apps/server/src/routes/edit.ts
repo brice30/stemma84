@@ -29,6 +29,7 @@ import {
   formatPlaceName,
   formatSurname,
   parseDateInput,
+  parseTimeInput,
   placeFullLabel,
   placeShortLabel,
   RESEARCH_STATES,
@@ -110,7 +111,7 @@ export function names(prefs: Preferences) {
 }
 
 /** Columns of an event from the request; only the fields sent are changed. */
-function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
+function eventValues(db: DatabaseSync, body: Body, prefs: Preferences, eventId?: string): Values {
   const v: Values = {};
   if (has(body, "type")) {
     if (typeof body.type !== "string" || !/^(_?[A-Z]{3,5})$/.test(body.type)) throw new Invalid();
@@ -124,7 +125,13 @@ function eventValues(db: DatabaseSync, body: Body, prefs: Preferences): Values {
     v.date_gedcom = gedcom || null;
     v.date_sort = gedcom ? dateSortKey(gedcom) : null;
   }
-  if (has(body, "time")) v.time = text(body.time, 20);
+  if (has(body, "time")) {
+    const typed = text(body.time, 40);
+    const time = parseTimeInput(typed);
+    // Une heure importée telle quelle (« vers 4 h ») ne bloque pas la modification du reste.
+    if (time !== null) v.time = time || null;
+    else if (!eventId || db.prepare("SELECT time FROM events WHERE id = ?").get(eventId)?.time !== typed) throw new Invalid("time_unreadable");
+  }
   if (has(body, "placeId") || has(body, "placeName")) v.place_id = placeFor(db, body, prefs);
   if (has(body, "placeDetail")) v.place_detail = text(body.placeDetail, 200);
   if (has(body, "placeDetailGps")) [v.place_detail_latitude, v.place_detail_longitude] = gps(body.placeDetailGps);
@@ -425,7 +432,7 @@ export const eventRoutes =
     );
     app.patch<WithId>("/:id", async (request, reply) =>
       edit(store, request, reply, (db, body, prefs) => {
-        if (!updateRow(db, "events", request.params.id, eventValues(db, body, prefs))) return false;
+        if (!updateRow(db, "events", request.params.id, eventValues(db, body, prefs, request.params.id))) return false;
         if (has(body, "label") || has(body, "type")) splitOccupationEvent(db, request.params.id);
         return { ok: true };
       }),

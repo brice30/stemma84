@@ -8,6 +8,7 @@ export * from "./name-match.ts";
 export * from "./preferences.ts";
 export * from "./dates.ts";
 export * from "./ages.ts";
+export * from "./times.ts";
 export * from "./consistency.ts";
 export * from "./gedcom/parse.ts";
 export * from "./gedcom/import.ts";

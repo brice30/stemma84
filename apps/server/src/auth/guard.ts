@@ -58,15 +58,16 @@ const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
   propose: new Set(["POST /api/mcp", "POST /api/proposals", "POST /api/media/import/upload"]),
 };
 
-/** Ce qu'un jeton d'accès ne peut jamais atteindre. */
-const TOKEN_FORBIDDEN = [
-  "/api/auth/",
-  "/api/accounts",
-  "/api/tokens",
-  "/api/oauth",
-  "/api/backups",
-  "/api/trees",
+/**
+ * Ce qu'un jeton d'accès (IA) peut atteindre : le contenu de l'arbre, comme les outils du serveur MCP.
+ * Le reste lui est fermé d'office : comptes, sauvegardes, export complet, historique, portables, réglages…
+ */
+const TOKEN_ALLOWED = [
+  "mcp", "persons", "families", "events", "participants", "sources", "citations", "repositories", "notes", "places", "dictionaries",
+  "media", "census", "conclusions", "entourage", "related", "tree", "timeline", "story", "dashboard", "checks",
+  "research", "corrections", "search-log", "proposals",
 ];
+const tokenMayReach = (path: string) => TOKEN_ALLOWED.includes(path.split("/")[2] ?? "");
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -245,10 +246,10 @@ export function registerGuard(
     ) {
       return reply.code(403).send({ error: "read_only_token" });
     }
-    // Un jeton (IA) ne sert qu'à l'arbre : ni comptes, ni sauvegardes, ni jetons, ni sécurité.
+    // Un jeton (IA) ne sert qu'à l'arbre : ni comptes, ni sauvegardes, ni export, ni historique, ni sécurité.
     if (
       request.tokenScope &&
-      TOKEN_FORBIDDEN.some((prefix) => path.startsWith(prefix)) &&
+      !tokenMayReach(path) &&
       path !== "/api/auth/status"
     ) {
       return reply.code(403).send({ error: "token_not_allowed" });

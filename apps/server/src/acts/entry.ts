@@ -6,7 +6,7 @@
  * les autres (témoins, déclarants, parrain, marraine, officiant) une clé libre,
  * et peuvent être plusieurs du même rôle.
  */
-import { parseAgeInput, parseDateInput, type Preferences } from "@stemma84/core";
+import { parseAgeInput, parseDateInput, parseTimeInput, type Preferences } from "@stemma84/core";
 import { Invalid, text, type Body } from "../routes/edit.ts";
 import { PARTICIPANT_ROLES } from "../persons/mentions.ts";
 
@@ -97,6 +97,8 @@ export function readEntry(body: Body, prefs: Preferences): ActEntry {
     if (gedcom === null) throw new Invalid("date_unreadable");
     return gedcom || null;
   };
+  const time = parseTimeInput(text(body.time, 40));
+  if (time === null) throw new Invalid("time_unreadable");
   if (!Array.isArray(body.people) || body.people.length > 60) throw new Invalid();
   const keys = new Set<string>();
   const people = body.people.map((raw): ActPerson => {
@@ -142,7 +144,7 @@ export function readEntry(body: Body, prefs: Preferences): ActEntry {
     type,
     date: date(body.date),
     typedDate: text(body.date, 100) ?? "",
-    time: text(body.time, 20),
+    time: time || null,
     place: place(body.place),
     notes: text(body.notes, 10000),
     sourceId,

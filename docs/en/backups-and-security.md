@@ -61,7 +61,7 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 ### Signing in
 
 - **Sessions** use `HttpOnly`, `Secure`, `SameSite=Strict` cookies, which expire after a period without activity (can be set, 30 days by default with "stay signed in"). The list of signed-in devices is visible and each session can be closed remotely.
-- **Against password guessing**: after 5 failures, a growing wait for that account and that IP address; failures are logged.
+- **Against password guessing**: after 5 failures, a growing wait (one hour at most) for that IP address. The account itself is only closed after 50 failures, all addresses together, so that a stranger cannot keep you out; an address you signed in from less than 90 days ago then stays open. Failures are logged.
 - **CSRF protection** on all requests that change data.
 
 ### Sharing with the family
@@ -75,7 +75,7 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 
 - For the owner, and for the editors they allowed ("May connect their own AI" box). An account's AI has exactly its limits: limited to one branch, it only reads and proposes for that branch.
 - With a **personal token**, created in **Settings → AI access**, which can be removed at any time; the list shows when each one was last used.
-- The token is sent in the `Authorization: Bearer stemma84_…` header to the MCP server (`/api/mcp`). It acts on behalf of the person who created it, but **on the tree only**: it can reach neither accounts, nor backups, nor other tokens, nor security settings (`token_not_allowed` refusal), even if stolen.
+- The token is sent in the `Authorization: Bearer stemma84_…` header to the MCP server (`/api/mcp`). It acts on behalf of the person who created it, but **on the tree only**: it can reach neither accounts, nor backups, nor other tokens, nor the full export, nor the history, nor the linked laptops, nor the settings (`token_not_allowed` refusal), even if stolen.
 - **Two scopes**: "read only", or "read and propose". No token changes the tree directly (`read_only_token` refusal): a proposal waits in **Follow-up → AI proposals** until the owner or an editor accepts it; it is then applied with their account and the usual checks. Proposals cannot touch anything beyond everyday work on the tree, and can delete only a citation, a record's image or research (see [ai-mcp.md](ai-mcp.md)).
 - What the assistant reads goes into the conversation, to its provider (Anthropic for Claude), living people included: see [ai-mcp.md](ai-mcp.md).
 - Tokens are stored as fingerprints and shown only once, when created. Their creation and removal are in the activity log.

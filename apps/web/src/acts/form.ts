@@ -96,7 +96,11 @@ export const emptyForm = (type: ActType = "BIRT"): ActForm => ({ type, date: "",
 /** Ce que l'on a commencé à taper sur une personne. */
 export const isFilled = (p: PersonForm): boolean =>
   Boolean(p.personId || p.sameAs || [p.given, p.surname, p.age, p.occupation, p.place, p.placeDetail, p.birthDate, p.birthPlace, p.deathDate, p.note].some((v) => v.trim()));
-export const isStarted = (f: ActForm): boolean => Boolean(f.date.trim() || f.notes.trim() || f.people.some(isFilled) || f.household.some(isMemberFilled));
+/** Quelque chose a été tapé ; `blank`, la page à l'ouverture, dont la cote peut être déjà remplie. */
+export const isStarted = (f: ActForm, blank: ActForm = emptyForm()): boolean =>
+  Boolean(f.date.trim() || f.notes.trim() || f.people.some(isFilled) || f.household.some(isMemberFilled)) ||
+  (["time", "place", "placeDetail", "previous"] as const).some((k) => f[k].trim() !== "" && f[k] !== blank[k]) ||
+  JSON.stringify(f.source) !== JSON.stringify({ ...NO_SOURCE, ...blank.source });
 
 /** Changer de type garde ce qui est tapé : le sujet et les parents passent à leur nouvelle place. */
 export function withType(form: ActForm, type: ActType): ActForm {

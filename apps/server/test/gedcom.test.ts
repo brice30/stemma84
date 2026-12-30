@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { crc32 } from "node:zlib";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -84,7 +84,12 @@ describe("GEDCOM import", () => {
     await b.request("POST", "/api/auth/setup", OWNER);
     await b.request("POST", "/api/gedcom/import", { content });
     expect((await b.request("POST", "/api/gedcom/import", { content })).json).toEqual({ error: "tree_not_empty" });
+    const change = async () => ((await b.request("GET", "/api/revisions")).json.revisions as unknown[]).length;
+    await b.request("POST", "/api/persons", { given: "Jean", surname: "Ajouté", sex: "M" });
+    expect(await change()).toBe(1);
     expect((await b.request("POST", "/api/gedcom/import", { content, replace: true })).status).toBe(200);
+    // L'historique de l'ancien arbre, qui ne pourrait plus rien annuler, part avec lui.
+    expect(await change()).toBe(0);
     expect((await b.request("GET", "/api/persons")).json).toHaveLength(6);
     expect((await b.request("POST", "/api/gedcom/analyse", { content: "Bonjour" })).json).toEqual({ error: "not_gedcom" });
   });
@@ -175,9 +180,22 @@ describe("GEDCOM import", () => {
     const paths = (t.store.db.prepare("SELECT path FROM media WHERE deleted_at IS NULL ORDER BY path").all() as { path: string }[]).map((r) => r.path);
     expect(paths).toEqual([stored, "portraits/DUPONT_Louis.png"].sort());
     expect(t.store.db.prepare("SELECT COUNT(*) AS n FROM persons WHERE portrait_media_id IS NOT NULL").get()).toEqual({ n: 1 });
-    expect((await b.request("POST", `/api/gedcom/upload/${uploadId}/media`)).json).toEqual({ error: "upload_expired" });
+    expect((await b.request("POST", `/api/gedcom/upload/${uploadId}/media`)).json).toMatchObject({ finished: true, stored: 2 });
 
     // Encore une fois, avec un portrait qui portait « _2 » : son fichier est retrouvé, sans « _3 ».
+    // La page fermée juste après l'import : le serveur range les images seul.
+    const alone = (await b.upload("/api/gedcom/upload", gdz.response.rawPayload)).json.uploadId;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      expect((await b.request("POST", "/api/gedcom/import", { uploadId: alone, fileName: "arbre.gdz", replace: true })).json).toMatchObject({ media: 2 });
+      expect(t.store.db.prepare("SELECT COUNT(*) AS n FROM media").get()).toEqual({ n: 0 });
+      vi.advanceTimersByTime(15_000);
+    } finally {
+      vi.useRealTimers();
+    }
+    await vi.waitFor(() => expect(t.store.db.prepare("SELECT COUNT(*) AS n FROM media WHERE deleted_at IS NULL").get()).toEqual({ n: 2 }));
+    await vi.waitFor(async () => expect((await b.request("POST", `/api/gedcom/upload/${alone}/media`)).json).toMatchObject({ finished: true, stored: 2 }));
+
     renameSync(path.join(t.config.mediaDir, "portraits/DUPONT_Louis.png"), path.join(t.config.mediaDir, "portraits/DUPONT_Louis_2.png"));
     writeFileSync(path.join(t.config.mediaDir, "portraits/DUPONT_Louis.png"), "un autre fichier");
     const again = (await b.upload("/api/gedcom/upload", gdz.response.rawPayload)).json.uploadId;

@@ -413,7 +413,9 @@ As soon as a name is typed, Stemma84 shows similar people **already in the tree*
 - A main person (child, parents, bride and groom, deceased, spouse) with no record chosen gets a **new person record**.
 - A witness, declarant or godparent with no record chosen is **named in the note** of the record. If the declarant is the father, choose "this is: father" next to their role.
 
-The page is kept on the device until it is saved: you can leave it and come back. The image of a new file is not kept, so it has to be chosen again.
+**Time**: "16:30", "4:30 pm", "4h30", "noon" or "midnight" are understood and written on 24 hours; an impossible time is refused.
+
+The page is kept on the device from the first field filled in until it is saved: you can leave it and come back. The image of a new file is not kept, so it has to be chosen again.
 
 ### Checking before saving
 
@@ -531,7 +533,7 @@ The **Whole tree** view shows **every person in the tree**, each only once: sibl
 
 ### Marks in the tree
 
-- The **legend**, in the top left corner of the drawing, explains the colours, lines and marks of the view on screen. A click on **Legend** folds or reopens it; the device remembers this choice.
+- The **legend**, in the top left corner of the drawing, explains the colours, lines and marks of the view on screen. A click on **Legend** folds or reopens it; the device remembers this choice. On a small screen or a tablet, it is folded at first.
 - **A double line** between two related spouses, **dashes** for a crossing: both spouses are relatives of the main person, but not of each other.
 - **×2, ×3** on a person present several times in the view; when hovering, all their places light up. In the whole tree, where everyone is drawn only once, the figure counts their places among the main person's ancestors.
 - The children of a **multiple birth** start from a single line and carry the matching badge.
@@ -819,7 +821,7 @@ All of this is written back on export, under Heredis's tags.
 
 **Tools → GEDCOM import / export**: drop a `.ged` file (version 5.5.1 or 7.0), or a `.gdz` or `.zip` archive containing the GEDCOM and the images. Nothing changes before you agree: a report shows what the file contains, and a backup is made just before the import.
 
-With an archive, the images are filed after the tree, with their progress on screen: a record's image in its source, the portrait on the person's record. Keep the page open until the end. A file already present in the media folder is reused, not copied.
+With an archive, the images are filed after the tree, with their progress on screen: a record's image in its source, the portrait on the person's record. Keep the page open to follow the progress; if it closes, the server carries on by itself, as long as it is not restarted. A file already present in the media folder is reused, not copied.
 
 Witnesses and godparents who have a record in the tree appear in the unfolded event and on the page of the record; a click opens their page. Others can be linked: see [Linking the people named in a record](#linking-the-people-named-in-a-record).
 

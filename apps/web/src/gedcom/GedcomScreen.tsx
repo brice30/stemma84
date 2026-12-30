@@ -6,7 +6,7 @@
  * Below, the export: GEDCOM 5.5.1 or 7.0, alone or with the images, with a choice of what goes in.
  */
 import { apiUrl } from "../treeBase.ts";
-import { useState, type DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 import { IconFileUpload, IconCircleCheck, IconAlertTriangle, IconDownload } from "@tabler/icons-react";
 import { api, uploadFile } from "../api.ts";
 import { errorText, hasText, localeTag, t, type TextKey } from "../i18n.ts";
@@ -54,6 +54,14 @@ export function GedcomScreen({ onDone }: { onDone: () => void }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
+  // Fermer la page pendant l'envoi ou l'import demande confirmation.
+  const working = busy !== "" && busy !== "reading";
+  useEffect(() => {
+    if (!working) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [working]);
 
   async function choose(chosen: File | undefined) {
     if (!chosen) return;

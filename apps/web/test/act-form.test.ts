@@ -8,6 +8,16 @@ const read = (typed: string) => (typed === "Saint-Fictif (30)" ? { placeId: "lie
 const filled = (form: ActForm, key: string, values: object): ActForm => ({ ...form, people: form.people.map((p) => (p.key === key ? { ...p, ...values } : p)) });
 
 describe("saisie d'un acte", () => {
+  it("garde un brouillon dès le lieu, l'heure ou la cote", () => {
+    const blank = emptyForm("BIRT");
+    expect(isStarted({ ...blank, place: "Saint-Fictif" })).toBe(true);
+    expect(isStarted({ ...blank, time: "4h30" })).toBe(true);
+    expect(isStarted({ ...blank, source: { ...blank.source, callNumber: "5 E 12" } })).toBe(true);
+    // Une cote déjà remplie à l'ouverture n'est pas une saisie.
+    const known = { ...blank, source: { ...blank.source, callNumber: "5 E 12" } };
+    expect(isStarted(known, known)).toBe(false);
+  });
+
   it("n'envoie que les personnes remplies", () => {
     let form = emptyForm("BIRT");
     expect(isStarted(form)).toBe(false);

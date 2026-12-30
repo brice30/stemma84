@@ -1247,6 +1247,7 @@ export const en: Record<TextKey, string> = {
   "edit.create": "Create the record",
   "edit.nameRequired": "Give at least a surname or a given name.",
   "error.name_required": "Give at least a surname or a given name.",
+  "error.time_unreadable": "Time not understood: write for example \"16:30\", \"4:30 pm\" or \"noon\".",
   "error.date_unreadable": "Date not understood: write for example \"12 March 1825\", \"about 1890\" or \"13 Frimaire Year II\".",
   "error.too_large": "This file is too big (10 MB at most for a photo, 30 MB for a record image).",
   "error.not_image": "This file is not a JPEG, PNG or WebP image.",

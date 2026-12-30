@@ -25,6 +25,7 @@ import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
 import { ServerBusy } from "../media/image-jobs.ts";
 import { applyAct, revisionSummary } from "../acts/apply.ts";
+import { RepeatedEntries } from "../acts/repeated.ts";
 import { ACT_TYPES, FILIATIONS, readEntry, SUBJECTS, type ActType, type Sex } from "../acts/entry.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewAct, type ActPreview, type HouseholdPreview } from "../acts/preview.ts";
@@ -113,6 +114,7 @@ function knownAct(db: DatabaseSync, sourceId: string) {
 export const actEntryRoutes =
   (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
+    const repeated = new RepeatedEntries();
     app.get<{ Querystring: { sourceId?: string } }>("/start", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return reply;
       const db = store.realDb;
@@ -202,10 +204,13 @@ export const actEntryRoutes =
         // Le fichier d'abord : illisible, rien ne doit être enregistré.
         const upload = await readUpload(images, body, entry);
         // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
+        const hash = RepeatedEntries.hash(body);
+        const already = repeated.find(store.realDb, request.user!.id, hash);
+        if (already) return already;
         const preview = previewAct(store.realDb, entry, prefs);
         if (preview.fingerprint !== body.fingerprint) throw new Changed(preview);
         if (preview.undecided > 0) throw new Invalid("act_choices");
-        return await edit(
+        const result = await edit(
           store,
           request,
           reply,
@@ -216,6 +221,8 @@ export const actEntryRoutes =
           },
           { kind: "edit", summary: revisionSummary(entry) },
         );
+        if (result && typeof result === "object" && "sourceId" in result) repeated.keep(store.realDb, request.user!.id, hash, result);
+        return result;
       } catch (error) {
         return refuse(reply, error);
       }

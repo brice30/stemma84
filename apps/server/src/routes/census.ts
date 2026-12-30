@@ -24,6 +24,7 @@ import { requireRole } from "../auth/guard.ts";
 import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
 import { applyHousehold, householdSummary, readHousehold, readMember, type HouseholdEntry } from "../acts/household.ts";
+import { RepeatedEntries } from "../acts/repeated.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewHousehold } from "../acts/preview.ts";
 import { compareHouseholds, householdOf, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, type Household, type Member } from "../census/households.ts";
@@ -83,6 +84,7 @@ function proposedPlace(db: DatabaseSync, body: Body): string | null {
 export const censusRoutes =
   (store: Store, mediaDir: string, images: ImageJobs): FastifyPluginAsync =>
   async (app) => {
+    const repeated = new RepeatedEntries();
     /** L'arbre à lire : pour l'IA, sans les vivants ni les données privées. */
     const treeOf = (request: FastifyRequest): DatabaseSync => (request.tokenScope ? readerDatabase(store.realDb, SHOWS_NOTHING_MORE, request.user!.branch) : store.db);
     const detail = (db: DatabaseSync, list: Household[], h: Household) => {
@@ -188,28 +190,33 @@ export const censusRoutes =
         const proposalId = text(body.proposalId, 100);
         const upload = await readUpload(images, body, entry);
         // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
+        const hash = RepeatedEntries.hash(body);
+        const already = repeated.find(store.realDb, request.user!.id, hash);
+        if (already) return already;
         const proposal = proposalId ? (store.realDb.prepare("SELECT id, summary, status FROM proposals WHERE id = ? AND operation = 'enter_census'").get(proposalId) as Row | undefined) : undefined;
         if (proposalId && !proposal) throw new Invalid("not_found");
         if (proposal && proposal.status !== "pending" && proposal.status !== "failed") throw new Invalid("already_decided");
         const preview = previewHousehold(store.realDb, entry, prefs);
         if (preview.fingerprint !== body.fingerprint) throw new Changed(preview);
-        return await edit(
+        const result = await edit(
           store,
           request,
           reply,
           (db) => {
             const { personId, sourceId, householdId } = applyHousehold(db, entry, prefs);
             storeImage(db, mediaDir, sourceId, upload, entry.mediaId);
-            const result = { personId, sourceId, householdId, revisionId: currentRevisionId() };
+            const saved = { personId, sourceId, householdId, revisionId: currentRevisionId() };
             if (proposal) {
               // Dans la même transaction : la proposition n'est acceptée que si tout est enregistré.
-              db.prepare("UPDATE proposals SET status = 'accepted', decided_at = ?, decided_by = ?, result = ? WHERE id = ?").run(new Date().toISOString(), request.user!.username, JSON.stringify(result), String(proposal.id));
+              db.prepare("UPDATE proposals SET status = 'accepted', decided_at = ?, decided_by = ?, result = ? WHERE id = ?").run(new Date().toISOString(), request.user!.username, JSON.stringify(saved), String(proposal.id));
               audit(db, { action: "proposal_accepted", userId: request.user!.id, username: request.user!.username, ip: request.ip, detail: { id: proposal.id, operation: "enter_census", summary: proposal.summary } });
             }
-            return result;
+            return saved;
           },
           { kind: proposal ? "proposal" : "edit", summary: householdSummary(entry) },
         );
+        if (result && typeof result === "object" && "sourceId" in result) repeated.keep(store.realDb, request.user!.id, hash, result);
+        return result;
       } catch (error) {
         return refuse(reply, error);
       }

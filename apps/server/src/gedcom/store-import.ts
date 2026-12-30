@@ -20,6 +20,8 @@ const TREE_TABLES_DELETE_ORDER = [
   "census_lines",
   "census_households",
   "change_log",
+  // L'historique va avec le journal : sans lui, il ne sait plus rien montrer ni annuler.
+  "revisions",
   "corrections",
   "research_tasks",
   "media_links",

@@ -202,7 +202,7 @@ export function ActEntryScreen({
   }, []);
   useEffect(() => {
     if (!ready || !touched.current || step === "saved") return;
-    const timer = setTimeout(() => setKept(keepDraft(draftId, isStarted(form) ? { form, other, savedAt: new Date().toISOString() } : null)), 400);
+    const timer = setTimeout(() => setKept(keepDraft(draftId, isStarted(form, blank(start, proposal)) ? { form, other, savedAt: new Date().toISOString() } : null)), 400);
     return () => clearTimeout(timer);
   }, [form, ready, step, draftId, other]);
   const restart = () => {
@@ -619,7 +619,7 @@ export function ActEntryScreen({
                 <button type="submit" className="primary" disabled={busy || !(form.census ? form.household.some(isMemberFilled) : form.people.some(isFilled))} aria-keyshortcuts="Control+Enter">
                   <IconListCheck size={16} /> {busy ? t("actEntry.checking") : t("actEntry.check")}
                 </button>
-                {isStarted(form) && <span className="hint">{t(kept ? "actEntry.draftKept" : "actEntry.draftLost")}</span>}
+                {isStarted(form, blank(start, proposal)) && <span className="hint">{t(kept ? "actEntry.draftKept" : "actEntry.draftLost")}</span>}
                 {error && (
                   <p className="error" role="alert">
                     {error}

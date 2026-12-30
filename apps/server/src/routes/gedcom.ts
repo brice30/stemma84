@@ -45,6 +45,7 @@ import { livingPersonIds } from "../privacy/living.ts";
 import { storeImport, treeSize } from "../gedcom/store-import.ts";
 import { refreshSourceTitles } from "../sources/titles.ts";
 import { transaction } from "../tree/write.ts";
+import { treeEpoch } from "../sync/common.ts";
 
 /** Largest file accepted: far above any family tree, small enough to protect the server. */
 export const MAX_GEDCOM_BYTES = 50 * 1024 * 1024;
@@ -75,6 +76,8 @@ function gedcomText(data: Buffer): string {
 const UPLOAD_ID = /^[A-Za-z0-9_-]{20,100}$/;
 /** Temps donné au rangement des images par requête : loin des délais d'un proxy, assez pour avancer. */
 const MEDIA_SLICE_MS = 5000;
+/** La page ne demande plus la suite depuis ce temps (fermée, hors ligne) : le serveur continue seul. */
+const ALONE_AFTER_MS = 15_000;
 
 /** Images d'une archive importée, en cours de rangement. */
 interface PendingMedia {
@@ -83,6 +86,11 @@ interface PendingMedia {
   stored: number;
   skipped: string[];
   busy: boolean;
+  /** Arbre qui vient d'être importé : remplacé entre-temps, ses images n'ont plus de place. */
+  epoch: string;
+  finished: boolean;
+  /** Prochaine étape sans la page, si elle ne demande plus rien. */
+  timer: NodeJS.Timeout | null;
 }
 
 /** Tables lues pour l'export (lignes supprimées comprises : exportGedcom les écarte). */
@@ -109,6 +117,8 @@ export const gedcomRoutes =
     const pending = new Map<string, PendingMedia>();
     const uploadFile = (id: string) => path.join(backups.incomingDir(), `${id}.gdz`);
     const forget = (id: string) => {
+      const job = pending.get(id);
+      if (job?.timer) clearTimeout(job.timer);
       pending.delete(id);
       rmSync(uploadFile(id), { force: true });
     };
@@ -158,18 +168,58 @@ export const gedcomRoutes =
       }
     };
 
+    app.addHook("onClose", async () => {
+      for (const job of pending.values()) if (job.timer) clearTimeout(job.timer);
+      pending.clear();
+    });
+
+    /** Si la page ne revient pas chercher la suite, le serveur range le reste. */
+    const continueAlone = (id: string, job: PendingMedia, delay = ALONE_AFTER_MS) => {
+      if (job.timer) clearTimeout(job.timer);
+      if (pending.get(id) !== job) return;
+      job.timer = setTimeout(() => {
+        job.timer = null;
+        if (job.finished) return forget(id);
+        if (job.busy) return continueAlone(id, job);
+        const before = job.next;
+        storeSlice(id, job).then(
+          // Rien n'a avancé : d'autres images se convertissent déjà.
+          () => continueAlone(id, job, job.finished ? 3600_000 : job.next > before ? 50 : ALONE_AFTER_MS),
+          (error) => {
+            app.log.error(error);
+            forget(id);
+          },
+        );
+      }, delay);
+      job.timer.unref();
+    };
+
     app.post<{ Params: { id: string } }>("/upload/:id/media", async (request, reply) => {
       const id = request.params.id;
       const job = pending.get(id);
-      if (!job || !existsSync(uploadFile(id))) return reply.code(404).send({ error: "upload_expired" });
-      if (job.busy) return reply.code(503).header("Retry-After", "5").send({ error: "server_busy" });
+      if (!job) return reply.code(404).send({ error: "upload_expired" });
+      if (!job.finished) {
+        if (job.busy) return reply.code(503).header("Retry-After", "5").send({ error: "server_busy" });
+        await storeSlice(id, job);
+      }
+      continueAlone(id, job, job.finished ? 3600_000 : ALONE_AFTER_MS);
+      return { done: job.next, total: job.media.length, stored: job.stored, skipped: job.skipped.slice(0, 50), finished: job.finished };
+    });
+
+    /** Range des images pendant quelques secondes. */
+    const storeSlice = async (id: string, job: PendingMedia): Promise<void> => {
       job.busy = true;
       let zip: ZipFile | null = null;
       try {
         zip = new ZipFile(uploadFile(id));
         const find = fileFinder(zip.items, gedcomItem(zip.items)!);
         const until = Date.now() + MEDIA_SLICE_MS;
-        while (job.next < job.media.length && Date.now() < until) {
+        while (job.next < job.media.length && Date.now() < until && pending.get(id) === job) {
+          // Arbre remplacé (autre import, restauration) : ces images n'y ont plus leur place.
+          if (treeEpoch(store.realDb) !== job.epoch) {
+            job.next = job.media.length;
+            break;
+          }
           const m = job.media[job.next]!;
           const item = find(m.path);
           const name = path.posix.basename(item?.name ?? m.path);
@@ -201,10 +251,9 @@ export const gedcomRoutes =
         job.busy = false;
         zip?.close();
       }
-      const finished = job.next >= job.media.length;
-      if (finished) forget(id);
-      return { done: job.next, total: job.media.length, stored: job.stored, skipped: job.skipped.slice(0, 50), finished };
-    });
+      job.finished = job.next >= job.media.length;
+      if (job.finished) rmSync(uploadFile(id), { force: true });
+    };
 
     app.post<{ Body: Body }>("/analyse", { bodyLimit: MAX_GEDCOM_BYTES }, async (request, reply) => {
       const read = readBody(request.body);
@@ -295,8 +344,11 @@ export const gedcomRoutes =
         detail: { fileName, replace, persons: result.report.counts.persons, backup: backup.id },
       });
       // Les images de l'archive suivent, par POST /upload/:id/media.
-      if (uploadId && result.media.length) pending.set(uploadId, { media: result.media, next: 0, stored: 0, skipped: [], busy: false });
-      else if (uploadId) forget(uploadId);
+      if (uploadId && result.media.length) {
+        const job: PendingMedia = { media: result.media, next: 0, stored: 0, skipped: [], busy: false, epoch: treeEpoch(store.realDb), finished: false, timer: null };
+        pending.set(uploadId, job);
+        continueAlone(uploadId, job);
+      } else if (uploadId) forget(uploadId);
       return { report: result.report, backupId: backup.id, media: result.media.length };
     });
   };

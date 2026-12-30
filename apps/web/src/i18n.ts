@@ -1258,6 +1258,7 @@ const fr = {
   "edit.create": "Créer la fiche",
   "edit.nameRequired": "Indiquez au moins un nom ou un prénom.",
   "error.name_required": "Indiquez au moins un nom ou un prénom.",
+  "error.time_unreadable": "Heure non comprise : écrivez par exemple « 16:30 », « 4h30 » ou « midi ».",
   "error.date_unreadable": "Date non comprise : écrivez par exemple « 12 mars 1825 », « vers 1890 » ou « 13 frimaire an II ».",
   "error.too_large": "Ce fichier est trop gros (10 Mo au maximum pour une photo, 30 Mo pour l'image d'un acte).",
   "error.not_image": "Ce fichier n'est pas une image JPEG, PNG ou WebP.",

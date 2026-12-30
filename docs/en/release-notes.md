@@ -6,6 +6,15 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.39.2
+
+- **Entering a record**: the page is kept from the first field on (place, time or call number included). An impossible time is refused; “4:30 pm”, “noon” or “4h30” are understood. An entry sent twice after a lost connection no longer creates a duplicate.
+- **Importing an archive**: if the page is closed too early, the server finishes filing the images. An import that replaces the tree also clears the history of the old one, which could no longer be undone.
+- **Signing in**: a stranger typing wrong passwords no longer locks your account, unless they use very many addresses; those you usually sign in from stay open.
+- **AI access**: the full export, the history, the laptops and the settings are now closed to it. Its tools do not change.
+- **Tablet**: the tree's legend is folded at first, so that it no longer hides boxes. If you have already opened or folded it, your choice is kept.
+- **Components**: the known flaws in outside components are fixed, on the server and in the tools that build the Windows application.
+
 ## 0.39.1
 
 - **“Cause : Y” is gone**: some programs (MyHeritage, Family Tree) write “Y” to say that the event took place. Stemma84 no longer reads it as a cause on import, and removes the lines already imported when it starts.

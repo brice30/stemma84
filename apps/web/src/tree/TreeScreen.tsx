@@ -270,8 +270,15 @@ export function TreeScreen({
       if (!box || !layout) return;
       const fit = Math.min((box.width - 24) / layout.width, (box.height - 24) / layout.height);
       if (fitAll) {
-        const s = clamp(fit, minScaleRef.current, 1);
-        setView({ s, x: (box.width - layout.width * s) / 2, y: (box.height - layout.height * s) / 2 });
+        const place = (top: number) => {
+          const s = clamp(Math.min((box.width - 24) / layout.width, (box.height - 24 - top) / layout.height), minScaleRef.current, 1);
+          return { s, x: (box.width - layout.width * s) / 2, y: top + (box.height - top - layout.height * s) / 2 };
+        };
+        // Le bouton de la légende, en haut à gauche, ne doit cacher aucune case : le dessin commence dessous s'il le touche.
+        const button = viewport.current?.querySelector(".tree-legend > button")?.getBoundingClientRect();
+        const whole = place(0);
+        const covered = button && whole.x < button.right - box.left && whole.y < button.bottom - box.top;
+        setView(covered ? place(button.bottom - box.top) : whole);
       } else {
         const s = clamp(fit, 0.5, 1);
         setView({ s, x: box.width / 2 - layout.focus.x * s, y: box.height / 2 - layout.focus.y * s });

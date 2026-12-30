@@ -116,7 +116,7 @@ describe("jetons d'accès pour l'IA", () => {
       a.app.inject({ method, url, headers: { authorization: `Bearer ${created.token}`, ...(payload ? { "content-type": "application/json" } : {}) }, payload: payload ? JSON.stringify(payload) : undefined });
     expect((await call("GET", "/api/persons")).statusCode).toBe(200);
     expect((await call("POST", "/api/persons", { given: "X", surname: "Y" })).statusCode).toBe(403);
-    for (const url of ["/api/tokens", "/api/accounts", "/api/backups", "/api/auth/activity", "/api/auth/sessions"]) {
+    for (const url of ["/api/tokens", "/api/accounts", "/api/backups", "/api/auth/activity", "/api/auth/sessions", "/api/gedcom/export", "/api/revisions", "/api/sync/devices", "/api/sync/conflicts", "/api/preferences", "/api/cleanup"]) {
       expect((await call("GET", url)).statusCode, url).toBe(403);
     }
     expect((await call("GET", "/api/tokens")).json().error).toBe("token_not_allowed");

@@ -449,3 +449,36 @@ describe("enregistrement et annulation", () => {
     expect(count("persons")).toBe(3);
   });
 });
+
+describe("double envoi et heure impossible", () => {
+  it("n'enregistre qu'une fois la même saisie envoyée deux fois, mais recommence après une annulation", async () => {
+    const entry = birth();
+    const { fingerprint } = await preview(entry);
+    const send = () => owner.request("POST", "/api/act-entry", { ...entry, fingerprint });
+    const first = await send();
+    expect(first.status).toBe(200);
+    const people = count("persons");
+    const second = await send();
+    expect([second.status, second.json]).toEqual([200, first.json]);
+    expect(count("persons")).toBe(people);
+    expect(count("sources")).toBe(1);
+    expect((await owner.request("POST", `/api/revisions/${first.json.revisionId}/undo`, {})).status).toBe(200);
+    expect(count("persons")).toBe(0);
+    expect((await saved(entry)).revisionId).not.toBe(first.json.revisionId);
+    expect(count("persons")).toBe(people);
+  });
+
+  it("refuse une heure impossible et range les autres sur 24 heures", async () => {
+    expect((await owner.request("POST", "/api/act-entry/preview", birth({ time: "25:99" }))).json).toEqual({ error: "time_unreadable" });
+    const { personId } = await saved(birth({ time: "4h30" }));
+    expect(events(personId, "BIRT")[0]!.time).toBe("04:30");
+  });
+
+  it("laisse modifier un événement dont l'heure importée ne se lit pas", async () => {
+    const id = await event({ personId: await person("Jean", "Fictif", "M"), type: "DEAT", date: "1880" });
+    db().prepare("UPDATE events SET time = 'vers 4 h' WHERE id = ?").run(id);
+    expect((await owner.request("PATCH", `/api/events/${id}`, { time: "vers 4 h", notes: "Note" })).status).toBe(200);
+    expect(all("SELECT time, notes FROM events WHERE id = ?", id)[0]).toEqual({ time: "vers 4 h", notes: "Note" });
+    expect((await owner.request("PATCH", `/api/events/${id}`, { time: "31:00" })).json).toEqual({ error: "time_unreadable" });
+  });
+});

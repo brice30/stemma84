@@ -43,7 +43,9 @@ import {
   findShareLink,
   isResetKey,
   listSessions,
+  attemptKeys,
   lockedFor,
+  loginWait,
   publicUser,
   NO_PASSWORD,
   recordFailure,
@@ -178,9 +180,9 @@ export const authRoutes =
       const password = field(request, "password");
       const code = field(request, "code").trim();
       const remember = (request.body as { remember?: unknown } | undefined)?.remember === true;
-      const keys = [`user:${username.toLowerCase()}`, `ip:${request.ip}`];
+      const keys = attemptKeys(username, request.ip);
 
-      const wait = lockedFor(store.db, keys);
+      const wait = loginWait(store.db, username, request.ip);
       if (wait > 0) {
         return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
       }
@@ -250,8 +252,8 @@ export const authRoutes =
       if (user.kind !== "account" || !request.session) return reply.code(403).send({ error: "forbidden" });
       if (onServer) return reply.code(409).send({ error: "password_on_server" });
       // Une session laissée ouverte ne doit pas suffire à se fabriquer un accès durable.
-      const keys = [`user:${user.username.toLowerCase()}`, `ip:${request.ip}`];
-      const wait = lockedFor(store.db, keys);
+      const keys = attemptKeys(user.username, request.ip);
+      const wait = loginWait(store.db, user.username, request.ip);
       if (wait > 0) return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
       if (!(await verifyPassword(field(request, "password"), user.passwordHash))) {
         recordFailure(store.db, keys);
@@ -266,8 +268,8 @@ export const authRoutes =
       if (onServer) return reply.code(409).send({ error: "password_on_server" });
       const username = field(request, "username").trim();
       const password = field(request, "password");
-      const keys = [`user:${username.toLowerCase()}`, `ip:${request.ip}`];
-      const wait = lockedFor(store.db, keys);
+      const keys = attemptKeys(username, request.ip);
+      const wait = loginWait(store.db, username, request.ip);
       if (wait > 0) return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
       const problem = passwordProblem(password, username);
       if (problem) return reply.code(400).send({ error: problem });

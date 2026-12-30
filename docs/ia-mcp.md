@@ -16,7 +16,7 @@ Stemma84 n'embarque aucune intelligence artificielle et ne demande aucune clé d
 
 Le jeton (il commence par `stemma84_`) n'est montré qu'une fois : copiez-le tout de suite. Créez un jeton par appareil ou par usage, et retirez-le quand il ne sert plus : il cesse aussitôt de marcher. La liste montre la dernière utilisation de chaque jeton.
 
-Dans tous les cas, un jeton **ne modifie jamais rien directement** et n'atteint **que l'arbre** : ni les comptes, ni les sauvegardes, ni les autres jetons, ni les réglages de sécurité.
+Dans tous les cas, un jeton **ne modifie jamais rien directement** et n'atteint **que l'arbre** : ni les comptes, ni les sauvegardes, ni les autres jetons, ni l'export complet, ni l'historique, ni les portables reliés, ni les réglages.
 
 ## 2. Brancher Claude
 

@@ -1,7 +1,7 @@
 /**
  * Légende posée dans un coin du dessin : ce que veulent dire les couleurs, les
  * traits et les repères de la vue affichée, et eux seuls. Elle se replie ; le
- * choix est retenu sur l'appareil. Repliée d'office sur un petit écran.
+ * choix est retenu sur l'appareil. Repliée d'office sur un petit écran ou une tablette, où elle cacherait des cases.
  */
 import { useState, type ReactNode } from "react";
 import { IconChevronDown, IconListDetails } from "@tabler/icons-react";
@@ -25,7 +25,7 @@ export interface LegendContent {
 const KEY = "stemma84.tree.legend";
 const readOpen = () => {
   const saved = localStorage.getItem(KEY);
-  return saved === null ? window.innerWidth >= 700 : saved === "1";
+  return saved === null ? window.innerWidth >= 1200 : saved === "1";
 };
 
 const Line = ({ children }: { children: ReactNode }) => (

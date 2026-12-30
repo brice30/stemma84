@@ -8,6 +8,15 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.39.2
+
+- **Saisir un acte** : la page est gardée dès le premier champ (lieu, heure ou cote compris). Une heure impossible est refusée ; « 4h30 », « midi » ou « 16 heures » sont compris. Une saisie envoyée deux fois après une coupure ne crée plus de doublon.
+- **Import d'une archive** : si la page se ferme trop tôt, le serveur finit de ranger les images. Un import qui remplace l'arbre vide aussi l'historique de l'ancien, qui ne pouvait plus être annulé.
+- **Connexion** : un inconnu qui tape de mauvais mots de passe ne bloque plus votre compte, sauf depuis de très nombreuses adresses ; celles d'où vous vous connectez d'habitude restent ouvertes.
+- **Accès de l'IA** : l'export complet, l'historique, les portables et les réglages lui sont maintenant fermés. Ses outils ne changent pas.
+- **Tablette** : la légende de l'arbre est repliée au départ, pour ne plus cacher de cases. Si vous l'avez déjà ouverte ou repliée, votre choix est gardé.
+- **Composants** : les failles connues des composants extérieurs sont corrigées, sur le serveur et dans les outils de fabrication de l'application Windows.
+
 ## 0.39.1
 
 - **« Cause : Y » disparaît** : certains logiciels (MyHeritage, Family Tree) écrivent « Y » pour dire que l'événement a eu lieu. Stemma84 ne le prend plus pour une cause à l'import, et retire ces lignes déjà importées au démarrage.
