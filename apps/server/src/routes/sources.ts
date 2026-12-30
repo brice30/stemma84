@@ -39,6 +39,7 @@ import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { recentSince } from "../persons/tree-figures.ts";
 import { duplicateRefusal, originOf } from "../sources/duplicates.ts";
 import { mentionsOfSource, namedInTranscription } from "../persons/mentions.ts";
+import { deedOf, deleteDeed } from "../deeds/deeds.ts";
 import { actType, standardTitleOf } from "../sources/titles.ts";
 import { pageSuggestions, samePage, sourceImages } from "./media.ts";
 
@@ -182,6 +183,7 @@ export function deleteSource(db: DatabaseSync, id: string): boolean {
   for (const c of db.prepare("SELECT id FROM citations WHERE source_id = ? AND deleted_at IS NULL").all(id)) deleteRow(db, "citations", String(c.id));
   for (const m of db.prepare("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "media", String(m.id), { source_id: null });
   for (const h of db.prepare("SELECT id FROM census_households WHERE source_id = ? AND deleted_at IS NULL").all(id)) deleteHousehold(db, String(h.id));
+  deleteDeed(db, id);
   return deleteRow(db, "sources", id);
 }
 
@@ -280,6 +282,8 @@ export const sourceRoutes =
         citations,
         // Personnes reliées à l'acte sans en être le sujet : témoins, parrains, déclarants…
         mentions: mentionsOfSource(db, request.params.id),
+        // Acte notarié ou succession : ce qu'il dit, détaillé (écriture : routes/deeds.ts).
+        deed: deedOf(db, request.params.id),
         // Images (ou PDF) de l'acte, dans leur ordre (recto puis verso, vues successives).
         images: (() => {
           const others = samePage(db, request.params.id);

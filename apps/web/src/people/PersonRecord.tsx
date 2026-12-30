@@ -76,6 +76,7 @@ import { MilitaryForm, militaryNotes } from "./MilitaryForm.tsx";
 import { Mentions, roleName, type Mention, type MentionedPerson } from "../sources/Mentions.tsx";
 import { fullName as nameOf } from "../research/PersonPicker.tsx";
 import { Conclusions, type Conclusion } from "./Conclusions.tsx";
+import { PersonDeeds, type PersonDeed } from "../sources/Deed.tsx";
 import { PersonEntourage } from "../research/EntourageScreen.tsx";
 
 interface PersonRef {
@@ -261,6 +262,7 @@ export interface PersonRecordData {
   portraitId: string | null;
   research: { id: string; eventType: string | null; expectedDate: string | null; whereToSearch: string | null; url: string | null; status: string; notes: string | null }[];
   conclusions?: Conclusion[];
+  deeds?: PersonDeed[];
 }
 
 /** « Naissance », ou le libellé d'un événement « autre » (« Recensement de 1851 »). */
@@ -882,6 +884,12 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
           {(record.citations.length > 0 || changing) && (
             <Section title={t("record.sources")}>
               {citationsOf(record.citations, { personId: record.id }, [main], null, t("cite.addPerson"))}
+            </Section>
+          )}
+
+          {(record.deeds?.length ?? 0) > 0 && (
+            <Section title={t("deed.ofPerson")}>
+              <PersonDeeds list={record.deeds!} onOpenSource={onOpenSource} />
             </Section>
           )}
 

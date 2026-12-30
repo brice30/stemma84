@@ -14,6 +14,7 @@ import { api, isLimitedToBranch } from "../api.ts";
 import { NoteText } from "../notes/NoteText.tsx";
 import { errorText, hasText, t } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
+import { DeedBlock, type Deed } from "./Deed.tsx";
 import { Mentions, type Mention } from "./Mentions.tsx";
 import { NamePerson } from "./PressPeople.tsx";
 import { Buttons, useSave } from "../people/editing.tsx";
@@ -149,6 +150,7 @@ interface SourceDetail extends Record<string, unknown> {
   }[];
   /** Personnes nommées dans l'acte sans en être le sujet. */
   mentions?: Mention[];
+  deed?: Deed | null;
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -492,6 +494,16 @@ function SourceView({
           </p>
         </section>
       )}
+      <DeedBlock
+        sourceId={source.id}
+        deed={source.deed ?? null}
+        notarial={source.kind === "notarial"}
+        subjects={source.citations}
+        // Un compte limité à une branche ne voit pas toujours l'acte entier : il ne le modifie pas.
+        canEdit={canEdit && !isLimitedToBranch()}
+        onOpenPerson={onOpenPerson}
+        onChanged={() => setVersion((v) => v + 1)}
+      />
       {source.notes && (
         <section className="record-section">
           <h2>{t("source.notes")}</h2>

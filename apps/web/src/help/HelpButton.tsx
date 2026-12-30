@@ -23,6 +23,7 @@ export type HelpTopic =
   | "treePrint"
   | "sources"
   | "source"
+  | "deed"
   | "actEntry"
   | "media"
   | "places"

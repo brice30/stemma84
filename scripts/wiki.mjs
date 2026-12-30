@@ -35,6 +35,7 @@ const HELP = [
   ["Sources et images", "Sources and images", [
     ["sources", "Les-sources", "Sources"],
     ["source", "La-fiche-d'une-source", "A-source's-record"],
+    ["deed", "Les-actes-notariés", "Notarial-deeds"],
     ["actEntry", "Saisir-un-acte", "Entering-a-record"],
     ["census", "Les-recensements", "Censuses"],
     ["media", "Les-médias", "Media"],
@@ -85,6 +86,7 @@ const SHOTS = {
   places: [[1, "lieux", "La carte et ce qui s'est passé dans une commune", "The map and what happened in a town"], [2, "lieux-index", "L'index des lieux", "The places index"]],
   sources: [[0, "sources", "La liste des sources", "The list of sources"]],
   source: [[0, "source", "Un acte de naissance, son image et sa transcription", "A birth record, its image and transcription"], [7, "presse", "Un article de presse", "A newspaper article"]],
+  deed: [[0, "acte-notarie", "Un contrat de mariage détaillé", "A marriage contract in detail"]],
   actEntry: [[0, "saisir-un-acte", "L'image à gauche, la page à remplir à droite", "The image on the left, the page to fill in on the right"], [1, "recensement", "Un foyer de recensement lu par l'IA, à vérifier", "A census household read by the AI, to be checked"]],
   census: [[0, "recensements", "Un foyer déplié", "A household unfolded"]],
   media: [[0, "medias", "La médiathèque", "The media library"]],

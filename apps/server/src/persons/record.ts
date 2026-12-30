@@ -27,6 +27,7 @@ import {
 
 import { pendingByPerson } from "./pending.ts";
 import { mentionsOfPerson } from "./mentions.ts";
+import { deedsOfPerson } from "../deeds/deeds.ts";
 import { conclusionsOf, type Conclusion } from "./conclusions.ts";
 
 type GaugeValue = "missing" | "entered" | "complete";
@@ -156,6 +157,8 @@ export interface PersonRecord {
   /** Actes d'autres personnes où celle-ci est nommée (témoin, parrain, déclarant…). */
   mentions: ReturnType<typeof mentionsOfPerson>;
   conclusions: Conclusion[];
+  /** Actes notariés détaillés où cette personne est nommée. */
+  deeds: ReturnType<typeof deedsOfPerson>;
   /** Open research tasks and corrections, as in the list badge. */
   pending: { research: number; corrections: number };
   /** Média de la photo de la personne, ou null. */
@@ -517,6 +520,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
     notes: notesOf("person_id", id),
     mentions: mentionsOfPerson(db, id),
     conclusions: conclusionsOf(db, id),
+    deeds: deedsOfPerson(db, id),
     pending: pendingByPerson(db, id).get(id) ?? { research: 0, corrections: 0 },
     research,
   };

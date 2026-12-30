@@ -207,6 +207,32 @@ If a source is cited by two events of the same type for different people (two ma
 - On a person's record, unfold the Census event, then **Show the household**.
 - To correct a saved household, undo its entry and start again.
 - A household read by the AI opens here from **AI proposals**: compare each line with the image. If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
+  "help.deed.title": "Notarial deeds and estates",
+  "help.deed.body": `A marriage contract, a will, an inventory or a division often says more than civil registration: who inherits, what share, and what the family lived on. Stemma84 keeps this **on the source**, as the deed writes it.
+
+## Detailing a deed
+1. Open the deed in **Sources**. Its type must be **Notarial deed**.
+2. Click **Detail the deed**, then choose the **kind of deed**: marriage contract, will, deed of gift, probate inventory, division, estate declaration, sale, lease, loan or annuity, receipt, guardianship.
+3. Write down the **notary**, their town, and the **registration**: it helps to find the deed in the indexes.
+4. **People**: one line per name, with their role (deceased, heir, seller, witness…), the relationship written in the deed and their share. Those the source already concerns are suggested.
+5. **Link to a record**: the deed then shows on that person's record, under **Notarial deeds and estates**. A name without a record stays written down.
+6. **Assets**: one line per asset, with its value as the deed writes it.
+
+The date of the deed is that of the source (**Document date**).
+
+## Values
+- "1 200 livres 10 sous 6 deniers", "350 fr. 50" or "20 000 euros" are understood, and the **total** is worked out for you. Debts are taken off.
+- Livres, francs and euros are never mixed or converted.
+- A value Stemma84 cannot read ("3 écus") stays written, and the screen says it is not counted.
+
+## Leads, never links
+- **No record** points out an heir, a seller… the tree does not know yet.
+- **Children in the tree the deed does not name**: when a deceased person and their heirs are entered, Stemma84 compares with their known children. A child who died before the deed is not mentioned.
+- None of this creates a family link: attaching people is up to you.
+
+## Privacy
+For a reader or a share link, a hidden person leaves an empty line, and the deed's assets are hidden with them. In a recent deed, names without a record and assets are always hidden.`,
+
   "help.source.title": "A source's record",
   "help.source.body": `Everything known about a source: its references, images, transcription, and who cites it.
 

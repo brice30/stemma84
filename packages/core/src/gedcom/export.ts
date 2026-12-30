@@ -48,6 +48,9 @@ export type ExportTables = Partial<
     | "conclusions"
     | "census_households"
     | "census_lines"
+    | "deeds"
+    | "deed_people"
+    | "deed_assets"
     | "gedcom_extras"
     | "media",
     Row[]
@@ -202,6 +205,7 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
   const citedHere = new Set(shownCitations.map((c) => s(c.source_id)));
   const sources = on("sources") ? all("sources").filter((x) => visible(x) && (citedHere.has(s(x.id)) || !citedAnywhere.has(s(x.id)))) : [];
   const sourceSet = new Set(sources.map((x) => s(x.id)));
+  const personNames = new Map(all("person_names").filter((n) => Number(n.position) === 0).map((n) => [s(n.person_id), [s(n.given), s(n.surname)].filter(Boolean).join(" ")]));
   const repositories = on("sources") ? all("repositories") : [];
   const places = new Map(all("places").map((p) => [s(p.id), p]));
   const citations = shownCitations.filter((c) => sourceSet.has(s(c.source_id)));
@@ -545,6 +549,8 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
       blocks = putChildrenOf(blocks, "DATA", 1);
     }
     if (x.notes && on("notes")) w.add(1, "NOTE", s(x.notes));
+    const deed = on("notes") && deedNote(x, all("deeds"), all("deed_people"), all("deed_assets"), hiddenSet, personNames, options.hiddenPersons ? now.getFullYear() - 100 : null);
+    if (deed) w.add(1, "NOTE", deed);
     if (yes(x.is_private)) w.add(1, "RESN", "privacy");
     w.add(1, "_STEMMA");
     w.add(2, "KIND", s(x.kind) || "other");
@@ -602,6 +608,37 @@ function censusNotes(households: Row[], lines: Row[], hidden: ReadonlySet<string
     out.push({ id: `census-${s(h.id)}`, person_id: owner.person_id as Row[string], family_id: null, kind: "general", title: `Ménage au recensement de ${year}`, text: [...text, s(h.notes)].filter(Boolean).join("\n"), is_private: 0 });
   }
   return out;
+}
+
+const DEED_TYPE_FR: Record<string, string> = {
+  marriage_contract: "Contrat de mariage", will: "Testament", donation: "Donation", inventory: "Inventaire après décès", division: "Partage", succession: "Déclaration de succession",
+  sale: "Vente", lease: "Bail", loan: "Obligation ou rente", receipt: "Quittance", guardianship: "Tutelle", other: "Acte notarié",
+};
+const DEED_ROLE_FR: Record<string, string> = {
+  deceased: "défunt", testator: "testateur", spouse: "conjoint", heir: "héritier", legatee: "légataire", donor: "donateur", donee: "donataire", seller: "vendeur", buyer: "acheteur",
+  lessor: "bailleur", lessee: "preneur", debtor: "débiteur", creditor: "créancier", ward: "mineur", guardian: "tuteur", witness: "témoin", other: "",
+};
+/**
+ * Un acte notarié détaillé, en note de sa source : GEDCOM n'a pas de forme pour lui. Sans les
+ * personnes cachées ; dès qu'il y en a une, ou que l'acte est récent, sans les biens non plus.
+ */
+function deedNote(source: Row, deeds: Row[], people: Row[], assets: Row[], hidden: ReadonlySet<string>, names: ReadonlyMap<string, string>, recentAfter: number | null): string {
+  const d = deeds.find((x) => s(x.source_id) === s(source.id));
+  if (!d) return "";
+  const year = Number(s(source.document_date_sort).slice(0, 4)) || 9999;
+  if (recentAfter !== null && year > recentAfter) return "";
+  const mine = (list: Row[]) => list.filter((x) => s(x.deed_id) === s(d.id)).sort((a, b) => Number(a.position) - Number(b.position));
+  const said = (...parts: unknown[]) => parts.map(s).filter(Boolean).join(", ");
+  const all = mine(people);
+  const shown = all.filter((p) => !hidden.has(s(p.person_id)));
+  const whole = shown.length === all.length;
+  return [
+    said(DEED_TYPE_FR[s(d.deed_type)], d.notary ? `notaire : ${s(d.notary)}` : "", d.notary_place),
+    d.registered ? `Enregistrement : ${s(d.registered)}` : "",
+    ...shown.map((p) => `- ${said(s(p.name) || names.get(s(p.person_id)), DEED_ROLE_FR[s(p.deed_role)], p.relation, p.share)}`),
+    ...(whole ? mine(assets).map((a) => `• ${said(`${a.asset_kind === "debt" ? "Dette : " : ""}${s(a.description)}`, a.location, a.amount, a.party)}`) : []),
+    whole ? s(d.notes) : "",
+  ].filter(Boolean).join("\n");
 }
 
 /**

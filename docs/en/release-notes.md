@@ -6,6 +6,14 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.47.0
+
+- **Notarial deeds and estates**: on a source of type **Notarial deed**, **Detail the deed** records the notary, the people with their role and share, the assets and their value. Marriage contract, will, inventory, division, estate, sale, lease…
+- **Values of the time**: livres, sous and deniers, francs or euros. The total is worked out for you, less debts.
+- **Leads**: heirs without a record, and children in the tree the deed does not name. No family link is created.
+- **On the person's record**: a section gathers the notarial deeds that name them.
+- **AI**: Claude details a deed from its transcription, in a single proposal to accept or refuse.
+
 ## 0.46.0
 
 - **Saved stories**: in **Tools → Story**, **Save** keeps a story with your changes. You can keep several, open them again, rename them and make a copy.

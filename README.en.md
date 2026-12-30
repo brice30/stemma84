@@ -109,6 +109,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.
 - **Entry from the record**: a single page beside the image, duplicates avoided, a list to approve before saving, undone as a whole.
 - **Censuses by household**: one line per person, arrivals and departures since the previous census, no family link without your agreement; a menu gathers them and shows those still to be entered.
+- **Notarial deeds and estates**: notary, heirs and their share, assets and their value in livres or francs, children the deed does not name.
 - **Conclusions on hard cases** (evidence for and against, degree of certainty, carried into the story) and **associates**: recurring witnesses and neighbours, as leads.
 - **Archive log** and **visit plan**: what has already been read at the archives, and the research to do sorted by repository, town and register, to print or take along on a tablet.
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.

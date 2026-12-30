@@ -8,6 +8,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.47.0
+
+- **Actes notariés et successions** : sur une source de type **Acte notarié**, **Détailler l'acte** note le notaire, les personnes avec leur rôle et leur part, les biens et leur valeur. Contrat de mariage, testament, inventaire, partage, succession, vente, bail…
+- **Valeurs d'époque** : livres, sous et deniers, francs ou euros. Le total se calcule seul, dettes retirées.
+- **Pistes** : les héritiers sans fiche, et les enfants de l'arbre que l'acte ne nomme pas. Aucun lien de parenté n'est créé.
+- **Sur la fiche** : une rubrique réunit les actes notariés où la personne est nommée.
+- **IA** : Claude détaille un acte d'après sa transcription, en une seule proposition à accepter ou à refuser.
+
 ## 0.46.0
 
 - **Récits enregistrés** : dans **Outils → Récit**, **Enregistrer** garde un récit avec vos retouches. Vous pouvez en garder plusieurs, les rouvrir, les renommer, en faire une copie.

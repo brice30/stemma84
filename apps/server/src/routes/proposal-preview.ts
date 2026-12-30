@@ -61,6 +61,7 @@ const REFS: Record<string, string> = {
   result_source_id: "sources",
   household_id: "census_households",
   previous_id: "census_households",
+  deed_id: "deeds",
   previous_event_id: "events",
   repository_id: "repositories",
   media_id: "media",
@@ -136,6 +137,12 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
       const head = db.prepare("SELECT given, surname FROM census_lines WHERE household_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as Row | undefined;
       return { name: [`${str(head?.given)} ${str(head?.surname)}`.trim(), str(r.date_sort).slice(0, 4)].filter(Boolean).join(", ") };
     }
+    case "deeds":
+      return describe(db, "sources", str(r.source_id));
+    case "deed_people":
+      return { name: str(r.name) || personName(db, r.person_id), ...(r.person_id ? { ownerId: str(r.person_id) } : {}) };
+    case "deed_assets":
+      return { name: short(r.description, 60) || str(r.amount) };
     case "stories":
     case "local_facts":
       return { name: short(r.title, 60) };

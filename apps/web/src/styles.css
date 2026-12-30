@@ -2079,3 +2079,35 @@ mark { background: color-mix(in srgb, #f5b301 38%, transparent); color: inherit;
   .tree-print-fold.bottom { left: 0; right: 0; border-top-width: 0.2mm; }
   .tree-print-page small { position: absolute; left: 10mm; bottom: 4mm; font-size: 7pt; color: #666; }
 }
+
+/* Actes notariés et successions, sur la source. */
+.deed > h2 { display: flex; align-items: center; gap: 6px; }
+.deed h2 .row-tools { margin-left: auto; }
+.deed h3 { font-size: 0.95rem; margin: 14px 0 6px; }
+.deed-people, .deed-assets { list-style: none; margin: 0; padding: 0; }
+.deed-people li { display: grid; grid-template-columns: 170px 1fr; gap: 2px 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.deed-role { color: var(--text-muted); font-size: 0.9rem; }
+.deed-detail { color: var(--text-muted); }
+.deed-detail::before { content: " · "; }
+.deed-people .chip { margin-left: 8px; }
+.deed-assets li { display: flex; justify-content: space-between; gap: 4px 16px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.deed-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.deed-totals { display: grid; gap: 2px; justify-items: end; margin: 8px 0; font-weight: 600; }
+.deed-totals .hint { font-weight: 400; }
+.deed-lines { border: 1px solid var(--border); border-radius: var(--radius); margin: 14px 0 0; padding: 10px 12px; min-width: 0; }
+.deed-lines legend { font-weight: 600; padding: 0 6px; }
+.deed-lines > .hint { margin: 0 0 8px; }
+.deed-line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.deed-line > select { flex: 1 1 150px; min-width: 0; }
+.deed-line > input { flex: 1 1 130px; min-width: 0; }
+.deed-line > input.big { flex: 2 1 200px; }
+.deed-link { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.deed-link .icon-button { margin-left: auto; }
+.deed-link .person-picker { flex: 1; }
+.deed-link .person-picker { max-width: 420px; }
+.deed-link .person-picker input { width: 100%; box-sizing: border-box; }
+.deed-form > label { margin-top: 12px; }
+@media (max-width: 700px) {
+  .deed-people li { grid-template-columns: 1fr; }
+  .deed-assets li { flex-wrap: wrap; }
+}

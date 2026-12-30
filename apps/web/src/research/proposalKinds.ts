@@ -27,6 +27,7 @@ const KIND_OF: Record<string, ProposalKind> = {
   cite_source: "sources",
   delete_citation: "sources",
   delete_source: "sources",
+  enter_deed: "sources",
   create_repository: "sources",
   update_repository: "sources",
   create_research: "research",

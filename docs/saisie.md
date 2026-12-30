@@ -312,6 +312,37 @@ Pour tirer de l'article des événements (le décès, les obsèques, une décora
 
 Dans l'export GEDCOM, la page, la colonne et le genre partent dans le bloc `_STEMMA` de la source (`PAGE`, `COLN`, `GENRE`), le journal dans `TYPE` et la date du numéro dans `DATE`.
 
+### Les actes notariés et les successions
+
+![Un contrat de mariage détaillé](images/fr/acte-notarie.webp)
+
+Un contrat de mariage, un testament, un inventaire ou un partage dit souvent plus que l'état civil : qui hérite, de quelle part, et de quoi vivait la famille. Stemma84 garde ces informations **sur la source**, telles que l'acte les écrit.
+
+#### Détailler un acte
+1. Ouvrez l'acte dans **Sources**. Son type doit être **Acte notarié**.
+2. Cliquez sur **Détailler l'acte**, puis choisissez le **genre d'acte** : contrat de mariage, testament, donation, inventaire après décès, partage, déclaration de succession, vente, bail, obligation ou rente, quittance, tutelle.
+3. Notez le **notaire**, sa résidence, et le **contrôle ou l'enregistrement** : il aide à retrouver l'acte dans les tables.
+4. **Personnes** : une ligne par nom, avec son rôle (défunt, héritier, vendeur, témoin…), la parenté écrite dans l'acte et sa part. Celles que la source concerne déjà sont proposées.
+5. **Relier à une fiche** : l'acte paraît alors sur la fiche de cette personne, dans **Actes notariés et successions**. Un nom sans fiche reste noté.
+6. **Biens** : une ligne par bien, avec sa valeur comme l'acte l'écrit.
+
+La date de l'acte est celle de la source (**Date du document**).
+
+#### Les valeurs
+- « 1 200 livres 10 sous 6 deniers », « 350 fr. 50 » ou « 20 000 euros » sont compris, et le **total** se calcule seul. Les dettes sont retirées.
+- Livres, francs et euros ne sont jamais mélangés ni convertis.
+- Une valeur que Stemma84 ne sait pas lire (« 3 écus ») reste écrite, et l'écran dit qu'elle n'est pas comptée.
+
+#### Des pistes, jamais des liens
+- **Sans fiche** signale un héritier, un vendeur… que l'arbre ne connaît pas encore.
+- **Enfants de l'arbre que l'acte ne nomme pas** : quand un défunt et ses héritiers sont notés, Stemma84 compare avec ses enfants connus. Un enfant mort avant l'acte n'est pas signalé.
+- Rien de tout cela ne crée de parenté : c'est à vous de rattacher les personnes.
+
+#### Vie privée
+Pour un lecteur ou un lien de partage, une personne masquée laisse une ligne vide, et les biens de l'acte sont cachés avec elle. Dans un acte récent, les noms sans fiche et les biens sont toujours cachés.
+
+Dans l'export GEDCOM, le détail part en note de la source : le format n'a rien de prévu pour lui.
+
 ### Le titre des sources
 
 Les titres suivent une même forme : **« Acte de naissance - DUPONT Jean Pierre »**, « Acte de mariage - DUPONT Jean et MARTIN Marie ». Ils sont calculés et tenus à jour automatiquement :

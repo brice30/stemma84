@@ -33,6 +33,9 @@ A single marriage record can thus prove the marriage, the spouses' ages and thei
 | `conclusions` | conclusions on hard cases: question, evidence for and against (JSON, with their sources), conclusion, degree (migration 027) |
 | `census_households` | census households: source, date, address, note, and the same household in the previous census when the user has chosen it (migration 028) |
 | `census_lines` | the lines of a household as written: name, age or year of birth, occupation, relation to the head; `person_id` empty for a name without a record, `event_id` = the `CENS` event of the person. The relation is text, never parentage (migration 028) |
+| `deeds` | the details of a notarial deed or an estate, on its source: kind, notary, registration, clauses (migration 036) |
+| `deed_people` | the people in the deed: name as written, role, relationship as written, share; `person_id` empty for a name without a record |
+| `deed_assets` | the assets in the deed: kind, description, place, value as written, who brings or receives it |
 | `search_log` | the archive log: town (plain text), record types, years, result; tied to no person (migration 026) |
 | `local_facts` | the user's local history events: title, dates, town (plain text), département, source; the main events are in `packages/core/src/history.ts` (migration 033) |
 | `surname_links` | surname variants: two surnames, and whether they are the same (`is_same` = 1) or different (0); linked step by step, they form a group (migration 034) |

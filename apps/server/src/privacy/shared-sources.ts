@@ -34,7 +34,9 @@ export function namesBySource(db: DatabaseSync): Names {
          UNION SELECT cited.source_id, x.person_id FROM cited JOIN event_participants x ON x.event_id = cited.event_id)
        SELECT people.source_id AS source, n.given, n.surname FROM people JOIN person_names n ON n.person_id = people.id
        UNION ALL
-       SELECT h.source_id, l.given, l.surname FROM census_households h JOIN census_lines l ON l.household_id = h.id WHERE h.source_id IS NOT NULL`,
+       SELECT h.source_id, l.given, l.surname FROM census_households h JOIN census_lines l ON l.household_id = h.id WHERE h.source_id IS NOT NULL
+       UNION ALL
+       SELECT d.source_id, n.given, n.surname FROM deeds d JOIN deed_people p ON p.deed_id = d.id JOIN person_names n ON n.person_id = p.person_id`,
     )
     .all() as { source: string; given: string | null; surname: string | null }[];
   for (const r of rows) {

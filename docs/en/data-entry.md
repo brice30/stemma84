@@ -312,6 +312,37 @@ To draw events from the article (the death, the funeral, an award), an occupatio
 
 In the GEDCOM export, the page, column and kind go in the source's `_STEMMA` block (`PAGE`, `COLN`, `GENRE`), the newspaper in `TYPE` and the issue date in `DATE`.
 
+### Notarial deeds and estates
+
+![A marriage contract in detail](../images/en/acte-notarie.webp)
+
+A marriage contract, a will, an inventory or a division often says more than civil registration: who inherits, what share, and what the family lived on. Stemma84 keeps this **on the source**, as the deed writes it.
+
+#### Detailing a deed
+1. Open the deed in **Sources**. Its type must be **Notarial deed**.
+2. Click **Detail the deed**, then choose the **kind of deed**: marriage contract, will, deed of gift, probate inventory, division, estate declaration, sale, lease, loan or annuity, receipt, guardianship.
+3. Write down the **notary**, their town, and the **registration**: it helps to find the deed in the indexes.
+4. **People**: one line per name, with their role (deceased, heir, seller, witness…), the relationship written in the deed and their share. Those the source already concerns are suggested.
+5. **Link to a record**: the deed then shows on that person's record, under **Notarial deeds and estates**. A name without a record stays written down.
+6. **Assets**: one line per asset, with its value as the deed writes it.
+
+The date of the deed is that of the source (**Document date**).
+
+#### Values
+- "1 200 livres 10 sous 6 deniers", "350 fr. 50" or "20 000 euros" are understood, and the **total** is worked out for you. Debts are taken off.
+- Livres, francs and euros are never mixed or converted.
+- A value Stemma84 cannot read ("3 écus") stays written, and the screen says it is not counted.
+
+#### Leads, never links
+- **No record** points out an heir, a seller… the tree does not know yet.
+- **Children in the tree the deed does not name**: when a deceased person and their heirs are entered, Stemma84 compares with their known children. A child who died before the deed is not mentioned.
+- None of this creates a family link: attaching people is up to you.
+
+#### Privacy
+For a reader or a share link, a hidden person leaves an empty line, and the deed's assets are hidden with them. In a recent deed, names without a record and assets are always hidden.
+
+In the GEDCOM export, the details go into a note of the source: the format has nothing for them.
+
 ### Source titles
 
 Titles follow a single form, in French whatever the language of the interface, because they are part of the tree's data: **"Acte de naissance - DUPONT Jean Pierre"** (birth record), "Acte de mariage - DUPONT Jean et MARTIN Marie" (marriage record). They are computed and kept up to date automatically:

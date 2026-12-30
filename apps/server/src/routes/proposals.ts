@@ -59,6 +59,7 @@ import { duplicateRefusal, sourceSummary } from "../sources/duplicates.ts";
 import { checkReferences, openProposals, orderProposals, resolveReferences } from "./proposal-order.ts";
 import { describe, describeChanges } from "./proposal-preview.ts";
 import { proposedHousehold } from "./census.ts";
+import { hasDeed, readDeed } from "../deeds/deeds.ts";
 import { Invalid } from "./edit.ts";
 import { readPreferences } from "./preferences.ts";
 
@@ -96,7 +97,7 @@ const applying = new Set<string>();
 function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string, unknown>) {
   const path = String(r.path);
   let id = typeof r.source_id === "string" ? r.source_id : typeof body.sourceId === "string" ? body.sourceId : null;
-  id ??= /^\/api\/sources\/([^/]+)/.exec(path)?.[1] ?? null;
+  id ??= /^\/api\/(?:sources|deeds)\/([^/]+)/.exec(path)?.[1] ?? null;
   if (!id) {
     const citation = /^\/api\/citations\/([^/]+)/.exec(path)?.[1];
     if (citation) id = (db.prepare("SELECT source_id FROM citations WHERE id = ?").get(decodeURIComponent(citation))?.source_id as string | undefined) ?? null;
@@ -217,6 +218,18 @@ export const proposalRoutes =
       if (operation === "enter_census") {
         try {
           proposedHousehold(tree, body as Record<string, unknown>, readPreferences(store));
+        } catch (error) {
+          if (error instanceof Invalid) return reply.code(400).send({ error: error.code });
+          throw error;
+        }
+      }
+      // Un acte notarié : relu dès maintenant comme il le sera à l'acceptation.
+      if (operation === "enter_deed") {
+        const act = decodeURIComponent(path.split("/")[3] ?? "");
+        if (!tree.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(act)) return reply.code(400).send({ error: "source_not_found" });
+        if (hasDeed(tree, act)) return reply.code(400).send({ error: "deed_exists" });
+        try {
+          readDeed(tree, body as Record<string, unknown>);
         } catch (error) {
           if (error instanceof Invalid) return reply.code(400).send({ error: error.code });
           throw error;

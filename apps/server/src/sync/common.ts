@@ -58,6 +58,9 @@ export const SYNC_TABLES = [
   "conclusions",
   "census_households",
   "census_lines",
+  "deeds",
+  "deed_people",
+  "deed_assets",
 ] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 export const isSyncTable = (t: unknown): t is SyncTable => SYNC_TABLES.includes(t as SyncTable);

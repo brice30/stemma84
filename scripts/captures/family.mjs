@@ -323,6 +323,27 @@ export async function complete(call, chrome, base) {
     conclusion: "Le métier et le quartier concordent dans trois actes sur quatre. L'homonyme est écarté : il meurt célibataire en 1803.",
   });
 
+  // Le contrat de mariage de Joseph et Rose, détaillé.
+  const deed = (await call("POST", "/api/citations", { familyId: (await call("GET", `/api/persons/${joseph}`)).unions[0].familyId, newSource: { title: "Contrat de mariage Dupont - Fabre", kind: "notarial", repositoryId: ad.id, callNumber: "3 E 45/218", view: "112", documentDate: "2 octobre 1889" } })).sourceId;
+  await call("POST", `/api/deeds/${deed}`, {
+    type: "marriage_contract",
+    notary: "Me Modèle",
+    notaryPlace: "Villeneuve-Exemple",
+    registered: "Villeneuve-Exemple, 9 octobre 1889",
+    notes: "Les époux choisissent la communauté réduite aux acquêts.",
+    people: [
+      { name: "Joseph Dupont", personId: joseph, role: "spouse", relation: "menuisier" },
+      { name: "Rose Fabre", personId: rose, role: "spouse", relation: "lingère" },
+      { name: "Marguerite Roux", role: "donor", relation: "tante de la future épouse" },
+      { name: "Honoré Pons", personId: honore, role: "witness", relation: "voisin" },
+    ],
+    assets: [
+      { kind: "tools", description: "Établi et outils de menuisier", amount: "450 francs", party: "le futur époux" },
+      { kind: "furniture", description: "Trousseau, une armoire en noyer", amount: "320 francs", party: "la future épouse" },
+      { kind: "money", description: "Donation de sa tante", amount: "600 francs", party: "la future épouse" },
+    ],
+  });
+
   // Les recensements : 1901 déjà saisi, puis 1906 par la page de saisie.
   const enter = async (body) => {
     const preview = await call("POST", "/api/census/preview", body);
@@ -373,5 +394,5 @@ export async function complete(call, chrome, base) {
   await call("POST", "/api/accounts/links", { label: "Cousinade 2027", days: 90 });
   await call("POST", "/api/trees", { name: "Famille Martin (exemple)" });
   await call("POST", "/api/backups", {});
-  return { joseph, rose, marius, pierre, jean, root: id(1), eight: id(8), birthSource: born.source, marriageSource: wed.source, censusSource: second.id, pressSource: press.sourceId, household: household.id };
+  return { joseph, rose, marius, pierre, jean, root: id(1), eight: id(8), birthSource: born.source, marriageSource: wed.source, censusSource: second.id, pressSource: press.sourceId, deedSource: deed, household: household.id };
 }

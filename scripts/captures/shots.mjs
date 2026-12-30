@@ -42,6 +42,7 @@ export const SHOTS = [
   { name: "lieux-index", view: at("nav.places"), store: { "stemma84.places.tab": "index" }, wait: 1800 },
   { name: "sources", view: at("nav.sources") },
   { name: "source", view: (i) => ({ screen: "nav.sources", sourceId: i.birthSource }), size: [1280, 1000], wait: 1800 },
+  { name: "acte-notarie", view: (i) => ({ screen: "nav.sources", sourceId: i.deedSource }), size: [1280, 1000], wait: 1800, act: ({ page }) => scroll(page, ".deed", "", 90) },
   { name: "presse", view: (i) => ({ screen: "nav.sources", sourceId: i.pressSource }), size: [1280, 1000], wait: 1800 },
   { name: "saisir-un-acte", view: (i) => ({ screen: "nav.actEntry", sourceId: i.birthSource, entry: 1 }), size: [1440, 900], wait: 2200 },
   { name: "recensement", view: (i) => ({ screen: "nav.actEntry", sourceId: i.censusSource, proposalId: i.household, entry: 1 }), size: [1440, 900], wait: 2600 },

@@ -14,6 +14,8 @@
  *   - dans les foyers recensés, les lignes des personnes cachées (vidées, pour dire
  *     qu'il manque quelqu'un), et, tant que les vivants sont cachés, les noms sans
  *     fiche et les notes d'un recensement trop récent pour que tous soient morts ;
+ *   - dans les actes notariés détaillés, de même, les personnes cachées ; et tous les biens dès
+ *     qu'une personne est cachée ou que l'acte est trop récent ;
  *   - les lieux où ne se passe plus rien de visible (le lieu d'un mariage caché) ;
  *   - les dictionnaires de saisie (noms, prénoms, métiers tapés), inutiles en lecture ;
  *   - tout ce qui a été supprimé (gardé d'ordinaire pour l'historique), le journal
@@ -52,7 +54,7 @@ const CLOSE_AFTER_MS = 60_000;
 const TREE_TABLES = [
   "persons", "person_names", "families", "family_children", "notes", "places", "dictionary_entries", "events",
   "event_participants", "repositories", "sources", "citations", "media", "media_links", "research_tasks",
-  "corrections", "gedcom_extras", "multiple_births", "conclusions", "census_households", "census_lines", "local_facts", "surname_links", "preferences",
+  "corrections", "gedcom_extras", "multiple_births", "conclusions", "census_households", "census_lines", "deeds", "deed_people", "deed_assets", "local_facts", "surname_links", "preferences",
 ];
 /** Tables vidées dans la copie : comptes, sécurité et historique. */
 const WIPED_TABLES = ["dictionary_entries", "change_log", "revisions", "audit_log", "sessions", "api_tokens", "login_failures", "users", "check_ignored",
@@ -160,6 +162,13 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
         OR (person_id IS NULL AND household_id IN (SELECT id FROM census_households WHERE ${recent}));
     UPDATE census_households SET notes = NULL WHERE ${recent};
     UPDATE census_households SET previous_event_id = NULL WHERE previous_event_id IN (SELECT id FROM he);
+    -- Actes notariés : une ligne vidée dit qu'une personne est masquée ; les biens en diraient trop.
+    CREATE TEMP TABLE hd AS SELECT d.id FROM deeds d JOIN sources s ON s.id = d.source_id WHERE ${shows.living ? "0" : `latest_year(s.document_date_gedcom, s.document_date_sort) > ${oldCensus}`};
+    CREATE TEMP TABLE hdp AS SELECT DISTINCT deed_id AS id FROM deed_people WHERE person_id IN (SELECT id FROM hp);
+    UPDATE deed_people SET person_id = NULL, name = NULL, deed_role = 'other', relation = NULL, share = NULL
+      WHERE person_id IN (SELECT id FROM hp) OR (person_id IS NULL AND (deed_id IN (SELECT id FROM hd)${branch ? " OR 1" : ""}));
+    DELETE FROM deed_assets WHERE deed_id IN (SELECT id FROM hd UNION SELECT id FROM hdp);
+    UPDATE deeds SET notes = NULL WHERE id IN (SELECT id FROM hd UNION SELECT id FROM hdp);
     DELETE FROM events WHERE id IN (SELECT id FROM he);
     -- Naissances multiples : sans les enfants cachés, et sans elles s'il n'en reste qu'un.
     UPDATE multiple_births SET member_ids = (SELECT json_group_array(value) FROM json_each(member_ids) WHERE value NOT IN (SELECT id FROM hp));
@@ -185,6 +194,9 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
     DELETE FROM census_households WHERE source_id IN (SELECT id FROM hs)
       OR NOT EXISTS (SELECT 1 FROM census_lines l WHERE l.household_id = census_households.id AND ${branch ? "l.person_id IS NOT NULL" : "(l.surname IS NOT NULL OR l.given IS NOT NULL)"});
     DELETE FROM census_lines WHERE household_id NOT IN (SELECT id FROM census_households);
+    DELETE FROM deeds WHERE source_id IN (SELECT id FROM hs);
+    DELETE FROM deed_people WHERE deed_id NOT IN (SELECT id FROM deeds);
+    DELETE FROM deed_assets WHERE deed_id NOT IN (SELECT id FROM deeds);
     UPDATE census_households SET previous_id = NULL WHERE previous_id NOT IN (SELECT id FROM census_households);
 
     -- Médias privés, images des sources retirées, photos des personnes cachées.
@@ -221,7 +233,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
   maskSharedSources(db, names);
   if (branch) startFrom(db, branch.personId);
   for (const t of WIPED_TABLES) db.exec(`DELETE FROM ${t}`);
-  db.exec("DROP TABLE hp; DROP TABLE hf; DROP TABLE he; DROP TABLE hs; DROP TABLE hm; DROP TABLE touched;");
+  db.exec("DROP TABLE hp; DROP TABLE hf; DROP TABLE he; DROP TABLE hs; DROP TABLE hm; DROP TABLE hd; DROP TABLE hdp; DROP TABLE touched;");
 }
 
 /** L'individu principal est hors de la branche : les écrans partent de la personne de la branche. */

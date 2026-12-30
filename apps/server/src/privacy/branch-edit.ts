@@ -118,6 +118,7 @@ export type BranchRefusal = "outside_branch" | "branch_link";
 const OWNED = [
   "persons", "person_names", "families", "family_children", "notes", "events", "event_participants",
   "sources", "citations", "media", "media_links", "research_tasks", "corrections", "multiple_births", "conclusions", "census_households", "census_lines",
+  "deeds", "deed_people", "deed_assets",
 ];
 /** Tables communes : on peut y ajouter, pas y changer ce qui existe. */
 const SHARED = new Set(["places", "repositories", "dictionary_entries"]);
@@ -134,6 +135,7 @@ const REFERENCES: Record<string, string> = {
   media_id: "media",
   portrait_media_id: "media",
   household_id: "census_households",
+  deed_id: "deeds",
 };
 
 const has = (db: DatabaseSync, table: string, id: string) => db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id) !== undefined;

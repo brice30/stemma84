@@ -19,6 +19,7 @@
  * GEDCOM (see parseDateInput in packages/core/src/dates.ts). Names and places
  * are capitalised as the preferences say (entry-format.ts).
  */
+import { forgetInDeeds } from "../deeds/deeds.ts";
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import {
@@ -246,6 +247,7 @@ function deletePerson(db: DatabaseSync, id: string): boolean {
   }
   // La liste du recensement reste telle qu'elle est écrite : seulement sans fiche.
   for (const line of ids("SELECT id FROM census_lines WHERE person_id = ? AND deleted_at IS NULL", id)) updateRow(db, "census_lines", line, { person_id: null });
+  forgetInDeeds(db, id);
   for (const link of ids("SELECT id FROM family_children WHERE child_id = ? AND deleted_at IS NULL", id)) deleteRow(db, "family_children", link);
   // The person leaves their couples; a couple left with nobody is deleted too.
   for (const f of db.prepare("SELECT id, partner1_id, partner2_id FROM families WHERE (partner1_id = ? OR partner2_id = ?) AND deleted_at IS NULL").all(id, id)) {

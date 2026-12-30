@@ -44,7 +44,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
   · images : lire ou transcrire un acte, rattacher, télécharger, ordonner ou partager des images, cote et vue d'après un lien ;
   · research : proposer des recherches ou des corrections, journal des dépouillements ;
   · sources : témoins et personnes nommées, dépôts d'archives, lieux, citations erronées, actes en double ;
-  · military : registres matricules ; census : saisir un recensement ; press : articles de presse.
+  · military : registres matricules ; census : saisir un recensement ; press : articles de presse ; notarial : actes notariés et successions.
 - Guide de l'utilisateur : s'il écrit « bonjour stemma84 » (ou « hello stemma84 »), ou demande comment bien se servir de l'IA ou dépenser moins de jetons, appelez get_guide sans topic (lang « en » s'il écrit en anglais) et présentez-lui ce guide.
 - Dépensez peu : travaillez sur les transcriptions déjà faites plutôt que de rouvrir les images, demandez des listes courtes (limit, query), n'ouvrez que les images utiles.
 - N'inventez rien et ne proposez pas deux fois la même chose (list_proposals). Ne consignez au journal des dépouillements que ce que l'utilisateur a parcouru lui-même. Ne téléchargez rien d'un site qui demande une connexion, des conditions à accepter ou un contrôle anti-robot, ou qui l'interdit.
@@ -198,6 +198,13 @@ export const OPERATIONS = {
     fields:
       "un foyer de recensement en entier, en une seule proposition : date (« 1901 », obligatoire), placeName ou placeId (commune), placeDepartment ou placeCountry, placeDetail (adresse, hameau, numéro de ménage), members (obligatoire : toutes les lignes du ménage dans l'ordre de la liste, le chef en premier), notes, puis la source : sourceId (le recensement déjà dans l'arbre), ou sourceId avec otherHousehold: true (un autre foyer de la même page : il aura sa propre source et la même image), ou newSource {repositoryId, callNumber, view, url}. Chaque ligne de members : given, surname, sex (M, F), age (« 35 ans ») ou birthYear (1866), selon ce qui est écrit, occupation, relation (le lien avec le chef, tel qu'il est écrit), personId (la personne de l'arbre que vous pensez reconnaître), doubt (ce que vous lisez mal sur cette ligne). L'utilisateur ouvre la page préremplie à côté de l'image, corrige, choisit les fiches et les liens de parenté, puis enregistre : ne proposez à part ni ces personnes, ni leurs événements, ni leurs liens",
   },
+  enter_deed: {
+    method: "POST",
+    path: (id: string) => `/api/deeds/${id}`,
+    target: true,
+    fields:
+      "le détail d'un acte notarié ou d'une succession, en une seule proposition (get_guide notarial d'abord) ; targetId = la source de l'acte, déjà dans l'arbre. type (obligatoire : marriage_contract, will, donation, inventory = inventaire après décès, division = partage, succession = déclaration de succession, sale, lease = bail, loan = obligation ou rente, receipt = quittance, guardianship = tutelle, other), notary, notaryPlace, registered (contrôle ou enregistrement), notes, people [{name (comme l'acte l'écrit), personId (sa fiche, seulement si elle est sûre), role (deceased, testator, spouse, heir, legatee, donor, donee, seller, buyer, lessor, lessee, debtor, creditor, ward, guardian, witness, other), relation (« fils aîné »), share (« un quart »)}], assets [{kind (house, land, furniture, livestock, tools, money, credit = créance, debt = dette, other), description, location, amount (comme écrit : « 1 200 livres 10 sous »), party (qui l'apporte, le reçoit ou le doit)}]. Refusé (deed_exists) si l'acte est déjà détaillé",
+  },
   create_correction: {
     method: "POST",
     path: () => "/api/corrections",
@@ -292,6 +299,7 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   create_search_log: SEARCH_LOG_FIELDS,
   update_search_log: SEARCH_LOG_FIELDS,
   enter_census: ["date", "placeId", "placeName", "placeDepartment", "placeCountry", "placeDetail", "members", "notes", "sourceId", "otherHousehold", "newSource"],
+  enter_deed: ["type", "notary", "notaryPlace", "registered", "notes", "people", "assets"],
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
   fetch_media: ["url", "urls", "sourceId", "eventId", "newSource", "view", "callNumber", "title", "pageUrl", "newRepository"],
@@ -362,9 +370,9 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     {
       title: "Guide et consignes",
       description:
-        "Sans topic : le guide de l'utilisateur pour trouver le plus avec le moins de jetons (discussions, modèles, demandes types, et par où commencer dans son arbre) ; à appeler quand il écrit « bonjour stemma84 » ou « hello stemma84 ». Avec topic : les consignes détaillées à lire avant d'agir (images, research, sources, military, census, press).",
+        "Sans topic : le guide de l'utilisateur pour trouver le plus avec le moins de jetons (discussions, modèles, demandes types, et par où commencer dans son arbre) ; à appeler quand il écrit « bonjour stemma84 » ou « hello stemma84 ». Avec topic : les consignes détaillées à lire avant d'agir (images, research, sources, military, census, press, notarial).",
       inputSchema: {
-        topic: z.enum(["images", "research", "sources", "military", "census", "press"]).optional(),
+        topic: z.enum(["images", "research", "sources", "military", "census", "press", "notarial"]).optional(),
         lang: z.enum(["fr", "en"]).optional().describe("Langue du guide (fr par défaut)"),
       },
       annotations: readOnly,

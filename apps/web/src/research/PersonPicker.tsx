@@ -11,9 +11,9 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 export const fullName = (p: { surname: string; given: string }) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ");
 const years = (p: PersonListItem) => (yearText(p.birthYear) || yearText(p.deathYear) ? ` (${yearText(p.birthYear) ?? ""}–${yearText(p.deathYear) ?? ""})` : "");
 
-export function PersonPicker({ value, onChange }: { value: PersonListItem | null; onChange: (p: PersonListItem | null) => void }) {
+export function PersonPicker({ value, onChange, initial = "" }: { value: PersonListItem | null; /** Nom cherché en arrivant. */ initial?: string; onChange: (p: PersonListItem | null) => void }) {
   const [people, setPeople] = useState<PersonListItem[]>([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initial);
   useEffect(() => {
     void api<PersonListItem[]>("GET", "/api/persons").then(setPeople);
   }, []);

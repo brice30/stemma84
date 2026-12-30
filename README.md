@@ -114,6 +114,7 @@ Vous avez déjà un arbre dans Heredis, Geneatique ou Gramps ? Exportez-le en GE
 - **Tableau de bord** et statistiques, **contrôles de cohérence** réglables.
 - **Saisie à partir de l'acte** : une seule page à côté de l'image, doublons évités, liste à valider avant d'enregistrer, annulation en entier.
 - **Recensements par foyer** : une ligne par personne, arrivées et départs depuis le recensement précédent, aucun lien de parenté sans votre accord ; un menu les réunit et dit ceux qui restent à saisir.
+- **Actes notariés et successions** : notaire, héritiers et leur part, biens et leur valeur en livres ou en francs, enfants que l'acte ne nomme pas.
 - **Conclusions des cas difficiles** (preuves pour et contre, degré de certitude, reprises par le récit) et **entourage** : témoins qui reviennent et voisins, comme pistes.
 - **Journal des dépouillements** et **feuille de route** : ce qui a déjà été lu aux archives, et les recherches à faire rangées par dépôt, commune et registre, à imprimer ou à emporter sur la tablette.
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.

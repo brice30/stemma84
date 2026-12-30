@@ -68,7 +68,7 @@ Chacune change l'**époque** de l'arbre, un identifiant rangé dans `sync_meta`.
 
 ## Ce qui est synchronisé
 
-- **Synchronisé :** personnes, noms, couples et enfants, événements et participants, lieux, dépôts, sources, citations, notes, images et leurs liens, recherches, corrections, dictionnaires, variantes des noms, faits d'histoire locale, récits enregistrés, balises GEDCOM conservées. Les préférences de l'arbre suivent aussi, du serveur vers le portable.
+- **Synchronisé :** personnes, noms, couples et enfants, événements et participants, lieux, dépôts, sources, citations, notes, images et leurs liens, recherches, corrections, dictionnaires, variantes des noms, faits d'histoire locale, récits enregistrés, actes notariés détaillés, balises GEDCOM conservées. Les préférences de l'arbre suivent aussi, du serveur vers le portable.
 - **Non synchronisé :** les comptes, les jetons d'accès, les liens de partage, les sauvegardes et le journal d'activité. Chaque appareil garde les siens. Sur le portable, on se connecte avec le compte local créé au premier lancement ou, en mode relié, avec celui du serveur.
 
 ## Tables
