@@ -8,6 +8,16 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.50.0
+
+- **Récit de famille plus riche** : il raconte maintenant le foyer de chaque recensement (qui vivait là, avec son âge), les actes notariés et successions (rôle, part, biens, total), les articles de presse, l'heure des naissances, mariages et décès, les jumeaux, et les témoins sans fiche. Chaque fait garde sa source.
+- **Sans répétition** : un foyer ou un acte commun à plusieurs personnes est détaillé une fois, puis rappelé. Le texte d'un article de presse n'est repris que si vous cochez les notes.
+- **Vie privée** : les personnes masquées, les témoins d'un acte récent et les inconnus d'un recensement récent restent absents du récit.
+- **Récits déjà enregistrés** : en les rouvrant, Stemma84 propose le nouveau texte pour chaque personne concernée. Rien ne change sans vous.
+- **Grandes inventions** : la **Chronologie** et la **Frise** montrent aussi le train, la photographie, le téléphone, l'électricité, l'automobile, le cinéma, l'avion, la radio, la télévision… avec leur date et leur référence. **L'essentiel** garde les principales, **Tout** en montre une trentaine. Le récit en cite deux par vie, avec les repères historiques.
+- **Arbre centré sur la personne** : un clic sur une carte, ou une recherche dans l'arbre complet, place vraiment cette personne au milieu de l'écran, même quand sa fiche s'ouvre à côté. Le bouton **Voir tout l'arbre** montre l'ensemble.
+- **Mode clair ou sombre** : dans **Réglages → Affichage**, choisissez **Automatique** (comme l'appareil), **Clair** ou **Sombre**. Le choix est retenu sur l'appareil.
+
 ## 0.49.5
 
 - **Passer d'une image à l'autre** : quand un acte, un recensement ou une fiche militaire a plusieurs images, faites glisser l'image, au doigt sur tablette ou à la souris. Des flèches transparentes sont aussi posées à gauche et à droite de l'image.

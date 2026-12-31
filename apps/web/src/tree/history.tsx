@@ -63,6 +63,7 @@ export const FACT_COLORS: Record<HistoryCategory, string> = {
   crisis: "#a16207",
   law: "#2563eb",
   society: "#0f766e",
+  invention: "#be185d",
   local: "#7c3aed",
 };
 

@@ -1,5 +1,5 @@
 /**
- * Réglages → Affichage : langue de l'interface (voir LanguageChoice.tsx), sigles de l'arbre devant les dates (naissance, union,
+ * Réglages → Affichage : langue de l'interface (voir LanguageChoice.tsx), mode clair ou sombre (theme.ts), sigles de l'arbre devant les dates (naissance, union,
  * décès). Trois modèles (sigles généalogiques, lettres, émojis) ou ses propres
  * signes, émojis compris. Puis les repères de la liste des sources (transcrite,
  * images), lettres T et M ou émojis. Retenu sur cet appareil.
@@ -9,6 +9,7 @@ import { t } from "../i18n.ts";
 import { readSymbols, saveSymbols, SYMBOL_PRESETS, type TreeSymbols } from "../tree/symbols.ts";
 import { saveShowsMarks, showsMarks } from "../related/marks.ts";
 import { LanguageSettings } from "./LanguageChoice.tsx";
+import { readTheme, saveTheme, THEMES, type Theme } from "./theme.ts";
 import { readSourceFlags, saveSourceFlags, SOURCE_FLAG_PRESETS, type SourceFlags } from "../sources/flags.ts";
 
 const KINDS = ["birth", "union", "death"] as const;
@@ -17,10 +18,38 @@ export function DisplaySettings() {
   return (
     <>
       <LanguageSettings />
+      <ThemeSettings />
       <TreeSymbolSettings />
       <KinshipMarkSettings />
       <SourceFlagSettings />
     </>
+  );
+}
+
+/** Mode clair ou sombre : celui de l'appareil, ou toujours le même. */
+function ThemeSettings() {
+  const [value, setValue] = useState<Theme>(readTheme);
+  return (
+    <div className="card">
+      <h2>{t("display.theme")}</h2>
+      <p className="hint">{t("display.themeHint")}</p>
+      <div className="form-buttons" role="group" aria-label={t("display.theme")}>
+        {THEMES.map((theme) => (
+          <button
+            key={theme}
+            type="button"
+            className="secondary"
+            aria-pressed={value === theme}
+            onClick={() => {
+              setValue(theme);
+              saveTheme(theme);
+            }}
+          >
+            {t(`display.theme.${theme}`)}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

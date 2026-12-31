@@ -100,7 +100,7 @@ Vous avez déjà un arbre dans Heredis, Geneatique ou Gramps ? Exportez-le en GE
 - **Arbre navigable** : ancêtres, descendants, sablier, arbre compact, affichage complet de tous les individus, lien de parenté nommé, chemin surligné entre deux personnes ; un clic centre l'arbre sur la personne, un double-clic ouvre sa fiche. En **mode édition**, on complète l'arbre depuis le graphique (parents, conjoint, enfants, nouveaux ou déjà saisis). Il s'**imprime** du A4 au A0, en une feuille ou par branche.
 - **Couples apparentés et jumeaux** : ancêtres communs des conjoints, degrés civil et canonique, consanguinité, taux d'implexe, croisements entre les branches paternelle et maternelle, naissances multiples ; repérés sur les fiches et dans les arbres, avec leurs statistiques.
 - **Chronologie** : tous les événements datés sur une frise que l'on zoome et fait glisser, filtrée sur une personne, ses ancêtres, ses descendants ou un lieu.
-- **Contexte historique** : guerres, épidémies, régimes et lois à côté de la vie de chacun, dans la chronologie, la frise et le récit ; faits d'histoire locale à ajouter ; affichage à masquer si on le souhaite.
+- **Contexte historique** : guerres, épidémies, régimes, lois et grandes inventions à côté de la vie de chacun, dans la chronologie, la frise et le récit ; faits d'histoire locale à ajouter ; affichage à masquer si on le souhaite.
 - **Historique des modifications** : qui a changé quoi et quand, champ par champ, avec annulation (pour tout l'arbre ou pour une personne).
 - **Recherche dans le texte des actes** : transcriptions et notes, avec extraits surlignés et orthographes proches ; **variantes des noms de famille** (DUPONT, DUPOND) reconnues partout.
 - **Dictionnaires** : prénoms, professions et dépôts d'archives de l'arbre, corrigés partout d'un coup dans les réglages ; dépôts fusionnés sans doublon.
@@ -120,7 +120,7 @@ Vous avez déjà un arbre dans Heredis, Geneatique ou Gramps ? Exportez-le en GE
 - **Recherches à faire** et **corrections**, en liste triable comme un tableur ou en tableau par statut (glisser une carte change son statut), avec actions groupées, nombre par statut et suppression des terminées, annulable.
 - **Serveur MCP** pour travailler avec une IA (Claude) sur l'arbre : lire une fiche, proposer une transcription, créer une recherche, ranger les images d'un acte. Claude lit aussi les images des actes pour les transcrire. Toute modification proposée est validée par l'utilisateur, avec un aperçu avant / après (voir [docs/ia-mcp.md](docs/ia-mcp.md)).
 - **Bien utiliser l'IA** : « bonjour stemma84 » donne un guide pour trouver plus en dépensant moins de jetons (discussions, modèles, demandes à copier, par où commencer).
-- **Récit de famille** : une partie de l'arbre racontée en phrases, avec ses sources, ses photos et ses index, à imprimer ou à enregistrer en PDF ; retouches gardées, et signalées quand l'arbre a changé depuis.
+- **Récit de famille** : une partie de l'arbre racontée en phrases (recensements, actes notariés et presse compris), avec ses sources, ses photos et ses index, à imprimer ou à enregistrer en PDF ; retouches gardées, et signalées quand l'arbre a changé depuis.
 - **Plusieurs arbres** sur le même serveur ou le même PC, complètement séparés : personnes, images, comptes, partages et sauvegardes.
 - **Accès limité à une branche** : un proche complète ou consulte sa partie de l'arbre, le reste lui est invisible et interdit.
 - **« Je sais quelque chose »** : la famille vous écrit depuis un lien de partage ; vous gardez ou refusez.

@@ -42,3 +42,21 @@ export function keepView(view: View, before: Spot[], after: Spot[], size: { w: n
   }
   return { s: view.s, x: view.x - shift.x * view.s, y: view.y - shift.y * view.s };
 }
+
+/** Échelle à laquelle les noms se lisent encore. */
+export const READABLE = 0.5;
+const MARGIN = 12;
+
+/**
+ * La personne centrale au milieu de l'écran, et si possible tout l'arbre autour d'elle.
+ * On ne rapetisse pas sous une taille lisible pour cela, sauf si l'arbre entier l'exige
+ * de toute façon ; `min` borne ce cas.
+ */
+export function centreOn(layout: { width: number; height: number; focus: { x: number; y: number } }, size: { w: number; h: number }, min: number): View {
+  const { width, height, focus } = layout;
+  const [w, h] = [size.w - 2 * MARGIN, size.h - 2 * MARGIN];
+  const fit = Math.min(w / width, h / height);
+  const around = Math.min(w / 2 / Math.max(focus.x, width - focus.x), h / 2 / Math.max(focus.y, height - focus.y));
+  const s = Math.min(1, Math.max(around, Math.min(fit, READABLE), min));
+  return { s, x: size.w / 2 - focus.x * s, y: size.h / 2 - focus.y * s };
+}

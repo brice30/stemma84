@@ -14,7 +14,7 @@
  */
 import { dateSortKey } from "./dates.ts";
 
-export const HISTORY_CATEGORIES = ["regime", "war", "crisis", "law", "society", "local"] as const;
+export const HISTORY_CATEGORIES = ["regime", "war", "crisis", "law", "society", "invention", "local"] as const;
 export type HistoryCategory = (typeof HISTORY_CATEGORIES)[number];
 
 export interface HistoryText {
@@ -168,6 +168,43 @@ export const HISTORY: readonly HistoryFact[] = [
   fact("may-68", "society", "MAY 1968", "JUN 1968", ["Mai 68", "Révolte étudiante et grève générale."], ["May 1968", "Student revolt and general strike."], "Protocole de Grenelle, 27 mai 1968"),
   fact("new-franc", "society", "1 JAN 1960", null, ["Nouveau franc", "Un nouveau franc vaut cent anciens francs."], ["New franc", "One new franc is worth one hundred old francs."], "Ordonnance du 27 décembre 1958"),
   fact("euro", "society", "1 JAN 2002", null, ["Pièces et billets en euros", "L'euro remplace le franc dans les porte-monnaie."], ["Euro coins and notes", "The euro replaces the franc in people's wallets."], "Règlement (CE) n° 974/98 du 3 mai 1998"),
+
+  // --- Inventions et découvertes ---------------------------------------------
+  // Datées par un brevet, une publication ou une première publique : l'usage courant vient souvent bien plus tard.
+  fact("steam-engine", "invention", "5 JAN 1769", null, ["Machine à vapeur de Watt","James Watt brevette une machine à vapeur bien plus économe ; elle fera tourner les usines du siècle suivant."], ["Watt's steam engine","James Watt patents a far more economical steam engine; it will drive the factories of the next century."], "Brevet britannique n° 913, 5 janvier 1769", { major: true, world: true }),
+  fact("balloon", "invention", "21 NOV 1783", null, ["Premier vol humain","Pilâtre de Rozier et le marquis d'Arlandes survolent Paris en montgolfière."], ["First human flight","Pilâtre de Rozier and the marquis d'Arlandes fly over Paris in a hot-air balloon."], "Procès-verbal du vol du 21 novembre 1783, château de la Muette", { world: true }),
+  fact("smallpox-vaccine", "invention", "14 MAY 1796", null, ["Vaccin contre la variole","Edward Jenner réalise la première vaccination ; elle gagne la France à partir de 1800."], ["Smallpox vaccine","Edward Jenner carries out the first vaccination; it reaches France from 1800."], "Edward Jenner, An Inquiry into the Causes and Effects of the Variolae Vaccinae, 1798", { major: true, world: true }),
+  fact("battery", "invention", "20 MAR 1800", null, ["Pile électrique","Alessandro Volta décrit la première source de courant continu."], ["Electric battery","Alessandro Volta describes the first source of steady electric current."], "Lettre de Volta à la Royal Society, 20 mars 1800", { world: true }),
+  fact("canning", "invention", "1810", null, ["Conserves alimentaires","Nicolas Appert publie son procédé pour garder les aliments en bocaux chauffés."], ["Preserved food","Nicolas Appert publishes his method of keeping food in heated jars."], "Nicolas Appert, L'Art de conserver, pendant plusieurs années, toutes les substances animales et végétales, 1810", { world: true }),
+  fact("sewing-machine", "invention", "1830", null, ["Machine à coudre","Le tailleur Barthélemy Thimonnier fait breveter sa machine."], ["Sewing machine","The tailor Barthélemy Thimonnier patents his machine."], "Brevet français de Barthélemy Thimonnier, 1830", { world: true }),
+  fact("passenger-train", "invention", "24 AUG 1837", null, ["Train de voyageurs Paris-Saint-Germain","La première ligne de voyageurs au départ de Paris est inaugurée."], ["Paris to Saint-Germain passenger train","The first passenger line out of Paris is opened."], "Inauguration du chemin de fer de Paris à Saint-Germain, 24 août 1837", major),
+  fact("photography", "invention", "19 AUG 1839", null, ["Photographie","Le procédé de Daguerre est rendu public ; les portraits de famille suivront."], ["Photography","Daguerre's process is made public; family portraits will follow."], "Comptes rendus de l'Académie des sciences, 19 août 1839", { major: true, world: true }),
+  fact("anaesthesia", "invention", "16 OCT 1846", null, ["Anesthésie à l'éther","Première opération publique sous anesthésie, à Boston."], ["Ether anaesthesia","First public operation under anaesthesia, in Boston."], "Démonstration de William Morton, Massachusetts General Hospital, 16 octobre 1846", { world: true }),
+  fact("stamp", "invention", "1 JAN 1849", null, ["Premier timbre-poste français","Une lettre se paie désormais au départ, à un tarif unique selon son poids."], ["First French postage stamp","Letters are now paid for when sent, at a single rate according to weight."], "Décret du 24 août 1848"),
+  fact("telegraph", "invention", "1851", null, ["Télégraphe électrique ouvert au public","Les particuliers peuvent envoyer des dépêches."], ["Electric telegraph opened to the public","Private individuals can send telegrams."], "Loi du 29 novembre 1850", major),
+  fact("pasteurisation", "invention", "1865", null, ["Pasteurisation","Louis Pasteur fait breveter la conservation du vin par chauffage."], ["Pasteurisation","Louis Pasteur patents the preservation of wine by heating."], "Brevet de Louis Pasteur, 11 avril 1865", { world: true }),
+  fact("telephone", "invention", "7 MAR 1876", null, ["Téléphone","Alexander Graham Bell obtient son brevet ; les foyers français n'en seront largement équipés qu'un siècle plus tard."], ["Telephone","Alexander Graham Bell is granted his patent; most French homes will only have one a century later."], "Brevet américain n° 174 465, 7 mars 1876", { major: true, world: true }),
+  fact("phonograph", "invention", "19 FEB 1878", null, ["Phonographe","Thomas Edison brevette la première machine qui enregistre et rejoue la voix."], ["Phonograph","Thomas Edison patents the first machine to record and play back the voice."], "Brevet américain n° 200 521, 19 février 1878", { world: true }),
+  fact("light-bulb", "invention", "27 JAN 1880", null, ["Ampoule électrique","Thomas Edison brevette sa lampe à incandescence ; l'éclairage électrique gagne peu à peu les villes."], ["Electric light bulb","Thomas Edison patents his incandescent lamp; electric lighting gradually reaches the towns."], "Brevet américain n° 223 898, 27 janvier 1880", { major: true, world: true }),
+  fact("bicycle", "invention", "1885", null, ["Bicyclette moderne","La « Rover » de John Kemp Starley a deux roues de taille proche et une chaîne."], ["Modern bicycle","John Kemp Starley's “Rover” has two wheels of similar size and a chain."], "Rover Safety Bicycle, 1885, Science Museum, Londres", { world: true }),
+  fact("rabies-vaccine", "invention", "6 JUL 1885", null, ["Vaccin contre la rage","Louis Pasteur fait vacciner le jeune Joseph Meister."], ["Rabies vaccine","Louis Pasteur has young Joseph Meister vaccinated."], "Comptes rendus de l'Académie des sciences, 26 octobre 1885", { world: true }),
+  fact("car", "invention", "29 JAN 1886", null, ["Automobile","Carl Benz brevette sa voiture à moteur à essence ; elle reste rare dans les campagnes jusqu'aux années 1920."], ["Motor car","Carl Benz patents his petrol-engined car; it stays rare in the countryside until the 1920s."], "Brevet allemand n° 37435, 29 janvier 1886", { major: true, world: true }),
+  fact("x-rays", "invention", "8 NOV 1895", null, ["Rayons X","Wilhelm Röntgen les découvre ; la radiographie naît aussitôt."], ["X-rays","Wilhelm Röntgen discovers them; radiography follows at once."], "Wilhelm Röntgen, Über eine neue Art von Strahlen, décembre 1895", { world: true }),
+  fact("cinema", "invention", "28 DEC 1895", null, ["Cinéma","Première séance publique payante des frères Lumière, à Paris."], ["Cinema","First paying public show by the Lumière brothers, in Paris."], "Séance du Salon indien du Grand Café, 28 décembre 1895", { major: true, world: true }),
+  fact("aspirin", "invention", "6 MAR 1899", null, ["Aspirine","La société Bayer dépose la marque."], ["Aspirin","The Bayer company registers the trade mark."], "Marque déposée par Bayer à Berlin, 6 mars 1899", { world: true }),
+  fact("aeroplane", "invention", "17 DEC 1903", null, ["Avion","Premier vol motorisé et contrôlé des frères Wright."], ["Aeroplane","First powered, controlled flight by the Wright brothers."], "Télégramme d'Orville Wright, 17 décembre 1903", { major: true, world: true }),
+  fact("bleriot", "invention", "25 JUL 1909", null, ["Traversée de la Manche en avion","Louis Blériot relie Calais à Douvres."], ["Channel crossed by aeroplane","Louis Blériot flies from Calais to Dover."], "Prix du Daily Mail, 25 juillet 1909", { world: true }),
+  fact("radio", "invention", "24 DEC 1921", null, ["Radio","La tour Eiffel diffuse les premières émissions françaises pour le public."], ["Radio","The Eiffel Tower broadcasts the first French programmes for the public."], "Première émission de Radio Tour Eiffel, 24 décembre 1921", major),
+  fact("rural-electricity", "invention", "2 AUG 1923", null, ["Électricité dans les campagnes","L'État aide les communes rurales à s'équiper ; la plupart le sont à la veille de la guerre."], ["Electricity in the countryside","The State helps rural communities to be connected; most are by the eve of the war."], "Loi du 2 août 1923", major),
+  fact("penicillin", "invention", "SEP 1928", null, ["Pénicilline","Alexander Fleming la découvre ; ce premier antibiotique soigne les malades à partir des années 1940."], ["Penicillin","Alexander Fleming discovers it; this first antibiotic treats patients from the 1940s."], "Alexander Fleming, British Journal of Experimental Pathology, 1929", { major: true, world: true }),
+  fact("television", "invention", "26 APR 1935", null, ["Télévision","Première émission officielle française ; elle n'entre dans la plupart des foyers que dans les années 1960."], ["Television","First official French broadcast; it only reaches most homes in the 1960s."], "Émission de Radio-PTT Vision, 26 avril 1935", major),
+  fact("transistor", "invention", "DEC 1947", null, ["Transistor","Mis au point aux laboratoires Bell, il rendra possibles la radio de poche et l'ordinateur."], ["Transistor","Developed at Bell Laboratories, it will make the pocket radio and the computer possible."], "Laboratoires Bell, démonstration de décembre 1947", { world: true }),
+  fact("sputnik", "invention", "4 OCT 1957", null, ["Premier satellite artificiel","L'Union soviétique lance Spoutnik 1."], ["First artificial satellite","The Soviet Union launches Sputnik 1."], "Communiqué de l'agence Tass, 5 octobre 1957", { world: true }),
+  fact("moon", "invention", "21 JUL 1969", null, ["Premiers pas sur la Lune","Neil Armstrong et Buzz Aldrin, de la mission Apollo 11, sont suivis en direct à la télévision."], ["First steps on the Moon","Neil Armstrong and Buzz Aldrin, of the Apollo 11 mission, are watched live on television."], "NASA, Apollo 11 Mission Report, 1969", { major: true, world: true }),
+  fact("microcomputer", "invention", "1973", null, ["Micro-ordinateur","Le Micral N, conçu en France, est l'un des tout premiers."], ["Microcomputer","The Micral N, designed in France, is one of the very first."], "Micral N, société R2E, 1973", { world: true }),
+  fact("smart-card", "invention", "25 MAR 1974", null, ["Carte à puce","Roland Moreno dépose son premier brevet."], ["Smart card","Roland Moreno files his first patent."], "Brevet français de Roland Moreno, 25 mars 1974", { world: true }),
+  fact("tgv", "invention", "27 SEP 1981", null, ["TGV","Le train à grande vitesse relie Paris à Lyon."], ["TGV high-speed train","The high-speed train links Paris and Lyon."], "Mise en service commercial de la ligne Paris-Lyon, 27 septembre 1981"),
+  fact("web", "invention", "30 APR 1993", null, ["Le Web pour tous","Le CERN met le World Wide Web à la libre disposition du public."], ["The Web for everyone","CERN makes the World Wide Web freely available to the public."], "Déclaration du CERN, 30 avril 1993", { major: true, world: true }),
 ];
 
 /** Où une personne, ou l'arbre, a vécu : départements et communes (sans accents ni majuscules). */
@@ -204,13 +241,20 @@ export function factYears(f: HistoryFact, lang: "fr" | "en" = "fr"): string {
 /**
  * Les faits à dire d'une vie, sans en faire un cours d'histoire : les plus proches
  * d'abord (faits locaux, puis régionaux), puis guerres et crises, puis le reste.
- * Les régimes n'en sont pas. Rendus dans l'ordre des dates.
+ * Les régimes n'en sont pas, ni les inventions (notableInventions). Rendus dans l'ordre des dates.
  */
 export function notableFacts(facts: readonly HistoryFact[], most: number): HistoryFact[] {
   const rank = (f: HistoryFact) => (f.category === "local" ? 0 : f.departments.length ? 1 : f.category === "war" || f.category === "crisis" ? 2 : 3);
   return facts
-    .filter((f) => f.major && f.category !== "regime")
+    .filter((f) => f.major && f.category !== "regime" && f.category !== "invention")
     .sort((a, b) => rank(a) - rank(b) || a.sort.localeCompare(b.sort))
     .slice(0, most)
     .sort((a, b) => a.sort.localeCompare(b.sort));
+}
+
+/** Quelques grandes inventions d'une vie, réparties du début à la fin, dans l'ordre des dates. */
+export function notableInventions(facts: readonly HistoryFact[], most: number): HistoryFact[] {
+  const all = facts.filter((f) => f.major && f.category === "invention").sort((a, b) => a.sort.localeCompare(b.sort));
+  if (all.length <= most) return all;
+  return Array.from({ length: most }, (_, i) => all[Math.floor(((i + 0.5) * all.length) / most)]!);
 }

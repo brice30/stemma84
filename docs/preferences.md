@@ -40,6 +40,7 @@ La **preuve négative** sert à noter qu'une source a été consultée sans rien
 
 ![Réglages → Affichage](images/fr/affichage.webp)
 
+- Mode clair ou sombre : automatique (celui de l'appareil), toujours clair ou toujours sombre. Retenu sur l'appareil.
 - Nom : en majuscules, initiale en majuscule ou tel que tapé ; ordre « NOM Prénoms » ou « Prénoms NOM ».
 - Lieux : la casse de chaque niveau (commune, code, département, région, pays).
 - Numérotation : Sosa, d'Aboville, aucune.

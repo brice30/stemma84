@@ -492,7 +492,7 @@ Open corrections count in the orange badge of the record.`,
 - From a person's record or a place's card, **Show on the timeline** opens the timeline already filtered.
 
 ## Historical context
-At the bottom of the timeline, the main events of French history set the family in its time: political regimes, wars, epidemics and famines, laws that changed family life or its records.
+At the bottom of the timeline, the main events of French history set the family in its time: political regimes, wars, epidemics and famines, laws that changed family life or its records, and great inventions (train, photography, telephone, electricity, motor car, cinema, radio, television…). An invention is dated by its patent or first public showing: it often reached homes much later.
 - **Historical context** sets what is shown: **Main events**, **Everything** or **Hidden**. The choice also applies to the tree's **Timeline** view, and this device remembers it.
 - **Click an event** to light it up over the full height and open its details, with its **reference** (law, treaty or book). When room is short, a message says how many more will appear as you zoom in.
 - A **regional** event (plague of Provence, Alsace-Moselle under Germany, winegrowers' revolt…) only shows if an event of the tree, or of the chosen person, took place in one of those départements.
@@ -662,6 +662,7 @@ For a file meant for someone else, untick at least living people and private dat
 ## Reading the story
 - **One chapter per generation**, with the usual numbers: Sosa (ahnentafel) for ancestors, d'Aboville for descendants (1.2 is the second known child of 1).
 - **The small numbers** refer to the sources, gathered at the end. The **°** sign follows what has no source yet: to be checked.
+- **Records are told too**: the household of each census (who lived there, with their age), detailed notarial deeds (role, share, property and values), press articles, the time of a birth or death, twins, witnesses without a record of their own. A household or deed shared by several people is detailed only once. The text of an article is only quoted if you tick the notes.
 - **Nothing is made up**: every sentence comes from a record. A birth worked out from an age is written "would have been born about…". The fuller your records, the richer the story.
 - **Open questions**: what is still missing, and planned research.
 
@@ -678,7 +679,7 @@ For a file meant for someone else, untick at least living people and private dat
 - **Who sees them**: the owner and the editors of the whole tree. Not readers, share links or the AI. A deleted story can be recovered from the change history.
 
 ## Privacy
-Living people and what is marked private are **left out** at first. Tick the boxes to add them, with the consent of living people. Notes may name someone: read the story again before giving it away.
+Living people and what is marked private are **left out** at first. Tick the boxes to add them, with the consent of living people. The witnesses of a recent record, and people without a record of their own in a recent census, are left out in the same way. Notes and press articles may name someone: read the story again before giving it away.
 
 The story is written by your server, without AI or the Internet. It stops at 400 people and 80 record images; records in PDF are cited, without their image.`,
 
@@ -845,6 +846,7 @@ Each device has its own countries: they are neither backed up nor synchronised. 
   "help.settings.display.body": `Comfort settings, specific to **this device** (phone and computer can be set differently).
 
 - **Language**: French or English. Only the interface changes; names, places, sources and notes stay as they were entered.
+- **Light or dark mode**: **Automatic** follows the device's setting; **Light** or **Dark** always keeps the same one.
 - **Source markers**: the signs marking, in the source list, a transcribed source (T) and a source with images (M). Letters, emojis (📝 🖼️) or signs of your choice.
 - **Date symbols**: the signs before dates in the tree: genealogical symbols (* birth, ⚭ union, † death), letters, emojis, or your own.
 - **Kinship marks**: shows or hides the badges and lines of related couples, crossings and multiple births.`,

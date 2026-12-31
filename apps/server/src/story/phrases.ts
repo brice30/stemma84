@@ -28,6 +28,38 @@ const FR = {
   occupations: "[Il|Elle|Cette personne] est {list}",
   homes: "On [le|la|la] trouve {list}",
   named: "L'acte nomme aussi {list}",
+  namedText: "L'acte cite encore {list}",
+  bornWith: "[Il|Elle|Cette personne] naît en même temps que {list}",
+  // Recensements : le foyer.
+  census: "Le recensement [le|la|la] montre{when}{where}{self} avec {list}",
+  censusTold: "Le recensement [le|la|la] montre{when}{where}, dans le foyer présenté avec {person}",
+  censusSelf: " ([dit|dite|dit(e)] « {relation} »)",
+  censusHidden: "D'autres personnes de ce foyer ne sont pas présentées ici",
+  censusHead: "chef de ménage",
+  // Presse.
+  press: "La presse [le|la|la] cite{when} : {what}",
+  pressPage: "page {page}",
+  press_birth: "avis de naissance", press_marriage: "avis de mariage", press_death: "avis de décès", press_obituary: "nécrologie", press_news: "fait divers",
+  press_legal: "annonce légale", press_military: "rubrique militaire", press_honour: "distinction", press_other: "article",
+  // Actes notariés et successions.
+  deed: "[Il|Elle|Cette personne] figure{when} dans {deed}{role}{notary}",
+  deedAs: ", comme {list}",
+  deedShare: "part : {share}",
+  deedNotary: " (notaire : {notary})",
+  deedTold: "Cet acte est détaillé avec {person}",
+  deedAssets: "Biens et dettes que l'acte énumère : {list}",
+  deedMore: "et {n} autres",
+  deedDebt: "dette",
+  deedTotal: "Total : {total}",
+  deedTotalNet: "Total, dettes déduites : {total}",
+  deed_marriage_contract: "un contrat de mariage", deed_will: "un testament", deed_donation: "une donation", deed_inventory: "un inventaire après décès", deed_division: "un partage",
+  deed_succession: "une déclaration de succession", deed_sale: "une vente", deed_lease: "un bail", deed_loan: "une obligation ou une rente", deed_receipt: "une quittance",
+  deed_guardianship: "un acte de tutelle", deed_other: "un acte notarié",
+  role_deceased: "[défunt|défunte|défunt(e)]", role_testator: "[testateur|testatrice|auteur du testament]", role_spouse: "[conjoint|conjointe|conjoint(e)]", role_heir: "[héritier|héritière|héritier(e)]",
+  role_legatee: "légataire", role_donor: "[donateur|donatrice|auteur de la donation]", role_donee: "donataire", role_seller: "[vendeur|vendeuse|partie qui vend]", role_buyer: "[acheteur|acheteuse|partie qui achète]",
+  role_lessor: "[bailleur|bailleresse|partie qui loue]", role_lessee: "[preneur|preneuse|partie qui prend à bail]", role_debtor: "[débiteur|débitrice|partie qui doit]", role_creditor: "[créancier|créancière|partie à qui l'on doit]",
+  role_ward: "[mineur|mineure|mineur(e)]", role_guardian: "[tuteur|tutrice|chargé(e) de la tutelle]", role_witness: "témoin",
+  asset_house: "maison", asset_land: "terre", asset_furniture: "meubles", asset_livestock: "bétail", asset_tools: "outils", asset_money: "argent", asset_credit: "créance", asset_debt: "dette", asset_other: "autre bien",
   marries: "[Il|Elle|Cette personne] épouse {partner}{parents}{when}{where}",
   partner: "[Il|Elle|Cette personne] forme un couple avec {partner}{parents}",
   marriesHidden: "[Il|Elle|Cette personne] forme un couple avec une personne qui n'est pas présentée ici",
@@ -49,6 +81,7 @@ const FR = {
   // Autres événements de la vie d'une personne, puis d'un couple.
   EMIG: "[Il|Elle|Cette personne] émigre{when}{where}",
   IMMI: "[Il|Elle|Cette personne] arrive{when}{where}",
+  RESI: "Ils demeurent{where}{when}",
   NATU: "[Il|Elle|Cette personne] est [naturalisé|naturalisée|naturalisée]{when}{where}",
   FCOM: "[Il|Elle|Cette personne] fait sa première communion{when}{where}",
   CONF: "[Il|Elle|Cette personne] reçoit la confirmation{when}{where}",
@@ -147,6 +180,33 @@ const EN: Record<PhraseKey, string> = {
   occupations: "[His|Her|This person's] occupations: {list}",
   homes: "[He|She|This person] is found {list}",
   named: "The record also names {list}",
+  namedText: "The record further mentions {list}",
+  bornWith: "[He|She|This person] is born together with {list}",
+  census: "The census shows [him|her|this person]{when}{where}{self} with {list}",
+  censusTold: "The census shows [him|her|this person]{when}{where}, in the household presented with {person}",
+  censusSelf: " (described as “{relation}”)",
+  censusHidden: "Other people of this household are not presented here",
+  censusHead: "head of household",
+  press: "The press mentions [him|her|this person]{when}: {what}",
+  pressPage: "page {page}",
+  press_birth: "birth notice", press_marriage: "marriage notice", press_death: "death notice", press_obituary: "obituary", press_news: "news item",
+  press_legal: "legal notice", press_military: "military news", press_honour: "honour", press_other: "article",
+  deed: "[He|She|This person] appears{when} in {deed}{role}{notary}",
+  deedAs: ", as {list}",
+  deedShare: "share: {share}",
+  deedNotary: " (notary: {notary})",
+  deedTold: "This deed is detailed with {person}",
+  deedAssets: "Property and debts listed in the deed: {list}",
+  deedMore: "and {n} more",
+  deedDebt: "debt",
+  deedTotal: "Total: {total}",
+  deedTotalNet: "Total, less debts: {total}",
+  deed_marriage_contract: "a marriage contract", deed_will: "a will", deed_donation: "a deed of gift", deed_inventory: "a probate inventory", deed_division: "a division of estate",
+  deed_succession: "an estate declaration", deed_sale: "a sale", deed_lease: "a lease", deed_loan: "a loan or annuity", deed_receipt: "a receipt",
+  deed_guardianship: "a guardianship deed", deed_other: "a notarial deed",
+  role_deceased: "the deceased", role_testator: "testator", role_spouse: "spouse", role_heir: "heir", role_legatee: "legatee", role_donor: "donor", role_donee: "donee", role_seller: "seller", role_buyer: "buyer",
+  role_lessor: "lessor", role_lessee: "lessee", role_debtor: "debtor", role_creditor: "creditor", role_ward: "ward", role_guardian: "guardian", role_witness: "witness",
+  asset_house: "house", asset_land: "land", asset_furniture: "furniture", asset_livestock: "livestock", asset_tools: "tools", asset_money: "money", asset_credit: "money owed to them", asset_debt: "debt", asset_other: "other property",
   marries: "[He|She|This person] marries {partner}{parents}{when}{where}",
   partner: "[He|She|This person] forms a couple with {partner}{parents}",
   marriesHidden: "[He|She|This person] forms a couple with someone who is not presented here",
@@ -167,6 +227,7 @@ const EN: Record<PhraseKey, string> = {
   france: "[He|She|This person] is officially recorded as having died for France",
   EMIG: "[He|She|This person] emigrates{when}{where}",
   IMMI: "[He|She|This person] arrives{when}{where}",
+  RESI: "They live{where}{when}",
   NATU: "[He|She|This person] is naturalised{when}{where}",
   FCOM: "[He|She|This person] makes a first communion{when}{where}",
   CONF: "[He|She|This person] is confirmed{when}{where}",
@@ -257,12 +318,12 @@ export function phrase(lang: StoryLanguage, key: PhraseKey, sex = "U", values: R
     const value = values[name] ?? "";
     return typeof value === "string" ? (value ? [value] : []) : value;
   });
-  // « de Anne » s'écrit « d'Anne ».
+  // « de Anne » s'écrit « d'Anne », et « que Anne » « qu'Anne ».
   if (lang === "fr")
     runs.forEach((run, i) => {
       const next = runs[i + 1];
       const name = typeof next === "string" ? next : next && "text" in next ? next.text : "";
-      if (typeof run === "string" && / de $/.test(run) && ofName(name) === "d'") runs[i] = run.replace(/de $/, "d'");
+      if (typeof run === "string" && / (de|que) $/.test(run) && ofName(name) === "d'") runs[i] = run.replace(/e $/, "'");
     });
   return runs;
 }
@@ -301,6 +362,16 @@ export function whenText(lang: StoryLanguage, gedcom: string | null): string {
     .replace(/^de le /, "du ")
     .replace(/ à le /, " au ")
     .replace(/^jusqu'à le /, "jusqu'au ");
+}
+
+/** « à 4 h 30 », « à midi » ; en anglais, « at 16:30 ». */
+export function timeText(lang: StoryLanguage, time: string | null): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time ?? "");
+  if (!m) return "";
+  const [hour, minute] = [Number(m[1]), m[2]!];
+  if (lang === "en") return minute === "00" && hour % 12 === 0 ? (hour ? "at noon" : "at midnight") : `at ${hour}:${minute}`;
+  if (minute === "00" && hour % 12 === 0) return hour ? "à midi" : "à minuit";
+  return `à ${hour} h${minute === "00" ? "" : ` ${minute}`}`;
 }
 
 /** « deux », « trois » : en lettres jusqu'à dix, en chiffres ensuite. */

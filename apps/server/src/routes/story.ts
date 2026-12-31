@@ -9,7 +9,7 @@
  */
 import type { FastifyPluginAsync } from "fastify";
 import type { Store } from "../db/store.ts";
-import { readerDatabase, SHOWS_ALL } from "../privacy/reader-view.ts";
+import { readerDatabase, SHOWS_ALL, SHOWS_NOTHING_MORE } from "../privacy/reader-view.ts";
 import { STORY_SCOPES, writeStory, type StoryScope } from "../story/story.ts";
 import { readPreferences } from "./preferences.ts";
 
@@ -28,7 +28,7 @@ export const storyRoutes =
       return writeStory(
         db,
         base,
-        { personId: q.personId, scope, generations, lang: q.lang === "en" ? "en" : "fr", notes: q.notes === "1", questions: q.questions === "1", history: q.history === "1", publicConclusions: request.tokenScope !== undefined },
+        { personId: q.personId, scope, generations, lang: q.lang === "en" ? "en" : "fr", notes: q.notes === "1", questions: q.questions === "1", history: q.history === "1", publicConclusions: request.tokenScope !== undefined, living: living && !request.tokenScope, ...(request.tokenScope ? { acts: readerDatabase(store.realDb, SHOWS_NOTHING_MORE, request.user!.branch) } : {}) },
         readPreferences(store).completeness,
         !living || !priv,
       );

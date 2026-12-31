@@ -20,7 +20,7 @@ import { RelativeForm, type Relation } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { portraitUrl } from "../people/Portrait.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
-import { keepView, type Spot } from "./keepView.ts";
+import { centreOn, keepView, READABLE, type Spot } from "./keepView.ts";
 import { layoutTree, type Card, type TreeData, type TreePerson } from "./layout.ts";
 import { fanLayout, type FanSector } from "./fan.ts";
 import { FanChart } from "./FanChart.tsx";
@@ -316,18 +316,26 @@ export function TreeScreen({
   viewRef.current = view;
   /** Vue déplacée ou zoomée à la main depuis le dernier centrage. */
   const adjusted = useRef(false);
+  /** Dernier centrage : tout l'arbre à l'écran, ou la personne au milieu. */
+  const whole = useRef(false);
+  /** Affichage complet : personne amenée au milieu, tant que la vue n'est pas réglée à la main. */
+  const target = useRef<string | null>(null);
   const shown = useRef<{ scene: string; spots: Spot[] } | null>(null);
+
+  // L'arbre compact ou complet peut être immense : on y part de la personne de référence, à une taille lisible.
+  const wide = mode === "compact" || mode === "full";
 
   /**
    * fitAll : tout l'arbre à l'écran, aussi petit qu'il le faut (10 générations et plus).
-   * Sinon : la personne centrale au milieu, à une échelle lisible (0,5 au moins).
+   * Sinon : la personne centrale au milieu (voir centreOn).
    */
   const centre = useCallback(
     (fitAll: boolean) => {
       const box = viewport.current?.getBoundingClientRect();
       if (!box || !layout) return;
       adjusted.current = false;
-      const fit = Math.min((box.width - 24) / layout.width, (box.height - 24) / layout.height);
+      whole.current = fitAll;
+      target.current = null;
       if (fitAll) {
         const place = (top: number) => {
           const s = clamp(Math.min((box.width - 24) / layout.width, (box.height - 24 - top) / layout.height), minScaleRef.current, 1);
@@ -335,18 +343,13 @@ export function TreeScreen({
         };
         // Le bouton de la légende, en haut à gauche, ne doit cacher aucune case : le dessin commence dessous s'il le touche.
         const button = viewport.current?.querySelector(".tree-legend > button")?.getBoundingClientRect();
-        const whole = place(0);
-        const covered = button && whole.x < button.right - box.left && whole.y < button.bottom - box.top;
-        setView(covered ? place(button.bottom - box.top) : whole);
-      } else {
-        const s = clamp(fit, 0.5, 1);
-        setView({ s, x: box.width / 2 - layout.focus.x * s, y: box.height / 2 - layout.focus.y * s });
-      }
+        const all = place(0);
+        const covered = button && all.x < button.right - box.left && all.y < button.bottom - box.top;
+        setView(covered ? place(button.bottom - box.top) : all);
+      } else setView(centreOn(layout, { w: box.width, h: box.height }, wide ? READABLE : minScaleRef.current));
     },
-    [layout],
+    [layout, wide],
   );
-  // L'arbre compact ou complet peut être immense : on y part de la personne de référence, à une taille lisible.
-  const wide = mode === "compact" || mode === "full";
   // La zone n'existe qu'une fois tout reçu (l'arbre complet peut arriver avant l'arbre lui-même).
   const ready = tree !== null && (mode !== "full" || full !== null);
   useLayoutEffect(() => {
@@ -356,7 +359,10 @@ export function TreeScreen({
     // Même vue redessinée (une fiche vient d'être modifiée) : le zoom et l'endroit regardé sont gardés.
     if (el && layout && before?.scene === scene && (adjusted.current || wide)) {
       setView((v) => keepView(v, before.spots, spots, { w: el.clientWidth, h: el.clientHeight }));
-    } else centre(!wide);
+    } else {
+      // L'éventail se dessine déjà autour de la personne : on le montre en entier.
+      centre(before?.scene === scene ? whole.current : mode === "fan");
+    }
   }, [centre, ready, scene]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fenêtre redimensionnée, téléphone tourné, fiche ou formulaire ouvert ou fermé : on recentre
   // sur la personne, sauf si la vue a été réglée à la main ; son milieu reste alors au milieu.
@@ -374,9 +380,14 @@ export function TreeScreen({
         setViewSize(size);
         // Ouvrir une fiche rétrécit la zone : l'arbre complet reste où il est.
         // Régler la largeur de la fiche ne déplace pas non plus l'arbre sous les yeux.
-        if (mode === "full" || resizing.current) return;
+        if (resizing.current) return;
+        if (mode === "full") {
+          // Sauf si l'on vient d'y chercher quelqu'un : la personne reste au milieu.
+          if (target.current) moveTo(target.current);
+          return;
+        }
         if (adjusted.current) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
-        else centre(!wide);
+        else centre(whole.current);
       }
     });
     observer.observe(el);
@@ -393,6 +404,7 @@ export function TreeScreen({
     const [w, h] = [path.x2 - path.x1, path.y2 - path.y1];
     const s = clamp(Math.min((el.clientWidth - 80) / w, (el.clientHeight - 80) / h), minScaleRef.current, 1);
     adjusted.current = true;
+    target.current = null;
     setView({ s, x: el.clientWidth / 2 - (path.x1 + w / 2) * s, y: el.clientHeight / 2 - (path.y1 + h / 2) * s });
   }, [pair, path]);
 
@@ -402,6 +414,7 @@ export function TreeScreen({
     const px = cx ?? box.width / 2;
     const py = cy ?? box.height / 2;
     adjusted.current = true;
+    target.current = null;
     setView((v) => {
       const s = clamp(v.s * factor, minScaleRef.current, MAX_SCALE);
       const k = s / v.s;
@@ -477,6 +490,7 @@ export function TreeScreen({
     const dy = e.clientY - last.y;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     adjusted.current = true;
+    target.current = null;
     setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
   };
   const onPointerUp = (e: ReactPointerEvent) => {
@@ -488,7 +502,8 @@ export function TreeScreen({
   const clickTimer = useRef<number | undefined>(undefined);
   /** Met une personne au centre et l'ajoute au parcours. */
   const goTo = (id: string) => {
-    if (id === tree?.rootId) return;
+    // Déjà au centre, mais la vue a pu être déplacée : on l'y ramène.
+    if (id === tree?.rootId) return centre(mode === "fan");
     setTrail(visit(trail, tree?.rootId ? { id: tree.rootId, union: unionIndex } : null, id));
     setUnionIndex(0);
   };
@@ -501,6 +516,7 @@ export function TreeScreen({
     const b = fullDrawing?.boxes.find((x) => x.id === id);
     const box = viewport.current?.getBoundingClientRect();
     if (!b || !box) return;
+    target.current = id;
     const s = Math.max(viewRef.current.s, 0.8);
     setView({ s, x: box.width / 2 - (b.x + FULL_W / 2) * s, y: box.height / 2 - (b.y + FULL_H / 2) * s });
   };
@@ -528,8 +544,11 @@ export function TreeScreen({
     window.clearTimeout(clickTimer.current);
     if (picking) return choose(id);
     clickTimer.current = window.setTimeout(() => {
-      if (mode === "full") look(id);
-      else goTo(id);
+      if (mode === "full") {
+        // L'arbre complet ne bouge pas quand on y touche une case.
+        target.current = null;
+        look(id);
+      } else goTo(id);
       setPanelId(id);
     }, 250);
   };

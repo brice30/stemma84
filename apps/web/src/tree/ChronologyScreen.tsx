@@ -362,7 +362,7 @@ export function ChronologyScreen({
       .map((i) => ({ ...i, to: Math.max(i.to, i.from + 5), text: textWidth(factText(i.f).title, false) }));
     const regimes = near.filter((i) => i.f.category === "regime");
     // Faits locaux d'abord, puis grandes guerres et crises, puis le reste : ils gardent leur place quand on dézoome.
-    const rank = (f: Fact) => (f.category === "local" ? 0 : !f.major ? 3 : f.category === "war" || f.category === "crisis" ? 1 : 2);
+    const rank = (f: Fact) => (f.category === "local" ? 0 : !f.major ? 3 : f.category === "war" || f.category === "crisis" ? 1 : f.category === "invention" ? 2 : 2.5);
     const others = near.filter((i) => i.f.category !== "regime").sort((a, b) => rank(a.f) - rank(b.f) || a.f.sort.localeCompare(b.f.sort));
     const placed = packFacts(others, Math.max(0, rows - 1), innerWidth);
     return { regimes, placed: placed.map((p) => ({ ...p, ...others[p.index]! })), hidden: others.length - placed.length };

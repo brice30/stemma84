@@ -505,7 +505,7 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 - Depuis la fiche d'une personne ou la carte d'un lieu, **Afficher sur la chronologie** ouvre la frise déjà filtrée.
 
 ## Le contexte historique
-En bas de la chronologie, les grands faits de l'histoire de France situent la famille dans son époque : régimes politiques, guerres, épidémies et disettes, lois qui ont changé la vie des familles ou leurs actes.
+En bas de la chronologie, les grands faits de l'histoire de France situent la famille dans son époque : régimes politiques, guerres, épidémies et disettes, lois qui ont changé la vie des familles ou leurs actes, et grandes inventions (train, photographie, téléphone, électricité, automobile, cinéma, radio, télévision…). Une invention est datée de son brevet ou de sa première publique : elle n'arrive souvent dans les foyers que bien plus tard.
 - **Contexte historique** règle l'affichage : **L'essentiel**, **Tout**, ou **Masqué**. Le choix vaut aussi pour la **Frise** de l'arbre, et cet appareil le retient.
 - Un **clic sur un fait** l'éclaire sur toute la hauteur et ouvre son détail, avec sa **référence** (loi, traité ou ouvrage). Quand la place manque, un message dit combien de faits apparaîtront en zoomant.
 - Un fait **régional** (peste de Provence, Alsace-Moselle allemande, révolte des vignerons…) ne se montre que si un événement de l'arbre, ou de la personne choisie, a eu lieu dans un de ces départements.
@@ -678,6 +678,7 @@ Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes 
 ## Lire le récit
 - **Un chapitre par génération**, avec les numéros habituels : Sosa pour des ancêtres, d'Aboville pour des descendants (1.2 est le deuxième enfant connu de 1).
 - **Les petits chiffres** renvoient aux sources, réunies à la fin. Le signe **°** suit ce qui n'a pas encore de source : à vérifier.
+- **Les actes aussi sont racontés** : le foyer de chaque recensement (qui vivait là, avec son âge), les actes notariés détaillés (rôle, part, biens et valeurs), les articles de presse, l'heure d'une naissance ou d'un décès, les jumeaux, les témoins sans fiche. Un foyer ou un acte commun à plusieurs personnes n'est détaillé qu'une fois. Le texte d'un article n'est repris que si vous cochez les notes.
 - **Rien n'est inventé** : chaque phrase vient d'une fiche. Une naissance déduite d'un âge est écrite « serait né vers… ». Plus vos fiches sont remplies, plus le récit est riche.
 - **Questions ouvertes** : ce qui manque encore, et les recherches prévues.
 
@@ -694,7 +695,7 @@ Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes 
 - **Qui les voit** : le propriétaire et les éditeurs de tout l'arbre. Ni les lecteurs, ni les liens de partage, ni l'IA. Un récit supprimé se retrouve par l'historique des modifications.
 
 ## Vie privée
-Les personnes vivantes et ce qui est marqué privé sont **absents** au départ. Cochez les cases pour les ajouter, avec l'accord des personnes vivantes. Les notes peuvent nommer quelqu'un : relisez avant de donner le récit.
+Les personnes vivantes et ce qui est marqué privé sont **absents** au départ. Cochez les cases pour les ajouter, avec l'accord des personnes vivantes. Les témoins d'un acte récent et les personnes sans fiche d'un recensement récent sont tus de même. Les notes et les articles de presse peuvent nommer quelqu'un : relisez avant de donner le récit.
 
 Le récit est écrit par votre serveur, sans IA ni Internet. Il s'arrête à 400 personnes et 80 images d'actes ; les actes en PDF sont cités, sans leur image.`,
 
@@ -865,6 +866,7 @@ Chaque appareil a ses pays : ils ne sont ni sauvegardés ni synchronisés. Un li
   "help.settings.display.body": `Des réglages de confort, propres à **cet appareil** (le téléphone et l'ordinateur peuvent être réglés différemment).
 
 - **Langue** : français ou anglais. Seule l'interface change ; les noms, lieux, sources et notes restent tels qu'ils ont été saisis.
+- **Mode clair ou sombre** : **Automatique** suit le réglage de l'appareil ; **Clair** ou **Sombre** garde toujours le même.
 - **Repères des sources** : les signes qui marquent, dans la liste des sources, une source transcrite (T) et une source avec images (M). Lettres, émojis (📝 🖼️) ou les signes de votre choix.
 - **Sigles des dates** : les signes devant les dates dans l'arbre : sigles généalogiques (* naissance, ⚭ union, † décès), lettres (N, M, D), émojis, ou les vôtres.
 - **Repères de parenté** : montre ou masque les badges et les traits des couples apparentés, des croisements et des naissances multiples.`,

@@ -40,6 +40,7 @@ Heredis's **automatic saving** has no equivalent: each change is saved at once o
 
 ![Settings → Display](../images/en/affichage.webp)
 
+- Light or dark mode: automatic (like the device), always light or always dark. Remembered on the device.
 - Name: in capitals, with an initial capital or as typed; order "SURNAME Given names" or "Given names SURNAME".
 - Places: the case of each level (town, code, department, region, country).
 - Numbering: Sosa, d'Aboville, none.

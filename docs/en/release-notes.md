@@ -6,6 +6,16 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.50.0
+
+- **Richer family story**: it now tells the household of each census (who lived there, with their age), notarial deeds and estates (role, share, property, total), press articles, the time of births, marriages and deaths, twins, and witnesses without a record of their own. Every fact keeps its source.
+- **No repetition**: a household or deed shared by several people is detailed once, then referred to. The text of a press article is only quoted if you tick the notes.
+- **Privacy**: hidden people, the witnesses of a recent record and strangers in a recent census stay out of the story.
+- **Stories already saved**: when you open them again, Stemma84 offers the new text for each person concerned. Nothing changes without you.
+- **Great inventions**: the **Timeline** screens now also show the train, photography, the telephone, electricity, the motor car, cinema, the aeroplane, radio, television… with their date and reference. **Main events** keeps the principal ones, **Everything** shows about thirty. The story mentions two per life, with the historical landmarks.
+- **Tree centred on the person**: clicking a card, or searching in the whole tree, now really places that person in the middle of the screen, even when their record opens alongside. The **See the whole tree** button shows everything.
+- **Light or dark mode**: in **Settings → Display**, choose **Automatic** (like the device), **Light** or **Dark**. The choice is remembered on the device.
+
 ## 0.49.5
 
 - **From one image to the next**: when a record, a census or a military record has several images, swipe the image, with a finger on a tablet or with the mouse. Transparent arrows also sit on the left and right of the image.

@@ -70,7 +70,9 @@ try {
           await page.send("Page.navigate", { url: `${BASE}/` });
           await sleep(500);
           if (shot.view) {
-            await page.run(`history.replaceState({stemma:${JSON.stringify(shot.view(ids))},index:0},"");location.reload();1`);
+            // L'arbre ouvert sur une personne part en affichage complet, sauf si l'historique retient une autre vue.
+            const state = { stemma: shot.view(ids), index: 0, treeMode: shot.store?.["stemma84.tree.mode"] };
+            await page.run(`history.replaceState(${JSON.stringify(state)},"");location.reload();1`);
             await sleep(300);
           }
           // Serveur occupé par les autres files : la page peut retomber sur l'écran de connexion.

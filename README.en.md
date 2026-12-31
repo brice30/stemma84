@@ -100,7 +100,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Browsable tree**: ancestors, descendants, hourglass, fan, compact tree, whole tree, named relationships, highlighted path between two people; relatives can be added from the chart. It can be **printed** from A4 to A0, on one sheet or by branch.
 - **Related couples and twins**: common ancestors, civil and canonical degrees, consanguinity, pedigree collapse, crossings between branches, multiple births.
 - **Timeline**, **change history** with undo, **dictionaries** of given names, occupations and archive repositories.
-- **Historical context**: wars, epidemics, regimes and laws beside each life, in the timeline and the family story; add your own local events; can be hidden.
+- **Historical context**: wars, epidemics, regimes, laws and great inventions beside each life, in the timeline and the family story; add your own local events; can be hidden.
 - **Search in the text of records**: transcriptions and notes, with highlighted extracts and similar spellings; **surname variants** (DUPONT, DUPOND) recognised everywhere.
 - **Sources of every kind** (civil registration, parish registers, military, notarial, censuses, press…) with call number, view, permalink, images and transcription. The call number and view are suggested from the permalink.
 - **People named in a record** (witnesses, godparents, informants…) linked to their own page, with suggestions from the transcription.
@@ -115,7 +115,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
 - **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
 - **Getting the most from the AI**: “hello stemma84” gives a guide to find more while spending fewer tokens (conversations, models, requests to copy, where to start).
-- **Family story**: part of the tree told in sentences, with its sources, photos and indexes, to print or save as a PDF; your changes are kept, and you are told when the tree has changed since.
+- **Family story**: part of the tree told in sentences (censuses, notarial deeds and press included), with its sources, photos and indexes, to print or save as a PDF; your changes are kept, and you are told when the tree has changed since.
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.
 - **"I know something"**: relatives write to you from a share link; you keep or refuse.

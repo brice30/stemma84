@@ -1,6 +1,6 @@
 // Catalogue des grands faits : dates lisibles, périodes à l'endroit, régimes qui se suivent, faits régionaux à leur place.
 import { describe, expect, it } from "vitest";
-import { factConcerns, factDuring, factYears, HISTORY, notableFacts, parseGedcomDate } from "../src/index.ts";
+import { factConcerns, factDuring, factYears, HISTORY, notableFacts, notableInventions, parseGedcomDate } from "../src/index.ts";
 
 const get = (id: string) => HISTORY.find((f) => f.id === id)!;
 const area = (departments: string[], communes: string[] = [], abroad = false) => ({ departments: new Set(departments), communes: new Set(communes), abroad });
@@ -41,5 +41,16 @@ describe("contexte historique", () => {
   it("choisit peu de faits, les plus proches d'abord, dans l'ordre des dates", () => {
     const chosen = notableFacts([get("ferry"), get("republic-3"), get("ww1"), get("winegrowers"), get("metric")], 2);
     expect(chosen.map((f) => f.id)).toEqual(["winegrowers", "ww1"]);
+  });
+
+  it("a les grandes inventions, montrées à part dans le récit", () => {
+    const inventions = HISTORY.filter((f) => f.category === "invention");
+    expect(inventions.filter((f) => f.major).map((f) => f.id)).toEqual(expect.arrayContaining(["telephone", "car", "light-bulb", "rural-electricity", "photography", "television"]));
+    expect(inventions.map((f) => f.sort)).toEqual(inventions.map((f) => f.sort).sort());
+    expect(notableFacts(inventions, 5)).toEqual([]);
+    const chosen = notableInventions(inventions, 2);
+    expect(chosen).toHaveLength(2);
+    expect(chosen[0]!.sort < chosen[1]!.sort).toBe(true);
+    expect(notableInventions([get("car"), get("aspirin")], 2).map((f) => f.id)).toEqual(["car"]);
   });
 });

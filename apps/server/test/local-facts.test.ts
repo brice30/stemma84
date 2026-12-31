@@ -92,7 +92,10 @@ describe("contexte historique", () => {
     const story = async (more: string) => (await owner.request("GET", `/api/story?personId=${jean}&scope=person${more}`)).json;
     const s = await story("&history=1");
     const context = s.chapters[0].sections[0].paragraphs.find((p: { kind: string }) => p.kind === "context").runs.join("");
-    expect(context).toMatch(/^Dans ces années-là, avec son âge : Choléra de 1832 \(6 ou 7 ans\) ; Crue du torrent, 1840 \(15 ans\)/);
+    expect(context).toMatch(/^Dans ces années-là, avec son âge : Choléra de 1832 \(6 ou 7 ans\) ; .*Crue du torrent, 1840 \(15 ans\)/);
+    // Deux grandes inventions au plus s'ajoutent, à leur date.
+    expect(context).toContain("Train de voyageurs Paris-Saint-Germain, 1837 (12 ans)");
+    expect(context).toContain("Télégraphe électrique ouvert au public, 1851");
     expect(context).not.toContain("Restauration");
     expect(s.history).toContainEqual({ title: "Crue du torrent", years: "1840", source: "Le Petit Exemple" });
     const without = await story("");
