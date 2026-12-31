@@ -123,3 +123,22 @@ export function insertionIndex(existing: OrderableImage[], added: OrderableImage
   if (!all) return existing.length;
   return all.indexOf(added.id);
 }
+
+/** Numéros de vue d'un texte : « 71 », « 0071 », « 70-72 », « 71, 72 » (vide si aucun). */
+export function viewNumbers(view: string | null | undefined): Set<number> {
+  const out = new Set<number>();
+  for (const part of String(view ?? "").split(/[,;/]|\bet\b/)) {
+    const range = part.match(/(\d+)\s*[-–à]\s*(\d+)/);
+    if (range) {
+      const [a, b] = [Number(range[1]), Number(range[2])];
+      if (b >= a && b - a <= 50) for (let n = a; n <= b; n++) out.add(n);
+      continue;
+    }
+    const one = part.match(/\d+/);
+    if (one) out.add(Number(one[0]));
+  }
+  return out;
+}
+
+/** Images d'un même acte que l'on donne en une fois pendant sa saisie. */
+export const MAX_ACT_PAGES = 4;

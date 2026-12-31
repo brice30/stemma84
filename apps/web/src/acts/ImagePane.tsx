@@ -14,17 +14,20 @@ export interface PaneImage {
   url: string;
   fileName: string;
   mimeType: string;
+  /** Page annoncée, dont l'image n'est pas encore là : `children` prend sa place. */
+  missing?: boolean;
 }
 
 /** Même condition que styles.css : l'image au-dessus de la page, et non à côté. */
 const STACKED = "(max-width: 900px), (orientation: portrait)";
 
-export function ImagePane({ images, index, onIndex, caption, onRemove, children }: { images: PaneImage[]; index: number; onIndex: (i: number) => void; caption?: string; /** Une image pas encore rangée : on peut en prendre une autre. */ onRemove?: () => void; children?: ReactNode }) {
+export function ImagePane({ images, index, onIndex, caption, onRemove, tools, children }: { images: PaneImage[]; index: number; onIndex: (i: number) => void; caption?: string; /** Une image pas encore rangée : on peut en prendre une autre. */ onRemove?: () => void; /** Autres boutons de la barre. */ tools?: ReactNode; children?: ReactNode }) {
   const [view, setView] = useState<ZoomView>(WHOLE);
   const frame = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, Point>());
-  const image = images[index];
-  useEffect(() => setView(WHOLE), [image?.id]);
+  const shown = images[index];
+  const image = shown?.missing ? undefined : shown;
+  useEffect(() => setView(WHOLE), [image?.url]);
 
   const change = (next: (v: ZoomView) => ZoomView) =>
     setView((v) => {
@@ -47,7 +50,7 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, children 
     };
     box.addEventListener("wheel", wheel, { passive: false });
     return () => box.removeEventListener("wheel", wheel);
-  }, [image?.id]);
+  }, [image?.url]);
 
   const down = (e: PointerEvent) => {
     if (fingers.current.size >= 2) return;
@@ -86,7 +89,7 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, children 
   const asFile = image && opensAsFile(image.mimeType);
   return (
     <div className="act-image">
-      {image && (
+      {(image || images.length > 1) && (
         <div className="act-image-bar">
           {images.length > 1 && (
             <>
@@ -101,7 +104,7 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, children 
               </button>
             </>
           )}
-          {!asFile && (
+          {image && !asFile && (
             <>
               <button type="button" className="icon-button" disabled={view.scale === 1} onClick={() => change((v) => zoomAt(v, 1 / 1.4))} title={t("sourceImages.zoomOut")} aria-label={t("sourceImages.zoomOut")}>
                 <IconZoomOut size={18} />
@@ -116,15 +119,20 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, children 
           )}
           {onRemove && (
             <button type="button" className="link act-image-other" onClick={onRemove}>
-              <IconPhotoOff size={16} aria-hidden="true" /> {t("actEntry.otherImage")}
+              <IconPhotoOff size={16} aria-hidden="true" /> {t(image ? "actEntry.otherImage" : "actEntry.removePage")}
             </button>
           )}
+          {tools}
+          {image && (
+            <>
           <a className="icon-button act-image-save" href={image.url} download={image.fileName} title={t("actEntry.saveImage")} aria-label={t("actEntry.saveImage")}>
             <IconDownload size={18} />
           </a>
           <a className="icon-button act-image-open" href={image.url} target="_blank" rel="noopener" title={t("sourceImages.newTab")} aria-label={t("sourceImages.newTab")}>
             <IconExternalLink size={18} />
           </a>
+            </>
+          )}
         </div>
       )}
       {image && caption && <p className="hint act-image-caption">{caption}</p>}

@@ -213,6 +213,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 4. **Le même foyer au recensement précédent** : choisissez-le pour voir les arrivées et les départs. Une raison n'est donnée que si l'arbre la connaît.
 5. **Vérifier avant d'enregistrer** propose les liens de parenté, cases vides : seuls ceux que vous cochez sont créés.
 
+- **Le foyer continue sur la page suivante** : cliquez sur **Ajouter la page suivante** au-dessus de l'image. Les images sont rangées ensemble, dans l'ordre. Quand l'IA annonce plusieurs pages, elles s'affichent d'elles-mêmes si Stemma84 les trouve ; sinon, il dit laquelle manque.
 - Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.
 - Pour corriger un foyer enregistré, annulez sa saisie puis recommencez.
 - Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image. Si vous l'avez déjà mise dans le dossier d'import, Stemma84 la reconnaît à son nom de fichier : **C'est ce fichier** l'affiche. Sinon, **Dossier d'import** montre tous ses fichiers. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,

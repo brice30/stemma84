@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.49.3
+
+- **Foyer de recensement sur deux pages** : l'IA dit maintenant à Stemma84 sur quelles pages se trouve le foyer (4 au plus). Stemma84 cherche chaque image dans l'arbre et dans le dossier d'import, les montre à côté de la saisie et les range ensemble, dans l'ordre. Une page introuvable est signalée.
+- **Ajouter la page suivante** : le même bouton existe quand vous saisissez vous-même un recensement ou un autre acte.
+- **Autre foyer de cette page** : quand le recensement a plusieurs images, cochez celles où se trouve le nouveau foyer.
+
 ## 0.49.2
 
 - **Tableau de bord : recensements**. Une tuile donne le nombre de foyers, de personnes recensées et de foyers à saisir.

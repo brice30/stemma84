@@ -16,6 +16,10 @@
  *                           d'import, qui le quitte une fois rangé (importFileKept s'il y reste
  *                           parce que le serveur n'a pas pu l'effacer)
  *
+ *                           images : à la place de file, toutes les pages de l'acte dans l'ordre
+ *                           (MAX_ACT_PAGES) : {data, fileName} | {importPath} | {mediaId}, et view ;
+ *                           mediaId : une image de l'acte, qui prend ce rang, ou d'un autre, copiée
+ *
  * L'annulation est celle de l'historique : POST /api/revisions/:id/undo.
  * La saisie elle-même est décrite dans acts/entry.ts, ses règles dans acts/apply.ts.
  */
@@ -24,7 +28,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { parseDateInput, placeShortLabel } from "@stemma84/core";
+import { MAX_ACT_PAGES, parseDateInput, placeShortLabel } from "@stemma84/core";
 import { requireRole } from "../auth/guard.ts";
 import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
@@ -40,13 +44,15 @@ import { currentRevisionId } from "../tree/write.ts";
 import { edit, Invalid, text, type Body } from "./edit.ts";
 import { parentFamilies, roles, type FamilyRow } from "./family.ts";
 import { insideFolder } from "../backup/service.ts";
-import { convertFirst, decodeUpload, documentType, MAX_SOURCE_IMAGE_BYTES, preconvertedPages, sourceImages, storeSourceImage } from "./media.ts";
+import { convertFirst, decodeUpload, documentType, MAX_SOURCE_IMAGE_BYTES, preconvertedPages, setImageOrder, sourceImages, storeSourceImage } from "./media.ts";
 import { clearImportFile, readImportFile } from "./media-import.ts";
 import { readPreferences } from "./preferences.ts";
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 export const UPLOAD_LIMIT = Math.ceil(MAX_SOURCE_IMAGE_BYTES * 1.4) + 256 * 1024;
+/** Un acte entier, avec ses pages : la place de deux images de la plus grande taille. */
+export const PAGES_LIMIT = UPLOAD_LIMIT * 2;
 
 /** L'enregistrement attend une nouvelle vérification : la liste n'est plus la même. */
 export class Changed extends Error {
@@ -214,7 +220,7 @@ export const actEntryRoutes =
       }
     });
 
-    app.post("/", { bodyLimit: UPLOAD_LIMIT }, async (request, reply) => {
+    app.post("/", { bodyLimit: PAGES_LIMIT }, async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return reply;
       try {
         const prefs = readPreferences(store);
@@ -225,7 +231,7 @@ export const actEntryRoutes =
         // Déjà enregistré (demande renvoyée) : un fichier d'import a pu quitter son dossier depuis.
         const done = repeated.find(store.realDb, request.user!.id, hash);
         if (done) return done;
-        const upload = await readUpload(images, importDir, body, entry);
+        const pages = await readPages(images, importDir, body, entry);
         // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const already = repeated.find(store.realDb, request.user!.id, hash);
         if (already) return already;
@@ -238,13 +244,13 @@ export const actEntryRoutes =
           reply,
           (db) => {
             const { personId, sourceId } = applyAct(db, entry, prefs);
-            storeImage(db, mediaDir, sourceId, upload, entry.mediaId);
+            storePages(db, mediaDir, sourceId, pages);
             return { personId, sourceId, revisionId: currentRevisionId() };
           },
           { kind: "edit", summary: revisionSummary(entry) },
         );
         if (!result || typeof result !== "object" || !("sourceId" in result)) return result;
-        const kept = upload?.importPath && !clearImportFile(store.realDb, importDir, upload.importPath);
+        const kept = clearImported(store.realDb, importDir, pages);
         const answer = kept ? { ...result, importFileKept: true } : result;
         repeated.keep(store.realDb, request.user!.id, hash, answer);
         return answer;
@@ -262,30 +268,66 @@ interface Upload {
   /** Fichier du dossier d'import : à en retirer une fois rangé. */
   importPath: string | null;
 }
-/** Le nouveau fichier envoyé avec la saisie, lu et converti ; null s'il n'y en a pas. */
-export async function readUpload(images: ImageJobs, importDir: string, body: Body, entry: { newSource: Body | null; mediaId: string | null }): Promise<Upload | null> {
-  const file = body.file && typeof body.file === "object" ? (body.file as Body) : null;
-  if (!file) return null;
-  // Un acte déjà dans l'arbre peut aussi recevoir l'image qui lui manquait.
-  if (entry.mediaId) throw new Invalid();
+/** Une page de l'acte : un nouveau fichier, ou une image de l'arbre. */
+export interface ActPage {
+  upload: Upload | null;
+  mediaId: string | null;
+  view: string | null;
+}
+/** Les pages envoyées avec la saisie, dans l'ordre, lues et converties. */
+export async function readPages(images: ImageJobs, importDir: string, body: Body, entry: { mediaId: string | null }): Promise<ActPage[]> {
+  const isObject = (v: unknown): v is Body => typeof v === "object" && v !== null && !Array.isArray(v);
+  const file = isObject(body.file) ? body.file : null;
+  if (body.images === undefined) {
+    // Un acte déjà dans l'arbre peut aussi recevoir l'image qui lui manquait.
+    if (file && entry.mediaId) throw new Invalid();
+    if (file) return [{ upload: await readUpload(images, importDir, file), mediaId: null, view: null }];
+    return entry.mediaId ? [{ upload: null, mediaId: entry.mediaId, view: null }] : [];
+  }
+  if (file || entry.mediaId || !Array.isArray(body.images) || body.images.length > MAX_ACT_PAGES || !body.images.every(isObject)) throw new Invalid();
+  const pages: ActPage[] = [];
+  // L'une après l'autre : le serveur ne convertit que peu d'images à la fois.
+  for (const page of body.images) {
+    const mediaId = text(page.mediaId, 100);
+    pages.push({ upload: mediaId ? null : await readUpload(images, importDir, page), mediaId, view: text(page.view, 100) });
+  }
+  const used = pages.map((p) => p.mediaId ?? p.upload?.importPath).filter(Boolean);
+  if (new Set(used).size !== used.length) throw new Invalid("already_attached");
+  return pages;
+}
+/** Un nouveau fichier, lu et converti. */
+async function readUpload(images: ImageJobs, importDir: string, file: Body): Promise<Upload> {
   const importPath = text(file.importPath, 500);
   const { data, name } = importPath ? readImportFile(importDir, importPath) : { data: decodeUpload(file.data, MAX_SOURCE_IMAGE_BYTES), name: text(file.fileName, 300) ?? "" };
   const type = documentType(data);
   if (!type) throw new Invalid("not_document");
   return { data, type, name, pages: preconvertedPages(await convertFirst(images, data)), importPath };
 }
-/** Range l'image avec sa source : le nouveau fichier, ou une image de l'arbre reprise. */
-export function storeImage(db: DatabaseSync, mediaDir: string, sourceId: string, upload: Upload | null, mediaId: string | null): void {
-  if (!upload && !mediaId) return;
+/** Range les pages avec leur source, dans l'ordre donné ; les autres images de la source viennent après. */
+export function storePages(db: DatabaseSync, mediaDir: string, sourceId: string, pages: ActPage[]): void {
+  if (!pages.length) return;
   // L'image prend son nom du titre de la source, donc des citations qui viennent d'être faites.
   refreshSourceTitles(db, [sourceId]);
-  const view = str((db.prepare("SELECT view FROM sources WHERE id = ?").get(sourceId) as Row).view);
-  if (upload) storeSourceImage(db, mediaDir, sourceId, upload.data, upload.type, upload.name, view, upload.pages);
-  else reuseImage(db, mediaDir, sourceId, mediaId!, view);
+  const whole = str((db.prepare("SELECT view FROM sources WHERE id = ?").get(sourceId) as Row).view);
+  const own = new Set(sourceImages(db, sourceId).map((i) => i.id));
+  const order: string[] = [];
+  for (const { upload, mediaId, view } of pages) {
+    // Seule, l'image porte la vue de l'acte (« 12-13 » : une double page) ; à plusieurs, chacune la sienne.
+    const mine = pages.length > 1 ? view : whole;
+    if (upload) order.push(...storedIds(storeSourceImage(db, mediaDir, sourceId, upload.data, upload.type, upload.name, mine, upload.pages)));
+    else if (own.has(mediaId!)) order.push(mediaId!);
+    else order.push(...reuseImage(db, mediaDir, sourceId, mediaId!, mine));
+  }
+  if (order.length > 1) setImageOrder(db, sourceId, [...order, ...sourceImages(db, sourceId).map((i) => i.id).filter((id) => !order.includes(id))]);
+}
+const storedIds = (s: { mediaId: string; mediaIds?: string[] }) => s.mediaIds ?? [s.mediaId];
+/** Les fichiers rangés quittent le dossier d'import. Vrai si l'un d'eux n'a pas pu être effacé. */
+export function clearImported(db: DatabaseSync, importDir: string, pages: ActPage[]): boolean {
+  return pages.filter((p) => p.upload?.importPath && !clearImportFile(db, importDir, p.upload.importPath)).length > 0;
 }
 
 /** Une page de registre porte souvent plusieurs actes : son image est copiée pour celui-ci. */
-function reuseImage(db: DatabaseSync, mediaDir: string, sourceId: string, mediaId: string, view: string | null): void {
+function reuseImage(db: DatabaseSync, mediaDir: string, sourceId: string, mediaId: string, view: string | null): string[] {
   const media = db.prepare("SELECT path, original_name, view FROM media WHERE id = ? AND deleted_at IS NULL").get(mediaId) as Row | undefined;
   if (!media) throw new Invalid("not_found");
   const file = insideFolder(mediaDir, String(media.path));
@@ -293,5 +335,5 @@ function reuseImage(db: DatabaseSync, mediaDir: string, sourceId: string, mediaI
   const data = readFileSync(file);
   const type = documentType(data);
   if (!type) throw new Invalid("not_document");
-  storeSourceImage(db, mediaDir, sourceId, data, type, String(media.original_name || path.basename(String(media.path))), view ?? str(media.view));
+  return storedIds(storeSourceImage(db, mediaDir, sourceId, data, type, String(media.original_name || path.basename(String(media.path))), view ?? str(media.view)));
 }

@@ -513,6 +513,17 @@ The image is filed with the census when you save. Once shown, the arrow above it
 
 Taking a file from the import folder, pasting an image and opening the link also work for other records without an image.
 
+### A household on two pages
+
+A household often starts at the bottom of one page and ends at the top of the next.
+
+- **With the AI**: it says which pages the household is on. Stemma84 looks for each image in the tree, then in the import folder, and shows them all: move between them with the arrows above the image. If one is missing, a message says so and its place waits for the image; if the AI gave their direct addresses, **Download the 2 pages** fetches them. **Remove this page** takes away a page announced by mistake.
+- **By hand**: **Add the next page**, above the image, then give the second image. You can also choose both files at once. The view you typed follows: "12" becomes "12-13". **Move before** changes the order.
+- When you save, all the images are stored with the census, in order. You can save even if one is missing, and add it to the source later.
+- **Another household on this page** starts from the last page. Tick **This household is on this page** on each page it is on.
+
+There are 4 pages at most. The button is there for other records too.
+
 ### Comparing with the previous census
 
 Stemma84 looks for the same household in an earlier census, from the people in common or the address, including censuses entered person by person. **You choose** the right one, look for another, or answer "None of these households".

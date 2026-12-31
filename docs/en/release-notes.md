@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.49.3
+
+- **Census household on two pages**: the AI now tells Stemma84 which pages the household is on (4 at most). Stemma84 looks for each image in the tree and in the import folder, shows them beside the entry page and stores them together, in order. A page that cannot be found is pointed out.
+- **Add the next page**: the same button is there when you enter a census or another record yourself.
+- **Another household on this page**: when the census has several images, tick those the new household is on.
+
 ## 0.49.2
 
 - **Dashboard: censuses**. A tile gives the number of households, of people recorded and of households to enter.

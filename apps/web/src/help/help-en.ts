@@ -205,6 +205,7 @@ If a source is cited by two events of the same type for different people (two ma
 4. **The same household in the previous census**: choose it to see who arrived and who left. A reason is given only if the tree knows it.
 5. **Check before saving** offers the family links, with empty boxes: only those you tick are created.
 
+- **The household continues on the next page**: click **Add the next page** above the image. The images are stored together, in order. When the AI announces several pages, they show by themselves if Stemma84 finds them; otherwise it says which one is missing.
 - On a person's record, unfold the Census event, then **Show the household**.
 - To correct a saved household, undo its entry and start again.
 - A household read by the AI opens here from **AI proposals**: compare each line with the image. If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,

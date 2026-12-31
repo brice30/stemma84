@@ -13,19 +13,20 @@
  *
  * Ce qui est tapé est gardé sur l'appareil jusqu'à l'enregistrement.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { IconAlertTriangle, IconArrowBackUp, IconArrowRight, IconCheck, IconClipboard, IconDownload, IconExternalLink, IconFolderOpen, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { IconAlertTriangle, IconArrowBackUp, IconArrowLeft, IconArrowRight, IconCheck, IconClipboard, IconDownload, IconExternalLink, IconFolderOpen, IconListCheck, IconPhotoPlus, IconPlus, IconRobot, IconX } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { ageText, dateForInput, errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { DateField, Field, forgetPlaces, placeBody, PlaceField, usePlaces } from "../people/editing.tsx";
 import { ACCEPTED_TYPES, fileUrl, MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
 import { useFileDrop } from "../sources/fileDrop.ts";
-import { UNSURE_REASONS } from "@stemma84/core";
+import { MAX_ACT_PAGES, UNSURE_REASONS, viewNumbers } from "@stemma84/core";
 import { REPOSITORY_KINDS, useRepositories } from "../sources/forms.tsx";
 import { CheckPage, type Preview } from "./CheckPage.tsx";
 import { ACT_TYPES, emptyForm, emptyPerson, isFilled, isStarted, keepDraft, nextKey, OTHERS, PRINCIPALS, readDraft, toEntry, toHousehold, toHouseholdQuestion, withType, type ActForm, type ActType, type PersonForm, type SourceRef } from "./form.ts";
 import { ImagePane, type PaneImage } from "./ImagePane.tsx";
+import { canAddPage, emptyPage, pagesToSend, pageView, spanOf, viewOfPages, type ActPage } from "./pages.ts";
 import { emptyMember, isMemberFilled, nextMemberKey, proposedMembers, type MemberForm } from "./household.ts";
 import { HouseholdTable } from "./HouseholdTable.tsx";
 import { PreviousHousehold, type PreviousOption } from "./PreviousHousehold.tsx";
@@ -65,11 +66,11 @@ function knownForm({ source, known }: Start): ActForm {
   };
 }
 /** Un autre acte de la même page : même registre, même vue. */
-const sameRegister = ({ source, known }: Start): ActForm => ({
+const sameRegister = ({ source, known, images }: Start): ActForm => ({
   ...emptyForm(),
   // Un autre foyer de la même liste : même année, même commune.
   ...(known.type === "CENS" ? { census: true, date: dateForInput(known.event?.date ?? source.documentDate), place: known.event?.place ?? "" } : {}),
-  source: { repositoryId: source.repositoryId ?? "", newRepository: null, callNumber: source.callNumber ?? "", view: source.view ?? "", recordNumber: "", url: "" },
+  source: { repositoryId: source.repositoryId ?? "", newRepository: null, callNumber: source.callNumber ?? "", view: (images.length > 1 && images.at(-1)!.view) || (source.view ?? ""), recordNumber: "", url: "" },
 });
 
 interface Proposal {
@@ -79,8 +80,25 @@ interface Proposal {
   summary: string;
   reason: string;
   doubt: string | null;
-  /** L'image de la liste, quand un autre foyer de la même page l'a déjà apportée dans l'arbre. */
-  pages: { id: string; fileName: string; mimeType: string; title: string }[];
+  /** Ses pages, dans l'ordre, là où Stemma84 les a trouvées (serveur : census/pages.ts). */
+  pages: { state: "own" | "tree" | "import" | "missing"; view: string | null; kept: boolean; id?: string; fileName?: string; mimeType?: string; title?: string | null; path?: string; url?: string | null }[];
+}
+/** Combien de pages l'IA annonce pour ce foyer. */
+const declaredPages = (p: Proposal | null): { view?: string | number | null }[] => (Array.isArray(p?.body.pages) ? (p.body.pages as { view?: string | number | null }[]) : []);
+/** Les pages montrées à l'ouverture ; au moins une, vide s'il n'y a pas d'image. */
+function firstPages(s: Start | null, other: boolean, p: Proposal | null): ActPage[] {
+  const declared = declaredPages(p).length > 0;
+  const pages = p
+    ? p.pages.map((x) =>
+        x.state === "own" || x.state === "tree"
+          ? emptyPage({ kind: x.state, id: x.id, title: x.title, view: x.view, kept: x.kept, fileName: x.fileName!, mimeType: x.mimeType!, url: fileUrl(x.id!), declared })
+          : emptyPage({ view: x.view, importPath: x.path, online: x.url, declared }),
+      )
+    : (s?.images ?? []).map((m, i, all) =>
+        // L'acte suivant commence le plus souvent sur la dernière page du précédent.
+        emptyPage({ kind: other ? "tree" : "own", id: m.id, view: m.view, kept: !other || i === all.length - 1, fileName: m.fileName, mimeType: m.mimeType, url: fileUrl(m.id) }),
+      );
+  return pages.length ? pages : [emptyPage()];
 }
 /** Le foyer lu par l'IA, dans les champs de la page. */
 function proposedForm(base: ActForm, { body, placeLabel }: Proposal): ActForm {
@@ -99,11 +117,12 @@ function proposedForm(base: ActForm, { body, placeLabel }: Proposal): ActForm {
           repositoryId: text(source.repositoryId),
           newRepository: repository ? { name: text(repository.name), kind: text(repository.kind) || "AD", departmentCode: text(repository.departmentCode) } : null,
           callNumber: text(source.callNumber),
-          view: text(source.view),
+          // Plusieurs pages : la source les couvre toutes (« 12-13 »).
+          view: (viewNumbers(text(source.view)).size > 1 ? null : viewOfPages((Array.isArray(body.pages) ? (body.pages as Record<string, unknown>[]) : []).map((x) => text(x.view) || null))) ?? text(source.view),
           recordNumber: text(source.recordNumber),
           url: text(source.url),
         }
-      : base.source,
+      : { ...base.source, view: viewOfPages((Array.isArray(body.pages) ? (body.pages as Record<string, unknown>[]) : []).map((x) => text(x.view) || null)) ?? base.source.view },
     household: proposedMembers(body.members),
   };
 }
@@ -152,10 +171,8 @@ export function ActEntryScreen({
   const [ready, setReady] = useState(false);
   const [resumed, setResumed] = useState<string | null>(null);
   const [kept, setKept] = useState(true);
-  const [file, setFile] = useState<{ file: File; url: string; mimeType: string; importPath?: string } | null>(null);
+  const [pages, setPages] = useState<ActPage[]>(() => [emptyPage()]);
   const [importing, setImporting] = useState(false);
-  /** La page trouvée dans l'arbre n'est pas la bonne : on dépose la sienne. */
-  const [noPage, setNoPage] = useState(false);
   const [duplicates, setDuplicates] = useState<{ id: string; title: string }[]>([]);
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState<Step>("form");
@@ -188,6 +205,11 @@ export function ActEntryScreen({
       setStart(s);
       setProposal(p);
       setForm(draft?.form ?? fresh);
+      const first = firstPages(s, other, p);
+      setPages(first);
+      setIndex(Math.max(0, first.findIndex((x) => x.kept)));
+      // Celles qui attendent dans le dossier d'import s'affichent d'elles-mêmes.
+      for (const x of first) if (x.importPath) void readImportFile(x.importPath).then((f) => load(f, x.importPath)).then((got) => current && place(x.key, [got]), () => undefined);
       setResumed(draft?.savedAt ?? null);
       setReady(true);
     };
@@ -230,17 +252,42 @@ export function ActEntryScreen({
   };
 
   // ------------------------------------------------------------------ L'image
-  useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file?.url]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** `importPath` : le fichier vient du dossier d'import, le serveur l'y prendra lui-même. */
+  const urls = useRef<string[]>([]);
+  useEffect(() => () => urls.current.splice(0).forEach((u) => URL.revokeObjectURL(u)), []);
+  const page = pages[Math.min(index, pages.length - 1)]!;
+  /** Lit un nouveau fichier : est-ce une image, et est-elle déjà dans l'arbre ? */
+  const load = async (f: File, importPath?: string): Promise<Partial<ActPage>> => {
+    if (f.size > MAX_BYTES) throw new ApiError(413, "too_large");
+    const found = await api<{ mimeType: string; known: { id: string; title: string }[] }>("POST", "/api/act-entry/file", importPath ? { importPath } : { data: await readAsDataUrl(f) });
+    if (found.known.length) setDuplicates((d) => [...d, ...found.known.filter((k) => !d.some((x) => x.id === k.id))]);
+    const url = URL.createObjectURL(f.type ? f : new Blob([f], { type: found.mimeType }));
+    urls.current.push(url);
+    return { kind: "new", kept: true, file: f, fileName: f.name, mimeType: found.mimeType, url, importPath, id: undefined, title: null };
+  };
+  /** Met les images à la place d'une page, les suivantes derrière elle. */
+  const place = (key: string, loaded: Partial<ActPage>[]) =>
+    setPages((all) => {
+      const i = all.findIndex((p) => p.key === key);
+      if (i < 0) return all;
+      const more = loaded.slice(1).map((l) => emptyPage(l));
+      const next = [...all.slice(0, i), { ...all[i]!, ...loaded[0]! }, ...all.slice(i + 1)];
+      // Les images en trop vont d'abord aux pages qui attendent la leur.
+      for (const m of more) {
+        const free = next.findIndex((p, j) => j > i && p.kind === "missing");
+        if (free >= 0) next[free] = { ...next[free]!, ...m, key: next[free]!.key, view: next[free]!.view, online: next[free]!.online, declared: next[free]!.declared };
+        else if (next.length < MAX_ACT_PAGES) next.splice(i + 1 + more.indexOf(m), 0, m);
+      }
+      return next;
+    });
+  /** Des fichiers pour la page montrée. `importPath` : il vient du dossier d'import, le serveur l'y prendra lui-même. */
   const choose = async (files: File[], importPath?: string) => {
-    const f = files[0];
-    if (!f) return;
-    if (f.size > MAX_BYTES) return setError(t("error.too_large"));
+    if (!files.length || page.kind === "own" || page.kind === "tree") return;
     setError("");
     try {
-      const found = await api<{ mimeType: string; known: { id: string; title: string }[] }>("POST", "/api/act-entry/file", importPath ? { importPath } : { data: await readAsDataUrl(f) });
-      setDuplicates(found.known);
-      setFile({ file: f, url: URL.createObjectURL(f.type ? f : new Blob([f], { type: found.mimeType })), mimeType: found.mimeType, importPath });
+      const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, MAX_ACT_PAGES);
+      const loaded: Partial<ActPage>[] = [];
+      for (const f of sorted) loaded.push(await load(f, importPath));
+      place(page.key, loaded);
       setImporting(false);
     } catch (e) {
       setError(errorText(e));
@@ -258,13 +305,30 @@ export function ActEntryScreen({
     setFetching(false);
   };
   const [fetching, setFetching] = useState(false);
+  /** Toutes les pages dont l'IA a donné l'adresse, d'un clic. */
+  const downloadAll = async (wanted: ActPage[]) => {
+    setError("");
+    setFetching(true);
+    for (const p of wanted) {
+      try {
+        place(p.key, [await load(await fetchImage(p.online!))]);
+      } catch (e) {
+        setError(errorText(e));
+        setIndex(pages.indexOf(p));
+      }
+    }
+    setFetching(false);
+  };
+  const fetchImage = async (url: string) => {
+    const got = await api<{ fileName: string; mimeType: string; data: string }>("POST", "/api/act-entry/fetch", { url });
+    return new File([Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0))], got.fileName, { type: got.mimeType });
+  };
   /** Télécharge l'image à son adresse directe, par le serveur : le navigateur n'a pas le droit de lire un autre site. */
   const download = async (url: string) => {
     setError("");
     setFetching(true);
     try {
-      const got = await api<{ fileName: string; mimeType: string; data: string }>("POST", "/api/act-entry/fetch", { url });
-      await choose([new File([Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0))], got.fileName, { type: got.mimeType })]);
+      await choose([await fetchImage(url)]);
     } catch (e) {
       setError(errorText(e));
     }
@@ -287,17 +351,48 @@ export function ActEntryScreen({
       setError(t("actEntry.pasteRefused"));
     }
   };
-  /** Pas d'image dans l'arbre pour cet acte : on peut en donner une, jusqu'à l'enregistrement. */
-  const addable = ready && !start?.images.length && step !== "saved";
-  const pages = file || noPage || start?.images.length ? [] : (proposal?.pages ?? []);
-  const importFiles = useImportFiles(addable && !file && !pages.length);
+  /** On peut donner ses images à l'acte jusqu'à l'enregistrement. */
+  const addable = ready && step !== "saved";
+  const missing = pages.filter((p) => p.kind === "missing");
+  const downloadable = missing.filter((p) => p.online && isDirectImage(p.online));
+  const importFiles = useImportFiles(addable && page.kind === "missing").filter((f) => !pages.some((p) => p.kind === "new" && p.importPath === f.path));
   const existing = sourceId && !other;
+  const actView = existing ? start?.source.view : form.source.view;
+  /** La page suivante de l'acte, à remplir ; la vue écrite suit (« 12 » devient « 12-13 »). */
+  const setSpan = (from: number, to: number) => !existing && update((f) => ({ ...f, source: { ...f.source, view: spanOf(f.source.view, from, to) } }));
+  const keptCount = pages.filter((p) => p.kept).length;
+  const addPage = () => {
+    setPages([...pages, emptyPage()]);
+    setIndex(pages.length);
+    setSpan(keptCount, keptCount + 1);
+  };
+  /** Ce n'est pas la bonne image, ou la page est de trop. */
+  const removePage = () => {
+    setDuplicates([]);
+    if (page.kind !== "missing" && (page.declared || pages.length === 1)) return setPages(pages.map((p) => (p === page ? emptyPage({ view: page.kind === "new" ? page.view : null, online: page.online, declared: page.declared }) : p)));
+    setPages(pages.filter((p) => p !== page));
+    setIndex(Math.max(0, index - 1));
+    if (page.kept) setSpan(keptCount, keptCount - 1);
+  };
+  /** L'acte est, ou n'est pas, sur cette page ; la vue écrite suit, sauf si elle a été changée. */
+  const keepPage = (kept: boolean) => {
+    const views = (all: ActPage[]) => viewOfPages(all.filter((p) => p.kept).map((p) => p.view));
+    const next = pages.map((p) => (p === page ? { ...p, kept } : p));
+    const [before, after] = [views(pages), views(next)];
+    setPages(next);
+    if (!existing && after) update((f) => (f.source.view === before || !before ? { ...f, source: { ...f.source, view: after } } : f));
+  };
+  const movePage = () => {
+    setPages(pages.map((p, i) => (i === index - 1 ? page : i === index ? pages[index - 1]! : p)));
+    setIndex(index - 1);
+  };
   const repositories = useRepositories();
   const repositoryId = existing ? start?.source.repositoryId : form.source.repositoryId;
   const importSuggestions = useImportSuggestions(importFiles, {
-    url: existing ? start?.source.url : form.source.url,
+    // Le lien de l'acte mène à sa première page.
+    url: page.online ?? (index > 0 ? null : existing ? start?.source.url : form.source.url),
     callNumber: existing ? start?.source.callNumber : form.source.callNumber,
-    view: existing ? start?.source.view : form.source.view,
+    view: pages.length > 1 ? pageView(pages, index, actView) : actView,
     date: form.date,
     department: (!existing && form.source.newRepository?.departmentCode) || repositories.find((r) => r.id === repositoryId)?.departmentCode,
     census: form.census,
@@ -328,16 +423,12 @@ export function ActEntryScreen({
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
-  }, [addable]);
-  const images = useMemo<PaneImage[]>(
-    () =>
-      start?.images.length
-        ? start.images.map((m) => ({ id: m.id, url: fileUrl(m.id), fileName: m.fileName, mimeType: m.mimeType }))
-        : file
-          ? [{ id: file.url, url: file.url, fileName: file.file.name, mimeType: file.mimeType }]
-          : pages.map((m) => ({ id: m.id, url: fileUrl(m.id), fileName: m.fileName, mimeType: m.mimeType })),
-    [start, file, proposal, noPage],
-  );
+  }); // Sans dépendances : l'image va à la page montrée à cet instant.
+  const images: PaneImage[] = pages.map((p) => ({ id: p.key, url: p.url, fileName: p.fileName, mimeType: p.mimeType, missing: p.kind === "missing" }));
+  const toSend = pagesToSend(pages, existing ? (start?.images.map((m) => m.id) ?? []) : []);
+  /** Plusieurs images déjà dans l'arbre : dire lesquelles montrent aussi cet acte. */
+  const selectable = page.kind === "tree" && pages.length > 1;
+  const lacking = missing.length > 0 && pages.length > 1 ? missing.map((p) => t("actEntry.pageNumber", { n: pages.indexOf(p) + 1 }) + (pageView(pages, pages.indexOf(p), actView) ? ` (${t("proposals.actView", { view: pageView(pages, pages.indexOf(p), actView)! })})` : "")).join(", ") : "";
 
   // ------------------------------------------------------------ Les personnes
   const setPerson = (key: string, patch: Partial<PersonForm>) => update((f) => ({ ...f, people: f.people.map((p) => (p.key === key ? { ...p, ...patch } : p)) }));
@@ -379,7 +470,7 @@ export function ActEntryScreen({
 
   // -------------------------------------------- Vérifier, enregistrer, annuler
   const entry = (f = form, c = choices, b = births, l = links) =>
-    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: (other && start?.images.length) || pages.length ? (images[index]?.id ?? null) : null, choices: c, births: b, links: l }, read);
+    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: null, choices: c, births: b, links: l }, read);
   /** L'aperçu d'un foyer n'a pas de désaccords à trancher : l'arbre y garde toujours ce qu'il sait. */
   const asPreview = (p: Preview): Preview => ({ ...p, choices: p.choices ?? [], undecided: p.undecided ?? 0 });
   const show = (next: Step) => {
@@ -410,7 +501,13 @@ export function ActEntryScreen({
     setBusy(true);
     setError("");
     try {
-      const upload = file ? { file: file.importPath ? { importPath: file.importPath } : { data: await readAsDataUrl(file.file), fileName: file.file.name } } : {};
+      const sent: Record<string, unknown>[] = [];
+      for (const p of toSend ?? []) {
+        const view = toSend!.length > 1 ? pageView(pages, pages.indexOf(p), actView) : null;
+        sent.push(p.id ? { mediaId: p.id, view } : p.importPath ? { importPath: p.importPath, view } : { data: await readAsDataUrl(p.file!), fileName: p.fileName, view });
+      }
+      if ((toSend ?? []).reduce((n, p) => n + (p.importPath ? 0 : (p.file?.size ?? 0)), 0) > 2 * MAX_BYTES) throw new ApiError(413, "too_large");
+      const upload = sent.length ? { images: sent } : {};
       const answered = proposal && !proposalDone ? { proposalId: proposal.id } : {};
       const result = await api<{ personId: string | null; sourceId: string; revisionId: string | null; importFileKept?: boolean }>("POST", route, { ...entry(), ...upload, ...answered, fingerprint: preview.fingerprint });
       if (proposal) {
@@ -443,7 +540,7 @@ export function ActEntryScreen({
       setPreview(null);
       setUndone(true);
       // Le fichier a quitté le dossier d'import : la page garde sa copie, pour recommencer.
-      setFile((f) => f && { ...f, importPath: undefined });
+      setPages((all) => all.map((p) => (p.kind === "new" ? { ...p, importPath: undefined } : p)));
       // La page garde ce qui a été tapé, pour corriger et recommencer.
       touched.current = true;
       onChanged();
@@ -484,7 +581,10 @@ export function ActEntryScreen({
       onRemove={isPrincipal(p) ? undefined : () => remove(p.key)}
     />
   );
-  const online = webLink(existing ? (start?.source.url ?? null) : form.source.url || (start?.source.url ?? null));
+  const actLink = webLink(existing ? (start?.source.url ?? null) : form.source.url || (start?.source.url ?? null));
+  const online = page.online ?? actLink;
+  /** Le lien de l'acte ne montre que sa première page. */
+  const direct = isDirectImage(online) && (Boolean(page.online) || index === 0);
 
   return (
     <div className="act-screen" ref={top}>
@@ -499,21 +599,45 @@ export function ActEntryScreen({
       </div>
       <div className="act-body">
         <ImagePane images={images} index={Math.min(index, Math.max(0, images.length - 1))} onIndex={setIndex}
-          caption={pages.length ? t("actEntry.pageFrom", { title: pages[Math.min(index, pages.length - 1)]!.title }) : undefined}
-          onRemove={
-            addable && (file || pages.length)
-              ? () => {
-                  setIndex(0);
-                  setDuplicates([]);
-                  setNoPage(true);
-                  setFile(null);
-                }
-              : undefined
+          caption={page.kind === "tree" && page.title ? t("actEntry.pageFrom", { title: page.title }) : undefined}
+          onRemove={addable && page.kind !== "own" && (page.kind !== "missing" || pages.length > 1) ? removePage : undefined}
+          tools={
+            addable && (
+              <>
+                {selectable && (
+                  <label className="act-page-kept">
+                    <input type="checkbox" checked={page.kept} onChange={(e) => keepPage(e.target.checked)} /> {t(form.census ? "actEntry.householdHere" : "actEntry.actHere")}
+                  </label>
+                )}
+                {index > 0 && page.kind !== "missing" && (
+                  <button type="button" className="link act-image-other" onClick={movePage}>
+                    <IconArrowLeft size={16} aria-hidden="true" /> {t("actEntry.movePage")}
+                  </button>
+                )}
+                {canAddPage(pages) && (
+                  <button type="button" className="link act-image-other" onClick={addPage}>
+                    <IconPlus size={16} aria-hidden="true" /> {t("actEntry.addPage")}
+                  </button>
+                )}
+              </>
+            )
           }
         >
             <div className={`act-drop${drop.over ? " over" : ""}`} {...drop.props}>
               <IconPhotoPlus size={36} aria-hidden="true" />
-              {sourceId && <p>{t("actEntry.noImage")}</p>}
+              {pages.length > 1 ? (
+                <p>
+                  <strong>{t("actEntry.pageMissing", { n: index + 1, total: pages.length })}</strong>
+                  {pageView(pages, index, actView) && ` · ${t("proposals.actView", { view: pageView(pages, index, actView)! })}`}
+                </p>
+              ) : (
+                sourceId && <p>{t("actEntry.noImage")}</p>
+              )}
+              {downloadable.length > 1 && (
+                <button type="button" className="primary" disabled={fetching} onClick={() => void downloadAll(downloadable)}>
+                  <IconDownload size={16} /> {t("actEntry.downloadAll", { count: downloadable.length })}
+                </button>
+              )}
               {importSuggestions.length > 0 && (
                 <div className="act-import">
                   <p>{t(unsureImport ? "actEntry.importMaybe" : "actEntry.importFound")}</p>
@@ -533,18 +657,18 @@ export function ActEntryScreen({
               )}
               {online && (
                 <>
-                  {isDirectImage(online) && (
-                    <button type="button" className={importSuggestions.length ? "secondary" : "primary"} disabled={fetching} onClick={() => void download(online)}>
+                  {direct && (
+                    <button type="button" className={importSuggestions.length || downloadable.length > 1 ? "secondary" : "primary"} disabled={fetching} onClick={() => void download(online)}>
                       <IconDownload size={16} /> {t("actEntry.download")}
                     </button>
                   )}
-                  <a className={isDirectImage(online) || importSuggestions.length ? "" : "primary button"} href={online} target="_blank" rel="noopener noreferrer">
+                  <a className={direct || importSuggestions.length ? "" : "primary button"} href={online} target="_blank" rel="noopener noreferrer">
                     <IconExternalLink size={16} /> {t("actEntry.openOnline")}
                   </a>
-                  <p>{t(isDirectImage(online) ? "actEntry.downloadHint" : "actEntry.openOnlineHint")}</p>
+                  <p>{t(direct ? "actEntry.downloadHint" : "actEntry.openOnlineHint")}</p>
                 </>
               )}
-              <p>{t("actEntry.drop")}</p>
+              <p>{t(index > 0 ? "actEntry.dropNext" : "actEntry.drop")}</p>
               <div className="act-drop-buttons">
                 {Boolean(navigator.clipboard?.read) && (
                   <button type="button" className="secondary" disabled={fetching} onClick={() => void pasteNow()}>
@@ -568,7 +692,7 @@ export function ActEntryScreen({
               {error && step === "form" && <p className="error">{error}</p>}
             </div>
         </ImagePane>
-        <input ref={input} type="file" accept={ACCEPTED_TYPES} hidden onChange={(e) => (void choose([...(e.target.files ?? [])]), (e.target.value = ""))} />
+        <input ref={input} type="file" multiple accept={ACCEPTED_TYPES} hidden onChange={(e) => (void choose([...(e.target.files ?? [])]), (e.target.value = ""))} />
 
         <div className="act-page">
           {step === "saved" && saved && (
@@ -610,13 +734,14 @@ export function ActEntryScreen({
             </div>
           )}
 
+          {step !== "saved" && lacking && <p className="notice warn">{t(form.census ? "census.pagesMissing" : "actEntry.pagesMissing", { pages: lacking })}</p>}
           {step === "check" && preview && (
             <CheckPage
               preview={preview}
               busy={busy}
               error={error}
               changed={changed}
-              imageName={existing && !file ? null : (images[index]?.fileName ?? null)}
+              imageName={toSend?.map((p) => p.fileName).join(", ") || null}
               census={form.census}
               onLink={(id, accepted) => {
                 const next = { ...links, [id]: accepted };
@@ -665,6 +790,7 @@ export function ActEntryScreen({
                     <IconRobot size={16} aria-hidden="true" /> <strong>{proposal.summary}</strong>
                   </p>
                   <p className="pre">{proposal.reason}</p>
+                  {declaredPages(proposal).length > 1 && <p>{t("census.onPages", { count: declaredPages(proposal).length })}</p>}
                   {proposal.doubt && (
                     <p className="household-doubt">
                       <IconAlertTriangle size={15} aria-hidden="true" /> {t("census.doubt", { text: proposal.doubt })}
@@ -689,7 +815,7 @@ export function ActEntryScreen({
               {undone && <p className="notice">{t("actEntry.undone")}</p>}
               {resumed && (
                 <p className="notice">
-                  {t(sourceId || proposal?.pages.length ? "actEntry.resumed" : "actEntry.resumedFile", { date: formatDateTime(resumed) })}{" "}
+                  {t(sourceId || page.kind !== "missing" ? "actEntry.resumed" : "actEntry.resumedFile", { date: formatDateTime(resumed) })}{" "}
                   <button type="button" className="link" onClick={restart}>
                     {t("actEntry.restart")}
                   </button>

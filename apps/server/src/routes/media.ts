@@ -53,7 +53,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { buildMediaName, compactCallNumber, departmentCodeInText, departmentCodeOfName, departmentCodeOfPostalCode, fold, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
+import { buildMediaName, compactCallNumber, departmentCodeInText, departmentCodeOfName, departmentCodeOfPostalCode, fold, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, viewNumbers, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
@@ -368,21 +368,6 @@ export function samePage(db: DatabaseSync, sourceId: string): Map<string, OtherA
   return out;
 }
 
-/** Numéros de vue d'un texte : « 71 », « 0071 », « 70-72 », « 71, 72 » (vide si aucun). */
-export function viewNumbers(view: string | null | undefined): Set<number> {
-  const out = new Set<number>();
-  for (const part of String(view ?? "").split(/[,;/]|\bet\b/)) {
-    const range = part.match(/(\d+)\s*[-–à]\s*(\d+)/);
-    if (range) {
-      const [a, b] = [Number(range[1]), Number(range[2])];
-      if (b >= a && b - a <= 50) for (let n = a; n <= b; n++) out.add(n);
-      continue;
-    }
-    const one = part.match(/\d+/);
-    if (one) out.add(Number(one[0]));
-  }
-  return out;
-}
 
 /** Une page déjà dans l'arbre qui pourrait servir à cette source. */
 export interface PageSuggestion {

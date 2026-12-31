@@ -7,10 +7,11 @@
  *   GET  /missing?personId= recensements où cette personne devait figurer, absents de l'arbre
  *   GET  /household?key=    un foyer, comparé au recensement précédent choisi
  *   GET  /proposal/:id      un foyer proposé par l'IA, pour ouvrir la page préremplie ; pages :
- *                           l'image de la liste, si un autre foyer l'a déjà apportée
+ *                           ses images, déjà dans l'arbre, dans le dossier d'import, à
+ *                           télécharger ou manquantes (census/pages.ts)
  *   POST /suggest           personnes ressemblantes par ligne, et foyers précédents possibles
  *   POST /preview           ce qui serait créé ou modifié, les liens à cocher, la comparaison
- *   POST /        {…saisie, fingerprint, file?, proposalId?}   enregistre tout, en une révision
+ *   POST /        {…saisie, fingerprint, file? | images?, proposalId?}   enregistre tout, en une révision
  *
  * Écrire : propriétaire et éditeurs de tout l'arbre. L'IA n'écrit pas ici : elle propose
  * (enter_census, routes/proposals.ts), et seul l'enregistrement depuis cette page l'accepte.
@@ -20,8 +21,7 @@
  */
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import path from "node:path";
-import { compactCallNumber, fold, householdKind, parseDateInput, viewFromFileName, type Preferences } from "@stemma84/core";
+import { householdKind, parseDateInput, type Preferences } from "@stemma84/core";
 import { audit } from "../auth/audit.ts";
 import { requireRole } from "../auth/guard.ts";
 import type { Store } from "../db/store.ts";
@@ -31,12 +31,11 @@ import { RepeatedEntries } from "../acts/repeated.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewHousehold } from "../acts/preview.ts";
 import { compareHouseholds, householdOf, HOUSEHOLD_SORTS, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, sortHouseholds, type Household, type Member } from "../census/households.ts";
+import { proposedPages, resolvePages } from "../census/pages.ts";
 import { readerDatabase, SHOWS_NOTHING_MORE } from "../privacy/reader-view.ts";
 import { currentRevisionId, exists } from "../tree/write.ts";
-import { Changed, placeLabel, readUpload, refuse, storeImage, UPLOAD_LIMIT } from "./act-entry.ts";
+import { Changed, clearImported, PAGES_LIMIT, placeLabel, readPages, refuse, storePages } from "./act-entry.ts";
 import { edit, Invalid, text, type Body } from "./edit.ts";
-import { viewNumbers } from "./media.ts";
-import { clearImportFile } from "./media-import.ts";
 import { readPreferences } from "./preferences.ts";
 
 type Row = Record<string, unknown>;
@@ -64,6 +63,7 @@ export function proposedHousehold(db: DatabaseSync, body: Body, prefs: Preferenc
   if (sourceId && !exists(db, "sources", sourceId)) throw new Invalid("source_not_found");
   if (sourceId && !other && db.prepare("SELECT 1 FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId)) throw new Invalid("census_exists");
   if (!sourceId && (other || !body.newSource)) throw new Invalid("census_source_required");
+  proposedPages(body, db);
   const { placeId, placeName, placeDepartment, placeCountry, placeDetail } = body;
   return readHousehold(
     {
@@ -84,49 +84,6 @@ function proposedPlace(db: DatabaseSync, body: Body): string | null {
   const name = text(body.placeName, 200);
   const where = text(body.placeDepartment, 20) ?? text(body.placeCountry, 100);
   return name && where ? `${name} (${where})` : name;
-}
-
-const yearOf = (date: unknown) => /\d{4}/.exec(String(date ?? ""))?.[0] ?? null;
-
-/**
- * La page de la liste, quand un autre foyer l'a déjà apportée dans l'arbre : même dépôt,
- * même cote, même vue. Une cote couvre souvent plusieurs années et plusieurs communes,
- * dont les vues recommencent à 1 : l'année doit être la même, et la commune aussi.
- */
-function pageInTree(db: DatabaseSync, body: Body) {
-  const source = (body.newSource ?? {}) as Body;
-  const call = compactCallNumber(text(source.callNumber, 200));
-  const views = viewNumbers(text(source.view, 100));
-  const year = yearOf(body.date);
-  if (body.sourceId || !call || !views.size || !year) return [];
-  const repository = text(source.repositoryId, 100);
-  const placeId = text(body.placeId, 100);
-  const name = placeId ? (db.prepare("SELECT name FROM places WHERE id = ?").get(placeId)?.name as string | undefined) : text(body.placeName, 200);
-  const places = db.prepare(
-    `SELECT p.name FROM citations c JOIN events e ON e.id = c.event_id AND e.type = 'CENS' AND e.deleted_at IS NULL JOIN places p ON p.id = e.place_id
-     WHERE c.source_id = ?1 AND c.deleted_at IS NULL
-     UNION SELECT p.name FROM census_households h JOIN places p ON p.id = h.place_id WHERE h.source_id = ?1 AND h.deleted_at IS NULL`,
-  );
-  const rows = db
-    .prepare(
-      `SELECT m.id, m.sha256, m.path, m.original_name, m.mime_type, COALESCE(m.view, s.view) AS view, s.id AS source_id, s.title, s.call_number, s.repository_id, s.document_date_gedcom
-       FROM media m JOIN sources s ON s.id = m.source_id AND s.deleted_at IS NULL
-       WHERE m.deleted_at IS NULL AND s.kind = 'census' AND s.call_number IS NOT NULL ORDER BY s.title, m.position`,
-    )
-    .all() as Row[];
-  const seen = new Set<string>();
-  return rows
-    .filter((r) => {
-      if (compactCallNumber(String(r.call_number)) !== call || yearOf(r.document_date_gedcom) !== year) return false;
-      if (repository && r.repository_id && r.repository_id !== repository) return false;
-      if (![...viewNumbers((r.view as string | null) ?? viewFromFileName(String(r.original_name ?? "")))].some((v) => views.has(v))) return false;
-      const known = places.all(String(r.source_id)) as { name: string }[];
-      if (name && known.length && !known.some((p) => fold(p.name) === fold(name))) return false;
-      // La même page rangée avec plusieurs foyers : une fois suffit.
-      return !seen.has(String(r.sha256)) && Boolean(seen.add(String(r.sha256)));
-    })
-    .slice(0, 6)
-    .map((r) => ({ id: String(r.id), fileName: path.basename(String(r.path)), mimeType: String(r.mime_type), view: (r.view as string | null) ?? null, title: String(r.title) }));
 }
 
 export const censusRoutes =
@@ -199,7 +156,7 @@ export const censusRoutes =
       if (!p || request.user!.branch) return reply.code(404).send({ error: "not_found" });
       if (p.status !== "pending" && p.status !== "failed") return reply.code(409).send({ error: "already_decided" });
       const body = JSON.parse(String(p.body)) as Body;
-      return { id: String(p.id), body, summary: String(p.summary), reason: String(p.reason), placeLabel: proposedPlace(store.realDb, body), pages: pageInTree(store.realDb, body), doubt: (p.doubt as string | null) ?? null };
+      return { id: String(p.id), body, summary: String(p.summary), reason: String(p.reason), placeLabel: proposedPlace(store.realDb, body), pages: resolvePages(store.realDb, importDir, body), doubt: (p.doubt as string | null) ?? null };
     });
 
     app.post("/suggest", async (request, reply) => {
@@ -246,7 +203,7 @@ export const censusRoutes =
       }
     });
 
-    app.post("/", { bodyLimit: UPLOAD_LIMIT }, async (request, reply) => {
+    app.post("/", { bodyLimit: PAGES_LIMIT }, async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return reply;
       try {
         const prefs = readPreferences(store);
@@ -257,7 +214,7 @@ export const censusRoutes =
         // Déjà enregistré (demande renvoyée) : un fichier d'import a pu quitter son dossier depuis.
         const done = repeated.find(store.realDb, request.user!.id, hash);
         if (done) return done;
-        const upload = await readUpload(images, importDir, body, entry);
+        const pages = await readPages(images, importDir, body, entry);
         // À partir d'ici, plus aucune attente : l'arbre ne peut pas changer entre l'essai et l'enregistrement.
         const already = repeated.find(store.realDb, request.user!.id, hash);
         if (already) return already;
@@ -272,7 +229,7 @@ export const censusRoutes =
           reply,
           (db) => {
             const { personId, sourceId, householdId } = applyHousehold(db, entry, prefs);
-            storeImage(db, mediaDir, sourceId, upload, entry.mediaId);
+            storePages(db, mediaDir, sourceId, pages);
             const saved = { personId, sourceId, householdId, revisionId: currentRevisionId() };
             if (proposal) {
               // Dans la même transaction : la proposition n'est acceptée que si tout est enregistré.
@@ -284,7 +241,7 @@ export const censusRoutes =
           { kind: proposal ? "proposal" : "edit", summary: householdSummary(entry) },
         );
         if (!result || typeof result !== "object" || !("sourceId" in result)) return result;
-        const kept = upload?.importPath && !clearImportFile(store.realDb, importDir, upload.importPath);
+        const kept = clearImported(store.realDb, importDir, pages);
         const answer = kept ? { ...result, importFileKept: true } : result;
         repeated.keep(store.realDb, request.user!.id, hash, answer);
         return answer;

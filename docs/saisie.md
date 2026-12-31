@@ -513,6 +513,17 @@ L'image est rangée avec le recensement à l'enregistrement. Une fois affichée,
 
 Prendre un fichier du dossier d'import, coller une image et ouvrir le lien marchent aussi pour les autres actes sans image.
 
+### Un foyer sur deux pages
+
+Un ménage commence souvent en bas d'une page et finit en haut de la suivante.
+
+- **Avec l'IA** : elle dit sur quelles pages est le foyer. Stemma84 cherche chaque image dans l'arbre, puis dans le dossier d'import, et les montre toutes : passez de l'une à l'autre avec les flèches au-dessus de l'image. S'il en manque une, un message le dit et sa place attend l'image ; si l'IA a donné leurs adresses directes, **Télécharger les 2 pages** les récupère. **Retirer cette page** enlève une page annoncée à tort.
+- **À la main** : **Ajouter la page suivante**, au-dessus de l'image, puis donnez la seconde image. Vous pouvez aussi choisir les deux fichiers d'un coup. La vue écrite suit : « 12 » devient « 12-13 ». **Placer avant** change l'ordre.
+- À l'enregistrement, toutes les images sont rangées avec le recensement, dans l'ordre. Vous pouvez enregistrer même s'il en manque une, et l'ajouter plus tard à la source.
+- **Autre foyer de cette page** reprend la dernière page. Cochez **Ce foyer est sur cette page** sur chacune de celles où il se trouve.
+
+Il y a 4 pages au plus. Le bouton existe aussi pour les autres actes.
+
 ### Comparer avec le recensement précédent
 
 Stemma84 cherche le même foyer dans un recensement plus ancien, d'après les personnes en commun ou l'adresse, y compris parmi les recensements saisis fiche par fiche. **C'est vous qui choisissez** le bon, en cherchez un autre, ou répondez « Aucun de ces foyers ».

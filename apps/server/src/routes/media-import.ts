@@ -195,13 +195,14 @@ export function importPath(importDir: string, relative: unknown): string {
   }
 }
 
-/** Fichiers pour lesquels une proposition de rattachement attend déjà une décision. */
+/** Fichiers pour lesquels une proposition (rattachement, ou pages d'un foyer de recensement) attend déjà une décision. */
 function proposedFiles(db: DatabaseSync): Set<string> {
-  const rows = db.prepare("SELECT body FROM proposals WHERE operation = 'attach_media' AND status IN ('pending', 'failed')").all() as { body: string }[];
+  const rows = db.prepare("SELECT operation, body FROM proposals WHERE operation IN ('attach_media', 'enter_census') AND status IN ('pending', 'failed')").all() as { operation: string; body: string }[];
   return new Set(
     rows.flatMap((r) => {
       try {
         const body = JSON.parse(r.body) as Record<string, unknown>;
+        if (r.operation === "enter_census") return Array.isArray(body.pages) ? (body.pages as { file?: unknown }[]).flatMap((p) => (p.file ? [cleanImportPath(p.file)] : [])) : [];
         const names = Array.isArray(body.files) && body.files.length ? body.files : [importFileOf(body)];
         return names.map((name) => cleanImportPath(name));
       } catch {

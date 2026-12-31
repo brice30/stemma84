@@ -450,6 +450,64 @@ describe("l'IA", () => {
     expect(existsSync(waited)).toBe(true);
   });
 
+  it("retrouve les deux pages d'un foyer, et range leurs images dans l'ordre", async () => {
+    const png = (n: number) => Buffer.concat([Buffer.from(PNG, "base64"), Buffer.from([n])]);
+    const drop = (name: string, n: number) => (writeFileSync(path.join(t.config.importDir, name), png(n)), path.join(t.config.importDir, name));
+    const ai = await bearer("propose");
+    const send = (body: Any) => ai("POST", "/api/proposals", proposal({ ...proposed(), newSource: { callNumber: "10 M 12", view: "4-5" }, ...body }));
+    const open = async (body: Any) => {
+      const r = await send(body);
+      expect(r.status, JSON.stringify(r.json)).toBeLessThan(300);
+      const { id } = all("SELECT id FROM proposals ORDER BY rowid DESC LIMIT 1")[0]!;
+      return { id: String(id), pages: (await owner.request("GET", `/api/census/proposal/${id}`)).json.pages as Any[] };
+    };
+    for (const pages of [[], [{}], [{ view: "4" }, { view: "4" }], [{ view: "4", path: "x" }], [1, 2, 3, 4, 5].map((v) => ({ view: String(v) }))]) expect((await send({ pages })).json.error).toBe("census_pages");
+    expect((await send({ pages: [{ mediaId: "inconnue" }] })).json.error).toBe("image_not_found");
+    expect((await send({ pages: [{ file: "../stemma.db" }] })).json.error).toBe("import_path_invalid");
+    expect((await send({ pages: [{ url: "http://127.0.0.1/a.jpg" }] })).status).toBe(400);
+
+    // Rien ne porte ces vues : elles manquent, avec l'adresse que l'IA a donnée.
+    const none = await open({ pages: [{ view: 4 }, { view: "5", url: "https://archives.example.org/p5.jpg" }] });
+    expect(none.pages).toMatchObject([{ state: "missing", view: "4", url: null }, { state: "missing", view: "5", url: "https://archives.example.org/p5.jpg" }]);
+
+    // Dans le dossier d'import : l'une est nommée, l'autre se reconnaît à sa cote et à sa vue.
+    const second = drop("suite.png", 5);
+    const first = drop("FRAD030_135_1891_10M12_0004.png", 4);
+    const found = await open({ pages: [{ view: "4" }, { view: "5", file: "suite.png" }] });
+    expect(found.pages).toMatchObject([{ state: "import", path: "FRAD030_135_1891_10M12_0004.png" }, { state: "import", path: "suite.png" }]);
+    const entry = census({ source: { new: { callNumber: "10 M 12", view: "4-5" } } });
+    // La suite est donnée d'abord : c'est l'ordre des pages qui compte, pas celui des noms.
+    for (const p of all("SELECT id FROM proposals WHERE id <> ?", found.id)) await owner.request("POST", `/api/proposals/${p.id}/reject`, {});
+    const images = [{ importPath: found.pages[0]!.path, view: "4" }, { importPath: "suite.png", view: "5" }];
+    expect((await save(entry, { images: [images[0], images[0]] })).json.error).toBe("already_attached");
+    expect((await save(entry, { images, file: { importPath: "suite.png" } })).status).toBe(400);
+    const { sourceId } = await saved(entry, { images, proposalId: found.id });
+    const stored = (id: string) => all("SELECT id, sha256, view FROM media WHERE source_id = ? AND deleted_at IS NULL ORDER BY position", id);
+    expect(stored(sourceId).map((m) => m.view)).toEqual(["4", "5"]);
+    expect([existsSync(first), existsSync(second)]).toEqual([false, false]);
+
+    // Un foyer qui commence sur la seconde page : son image est reprise, la suivante manque.
+    const next = await open({ newSource: { callNumber: "10 M 12", view: "5-6" }, placeDetail: "La Tour", pages: [{ view: "5" }, { view: "6" }] });
+    expect(next.pages).toMatchObject([{ state: "tree", id: stored(sourceId)[1]!.id }, { state: "missing", view: "6" }]);
+    const other = await saved(census({ place: place("La Tour"), source: { new: { callNumber: "10 M 12", view: "5-6" } } }), { images: [{ mediaId: next.pages[0]!.id, view: "5" }, { data: png(6).toString("base64"), fileName: "a.png", view: "6" }] });
+    expect(stored(other.sourceId).map((m) => m.view)).toEqual(["5", "6"]);
+    expect(stored(other.sourceId)[0]!.sha256).toBe(stored(sourceId)[1]!.sha256);
+
+    // Le recensement est dans l'arbre avec sa seconde page seulement : la première passe devant.
+    const alone = (await owner.request("POST", "/api/sources", { title: "Recensement", kind: "census" })).json.id as string;
+    await owner.request("POST", `/api/sources/${alone}/images`, { data: png(8).toString("base64"), fileName: "b.png" });
+    const own = stored(alone)[0]!.id;
+    await saved(census({ date: "1901", source: { id: alone } }), { images: [{ data: png(7).toString("base64"), fileName: "c.png", view: "7" }, { mediaId: own, view: "8" }] });
+    expect(stored(alone)).toHaveLength(2);
+    expect(stored(alone)[1]!.id).toBe(own);
+
+    // Une image supprimée depuis n'empêche pas d'ouvrir la proposition.
+    const kept = await open({ pages: [{ view: "4", mediaId: stored(sourceId)[0]!.id }, { view: "9" }] });
+    expect(kept.pages[0]).toMatchObject({ state: "tree" });
+    expect((await owner.request("DELETE", `/api/sources/${sourceId}`, {})).status).toBe(200);
+    expect(((await owner.request("GET", `/api/census/proposal/${kept.id}`)).json.pages as Any[]).map((p) => p.state)).toEqual(["missing", "missing"]);
+  });
+
   it("range l'image donnée pour un recensement qui n'en avait pas", async () => {
     const { sourceId, revisionId } = await saved(census());
     await owner.request("POST", `/api/revisions/${revisionId}/undo`, {});
