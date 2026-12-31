@@ -501,13 +501,13 @@ Indiquez l'année (ou la date), la commune et l'adresse, puis **une ligne par pe
 - Les personnes **déjà dans l'arbre** sont proposées sous chaque ligne, avec les raisons. Rien n'est relié sans votre clic.
 - Sans fiche choisie, le chef et sa famille auront une **nouvelle fiche** ; un domestique, un ouvrier ou un pensionnaire est **gardé par son nom**, dans ce foyer. Chaque ligne peut être changée.
 
-L'**arbre du foyer**, en haut des lignes, met chacun à sa place : le couple, ses enfants, ses parents, puis les autres personnes du foyer. Cliquez sur une personne pour aller à sa ligne. Il se replie d'un clic sur son titre.
+L'**arbre du foyer**, replié au-dessus des lignes, s'ouvre d'un clic sur son titre ; Stemma84 retient votre choix. Il met chacun à sa place : le couple, ses enfants, ses parents, puis les autres personnes du foyer. Cliquez sur une personne pour aller à sa ligne.
 
-- **✓ vert** : fiche choisie. **? orange** : fiche proposée, à confirmer. **+ en tirets** : sans fiche dans l'arbre. **Gris** : quelqu'un que l'arbre connaît et que la liste ne nomme pas (les conjoints et les parents, même déjà morts ; les enfants, seulement s'ils pouvaient être en vie cette année-là).
+- **✓ sur fond vert** : fiche choisie. **? bordé de vert** : fiche proposée, à confirmer. **+ en tirets** : sans fiche dans l'arbre. **Pâle** : quelqu'un que l'arbre connaît et que la liste ne nomme pas (les conjoints et les parents, même déjà morts ; les enfants, seulement s'ils pouvaient être en vie cette année-là).
 - Un trait **plein** est un lien déjà dans l'arbre ; en **pointillés**, un lien que seule la liste donne.
 - Une mère, un neveu ou un beau-frère que l'arbre ne relie pas reste avec les autres personnes du foyer, avec le lien écrit : Stemma84 ne devine pas la parenté.
 
-Sous chaque fiche proposée, **Famille proche** montre ses parents, ses frères et sœurs, ses conjoints et ses enfants ; ceux que la liste nomme aussi sont cochés en vert. La première est ouverte ; ouvrez-en une autre pour comparer deux homonymes. Ces arbres montrent seulement : ils ne choisissent et ne relient personne.
+Sous chaque fiche proposée, **Famille proche** montre ses parents, ses frères et sœurs, ses conjoints et ses enfants ; la fiche proposée est en orange plein, ceux que la liste nomme aussi sont cochés en vert clair, les autres sont pâles. La première est ouverte ; ouvrez-en une autre pour comparer deux homonymes. Ces arbres montrent seulement : ils ne choisissent et ne relient personne.
 
 ### Voir la page pendant la vérification
 

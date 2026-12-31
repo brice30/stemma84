@@ -200,7 +200,7 @@ If a source is cited by two events of the same type for different people (two ma
 1. Choose **Census**, then the year, the town and the address.
 2. One line per person, in the order of the list; the first is the head of household. In "Age or year of birth", type **35 years** or **1866**.
 3. The head and their family get a person record; a servant or lodger is kept by name, in this household. Every line can be changed.
-4. **Household tree**: everyone in their place, above the lines. Green ✓: record chosen; orange ?: to confirm; dashed +: no record; grey: in the tree but not in the list. A dotted link is given only by the list. Click a person to go to their line. **Close family**, under each suggested record, helps you recognize the right one. These trees link nobody.
+4. **Household tree**, above the lines: click to open it, everyone is in their place. Green background ✓: record chosen; green border ?: to confirm; dashed +: no record; pale: in the tree but not in the list. A dotted link is given only by the list. Click a person to go to their line. **Close family**, under each suggested record, helps you recognize the right one: it is solid orange, its relatives named in the household are ticked, the others are pale. These trees link nobody.
 5. **The same household in the previous census**: choose it to see who arrived and who left. A reason is given only if the tree knows it.
 6. **Check before saving** offers the family links, with empty boxes: only those you tick are created.
 

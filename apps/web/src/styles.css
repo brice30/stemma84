@@ -2037,10 +2037,10 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .household-line { gap: 8px; padding: 10px 12px; }
 .household-line:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Petits arbres de la vérification d'un recensement (HouseholdTree.tsx). */
-.household-tree { padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
-.household-tree[open] { padding-bottom: 10px; }
-.household-tree > summary { padding: 9px 0; cursor: pointer; font-weight: 600; }
-.household-tree > summary .hint { margin-left: 12px; font-weight: 400; white-space: pre; }
+/* Replié : une ligne discrète, sans cadre, pour laisser la place aux lignes du foyer. */
+.household-tree[open] { padding: 0 12px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
+.household-tree > summary { padding: 5px 0; cursor: pointer; font-size: 0.88rem; color: var(--text-muted); }
+.household-tree > summary .hint { margin-left: 10px; font-size: inherit; }
 .hh-parents { margin-bottom: 12px; }
 .hh-of { font-size: 0.75rem; color: var(--text-muted); align-self: center; }
 .hh-slot, .hh-child, .hh-spouse { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
@@ -2053,17 +2053,22 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .hh-child::before { content: ""; height: 10px; border-left: 2px solid var(--text-muted); }
 .hh-child.list-only::before { border-left-style: dotted; }
 .hh-sign { font-weight: 700; margin-right: 4px; }
+/* Sans la barre bleue ou rose des autres arbres : ici la couleur ne dit qu'une chose, qui est du foyer. */
+.hh-box { border-left-width: 1px; }
 .hh-box.found { border-color: var(--accent); background: var(--accent-soft); }
-.hh-box.confirm { border-color: var(--warn); background: var(--warn-soft); }
+.hh-box.confirm { border-color: var(--accent); }
 .hh-box.new { border-style: dashed; border-color: var(--text-muted); }
-.hh-box.absent { border-color: color-mix(in srgb, var(--text-muted) 55%, transparent); background: none; color: var(--text-muted); }
-.hh-key.absent { border-color: var(--text-muted); }
+.hh-box.absent, .hh-key.absent { border-color: color-mix(in srgb, var(--text-muted) 35%, transparent); background: none; color: var(--text-muted); }
+.hh-box.self, .hh-key.self { border-color: var(--warn); background: var(--warn); color: var(--on-accent); }
+.hh-box.self { font-weight: 600; }
+.hh-box.self .mini-years { color: inherit; }
 .hh-box.found .hh-sign { color: var(--accent-text); }
-.hh-box.confirm .hh-sign { color: var(--warn); }
+.hh-box.confirm .hh-sign { color: var(--accent-text); }
 .hh-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 0.8rem; }
-.hh-key { display: inline-block; min-width: 16px; line-height: 16px; text-align: center; font-weight: 700; border: 1px solid var(--border); border-radius: 4px; vertical-align: 1px; height: 16px; }
+.hh-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.hh-key { display: inline-block; flex: none; min-width: 16px; line-height: 16px; text-align: center; font-weight: 700; border: 1px solid var(--border); border-radius: 4px; vertical-align: 1px; height: 16px; }
 .hh-key.found { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
-.hh-key.confirm { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.hh-key.confirm { border-color: var(--accent); color: var(--accent-text); }
 .hh-key.new { border-style: dashed; border-color: var(--text-muted); }
 .act-candidates li:has(> .candidate-kin) { flex-wrap: wrap; }
 .candidate-kin { flex: 0 0 100%; box-sizing: border-box; min-width: 0; max-width: 100%; padding: 0 10px; border-radius: var(--radius); background: var(--surface-muted); }

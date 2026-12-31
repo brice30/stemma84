@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.52.1
+
+- **Census, clearer small trees**: in "Close family", the suggested record is solid orange, its relatives named in the household are ticked in light green, the others are pale. A legend says so, and the blue and pink bars are gone from these trees.
+- **Census, household tree**: it is now folded into one line above the household. A click opens it, and Stemma84 remembers your choice.
+
 ## 0.52.0
 
 - **Disk space**: a new settings page shows the space left on the disk, in GB and as a percentage, and what Stemma84 uses. If backups are on another disk, it has its own gauge. A banner warns the owner when the disk is filling up: orange below 10% and 50 GB free, red below 5% and 10 GB.

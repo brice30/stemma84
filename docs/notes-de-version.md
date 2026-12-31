@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.52.1
+
+- **Recensement, petits arbres plus lisibles** : dans « Famille proche », la fiche proposée est en orange plein, ses proches cités dans le foyer sont cochés en vert clair, les autres sont pâles. Une légende le rappelle, et les barres bleues et roses ont disparu de ces arbres.
+- **Recensement, arbre du foyer** : il est maintenant replié sur une ligne au-dessus du foyer. Un clic l'ouvre, et Stemma84 retient votre choix.
+
 ## 0.52.0
 
 - **Espace disque** : une nouvelle page des réglages montre la place qui reste sur le disque, en Go et en pourcentage, et ce que Stemma84 y occupe. Si les sauvegardes sont sur un autre disque, il a sa propre jauge. Un bandeau prévient le propriétaire quand le disque se remplit : orange sous 10 % et 50 Go libres, rouge sous 5 % et 10 Go.

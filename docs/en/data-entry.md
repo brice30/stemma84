@@ -501,13 +501,13 @@ Enter the year (or date), the town and the address, then **one line per person**
 - People **already in the tree** are suggested under each line, with the reasons. Nothing is linked without your click.
 - With no record chosen, the head and their family get a **new person record**; a servant, worker or lodger is **kept by name**, in this household. Every line can be changed.
 
-The **household tree**, above the lines, puts everyone in their place: the couple, their children, their parents, then the other people in the household. Click a person to go to their line. Click its title to fold it.
+The **household tree**, folded above the lines, opens when you click its title; Stemma84 remembers your choice. It puts everyone in their place: the couple, their children, their parents, then the other people in the household. Click a person to go to their line.
 
-- **Green ✓**: record chosen. **Orange ?**: record suggested, to confirm. **Dashed +**: no record in the tree. **Grey**: someone the tree knows and the list does not name (spouses and parents, even if already dead; children, only if they could be alive that year).
+- **✓ on green**: record chosen. **? with a green border**: record suggested, to confirm. **Dashed +**: no record in the tree. **Pale**: someone the tree knows and the list does not name (spouses and parents, even if already dead; children, only if they could be alive that year).
 - A **solid** line is a link already in the tree; a **dotted** one is a link given only by the list.
 - A mother, nephew or brother-in-law the tree does not link stays with the other people in the household, with the relation as written: Stemma84 does not guess kinship.
 
-Under each suggested record, **Close family** shows their parents, siblings, spouses and children; those the list also names are ticked in green. The first is open; open another to compare two people of the same name. These trees only show: they choose and link nobody.
+Under each suggested record, **Close family** shows their parents, siblings, spouses and children; the suggested record is solid orange, those the list also names are ticked in light green, the others are pale. The first is open; open another to compare two people of the same name. These trees only show: they choose and link nobody.
 
 ### Seeing the page while checking
 

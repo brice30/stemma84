@@ -1,7 +1,8 @@
 /**
  * Les petits arbres de la vérification d'un recensement :
- *  - HouseholdTree, en haut du foyer : tout le ménage à sa place, un clic mène à la ligne ;
+ *  - HouseholdTree, au-dessus des lignes, replié sauf demande : tout le ménage à sa place, un clic mène à la ligne ;
  *  - CandidateKin, sous une fiche proposée : sa famille proche, avec ceux que la liste nomme aussi.
+ * Même code partout : en vert, ceux du foyer ; pâle, ceux que seul l'arbre connaît ; en orange plein, la fiche proposée.
  * Ils montrent seulement ; rien n'est choisi ni relié ici. L'état se lit aussi sans les couleurs (signe et légende).
  */
 import { useState, type ReactNode } from "react";
@@ -11,12 +12,12 @@ import type { MemberForm } from "./household.ts";
 
 const SIGN: Record<BoxState, string> = { found: "✓", confirm: "?", new: "+", absent: "" };
 const STATES: BoxState[] = ["found", "confirm", "new", "absent"];
-const OPEN_KEY = "stemma84.householdTree";
+const OPEN_KEY = "stemma84.householdTree.open";
 const rememberedOpen = () => {
   try {
-    return localStorage.getItem(OPEN_KEY) !== "0";
+    return localStorage.getItem(OPEN_KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 };
 
@@ -39,7 +40,7 @@ export function HouseholdTree({ members, used, kin, year }: { members: MemberFor
   const box = (b: TreeBox, kinship: "child" | "other" | null = null): ReactNode => {
     const name = `${b.given} ${b.surname}`.trim() || t("people.unknownName");
     const about = [name, b.detail, t(`census.tree.${b.state}` as TextKey), kinship === "child" && !b.solid ? t("census.tree.listOnly") : ""].filter(Boolean).join(" · ");
-    const className = `mini-box hh-box ${b.state} sex-${b.sex}`;
+    const className = `mini-box hh-box ${b.state}`;
     const content = (
       <>
         <span className="mini-name">
@@ -99,8 +100,8 @@ export function HouseholdTree({ members, used, kin, year }: { members: MemberFor
         <span className="hint">
           {(["found", "confirm", "new"] as const)
             .filter((s) => count(s) > 0)
-            .map((s) => `${SIGN[s]} ${count(s)}`)
-            .join("   ")}
+            .map((s) => t(`census.tree.${s}Count`, { count: count(s) }))
+            .join(" · ")}
         </span>
       </summary>
       <div className="mini-tree">
@@ -172,7 +173,7 @@ export function CandidateKin({ id, kin, inList, open = false }: { id: string; ki
     if (!p) return <span className="mini-box unknown">{unknown}</span>;
     const listed = person !== id && inList.has(person);
     return (
-      <span key={person} className={`mini-box sex-${p.sex}${person === id ? " current" : listed ? " hh-box found" : ""}`} title={[`${p.given} ${p.surname}`.trim(), listed ? t("census.tree.inList") : ""].filter(Boolean).join(" · ")}>
+      <span key={person} className={`mini-box hh-box ${person === id ? "self" : listed ? "found" : "absent"}`} title={[`${p.given} ${p.surname}`.trim(), listed ? t("census.tree.inList") : ""].filter(Boolean).join(" · ")}>
         <span className="mini-name">
           {listed && (
             <span className="hh-sign" aria-hidden="true">
@@ -220,7 +221,7 @@ export function CandidateKin({ id, kin, inList, open = false }: { id: string; ki
             {family.unions.map((u) => (
               <div key={u.id} className="mini-group">
                 <div className="mini-couple" role="group" aria-label={t("mini.union")}>
-                  <span className="mini-self">{self.given || self.surname}</span>
+                  <span className="mini-box hh-box self">{self.given || self.surname}</span>
                   <span className="union-mark" aria-hidden="true">
                     ×
                   </span>
@@ -236,6 +237,22 @@ export function CandidateKin({ id, kin, inList, open = false }: { id: string; ki
           </div>
         )}
       </div>
+      <p className="hint hh-legend">
+        <span>
+          <span className="hh-key self" aria-hidden="true" /> {t("census.tree.self")}
+        </span>
+        {family.listed.length > 0 && (
+          <span>
+            <span className="hh-key found" aria-hidden="true">
+              ✓
+            </span>{" "}
+            {t("census.tree.inList")}
+          </span>
+        )}
+        <span>
+          <span className="hh-key absent" aria-hidden="true" /> {t("census.tree.treeOnly")}
+        </span>
+      </p>
     </details>
   );
 }
