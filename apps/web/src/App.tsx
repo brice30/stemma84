@@ -5,7 +5,8 @@
  */
 import { apiUrl } from "./treeBase.ts";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { IconArrowLeft, IconArrowRight, IconBinaryTree, IconLogout, IconUserCircle } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconBinaryTree, IconHeart, IconLogout, IconUserCircle } from "@tabler/icons-react";
+import { DONATE_URL } from "./links.ts";
 import { t, type TextKey } from "./i18n.ts";
 import type { User } from "./api.ts";
 import { AuthGate } from "./auth/AuthGate.tsx";
@@ -315,6 +316,12 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           </button>
         )}
         <span className="topbar-right">
+          {/* La famille qui visite par un lien de partage n'est pas sollicitée. */}
+          {user.kind !== "link" && (
+            <a className="donate-link" href={DONATE_URL} target="_blank" rel="noopener" title={t("about.donate")} aria-label={t("about.donate")}>
+              <IconHeart size={16} aria-hidden="true" /> <span className="topbar-label">{t("nav.donate")}</span>
+            </a>
+          )}
           <span className={`server server-${server}`}>
             {localCopy ? t("status.localCopy") : <>{t("status.server")} : {server === "checking" ? "…" : t(server === "online" ? "status.online" : "status.offline")}</>}
           </span>

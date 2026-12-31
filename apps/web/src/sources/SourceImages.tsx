@@ -9,11 +9,12 @@
  */
 import { apiUrl } from "../treeBase.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MAX_ZOOM, nextZoom } from "../acts/zoom.ts";
+import { MAX_ZOOM, nextZoom, type Point } from "../acts/zoom.ts";
 import { actOpener } from "../acts/opener.ts";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconEye, IconEyeOff, IconForms, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconFolderOpen, IconLibraryPhoto } from "@tabler/icons-react";
+import { IconCheck, IconEye, IconEyeOff, IconForms, IconFile, IconFileTypePdf, IconPhotoPlus, IconScribble, IconTrash, IconWriting, IconX, IconZoomIn, IconZoomOut, IconCopyPlus, IconFiles, IconFolderOpen, IconLibraryPhoto } from "@tabler/icons-react";
 import { MediaPicker } from "../media/MediaPicker.tsx";
 import { ImportPicker } from "../media/ImportPicker.tsx";
+import { PageArrows, PageStrip, readStrip, saveStrip, slideClass, usePageSwipe } from "../media/pages.tsx";
 import { useImportFiles, useImportSuggestions } from "../media/importFiles.ts";
 import { useImageRemoval } from "../media/DeleteMedia.tsx";
 import { useFileDrop } from "./fileDrop.ts";
@@ -31,6 +32,8 @@ export interface SourceImage {
   originalName: string | null;
   mimeType: string;
   view: string | null;
+  /** Source de l'image, quand la visionneuse en montre plusieurs à la suite. */
+  sourceId?: string;
   /** Les autres actes de la même page (le même fichier rangé dans d'autres sources). */
   otherActs?: { sourceId: string; title: string }[];
 }
@@ -343,6 +346,10 @@ const MARKS = ["[illisible]", "[?]", "[sic]", "[…]"];
  *
  * « Annoter » pose un calque de dessin sur l'image (stylo, surligneur, gomme ;
  * voir Annotations.tsx) ; les traits se montrent ensuite à tous, et peuvent être masqués.
+ *
+ * On passe d'une page à l'autre par les flèches posées sur l'image, en la faisant
+ * glisser, au clavier ou par les vignettes (media/pages.tsx). Une image agrandie se
+ * déplace sous le doigt au lieu de changer de page ; deux doigts l'agrandissent.
  */
 export function Viewer({
   images,
@@ -395,21 +402,28 @@ export function Viewer({
     observer.observe(img);
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
-  }, [image?.id, zoom, natural]);
+  }, [index, image?.id, zoom, natural]);
+  // L'image voisine est souvent déjà chargée quand elle prend la place : pas de « load » à attendre.
+  useLayoutEffect(() => {
+    const img = picture.current;
+    setNatural(img?.complete && img.naturalWidth ? { w: img.naturalWidth, h: img.naturalHeight } : null);
+  }, [index, image?.id]);
+  const [strip, setStrip] = useState(readStrip);
   const dirty = draft !== saved;
   const openAct = actOpener();
 
-  const go = useCallback(
-    (step: number) => {
-      const next = index + step;
-      if (next >= 0 && next < images.length) {
-        setZoom(null);
-        setNatural(null);
-        onIndex(next);
-      }
-    },
-    [index, images.length, onIndex],
-  );
+  const goTo = (next: number) => {
+    const target = images[next];
+    if (!target || next === index) return;
+    // L'image d'une autre source vient avec sa propre transcription.
+    if (dirty && target.sourceId !== image?.sourceId && !confirm(t("transcribe.unsaved"))) return;
+    setZoom(null);
+    onIndex(next);
+  };
+  const [previous, next] = [index > 0, index < images.length - 1];
+  const swipe = usePageSwipe(box, { enabled: zoom === null && !annotating, previous, next, onStep: (step) => goTo(index + step) });
+  const turn = useRef(swipe.turn);
+  turn.current = swipe.turn;
   const save = useCallback(async () => {
     if (!sourceId || !dirty) return;
     setStatus("saving");
@@ -451,19 +465,20 @@ export function Viewer({
         marks.undo();
         return;
       }
-      if (e.key === "ArrowLeft") go(-1);
-      else if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") turn.current(-1);
+      else if (e.key === "ArrowRight") turn.current(1);
     };
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [go, close, save, annotating, marks]);
+  }, [close, save, annotating, marks]);
 
   // Zoom : l'image entière, puis toute taille jusqu'à MAX_ZOOM. Le point visé (le curseur,
   // sinon le milieu de l'écran) reste en place : on le note avant, on défile après le rendu.
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const aim = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
-  const zoomTo = (next: number | null, at?: { x: number; y: number }) => {
+  /** `from` : où était le point visé, quand les doigts se sont aussi déplacés. */
+  const zoomTo = (next: number | null, at?: Point, from = at) => {
     const el = box.current;
     const img = picture.current;
     if (!el || !img || next === zoomRef.current) return;
@@ -471,7 +486,7 @@ export function Viewer({
     const r = img.getBoundingClientRect();
     const x = at?.x ?? frame.left + el.clientWidth / 2;
     const y = at?.y ?? frame.top + el.clientHeight / 2;
-    aim.current = { x, y, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height };
+    aim.current = { x, y, fx: ((from?.x ?? x) - r.left) / r.width, fy: ((from?.y ?? y) - r.top) / r.height };
     zoomRef.current = next;
     setZoom(next);
   };
@@ -485,12 +500,12 @@ export function Viewer({
     el.scrollLeft += r.left + to.fx * r.width - to.x;
     el.scrollTop += r.top + to.fy * r.height - to.y;
   }, [zoom]);
-  const zoomBy = (factor: number, at?: { x: number; y: number }) => {
+  const zoomBy = (factor: number, at?: Point, from = at) => {
     const el = box.current;
     if (!el || !natural) return;
     // Une petite image n'est pas agrandie d'office : entière, elle est à sa taille réelle.
     const fit = Math.min(1, el.clientWidth / natural.w, el.clientHeight / natural.h);
-    zoomTo(nextZoom(zoomRef.current, factor, fit), at);
+    zoomTo(nextZoom(zoomRef.current, factor, fit), at, from);
   };
   // La molette zoome doucement autour du curseur : React ne permet pas d'arrêter le défilement.
   useEffect(() => {
@@ -507,20 +522,44 @@ export function Viewer({
     return () => el.removeEventListener("wheel", wheel);
   }, [image?.id, natural]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Glisser l'image pour la déplacer quand elle est zoomée.
+  // Glisser : déplace l'image quand elle est zoomée, change de page sinon ; deux doigts zooment.
+  const fingers = useRef(new Map<number, Point>());
   const dragging = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size > 1) {
+      swipe.cancel();
+      dragging.current = null;
+      return;
+    }
+    swipe.down(e);
     if (zoom === null || !box.current) return;
     dragging.current = { x: e.clientX, y: e.clientY, left: box.current.scrollLeft, top: box.current.scrollTop };
     box.current.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (fingers.current.size > 1) {
+      if (!fingers.current.has(e.pointerId)) return;
+      const spread = () => {
+        const [a, b] = [...fingers.current.values()] as [Point, Point];
+        return { gap: Math.hypot(a.x - b.x, a.y - b.y), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      };
+      const before = spread();
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const now = spread();
+      zoomBy(now.gap / Math.max(1, before.gap), now.middle, before.middle);
+      return;
+    }
+    swipe.move(e);
     const d = dragging.current;
     if (!d || !box.current) return;
     box.current.scrollLeft = d.left - (e.clientX - d.x);
     box.current.scrollTop = d.top - (e.clientY - d.y);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+    if (e.type === "pointercancel") swipe.cancel();
+    else swipe.up(e);
     dragging.current = null;
   };
 
@@ -546,14 +585,19 @@ export function Viewer({
           {images.length > 1 && <span className="hint"> · {t("sourceImages.position", { n: index + 1, total: images.length })}</span>}
         </span>
         {images.length > 1 && (
-          <>
-            <button type="button" className="icon-button" onClick={() => go(-1)} disabled={index === 0} title={t("sourceImages.previous")} aria-label={t("sourceImages.previous")}>
-              <IconChevronLeft size={18} />
-            </button>
-            <button type="button" className="icon-button" onClick={() => go(1)} disabled={index === images.length - 1} title={t("sourceImages.next")} aria-label={t("sourceImages.next")}>
-              <IconChevronRight size={18} />
-            </button>
-          </>
+          <button
+            type="button"
+            className="icon-button"
+            aria-pressed={strip}
+            onClick={() => {
+              setStrip(!strip);
+              saveStrip(!strip);
+            }}
+            title={t("pages.showStrip")}
+            aria-label={t("pages.showStrip")}
+          >
+            <IconLibraryPhoto size={18} />
+          </button>
         )}
         {image && (
           <>
@@ -608,26 +652,44 @@ export function Viewer({
       )}
       <div className={`viewer-body ${showText ? "with-text" : ""}${image ? "" : " text-only"}`}>
         {image && (
-          <div
-            ref={box}
-            className={`viewer-image ${zoom !== null ? "zoomed" : ""}`}
-            onDoubleClick={(e) => !annotating && zoomTo(zoom === null ? 1 : null, { x: e.clientX, y: e.clientY })}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-          >
-            <img
-              ref={picture}
-              src={fileUrl(image.id)}
-              alt={t("sourceImages.alt", { title, n: index + 1 })}
-              style={size}
-              draggable={false}
-              onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-            />
-            {natural && rect && (annotating || showMarks) && (
-              <AnnotationLayer rect={rect} natural={natural} strokes={marks.strokes} drawing={annotating ? { tool, color } : null} onChange={marks.change} />
-            )}
+          <div className="page-stage">
+            <div className="page-frame">
+              <div
+                ref={box}
+                className={`viewer-image ${zoom !== null ? "zoomed" : ""}`}
+                onDoubleClick={(e) => !annotating && zoomTo(zoom === null ? 1 : null, { x: e.clientX, y: e.clientY })}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+              >
+                {[-1, 0, 1].map((side) => {
+                  const page = images[index + side];
+                  if (!page) return null;
+                  const here = side === 0;
+                  return (
+                    <img
+                      key={index + side}
+                      ref={here ? picture : undefined}
+                      className={slideClass(side)}
+                      src={fileUrl(page.id)}
+                      alt={here ? t("sourceImages.alt", { title, n: index + 1 }) : ""}
+                      aria-hidden={!here}
+                      style={here ? size : undefined}
+                      draggable={false}
+                      onLoad={here ? (e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight }) : undefined}
+                    />
+                  );
+                })}
+                {natural && rect && (annotating || showMarks) && (
+                  <div className="slide viewer-marks">
+                    <AnnotationLayer rect={rect} natural={natural} strokes={marks.strokes} drawing={annotating ? { tool, color } : null} onChange={marks.change} />
+                  </div>
+                )}
+              </div>
+              <PageArrows previous={previous} next={next} onTurn={swipe.turn} />
+            </div>
+            {strip && images.length > 1 && <PageStrip thumbs={images.map((i) => thumbUrl(i.id))} index={index} onOpen={goTo} />}
           </div>
         )}
         {showText && (

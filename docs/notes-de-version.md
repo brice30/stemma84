@@ -8,6 +8,15 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.49.5
+
+- **Passer d'une image à l'autre** : quand un acte, un recensement ou une fiche militaire a plusieurs images, faites glisser l'image, au doigt sur tablette ou à la souris. Des flèches transparentes sont aussi posées à gauche et à droite de l'image.
+- **Vignettes des pages** : en plein écran, une rangée de vignettes mène directement à la page voulue. Un bouton de la barre la masque.
+- **Plusieurs sources pour un événement** : la visionneuse passe de l'une à l'autre sans se fermer, avec la bonne transcription.
+- **Tablette** : dans la visionneuse, deux doigts agrandissent l'image.
+- **Téléphone** : le bouton Fermer de la visionneuse ne sort plus de l'écran.
+- **Soutenir le projet** : un lien vers la page de don est dans le bandeau du haut. Les visiteurs d'un lien de partage ne le voient pas.
+
 ## 0.49.4
 
 - **Un enfant rattaché aux mauvais parents** : sur sa fiche, en mode Modifier, le bouton **Détacher de ces parents** retire seulement l'enfant. Le couple garde son mariage et ses autres enfants.

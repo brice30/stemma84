@@ -250,7 +250,7 @@ Pour un lecteur ou un lien de partage, une personne masquée laisse une ligne vi
    **Choisir dans les médias** prend plutôt une image déjà dans l'arbre (la même page qu'un autre acte, par exemple) : recherchez-la par nom de fichier, acte, personne ou vue, puis **Choisir**. Elle reste dans son acte, et une copie est rangée dans celui-ci sous son nom. **Dossier d'import** prend une image que vous avez copiée dans ce dossier du serveur ; elle le quitte une fois rangée. Les mêmes boutons existent sur un événement en mode Modifier et dans le formulaire d'un nouvel événement.
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
-Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, les flèches changent d'image, Échap ferme.
+Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, Échap ferme. S'il y a plusieurs images, **faites glisser** l'image (doigt ou souris), ou utilisez les flèches posées dessus, celles du clavier ou les vignettes du bas ; un bouton de la barre masque ces vignettes. Une image agrandie se déplace au lieu de changer : passez alors par les flèches.
 
 ## Retirer une image
 La corbeille d'une vignette, dans la source ou dans l'événement déplié de la fiche d'une personne (mode Modifier), retire l'image de cet acte seulement, après confirmation. L'acte, ses citations et sa transcription restent ; la même page rangée dans un autre acte aussi.
@@ -289,7 +289,7 @@ Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier u
 - La liste montre quatre lignes d'images ; les quatre suivantes viennent quand on descend. Les vignettes sont de petites copies ; l'original n'est jamais modifié et s'ouvre en pleine qualité.
 - Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
 - Une page qui porte plusieurs actes est marquée **2 actes** (ou plus), avec les autres actes sous la vignette.
-- Un clic sur l'image l'agrandit ; les flèches passent à la suivante, Échap ferme.
+- Un clic sur l'image l'agrandit ; faites-la glisser, ou utilisez les flèches, pour passer à la suivante. Échap ferme.
 
 ## Supprimer une image
 La corbeille d'une vignette demande **Supprimer aussi le fichier sur le serveur ?** « Non » retire l'image de l'arbre et garde son fichier ; « Oui » efface le fichier, que seule une sauvegarde pourrait rendre. Pour faire le tri en une fois : Outils → Ménage.

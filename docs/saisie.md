@@ -373,7 +373,9 @@ Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de 
 
 Le nom suit la source : si son titre est recalculé (une personne renommée, une citation corrigée) ou si sa cote ou sa vue changent, ses images sont renommées aussitôt, et au démarrage du serveur pour rattraper les anciens noms. Le nom d'origine ne change pas. Une image n'est pas renommée quand sa source est citée par des événements sans rapport, ni quand le même fichier sert à une autre source.
 
-Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
+Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
+
+Quand il y a plusieurs images, on passe de l'une à l'autre en **faisant glisser** l'image (au doigt ou à la souris), par les flèches posées dessus, par celles du clavier ou par les vignettes du bas, qu'un bouton de la barre masque. Une image agrandie se déplace au lieu de changer : les flèches servent alors à tourner la page. Deux doigts l'agrandissent.
 
 On peut aussi **déposer des fichiers** n'importe où dans le cadre des images de la source, ou sur l'acte dans la fiche d'une personne, même hors du mode Modifier.
 
@@ -410,7 +412,7 @@ Le bouton **Transcrire**, en haut de la fiche d'une source (propriétaire et éd
 
 Sans image, la zone de texte s'ouvre seule. La visionneuse ouverte depuis une vignette a aussi son bouton **Transcrire**. Les filtres **Avec images** et **Sans transcription** de l'écran Sources, ensemble, donnent la liste des actes qui restent à transcrire.
 
-La même visionneuse s'ouvre depuis l'image de l'acte **dans un événement déplié** de la fiche : elle montre les images de cette source et sa transcription à côté, et qui peut modifier y transcrit sans passer par l'écran Sources. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte, et l'iPad convertit l'écriture en texte (fonction Griffonner d'iPadOS, sans réglage dans Stemma84).
+La même visionneuse s'ouvre depuis l'image de l'acte **dans un événement déplié** de la fiche : elle montre les images des sources de l'événement, l'une après l'autre, chacune avec la transcription de sa source à côté, et qui peut modifier y transcrit sans passer par l'écran Sources. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte, et l'iPad convertit l'écriture en texte (fonction Griffonner d'iPadOS, sans réglage dans Stemma84).
 
 ### Relier les personnes nommées dans un acte
 

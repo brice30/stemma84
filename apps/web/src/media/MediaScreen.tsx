@@ -7,13 +7,14 @@
  * On ajoute un média depuis l'acte, la source ou la fiche de la personne, ou
  * d'un coup en rattachant un dossier d'images déjà classées (FolderImport).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { actOpener } from "../acts/opener.ts";
-import { IconForms, IconFolderOpen, IconChevronLeft, IconChevronRight, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
+import { IconForms, IconFolderOpen, IconExternalLink, IconFile, IconFileTypePdf, IconPhoto, IconSearch, IconTrash, IconX } from "@tabler/icons-react";
 import { api, isLimitedToBranch } from "../api.ts";
 import { errorText, localeTag, t } from "../i18n.ts";
 import { countTypes, NO_ACT, typeLabel, typeRank } from "../sources/actTypes.ts";
 import { FolderImport } from "./FolderImport.tsx";
+import { PageArrows, slideClass, usePageSwipe } from "./pages.tsx";
 import { fileUrl, opensAsFile, thumbUrl } from "../sources/SourceImages.tsx";
 import { DeleteMedia } from "./DeleteMedia.tsx";
 import { useRowsOnScroll } from "./useRowsOnScroll.ts";
@@ -117,17 +118,23 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
   const list = useRowsOnScroll(shown.length);
   const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0, unused: items?.filter(isUnused).length ?? 0 }), [items]);
 
+  const viewer = useRef<HTMLDivElement>(null);
+  const [previous, next] = [viewing !== null && viewing > 0, viewing !== null && viewing < shown.length - 1];
+  const swipe = usePageSwipe(viewer, { enabled: true, previous, next, onStep: (step) => setViewing((i) => (i === null ? i : i + step)) });
+  const turn = useRef(swipe.turn);
+  turn.current = swipe.turn;
+
   // Visionneuse : flèches du clavier et Échap.
   useEffect(() => {
     if (viewing === null || deleting) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setViewing(null);
-      if (e.key === "ArrowRight") setViewing((i) => (i === null ? i : Math.min(shown.length - 1, i + 1)));
-      if (e.key === "ArrowLeft") setViewing((i) => (i === null ? i : Math.max(0, i - 1)));
+      if (e.key === "ArrowRight") turn.current(1);
+      if (e.key === "ArrowLeft") turn.current(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [viewing, shown.length, deleting]);
+  }, [viewing, deleting]);
 
   if (error) return <p className="error">{error}</p>;
   if (!items) return <p className="hint">{t("common.loading")}</p>;
@@ -267,7 +274,19 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
         />
       )}
       {current && viewing !== null && (
-        <div className="media-viewer" role="dialog" aria-modal="true" aria-label={current.source?.title ?? current.fileName} onClick={() => setViewing(null)}>
+        <div
+          ref={viewer}
+          className="media-viewer"
+          role="dialog"
+          aria-modal="true"
+          aria-label={current.source?.title ?? current.fileName}
+          onClickCapture={swipe.clickCapture}
+          onClick={() => setViewing(null)}
+          onPointerDown={swipe.down}
+          onPointerMove={swipe.move}
+          onPointerUp={swipe.up}
+          onPointerCancel={swipe.cancel}
+        >
           <div className="media-viewer-bar" onClick={(e) => e.stopPropagation()}>
             <span className="media-viewer-title">
               {current.source?.title ?? current.people.map(nameOf).join(", ")} · {viewing + 1}/{shown.length}
@@ -284,13 +303,14 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
               <IconX size={20} />
             </button>
           </div>
-          <button type="button" className="media-nav prev" disabled={viewing === 0} onClick={(e) => (e.stopPropagation(), setViewing(viewing - 1))} aria-label={t("sourceImages.previous")}>
-            <IconChevronLeft size={28} />
-          </button>
-          {asFile(current) ? <FileIcon m={current} size={80} /> : <img src={fileUrl(current.id)} alt={current.fileName} onClick={(e) => e.stopPropagation()} />}
-          <button type="button" className="media-nav next" disabled={viewing === shown.length - 1} onClick={(e) => (e.stopPropagation(), setViewing(viewing + 1))} aria-label={t("sourceImages.next")}>
-            <IconChevronRight size={28} />
-          </button>
+          {asFile(current) && <FileIcon m={current} size={80} />}
+          {[-1, 0, 1].map((side) => {
+            const page = shown[viewing + side];
+            if (!page || asFile(page)) return null;
+            const here = side === 0;
+            return <img key={page.id} className={slideClass(side)} src={fileUrl(page.id)} alt={here ? page.fileName : ""} aria-hidden={!here} draggable={false} onClick={(e) => e.stopPropagation()} />;
+          })}
+          <PageArrows previous={previous} next={next} onTurn={swipe.turn} />
         </div>
       )}
     </div>

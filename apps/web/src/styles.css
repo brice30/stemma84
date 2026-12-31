@@ -117,6 +117,11 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
 }
 .topbar-right { margin-left: auto; display: flex; gap: 14px; align-items: center; color: var(--text-muted); }
 .user-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.donate-link {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; white-space: nowrap;
+  background: var(--accent-soft); color: var(--accent-text); font-size: 0.88rem; font-weight: 500; text-decoration: none;
+}
+.donate-link:hover { background: var(--accent); color: var(--on-accent); }
 .server { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; }
 .server::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
 .server-online::before { background: var(--ok); }
@@ -497,6 +502,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .recovery-codes { columns: 2; font-family: ui-monospace, monospace; font-size: 1.1em; }
 
 /* --- iPad and narrow screens ------------------------------------------------- */
+/* Tablette : le bandeau ne garde que les icônes, pour ne pas déborder. */
+@media (max-width: 1000px) { .topbar-label { display: none; } }
 @media (max-width: 900px) {
   .people { grid-template-columns: 1fr; }
   .people-rows { max-height: 45vh; }
@@ -543,9 +550,9 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .viewer-file { font-size: 0.85rem; margin: 0 6px; white-space: nowrap; }
 .viewer-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
 .viewer-body.with-text { grid-template-columns: minmax(0, 1fr) minmax(260px, 34%); }
-.viewer-image { min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; background: #1f2933; cursor: zoom-in; }
+.viewer-image { flex: 1; min-height: 0; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; background: #1f2933; cursor: zoom-in; }
 .viewer-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.viewer-image.zoomed { align-items: flex-start; justify-content: flex-start; cursor: zoom-out; }
+.viewer-image.zoomed { overflow: auto; align-items: flex-start; justify-content: flex-start; cursor: zoom-out; }
 /* Marges automatiques : centrée si elle est plus petite que la zone, tout entière accessible sinon. */
 .viewer-image.zoomed img { max-width: none; max-height: none; flex: none; margin: auto; }
 .viewer-text { min-height: 0; overflow: auto; padding: 14px 18px; border-left: 1px solid var(--border); background: var(--surface); }
@@ -554,6 +561,10 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   .viewer-body.with-text { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   .viewer-text { border-left: 0; border-top: 1px solid var(--border); }
   .viewer-file { display: none; }
+  /* Titre et Fermer sur la première ligne, les outils en dessous : rien ne sort de l'écran. */
+  .viewer-bar { flex-wrap: wrap; }
+  .viewer-title { order: -2; flex: 1 0 calc(100% - 60px); }
+  .viewer-bar > button:last-child { order: -1; }
 }
 .add-hint { display: block; margin-top: 4px; }
 
@@ -894,15 +905,36 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .media-people .chip { margin: 0; border: 1px solid var(--border); cursor: pointer; font: inherit; font-size: 0.75rem; }
 .media-empty { text-align: center; color: var(--text-muted); padding: 30px 0; }
 .more-button { margin-top: 14px; }
-.media-viewer { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / 88%); display: flex; align-items: center; justify-content: center; }
+.media-viewer { overflow: hidden; touch-action: none; position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / 88%); display: flex; align-items: center; justify-content: center; }
 .media-viewer > img { max-width: calc(100vw - 140px); max-height: calc(100vh - 90px); object-fit: contain; }
 .media-viewer-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #fff; }
 .media-viewer-bar .icon-button { color: #fff; }
+.media-viewer-bar .secondary { color: var(--text); }
 .media-viewer-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.media-nav { position: absolute; top: 50%; transform: translateY(-50%); border: 0; background: rgb(255 255 255 / 12%); color: #fff; border-radius: 999px; width: 48px; height: 48px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.media-nav:disabled { opacity: 0.3; cursor: default; }
-.media-nav.prev { left: 14px; }
-.media-nav.next { right: 14px; }
+/* D'une image à l'autre (media/pages.tsx) : le fond sombre se voit sur le papier comme sur le noir. */
+.page-stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.page-frame { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.page-arrow {
+  position: absolute; z-index: 1; top: calc(50% - 24px); width: 48px; height: 48px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; color: #fff; background: rgb(15 23 42 / 40%); border: 1px solid rgb(255 255 255 / 35%);
+}
+.page-arrow:hover, .page-arrow:focus-visible { background: rgb(15 23 42 / 80%); }
+.page-arrow.prev { left: 12px; }
+.page-arrow.next { right: 12px; }
+@media (hover: none) { .page-arrow { width: 40px; height: 40px; top: calc(50% - 20px); background: rgb(15 23 42 / 28%); } }
+[data-slide] > .slide { transform: translateX(var(--slide)); }
+[data-slide="settle"] > .slide { transition: transform 0.2s ease-out; }
+.slide.beside { position: absolute; inset: 0; margin: auto; }
+.slide.beside.before { left: -100%; right: 100%; }
+.slide.beside.after { left: 100%; right: -100%; }
+.zoomed > .slide.beside { display: none; }
+.page-strip { position: relative; flex: none; display: flex; gap: 8px; padding: 8px 12px; overflow-x: auto; background: #17202a; }
+.page-strip button { flex: none; width: 46px; height: 58px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 6px; background: #2b3644; cursor: pointer; }
+.page-strip button:first-child { margin-left: auto; }
+.page-strip button:last-child { margin-right: auto; }
+.page-strip button[aria-current="true"] { border-color: #2dd4bf; }
+.page-strip button:focus-visible { outline: 2px solid #fff; }
+.page-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (max-width: 600px) {
   .media-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .media-thumb { height: 120px; }
@@ -1317,6 +1349,7 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 
 /* Annotations de l'image d'un acte : calque posé sur l'image, outils sous la barre. */
 .viewer-image { position: relative; }
+.viewer-marks { position: absolute; inset: 0; pointer-events: none; }
 .annotation-layer { position: absolute; pointer-events: none; overflow: visible; }
 .annotation-layer.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; }
 .annotation-tools { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; }
@@ -1900,6 +1933,7 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .act-image-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .act-image-frame img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; }
 .act-image-none { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px; padding: 16px; text-align: center; touch-action: auto; cursor: default; overflow: auto; }
+.act-image-none.with-arrows { padding-inline: 68px; }
 .act-image-none a { display: inline-flex; align-items: center; gap: 6px; }
 .act-drop { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 16px; border: 2px dashed var(--border); border-radius: var(--radius); }
 .act-drop.over { border-color: var(--accent); background: var(--accent-soft); }

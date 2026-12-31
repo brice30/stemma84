@@ -6,6 +6,15 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.49.5
+
+- **From one image to the next**: when a record, a census or a military record has several images, swipe the image, with a finger on a tablet or with the mouse. Transparent arrows also sit on the left and right of the image.
+- **Page thumbnails**: in full screen, a row of thumbnails leads straight to the page you want. A button in the bar hides it.
+- **Several sources for one event**: the viewer goes from one to the next without closing, with the right transcription.
+- **Tablet**: in the viewer, two fingers enlarge the image.
+- **Phone**: the viewer's Close button no longer goes off the screen.
+- **Support the project**: a link to the donation page is in the top bar. Visitors using a sharing link do not see it.
+
 ## 0.49.4
 
 - **A child attached to the wrong parents**: on the child's record, in Edit mode, the **Detach from these parents** button removes only the child. The couple keeps its marriage and its other children.

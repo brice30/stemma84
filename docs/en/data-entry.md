@@ -373,7 +373,9 @@ In a source's record, **Add images** attaches the photo or scan of the record: J
 
 The name follows the source: if its title is recomputed (a person renamed, a citation corrected) or if its call number or view changes, its images are renamed at once. The original name does not change. An image is not renamed when its source is cited by unrelated events, nor when the same file serves another source.
 
-Clicking a thumbnail opens the **viewer**: the image large, the transcription next to it (below on a phone). The magnifier, or a double-click on the image, switches to actual size to read the details; the arrows (buttons or keyboard) go from one image to the next, Esc closes. PDFs open in a new tab.
+Clicking a thumbnail opens the **viewer**: the image large, the transcription next to it (below on a phone). The magnifier, or a double-click on the image, switches to actual size to read the details; Esc closes. PDFs open in a new tab.
+
+When there are several images, go from one to the next by **swiping** the image (finger or mouse), with the arrows on it, those of the keyboard or the thumbnails at the bottom, which a button in the bar hides. An enlarged image moves instead of changing: the arrows then turn the page. Two fingers enlarge it.
 
 You can also **drop files** anywhere in the source's images box, or on the record in a person's record, even outside Edit mode.
 
@@ -410,7 +412,7 @@ The **Transcribe** button, at the top of a source's record (owner and editors), 
 
 Without an image, the text area opens alone. The viewer opened from a thumbnail also has its **Transcribe** button. The **With images** and **Not transcribed** filters of the Sources screen, together, list the records still to be transcribed.
 
-The same viewer opens from the record's image **in an unfolded event**: it shows that source's images with its transcription next to them, and anyone who can edit can transcribe there without going through the Sources screen. On an iPad, the Apple Pencil writes by hand in the text area, and the iPad converts the handwriting into text (iPadOS's Scribble feature, nothing to set in Stemma84).
+The same viewer opens from the record's image **in an unfolded event**: it shows the images of the event's sources one after the other, each with its source's transcription next to it, and anyone who can edit can transcribe there without going through the Sources screen. On an iPad, the Apple Pencil writes by hand in the text area, and the iPad converts the handwriting into text (iPadOS's Scribble feature, nothing to set in Stemma84).
 
 ### Linking the people named in a record
 

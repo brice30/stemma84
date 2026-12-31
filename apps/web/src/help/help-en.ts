@@ -242,7 +242,7 @@ For a reader or a share link, a hidden person leaves an empty line, and the deed
    **Choose from media** takes an image already in the tree instead (the same page as another record, for example): search it by file name, record, person or view, then **Choose**. It stays in its record, and a copy is stored in this one under its name. **Import folder** takes an image you copied into that folder on the server; it leaves the folder once filed. The same buttons exist on an event in Edit mode and in the new event form.
 3. The files are copied, renamed and stored automatically in the media folder.
 
-Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, the arrows change image, Esc closes.
+Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, Esc closes. When there are several images, **swipe** the image (finger or mouse), or use the arrows on it, those of the keyboard or the thumbnails at the bottom; a button in the bar hides these thumbnails. An enlarged image moves instead of changing: use the arrows then.
 
 ## Removing an image
 The bin on a thumbnail, in the source or in the expanded event of a person's record (Edit mode), removes the image from this record only, after a confirmation. The record, its citations and its transcription stay; so does the same page stored in another record.
@@ -280,7 +280,7 @@ For a press article, the list is called **People named**. **Link a person named*
 - The list shows four rows of images; the next four come as you scroll. Thumbnails are small copies; the original is never changed and opens in full quality.
 - Under each thumbnail, the title opens the source and the names open the records.
 - A page that holds several records is marked **2 records** (or more), with the other records under the thumbnail.
-- Click an image to enlarge it; the arrows go to the next one, Esc closes.
+- Click an image to enlarge it; swipe it, or use the arrows, to go to the next one. Esc closes.
 
 ## Deleting an image
 The bin on a thumbnail asks **Also delete the file on the server?** "No" removes the image from the tree and keeps its file; "Yes" erases the file, which only a backup could bring back. To sort everything at once: Tools → Clean-up.

@@ -7,8 +7,8 @@
  *
  * En mode Modifier, la corbeille d'une vignette retire l'image de son acte (useImageRemoval).
  *
- * La visionneuse montre les images d'une source à la fois, avec sa transcription
- * à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
+ * La visionneuse passe d'une source de l'événement à la suivante, chacune avec sa
+ * transcription à côté ; qui peut modifier y transcrit et y annote l'image (Apple Pencil compris).
  */
 import { useRef, useState } from "react";
 import { IconFile, IconFileTypePdf, IconFolderOpen, IconLibraryPhoto, IconPhotoPlus, IconTrash } from "@tabler/icons-react";
@@ -64,8 +64,8 @@ export function ActMedia({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  /** Image ouverte : sa source et sa place parmi les images de cette source. */
-  const [open, setOpen] = useState<{ sourceId: string; index: number } | null>(null);
+  /** Image ouverte : sa place parmi toutes celles de l'événement. */
+  const [open, setOpen] = useState<number | null>(null);
   const [moving, setMoving] = useState<{ id: string; sourceId: string; mode: "move" | "share" } | null>(null);
   const removal = useImageRemoval(onChanged);
   const input = useRef<HTMLInputElement>(null);
@@ -144,12 +144,8 @@ export function ActMedia({
     setNotice(formatNotices(sent));
     onChanged();
   };
-  const openSource = open ? unique.find((s) => s.sourceId === open.sourceId) : undefined;
-  const viewerImages: SourceImage[] = pictures
-    .filter((p) => p.sourceId === open?.sourceId)
-    .map((p) => ({ id: p.id, fileName: p.fileName, originalName: null, mimeType: p.mimeType, view: null }));
-  const openImage = (image: (typeof pictures)[number]) =>
-    setOpen({ sourceId: image.sourceId, index: pictures.filter((p) => p.sourceId === image.sourceId).indexOf(image) });
+  const openSource = open === null ? undefined : unique.find((s) => s.sourceId === pictures[open]?.sourceId);
+  const viewerImages: SourceImage[] = pictures.map((p) => ({ id: p.id, fileName: p.fileName, originalName: null, mimeType: p.mimeType, view: null, sourceId: p.sourceId }));
 
   return (
     <div
@@ -170,7 +166,7 @@ export function ActMedia({
                   <span>{image.fileName}</span>
                 </a>
               ) : (
-                <button type="button" className="source-thumb" onClick={() => openImage(image)} title={`${image.title} — ${t("sourceImages.open")}`}>
+                <button type="button" className="source-thumb" onClick={() => setOpen(pictures.indexOf(image))} title={`${image.title} — ${t("sourceImages.open")}`}>
                   <img src={thumbUrl(image.id)} alt={t("sourceImages.alt", { title: image.title, n: pictures.indexOf(image) + 1 })} loading="lazy" />
                 </button>
               )}
@@ -247,13 +243,14 @@ export function ActMedia({
       )}
       {error && <p className="error pre">{error}</p>}
       {notice && <p className="notice pre">{notice}</p>}
-      {open && openSource && viewerImages[open.index] && (
+      {open !== null && openSource && (
         <Viewer
+          key={openSource.sourceId}
           images={viewerImages}
-          index={open.index}
+          index={open}
           title={openSource.title}
           transcription={openSource.transcription}
-          onIndex={(index) => setOpen({ ...open, index })}
+          onIndex={setOpen}
           onClose={() => setOpen(null)}
           sourceId={openSource.sourceId}
           editable={canEdit}

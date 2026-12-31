@@ -1,11 +1,13 @@
 /**
  * L'image de l'acte, à côté de la page de saisie : elle s'agrandit à la molette, à
- * deux doigts ou par les boutons, et se déplace en la faisant glisser. Son bord se
+ * deux doigts ou par les boutons, et se déplace en la faisant glisser. Entière, la
+ * faire glisser passe à la page voisine, comme les flèches posées dessus. Son bord se
  * tire pour partager l'écran autrement (la largeur est retenue sur l'appareil).
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { IconChevronLeft, IconChevronRight, IconDownload, IconExternalLink, IconFile, IconPhotoOff, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconDownload, IconExternalLink, IconFile, IconPhotoOff, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import { t } from "../i18n.ts";
+import { PageArrows, slideClass, usePageSwipe } from "../media/pages.tsx";
 import { opensAsFile } from "../sources/SourceImages.tsx";
 import { keepInside, pinch, WHOLE, zoomAt, type Point, type ZoomView } from "./zoom.ts";
 
@@ -28,6 +30,8 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, tools, ch
   const shown = images[index];
   const image = shown?.missing ? undefined : shown;
   useEffect(() => setView(WHOLE), [image?.url]);
+  const [previous, next] = [index > 0, index < images.length - 1];
+  const swipe = usePageSwipe(frame, { enabled: view.scale === 1 && Boolean(image), previous, next, onStep: (step) => onIndex(index + step) });
 
   const change = (next: (v: ZoomView) => ZoomView) =>
     setView((v) => {
@@ -56,8 +60,11 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, tools, ch
     if (fingers.current.size >= 2) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     fingers.current.set(e.pointerId, fromCenter(e.clientX, e.clientY));
+    if (fingers.current.size === 1) swipe.down(e);
+    else swipe.cancel();
   };
   const move = (e: PointerEvent) => {
+    swipe.move(e);
     const before = fingers.current.get(e.pointerId);
     if (!before) return;
     const from = [...fingers.current.values()];
@@ -67,8 +74,17 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, tools, ch
     if (to.length === 2) change((v) => pinch(v, [from[0]!, from[1]!], [to[0]!, to[1]!]));
     else change((v) => (v.scale === 1 ? v : { ...v, x: v.x + now.x - before.x, y: v.y + now.y - before.y }));
   };
-  const up = (e: PointerEvent) => void fingers.current.delete(e.pointerId);
+  const up = (e: PointerEvent) => {
+    fingers.current.delete(e.pointerId);
+    if (e.type === "pointercancel") swipe.cancel();
+    else swipe.up(e);
+  };
   const keys = (e: KeyboardEvent) => {
+    if (view.scale === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      swipe.turn(e.key === "ArrowLeft" ? -1 : 1);
+      return;
+    }
     const step = 60;
     const moves: Record<string, (v: ZoomView) => ZoomView> = {
       "+": (v) => zoomAt(v, 1.4),
@@ -92,17 +108,9 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, tools, ch
       {(image || images.length > 1) && (
         <div className="act-image-bar">
           {images.length > 1 && (
-            <>
-              <button type="button" className="icon-button" disabled={index === 0} onClick={() => onIndex(index - 1)} title={t("sourceImages.previous")} aria-label={t("sourceImages.previous")}>
-                <IconChevronLeft size={18} />
-              </button>
-              <span className="hint">
-                {index + 1}/{images.length}
-              </span>
-              <button type="button" className="icon-button" disabled={index === images.length - 1} onClick={() => onIndex(index + 1)} title={t("sourceImages.next")} aria-label={t("sourceImages.next")}>
-                <IconChevronRight size={18} />
-              </button>
-            </>
+            <span className="hint">
+              {index + 1}/{images.length}
+            </span>
           )}
           {image && !asFile && (
             <>
@@ -136,38 +144,56 @@ export function ImagePane({ images, index, onIndex, caption, onRemove, tools, ch
         </div>
       )}
       {image && caption && <p className="hint act-image-caption">{caption}</p>}
-      {image && !asFile ? (
-        <div
-          ref={frame}
-          className={`act-image-frame${view.scale > 1 ? " zoomed" : ""}`}
-          tabIndex={0}
-          role="group"
-          aria-label={t("actEntry.image")}
-          title={t("actEntry.imageHint")}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onDoubleClick={(e) => (view.scale > 1 ? setView(WHOLE) : change((v) => zoomAt(v, 2.5, fromCenter(e.clientX, e.clientY))))}
-          onKeyDown={keys}
-        >
-          <img src={image.url} alt={t("actEntry.imageAlt", { name: image.fileName })} draggable={false} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} />
-        </div>
-      ) : (
-        <div className="act-image-frame act-image-none">
-          {image ? (
-            <>
-              <IconFile size={40} aria-hidden="true" />
-              <p>{t("actEntry.asFile")}</p>
-              <a className="secondary button" href={image.url} target="_blank" rel="noopener">
-                <IconExternalLink size={16} /> {t("sourceImages.newTab")}
-              </a>
-            </>
-          ) : (
-            children
-          )}
-        </div>
-      )}
+      <div className="page-frame">
+        {image && !asFile ? (
+          <div
+            ref={frame}
+            className={`act-image-frame${view.scale > 1 ? " zoomed" : ""}`}
+            tabIndex={0}
+            role="group"
+            aria-label={t("actEntry.image")}
+            title={t("actEntry.imageHint")}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+            onDoubleClick={(e) => (view.scale > 1 ? setView(WHOLE) : change((v) => zoomAt(v, 2.5, fromCenter(e.clientX, e.clientY))))}
+            onKeyDown={keys}
+          >
+            {[-1, 0, 1].map((side) => {
+              const page = images[index + side];
+              if (!page || page.missing || opensAsFile(page.mimeType)) return null;
+              const here = side === 0;
+              return (
+                <img
+                  key={index + side}
+                  className={slideClass(side)}
+                  src={page.url}
+                  alt={here ? t("actEntry.imageAlt", { name: page.fileName }) : ""}
+                  aria-hidden={!here}
+                  draggable={false}
+                  style={here && view.scale > 1 ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` } : undefined}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <div className={`act-image-frame act-image-none${images.length > 1 ? " with-arrows" : ""}`}>
+            {image ? (
+              <>
+                <IconFile size={40} aria-hidden="true" />
+                <p>{t("actEntry.asFile")}</p>
+                <a className="secondary button" href={image.url} target="_blank" rel="noopener">
+                  <IconExternalLink size={16} /> {t("sourceImages.newTab")}
+                </a>
+              </>
+            ) : (
+              children
+            )}
+          </div>
+        )}
+        <PageArrows previous={previous} next={next} onTurn={swipe.turn} />
+      </div>
       <Divider />
     </div>
   );
