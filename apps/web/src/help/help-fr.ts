@@ -208,8 +208,9 @@ Si une source est citée par deux événements du même type pour des personnes 
 1. Choisissez **Recensement**, puis l'année, la commune et l'adresse.
 2. Une ligne par personne, dans l'ordre de la liste ; la première est le chef de ménage. Dans « Âge ou année de naissance », tapez **35 ans** ou **1866**.
 3. Le chef et sa famille auront une fiche ; un domestique ou un pensionnaire est gardé par son nom, dans ce foyer. Chaque ligne peut être changée.
-4. **Le même foyer au recensement précédent** : choisissez-le pour voir les arrivées et les départs. Une raison n'est donnée que si l'arbre la connaît.
-5. **Vérifier avant d'enregistrer** propose les liens de parenté, cases vides : seuls ceux que vous cochez sont créés.
+4. **Arbre du foyer** : chacun à sa place, au-dessus des lignes. Vert ✓ : fiche choisie ; orange ? : à confirmer ; + en tirets : sans fiche ; gris : dans l'arbre mais pas dans la liste. Un lien en pointillés n'est donné que par la liste. Cliquez sur une personne pour aller à sa ligne. **Famille proche**, sous chaque fiche proposée, aide à reconnaître la bonne. Ces arbres ne relient personne.
+5. **Le même foyer au recensement précédent** : choisissez-le pour voir les arrivées et les départs. Une raison n'est donnée que si l'arbre la connaît.
+6. **Vérifier avant d'enregistrer** propose les liens de parenté, cases vides : seuls ceux que vous cochez sont créés.
 
 - **Le foyer continue sur la page suivante** : cliquez sur **Ajouter la page suivante** au-dessus de l'image. Les images sont rangées ensemble, dans l'ordre. Quand l'IA annonce plusieurs pages, elles s'affichent d'elles-mêmes si Stemma84 les trouve ; sinon, il dit laquelle manque.
 - Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.

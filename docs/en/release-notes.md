@@ -6,6 +6,16 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.51.0
+
+- **Census, household tree**: while you check a census, a small tree at the top of the page shows the whole household. You see at a glance who has a chosen record, who is still to confirm, who is not in the tree, and who the tree knows but the list does not name. Clicking a person takes you to their line. A link given only by the list is dotted.
+- **Census, close family**: each suggested record shows their parents, siblings, spouses and children; those also in the list are ticked. Useful to tell apart two people of the same name.
+
+## 0.50.2
+
+- **Tree**: the buttons at the top right are aligned, at the same height.
+- **Settings**: in the tables (accounts, share links, AI access, synchronisation, trees), the lines between rows are aligned across the full width again.
+
 ## 0.50.1
 
 - **Whole tree view**: clicking a person now places them in the middle of the screen, without changing the zoom. The **Centre on another person** and **Main person** buttons move the view too.

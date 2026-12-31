@@ -237,6 +237,22 @@ describe("retrouver et comparer", () => {
     expect((await preview(census({ date: "1901" }))).lookalikes.map((l: Any) => l.key)).toContain("a");
   });
 
+  it("donne la famille proche des fiches choisies et proposées", async () => {
+    const { louis } = await two();
+    const entry = census({ date: "1901" });
+    const names = (s: Any, ids: string[]) => ids.map((id) => s.kin.people[id].given);
+    // Louis est seulement proposé, puis choisi : ses liens sont ceux de l'arbre dans les deux cas.
+    for (const chosen of [false, true]) {
+      if (chosen) entry.members[0].personId = louis;
+      const s = (await owner.request("POST", "/api/census/suggest", entry)).json as Any;
+      const family = s.kin.families.find((f: Any) => f.partners.includes(louis) && f.children.length > 0);
+      expect(names(s, family.partners).sort()).toEqual(["Louis", "Marie"]);
+      expect(names(s, family.children)).toContain("Jules");
+      expect(s.kin.people[family.children[0]].death).toBe(1894);
+    }
+    expect(((await owner.request("POST", "/api/census/suggest", { members: [] })).json as Any).kin).toEqual({ people: {}, families: [] });
+  });
+
   it("dit quels recensements manquent", async () => {
     const { jules } = await two();
     const r = (await owner.request("GET", `/api/census/missing?personId=${jules}`)).json as Any;

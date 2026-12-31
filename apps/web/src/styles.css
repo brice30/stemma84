@@ -609,6 +609,8 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .tree-steps button { display: inline-flex; align-items: center; gap: 6px; }
 .tree-toolbar > *, .tree-actions { min-width: 0; max-width: 100%; }
 .tree-modes { flex-wrap: wrap; max-width: 100%; }
+/* Même hauteur que les boutons voisins, au lieu de rester collé en haut de la ligne. */
+.tree-actions .tree-modes { align-self: stretch; }
 .tree-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tree-actions > button { display: inline-flex; align-items: center; gap: 6px; }
 .tree-generations { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 0.9rem; margin: 0; }
@@ -1034,6 +1036,9 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 .place-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
 .place-events li { display: flex; gap: 8px; align-items: baseline; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Dans un tableau, la cellule reste une cellule : en flex, son trait du bas ne suit plus la hauteur de la ligne. */
+td.row-actions { display: table-cell; }
+td.row-actions > * { margin: 2px 8px 2px 0; }
 /* Choix de la langue sous les écrans de connexion */
 .auth-version { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-muted); text-align: center; }
 .language-links { margin-top: 12px; font-size: 0.9rem; color: var(--text-muted); text-align: center; }
@@ -1107,7 +1112,8 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
 /* Réglages → Comptes et partage */
 .accounts-table { margin-bottom: 12px; }
 .accounts-table th { text-align: left; font-weight: 500; color: var(--text-muted); padding: 4px 8px; }
-.accounts-table .row-actions { justify-content: flex-end; }
+.accounts-table td.row-actions { text-align: right; }
+.accounts-table td.row-actions > * { margin: 2px 0 2px 8px; }
 .row-muted td { color: var(--text-muted); }
 .role-choice { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
 .role-choice legend { margin-bottom: 4px; }
@@ -2015,6 +2021,41 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .household > .add-button { align-self: flex-start; margin: 0; }
 .household-lines { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .household-line { gap: 8px; padding: 10px 12px; }
+.household-line:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Petits arbres de la vérification d'un recensement (HouseholdTree.tsx). */
+.household-tree { padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-muted); }
+.household-tree[open] { padding-bottom: 10px; }
+.household-tree > summary { padding: 9px 0; cursor: pointer; font-weight: 600; }
+.household-tree > summary .hint { margin-left: 12px; font-weight: 400; white-space: pre; }
+.hh-parents { margin-bottom: 12px; }
+.hh-of { font-size: 0.75rem; color: var(--text-muted); align-self: center; }
+.hh-slot, .hh-child, .hh-spouse { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.hh-bond { display: inline-block; flex: none; width: 18px; border-top: 2px solid var(--text-muted); vertical-align: middle; }
+.hh-bond.list-only { border-top-style: dotted; }
+.hh-spouse .hh-bond { margin-right: 6px; }
+.hh-children { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 0; max-width: 100%; margin-top: 8px; }
+/* Chaque enfant porte son bout de barre : sur deux lignes, ceux du bas ne pendent pas à ceux du haut. */
+.hh-child { flex-direction: column; box-sizing: border-box; padding: 0 3px; border-top: 1px solid var(--text-muted); }
+.hh-child::before { content: ""; height: 10px; border-left: 2px solid var(--text-muted); }
+.hh-child.list-only::before { border-left-style: dotted; }
+.hh-sign { font-weight: 700; margin-right: 4px; }
+.hh-box.found { border-color: var(--accent); background: var(--accent-soft); }
+.hh-box.confirm { border-color: var(--warn); background: var(--warn-soft); }
+.hh-box.new { border-style: dashed; border-color: var(--text-muted); }
+.hh-box.absent { border-color: color-mix(in srgb, var(--text-muted) 55%, transparent); background: none; color: var(--text-muted); }
+.hh-key.absent { border-color: var(--text-muted); }
+.hh-box.found .hh-sign { color: var(--accent-text); }
+.hh-box.confirm .hh-sign { color: var(--warn); }
+.hh-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: 0.8rem; }
+.hh-key { display: inline-block; min-width: 16px; line-height: 16px; text-align: center; font-weight: 700; border: 1px solid var(--border); border-radius: 4px; vertical-align: 1px; height: 16px; }
+.hh-key.found { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.hh-key.confirm { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.hh-key.new { border-style: dashed; border-color: var(--text-muted); }
+.act-candidates li:has(> .candidate-kin) { flex-wrap: wrap; }
+.candidate-kin { flex: 0 0 100%; box-sizing: border-box; min-width: 0; max-width: 100%; padding: 0 10px; border-radius: var(--radius); background: var(--surface-muted); }
+.candidate-kin[open] { padding-bottom: 8px; }
+.candidate-kin > summary { padding: 5px 0; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.hh-listed { margin-left: 8px; color: var(--accent-text); }
 .household-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
 .household-fields label { font-size: 0.88rem; min-width: 0; }
 .household-fields input, .household-fields select { width: 100%; box-sizing: border-box; min-width: 0; }

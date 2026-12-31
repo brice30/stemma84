@@ -8,6 +8,16 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.51.0
+
+- **Recensement, arbre du foyer** : pendant la vérification, un petit arbre en haut de la page montre tout le foyer. On voit d'un coup d'œil qui a une fiche choisie, qui reste à confirmer, qui n'est pas dans l'arbre, et qui l'arbre connaît sans que la liste le nomme. Un clic sur une personne mène à sa ligne. Un lien donné seulement par la liste est en pointillés.
+- **Recensement, famille proche** : chaque fiche proposée montre ses parents, ses frères et sœurs, ses conjoints et ses enfants ; ceux qui sont aussi dans la liste sont cochés. Pratique pour départager deux homonymes.
+
+## 0.50.2
+
+- **Arbre** : les boutons en haut à droite sont alignés, à la même hauteur.
+- **Réglages** : dans les tableaux (comptes, liens de partage, accès de l'IA, synchronisation, arbres), les traits entre les lignes sont de nouveau alignés sur toute la largeur.
+
 ## 0.50.1
 
 - **Affichage complet de l'arbre** : un clic sur une personne la place maintenant au milieu de l'écran, sans changer le zoom. Les boutons **Centrer sur une autre personne** et **Individu principal** déplacent aussi la vue.

@@ -29,6 +29,7 @@ import { ImagePane, type PaneImage } from "./ImagePane.tsx";
 import { canAddPage, emptyPage, pagesToSend, pageView, spanOf, viewOfPages, type ActPage } from "./pages.ts";
 import { emptyMember, isMemberFilled, nextMemberKey, proposedMembers, type MemberForm } from "./household.ts";
 import { HouseholdTable } from "./HouseholdTable.tsx";
+import { NO_KIN, type CloseKin } from "./householdTree.ts";
 import { PreviousHousehold, type PreviousOption } from "./PreviousHousehold.tsx";
 import { PersonCard, type Candidate } from "./PersonCard.tsx";
 import { ImportPicker } from "../media/ImportPicker.tsx";
@@ -185,6 +186,8 @@ export function ActEntryScreen({
   const [saved, setSaved] = useState<{ personId: string | null; sourceId: string; revisionId: string | null; importFileKept?: boolean } | null>(null);
   const [undone, setUndone] = useState(false);
   const [suggestions, setSuggestions] = useState<Record<string, Candidate[]>>({});
+  /** Recensement : la famille proche des fiches choisies et proposées. */
+  const [kin, setKin] = useState<CloseKin>(NO_KIN);
   const places = usePlaces();
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -449,10 +452,11 @@ export function ActEntryScreen({
     if (!ready || step !== "form") return;
     let current = true;
     const timer = setTimeout(() => {
-      api<{ suggestions: Record<string, Candidate[]>; previous?: PreviousOption[] }>("POST", `${route}/suggest`, JSON.parse(asked)).then(
+      api<{ suggestions: Record<string, Candidate[]>; previous?: PreviousOption[]; kin?: CloseKin }>("POST", `${route}/suggest`, JSON.parse(asked)).then(
         (r) => {
           if (!current) return;
           setSuggestions(r.suggestions);
+          setKin(r.kin ?? NO_KIN);
           setPrevious(r.previous ?? []);
         },
         () => undefined,
@@ -878,6 +882,8 @@ export function ActEntryScreen({
                   <HouseholdTable
                     members={form.household}
                     suggestions={suggestions}
+                    kin={kin}
+                    year={Number(/\d{4}/.exec(form.date)?.[0]) || null}
                     onChange={setMember}
                     onAdd={() => update((f) => ({ ...f, household: [...f.household, emptyMember(nextMemberKey(f.household))] }))}
                     onRemove={(key) => update((f) => ({ ...f, household: f.household.filter((m) => m.key !== key) }))}

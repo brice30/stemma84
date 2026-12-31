@@ -9,7 +9,8 @@
  *   GET  /proposal/:id      un foyer proposé par l'IA, pour ouvrir la page préremplie ; pages :
  *                           ses images, déjà dans l'arbre, dans le dossier d'import, à
  *                           télécharger ou manquantes (census/pages.ts)
- *   POST /suggest           personnes ressemblantes par ligne, et foyers précédents possibles
+ *   POST /suggest           personnes ressemblantes par ligne, leur famille proche (acts/close-kin.ts), et
+ *                           foyers précédents possibles
  *   POST /preview           ce qui serait créé ou modifié, les liens à cocher, la comparaison
  *   POST /        {…saisie, fingerprint, file? | images?, proposalId?}   enregistre tout, en une révision
  *
@@ -28,6 +29,7 @@ import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
 import { applyHousehold, householdSummary, readHousehold, readMember, type HouseholdEntry } from "../acts/household.ts";
 import { RepeatedEntries } from "../acts/repeated.ts";
+import { closeKin } from "../acts/close-kin.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewHousehold } from "../acts/preview.ts";
 import { compareHouseholds, householdOf, HOUSEHOLD_SORTS, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, sortHouseholds, type Household, type Member } from "../census/households.ts";
@@ -187,7 +189,8 @@ export const censusRoutes =
         const previous = Number.isNaN(year)
           ? []
           : previousCandidates(readHouseholds(db), { date: date!, year, placeId: text(place.placeId, 100), placeName: text(place.placeName, 200), placeDetail: text(place.placeDetail, 200), members });
-        return { suggestions, previous };
+        const kin = closeKin(db, [...named.map((n) => n.personId).filter((id): id is string => id !== null), ...Object.values(suggestions).flatMap((list) => list.map((c) => c.id))]);
+        return { suggestions, previous, kin };
       } catch (error) {
         return refuse(reply, error);
       }

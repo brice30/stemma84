@@ -33,7 +33,7 @@ const reasonText = (r: Reason) => t(`actEntry.reason.${r.code}` as TextKey, { ye
 const years = (c: Candidate) => (c.birthYear || c.deathYear ? ` (${c.birthYear ?? "?"} – ${c.deathYear ?? "?"})` : "");
 
 /** Une fiche ressemblante : qui, et pourquoi elle est proposée. */
-export function CandidateLine({ candidate: c, onPick }: { candidate: Candidate; onPick: () => void }) {
+export function CandidateLine({ candidate: c, onPick, children }: { candidate: Candidate; onPick: () => void; /** Sous la fiche : sa famille proche. */ children?: ReactNode }) {
   return (
     <li>
       <span className="act-candidate-text">
@@ -52,6 +52,7 @@ export function CandidateLine({ candidate: c, onPick }: { candidate: Candidate; 
       <button type="button" className="secondary" onClick={onPick}>
         <IconUserCheck size={16} /> {t("actEntry.pick")}
       </button>
+      {children}
     </li>
   );
 }
