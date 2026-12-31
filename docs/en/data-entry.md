@@ -491,7 +491,7 @@ Same page and same rules as for [a record](#entering-a-record-beside-its-image):
 
 ![A household beside the census page](../images/en/recensement.webp)
 
-The **Censuses** menu gathers the households already in the tree (search by name, town, address or year; a click unfolds the household) and those still to be entered: their record is filed, but not yet their household.
+The **Censuses** menu gathers the households already in the tree (search by name, town or address, filters by town and year, sorting by town, year or name of the head of household; a click unfolds the household) and those still to be entered: their record is filed, but not yet their household.
 
 ### Filling in the household
 
@@ -652,12 +652,13 @@ This is the person whose ancestors are counted (Sosa 1), usually yourself. The o
 
 The **Home** screen, opened when you sign in, sums up the tree:
 
-- **tiles**: people (including those added in the last 30 days, and split by sex), ancestors of the main person (today and a month ago), events (including unions, see below), sources (including those without image, transcription or note), places (share placed on the map), media used or not, open research and corrections, state of the last backup (owner only). The **Details** link opens the matching screen;
+- **tiles**: people (including those added in the last 30 days, and split by sex), ancestors of the main person (today and a month ago), events (including unions, see below), sources (including those without image, transcription or note), places (share placed on the map), media used or not, censuses (households, people recorded, households to enter), open research and corrections, state of the last backup (owner only). The **Details** link opens the matching screen;
 - **births and deaths by quarter-century**, as bars, with the figures on hover and a table that unfolds;
 - **ancestors by generation**: possible places, places found and distinct people; the gap between found and distinct is the **pedigree collapse**, given by generation and in total (1 − distinct ÷ found);
 - **related couples**: the relationship, degrees, common ancestors and consanguinity, sorted by degree, period or place; **crossings between branches**: each one's relationship with the main person;
 - **multiple births**: number and share of deliveries, sexes, paternal or maternal branch, survival at 1 year when the death is known, families with several, and distribution by half-century;
 - **sourced records by generation** of direct ancestors;
+- **censuses by year**: households and people recorded (those with a record in the tree), ancestors of the main person found, and those **to find**. An ancestor is to be found in a French census if already born and not yet dead; without a known death, up to 90 years old, and without a known birth, not at all. The number of households opens the **Censuses** screen on that year, the others the list of people. Not every list was kept, and an ancestor may have lived outside France: 100% is not always possible;
 - **average age at first union**, men and women, by half-century;
 - **age gap between spouses**, by half-century of the union (the couple's earliest): by how many years the man is older on average (negative: the woman), and the share of couples where one or the other is the elder. **Unions**: each couple counts once. A marriage, a civil partnership (PACS) or an unmarried couple counts even without a source; any other couple event counts if it is **dated and sourced**, whatever its type or label, except a divorce, a separation or an annulment;
 - **large families**: the ten couples with the most known children, from five up, with the years of the first and last births (failing that, baptisms). The number of children opens their list, from first-born to last. Foster children do not count, and half-siblings count with their own couple. Within a chosen period, a family counts by its first birth;
@@ -676,7 +677,7 @@ The **Home** screen, opened when you sign in, sums up the tree:
 
 The cross next to the list's title returns to everyone; the **Back** button returns to the dashboard.
 
-**Period**: the two years at the top right limit what is dated to that period: number of events, births and deaths, age at first union, age gap between spouses (year of the union), ancestors' origins (year of birth) and most frequent towns. What is not dated is then not counted; the People, Sources, Places and Media tiles stay on the whole tree. The cross clears the period.
+**Period**: the two years at the top right limit what is dated to that period: number of events, births and deaths, age at first union, age gap between spouses (year of the union), censuses, ancestors' origins (year of birth) and most frequent towns. What is not dated is then not counted; the People, Sources, Places and Media tiles stay on the whole tree. The cross clears the period.
 
 **Customise**: each tile and table gets arrows to move it and a cross to remove it; the **Add a block…** list puts back a removed block, **Default layout** returns to the original order. The layout and the period are kept in the browser (each person their own, on each device).
 

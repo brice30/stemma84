@@ -1,6 +1,6 @@
 /**
  * Écran « Recensements » : les foyers déjà dans l'arbre (saisis d'un bloc ou fiche par
- * fiche), que l'on cherche par nom, commune ou année et que l'on déplie, et les
+ * fiche), que l'on cherche, filtre par commune ou année, trie et déplie, et les
  * recensements dont l'acte est rangé mais dont le foyer reste à saisir.
  */
 import { useEffect, useState } from "react";
@@ -13,15 +13,24 @@ import { HouseholdView, whereText } from "../acts/HouseholdView.tsx";
 interface Listed {
   total: number;
   years: number[];
+  /** « none » : foyers sans commune. */
+  communes: { id: string; name: string | null; count: number }[];
   households: { key: string; date: string; place: string | null; placeDetail: string | null; sourceId: string | null; members: string[]; hidden: number }[];
   toEnter: { sourceId: string; title: string; callNumber: string | null; view: string | null; date: string | null; images: number }[];
 }
 
-export function CensusScreen({ canEnter, onOpenPerson, onOpenSource, onEnter, onOpenProposals }: { /** Saisir et relire les propositions : éditeurs de tout l'arbre. */ canEnter: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onEnter: (sourceId?: string) => void; onOpenProposals: () => void }) {
+const SORTS = ["commune", "year", "recent", "name"] as const;
+type Sort = (typeof SORTS)[number];
+const SORT_KEY = "stemma84.census.sort";
+const readSort = (): Sort => SORTS.find((s) => s === localStorage.getItem(SORT_KEY)) ?? "commune";
+
+export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenSource, onEnter, onOpenProposals }: { /** Année choisie depuis le tableau de bord. */ initialYear?: string; /** Saisir et relire les propositions : éditeurs de tout l'arbre. */ canEnter: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onEnter: (sourceId?: string) => void; onOpenProposals: () => void }) {
   const [data, setData] = useState<Listed | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [year, setYear] = useState("");
+  const [year, setYear] = useState(initialYear);
+  const [placeId, setPlaceId] = useState("");
+  const [sort, setSort] = useState(readSort);
   const [open, setOpen] = useState<string | null>(null);
   const [proposed, setProposed] = useState(0);
 
@@ -29,7 +38,7 @@ export function CensusScreen({ canEnter, onOpenPerson, onOpenSource, onEnter, on
     let current = true;
     const timer = setTimeout(
       () =>
-        api<Listed>("GET", `/api/census?q=${encodeURIComponent(query)}&year=${year}`).then(
+        api<Listed>("GET", `/api/census?q=${encodeURIComponent(query)}&year=${year}&placeId=${encodeURIComponent(placeId)}&sort=${sort}`).then(
           (d) => {
             if (!current) return;
             setData(d);
@@ -43,7 +52,7 @@ export function CensusScreen({ canEnter, onOpenPerson, onOpenSource, onEnter, on
       current = false;
       clearTimeout(timer);
     };
-  }, [query, year]);
+  }, [query, year, placeId, sort]);
   useEffect(() => {
     if (canEnter) api<{ operation: string }[]>("GET", "/api/proposals?status=pending").then((l) => setProposed(l.filter((p) => p.operation === "enter_census").length), () => undefined);
   }, [canEnter]);
@@ -105,6 +114,14 @@ export function CensusScreen({ canEnter, onOpenPerson, onOpenSource, onEnter, on
             <IconSearch size={16} aria-hidden="true" />
             <input type="search" value={query} placeholder={t("censusList.search")} aria-label={t("censusList.search")} onChange={(e) => setQuery(e.target.value)} />
           </label>
+          <select value={placeId} aria-label={t("censusList.commune")} onChange={(e) => setPlaceId(e.target.value)}>
+            <option value="">{t("censusList.allCommunes")}</option>
+            {data.communes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name ?? t("censusList.noCommune")} ({c.count})
+              </option>
+            ))}
+          </select>
           <select value={year} aria-label={t("censusList.year")} onChange={(e) => setYear(e.target.value)}>
             <option value="">{t("censusList.allYears")}</option>
             {data.years.map((y) => (
@@ -113,11 +130,42 @@ export function CensusScreen({ canEnter, onOpenPerson, onOpenSource, onEnter, on
               </option>
             ))}
           </select>
+          <label className="census-sort">
+            {t("censusList.sort")}
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as Sort);
+                localStorage.setItem(SORT_KEY, e.target.value);
+              }}
+            >
+              {SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {t(`censusList.sort.${s}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(query || year || placeId) && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setQuery("");
+                setYear("");
+                setPlaceId("");
+              }}
+            >
+              {t("censusList.clear")}
+            </button>
+          )}
         </div>
-        {data.households.length === 0 && <p className="hint">{t(query || year ? "censusList.notFound" : "censusList.empty")}</p>}
+        {data.households.length === 0 && <p className="hint">{t(query || year || placeId ? "censusList.notFound" : "censusList.empty")}</p>}
         <ul className="plain-list census-list">
-          {data.households.map((h) => (
+          {data.households.map((h, i) => (
             <li key={h.key}>
+              {/* Rangés par commune : son nom en tête de ses foyers. */}
+              {sort === "commune" && (i === 0 || data.households[i - 1]!.place !== h.place) && <h3 className="census-commune">{h.place ?? t("censusList.noCommune")}</h3>}
               <div className="census-row">
                 <button type="button" className="census-toggle" aria-expanded={open === h.key} onClick={() => setOpen(open === h.key ? null : h.key)}>
                   {open === h.key ? <IconChevronDown size={16} aria-hidden="true" /> : <IconChevronRight size={16} aria-hidden="true" />}

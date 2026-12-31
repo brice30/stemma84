@@ -1,8 +1,9 @@
 /**
  * Recensements par foyer, sous /api/census.
  *
- *   GET  /?q=&commune=&year=&personId=   les foyers recensés, saisis ici ou fiche par fiche,
- *                           et les recensements de l'arbre dont le foyer reste à saisir
+ *   GET  /?q=&commune=&placeId=&year=&personId=&sort=   les foyers recensés, saisis ici ou fiche par fiche,
+ *                           et les recensements de l'arbre dont le foyer reste à saisir ;
+ *                           placeId : une commune exacte (« none » : sans commune) ; sort : HOUSEHOLD_SORTS
  *   GET  /missing?personId= recensements où cette personne devait figurer, absents de l'arbre
  *   GET  /household?key=    un foyer, comparé au recensement précédent choisi
  *   GET  /proposal/:id      un foyer proposé par l'IA, pour ouvrir la page préremplie ; pages :
@@ -29,7 +30,7 @@ import { applyHousehold, householdSummary, readHousehold, readMember, type House
 import { RepeatedEntries } from "../acts/repeated.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewHousehold } from "../acts/preview.ts";
-import { compareHouseholds, householdOf, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, type Household, type Member } from "../census/households.ts";
+import { compareHouseholds, householdOf, HOUSEHOLD_SORTS, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, sortHouseholds, type Household, type Member } from "../census/households.ts";
 import { readerDatabase, SHOWS_NOTHING_MORE } from "../privacy/reader-view.ts";
 import { currentRevisionId, exists } from "../tree/write.ts";
 import { Changed, placeLabel, readUpload, refuse, storeImage, UPLOAD_LIMIT } from "./act-entry.ts";
@@ -139,11 +140,25 @@ export const censusRoutes =
       return { ...h, comparison: before ? compareHouseholds(db, list, before, h) : null };
     };
 
-    app.get<{ Querystring: { q?: string; commune?: string; year?: string; personId?: string } }>("/", async (request) => {
+    app.get<{ Querystring: { q?: string; commune?: string; placeId?: string; year?: string; personId?: string; sort?: string } }>("/", async (request) => {
       const db = treeOf(request);
-      const { q, commune, year, personId } = request.query;
+      const { q, commune, placeId, year, personId } = request.query;
       const list = readHouseholds(db);
-      const found = searchHouseholds(list, { text: q, commune, year: Number(year) || undefined, personId });
+      const inPlace = (h: Household) => !placeId || (h.placeId ?? "none") === placeId;
+      const inYear = (h: Household) => !Number(year) || h.year === Number(year);
+      const sort = HOUSEHOLD_SORTS.find((s) => s === request.query.sort) ?? "year";
+      const found = sortHouseholds(searchHouseholds(list, { text: q, commune, year: Number(year) || undefined, personId }).filter(inPlace), sort);
+      /** Les communes de l'année choisie, avec leur nombre de foyers. */
+      const communes = () => {
+        const places = new Map<string, { id: string; name: string | null; count: number }>();
+        for (const h of list.filter(inYear)) {
+          const id = h.placeId ?? "none";
+          const p = places.get(id) ?? { id, name: h.place, count: 0 };
+          p.count++;
+          places.set(id, p);
+        }
+        return [...places.values()].sort((a, b) => Number(a.name === null) - Number(b.name === null) || (a.name ?? "").localeCompare(b.name ?? "", "fr"));
+      };
       const toEnter = db
         .prepare(
           `SELECT s.id, s.title, s.call_number, s.view, s.document_date_gedcom AS date, (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images
@@ -153,8 +168,8 @@ export const censusRoutes =
         .all() as Row[];
       return {
         total: found.length,
-        // Pour le filtre de l'écran Recensements ; l'IA n'en a pas l'usage.
-        ...(request.tokenScope ? {} : { years: [...new Set(list.map((h) => h.year))].sort((a, b) => a - b) }),
+        // Pour les filtres de l'écran Recensements, chacun réduit par l'autre : jamais de choix vide. L'IA n'en a pas l'usage.
+        ...(request.tokenScope ? {} : { years: [...new Set(list.filter(inPlace).map((h) => h.year))].sort((a, b) => a - b), communes: communes() }),
         households: found.slice(0, MAX_LISTED).map((h) => ({ key: h.key, date: h.date, year: h.year, place: h.place, placeDetail: h.placeDetail, sourceId: h.sourceId, sourceTitle: h.sourceTitle, members: h.members.map(memberName), hidden: h.hidden })),
         toEnter: toEnter.map((s) => ({ sourceId: String(s.id), title: String(s.title), callNumber: s.call_number, view: s.view, date: s.date, images: Number(s.images) })),
       };

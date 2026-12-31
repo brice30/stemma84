@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.49.2
+
+- **Dashboard: censuses**. A tile gives the number of households, of people recorded and of households to enter.
+- **Censuses by year**: for each census, the households, the people, your ancestors found and those still **to find**. Click a number to open the households or people concerned.
+- **Censuses page: filters and sorting**. Filter by town and by year; sort by town (the default), by year or by name of the head of household.
+- If you have customised your dashboard, the two blocks come at the end.
+
 ## 0.49.1
 
 - **Censuses of Saône-et-Loire (AD71)**: images in the import folder are now suggested. On a microfilm (`6MI007_0210_D.JPG`), the file counts the views of the whole reel and the website those of the commune: Stemma84 suggests the images of the same reel, to look at before choosing. For a name without a call number (`AD071_39_1921_0149.JPG`), it uses the department and the year.

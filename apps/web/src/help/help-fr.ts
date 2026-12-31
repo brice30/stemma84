@@ -12,7 +12,7 @@ export const helpFr = {
   "help.dashboard.body": `L'accueil résume votre arbre : combien de personnes, d'ancêtres, de sources, ce qui reste à faire, et des graphiques pour voir d'où vient votre famille.
 
 ## Lire le tableau de bord
-- Chaque **tuile** donne un chiffre clé (individus, ancêtres, sources, lieux, médias, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
+- Chaque **tuile** donne un chiffre clé (individus, ancêtres, sources, lieux, médias, recensements, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
 - Les **tableaux** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
 - Ce qui est **souligné en pointillés**, les lignes des classements et les barres du graphique se cliquent : un prénom, une génération, des jumeaux… ouvrent la **liste des personnes concernées**, avec sous chaque nom ce qui l'a fait retenir. Une commune ouvre sa fiche dans Lieux. **Précédent** revient au tableau de bord.
 - La tuile **Ancêtres** compte les ancêtres de l'**individu principal** (vous, en général). Le bouton **Changer d'individu principal…** permet de le choisir.
@@ -21,10 +21,11 @@ export const helpFr = {
 - **Couples apparentés** : les conjoints qui ont un ancêtre commun, à trier par degré, période ou lieu. **Croisements entre branches** : deux de vos parents par le sang qui se sont unis sans être parents entre eux, par exemple un oncle paternel et une cousine maternelle.
 - **Naissances multiples** : jumeaux, triplés…, leur part dans les accouchements, les sexes, les périodes, les branches et la survie à un an.
 - **Grandes fratries** : les dix couples qui ont le plus d'enfants connus (cinq au moins). Cliquez sur le nombre pour voir les enfants, sur un nom pour ouvrir la fiche d'un parent.
+- **Recensements par année** : les foyers et les personnes recensés, puis vos ancêtres trouvés et ceux **à chercher** (en vie cette année-là, mais absents). Cliquez sur le nombre pour savoir qui chercher. Une liste peut manquer aux archives, et un ancêtre avoir vécu hors de France.
 
 ## Limiter à une période
 1. En haut à droite, tapez la première et la dernière année (par exemple 1700 et 1850).
-2. Les chiffres datés (événements, naissances et décès, mariages, origine des ancêtres) ne comptent plus que cette période.
+2. Les chiffres datés (événements, naissances et décès, mariages, recensements, origine des ancêtres) ne comptent plus que cette période.
 3. La croix efface la période.
 
 ## Personnaliser la page
@@ -341,7 +342,9 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
   "help.census.title": "Les recensements",
   "help.census.body": `Tous les foyers recensés de votre arbre, qu'ils aient été saisis d'un bloc ou fiche par fiche.
 
-- **Chercher** : tapez un nom, une commune ou une adresse, ou choisissez une année.
+- **Chercher** : tapez un nom, une commune ou une adresse.
+- **Filtrer** : choisissez une commune, une année, ou les deux. Le nombre de foyers est écrit à côté de chaque commune. **Effacer les filtres** remontre tout.
+- **Trier par** commune (les foyers sont alors réunis sous son nom), année ou nom du chef de foyer. Votre choix est gardé sur cet appareil.
 - Cliquez sur un foyer pour voir ses membres, et ce qui a changé depuis le recensement précédent quand vous l'avez choisi. Un nom souligné ouvre la fiche.
 - **Foyers à saisir** : le recensement est rangé dans les sources, mais pas encore le foyer. **Saisir le foyer** ouvre la page à remplir à côté de l'image.
 - **Saisir un recensement** part d'une page vide : déposez ou collez l'image.

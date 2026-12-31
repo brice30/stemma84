@@ -277,6 +277,26 @@ export function searchHouseholds(list: Household[], q: { text?: string; commune?
   });
 }
 
+export const HOUSEHOLD_SORTS = ["year", "recent", "commune", "name"] as const;
+export type HouseholdSort = (typeof HOUSEHOLD_SORTS)[number];
+
+/** Range les foyers ; à égalité, du plus ancien au plus récent. Sans commune ou sans nom : à la fin. */
+export function sortHouseholds(list: Household[], sort: HouseholdSort): Household[] {
+  // Le chef est écrit en premier ; s'il est masqué ou sans nom, le premier nom connu.
+  const name = (h: Household) => {
+    const m = h.members.find((x) => x.surname);
+    return m ? `${m.surname} ${m.given ?? ""}` : null;
+  };
+  const order = (a: string | null, b: string | null) => Number(a === null) - Number(b === null) || (a ?? "").localeCompare(b ?? "", "fr", { sensitivity: "base", numeric: true });
+  const by: Record<HouseholdSort, (a: Household, b: Household) => number> = {
+    year: () => 0,
+    recent: (a, b) => b.year - a.year,
+    commune: (a, b) => order(a.place, b.place),
+    name: (a, b) => order(name(a), name(b)),
+  };
+  return [...list].sort((a, b) => by[sort](a, b) || a.year - b.year);
+}
+
 export interface MissingCensus {
   year: number;
   age: number;
@@ -286,13 +306,17 @@ export interface MissingCensus {
   near: { place: string; placeDetail: string | null; date: string } | null;
 }
 
+/** Années de naissance et de mort, d'après les événements d'une fiche (type, date_gedcom). */
+export function lifeYears(events: Row[]): { birth: number | null; death: number | null } {
+  const year = (types: readonly string[]) => yearOfDate(str(events.find((r) => types.includes(String(r.type)))?.date_gedcom));
+  return { birth: year(BIRTH), death: year(DEATH) };
+}
+/** Recensements français du vivant de quelqu'un ; sans décès connu, jusqu'à 90 ans. */
+export const expectedCensusYears = (birth: number, death: number | null) => FRENCH_CENSUS_YEARS.filter((y) => y > birth && y <= (death ?? birth + 90));
+
 /** Recensements français où une personne devait figurer, et que l'arbre n'a pas. Null : naissance inconnue. */
 export function missingCensuses(db: DatabaseSync, personId: string): MissingCensus[] | null {
-  const life = (id: string) => {
-    const rows = db.prepare("SELECT type, date_gedcom FROM events WHERE person_id = ? AND deleted_at IS NULL AND date_gedcom IS NOT NULL").all(id) as Row[];
-    const year = (types: readonly string[]) => yearOfDate(str(rows.find((r) => types.includes(String(r.type)))?.date_gedcom));
-    return { birth: year(BIRTH), death: year(DEATH) };
-  };
+  const life = (id: string) => lifeYears(db.prepare("SELECT type, date_gedcom FROM events WHERE person_id = ? AND deleted_at IS NULL AND date_gedcom IS NOT NULL").all(id) as Row[]);
   const { birth, death } = life(personId);
   if (birth === null) return null;
   const known = new Set(
@@ -319,7 +343,7 @@ export function missingCensuses(db: DatabaseSync, personId: string): MissingCens
       )
       .all(personId) as Row[]
   ).map((p) => ({ name: memberName({ given: str(p.given), surname: str(p.surname) }), ...life(String(p.id)) }));
-  return FRENCH_CENSUS_YEARS.filter((y) => y > birth && y <= (death ?? birth + 90) && !known.has(y)).map((year) => {
+  return expectedCensusYears(birth, death).filter((y) => !known.has(y)).map((year) => {
     const home = homes.filter((h) => yearOfSort(h.date_sort) <= year).at(-1) ?? homes[0];
     return {
       year,

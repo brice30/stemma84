@@ -216,7 +216,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.sources":
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.census":
-        return <CensusScreen key={treeVersion} canEnter={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} onEnter={(sourceId) => go({ screen: "nav.actEntry", sourceId, census: true, entry: Date.now() })} onOpenProposals={() => openScreen("nav.proposals")} />;
+        return <CensusScreen key={`${treeVersion}-${view.filter ?? ""}`} initialYear={view.filter} canEnter={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} onEnter={(sourceId) => go({ screen: "nav.actEntry", sourceId, census: true, entry: Date.now() })} onOpenProposals={() => openScreen("nav.proposals")} />;
       case "nav.actEntry":
         if (!canEditAll) return null;
         return (

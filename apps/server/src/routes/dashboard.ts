@@ -11,7 +11,7 @@
  * `from` et `to` (années, facultatives) limitent à une période ce qui est daté :
  * nombre d'événements, naissances et décès par période, âge à la première union,
  * écart d'âge entre conjoints (année de l'union), grandes fratries (première
- * naissance connue), origine des ancêtres (année de
+ * naissance connue), foyers recensés, origine des ancêtres (année de
  * naissance) et communes les plus présentes. Sans dates, rien n'est compté dans
  * une période choisie. Les tuiles de synthèse (individus, sources…) restent
  * sur tout l'arbre.
@@ -19,7 +19,7 @@
  * Tuiles de synthèse (progression, individus, événements, lieux, sources, noms,
  * médias), prénoms les plus originaux (persons/rare-names.ts), graphiques (naissances et décès par période, âge à la première
  * union, écart d'âge entre conjoints, grandes fratries, ascendants par génération, origine des
- * ancêtres par région), suivi (recherches par département, actes
+ * ancêtres par région), recensements par année (census/figures.ts), suivi (recherches par département, actes
  * non sourcés par génération, corrections), anniversaires et éphéméride.
  *
  * Les ancêtres partent de la personne de référence (Sosa 1) des préférences.
@@ -35,6 +35,7 @@ import { livingPersonIds } from "../privacy/living.ts";
 import { allGivenNames, rareNames } from "../persons/rare-names.ts";
 import { ancestorActs, ancestorOrigins, ancestry, firstUnionAges, FIRST_GIVEN, FREE_UNION, inList, LARGE_SIBLINGS, PACS, periodSql, readPeriod, recentSince, siblingGroups, spouseGaps, UNION_EVENT, within as inPeriod, yearOf, type Period } from "../persons/tree-figures.ts";
 import { peopleList } from "../persons/people-lists.ts";
+import { censusFigures } from "../census/figures.ts";
 import { relatedSummary } from "./related.ts";
 
 type Row = Record<string, unknown>;
@@ -243,6 +244,7 @@ export const dashboardRoutes =
 
       // --- Ancêtres de la personne de référence ---------------------------------
       const root = rootOf(db);
+      let ancestorIds: string[] = [];
       let ancestors: {
         rootId: string;
         rootName: string;
@@ -258,6 +260,7 @@ export const dashboardRoutes =
       if (root) {
         const gens = ancestry(db, root);
         const distinctIds = new Set(gens.flatMap((g) => g.ids));
+        ancestorIds = [...distinctIds];
         const totalFound = gens.reduce((n, g) => n + g.found, 0);
         const createdBefore = db.prepare("SELECT created_at FROM persons WHERE id = ?");
         // Origine : la région du lieu de naissance (ou de baptême) de chaque ancêtre.
@@ -370,6 +373,7 @@ export const dashboardRoutes =
         siblings,
         period,
         ancestors,
+        census: censusFigures(db, ancestorIds, period),
         research,
         corrections,
         related: relatedSummary(db, ancestors?.rootId ?? null),

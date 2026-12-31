@@ -491,7 +491,7 @@ Même page, mêmes règles que pour [un acte](#saisir-un-acte-à-côté-de-son-i
 
 ![Un foyer à côté de la page du recensement](images/fr/recensement.webp)
 
-Le menu **Recensements** réunit les foyers déjà dans l'arbre (recherche par nom, commune, adresse ou année ; un clic déplie le foyer) et ceux qui restent à saisir : leur acte est rangé, pas encore leur foyer.
+Le menu **Recensements** réunit les foyers déjà dans l'arbre (recherche par nom, commune ou adresse, filtres par commune et par année, tri par commune, année ou nom du chef de foyer ; un clic déplie le foyer) et ceux qui restent à saisir : leur acte est rangé, pas encore leur foyer.
 
 ### Remplir le foyer
 
@@ -651,12 +651,13 @@ C'est la personne dont on compte les ancêtres (Sosa 1), en général soi-même.
 
 L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 
-- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements (dont les unions, voir ci-dessous), sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
+- des **tuiles** : individus (dont ajoutés ces 30 jours, répartition par sexe), ancêtres de l'individu principal (aujourd'hui et il y a un mois), événements (dont les unions, voir ci-dessous), sources (dont celles sans image, transcription ni note), lieux (part placée sur la carte), médias utilisés ou non, recensements (foyers, personnes recensées, foyers à saisir), recherches et corrections ouvertes, état de la dernière sauvegarde (propriétaire seulement). Le lien **Détail** ouvre l'écran correspondant ;
 - **naissances et décès par quart de siècle**, en barres, avec les chiffres au survol et un tableau dépliable ;
 - **ascendants par génération** : places possibles, trouvées et personnes distinctes ; l'écart entre trouvés et distincts est l'**implexe**, donné par génération et au total (1 − distincts ÷ trouvés) ;
 - **couples apparentés** : le lien, les degrés, les ancêtres communs et la consanguinité, triés par degré, période ou lieu ; **croisements entre branches** : le lien de chacun avec l'individu principal ;
 - **naissances multiples** : nombre et part des accouchements (les enfants connus d'un couple, une naissance multiple comptant pour un), sexes, branche paternelle ou maternelle, survie à 1 an quand le décès est connu, familles qui en comptent plusieurs, et répartition par demi-siècle ;
 - **actes sourcés par génération** d'ancêtres directs ;
+- **recensements par année** : foyers et personnes recensés (celles qui ont une fiche), ancêtres de l'individu principal trouvés, et ceux **à chercher**. Un ancêtre est à chercher dans un recensement français s'il était né et pas encore mort ; sans décès connu, on le cherche jusqu'à 90 ans, et sans naissance connue, on ne le cherche pas. Le nombre de foyers ouvre l'écran **Recensements** sur cette année, les autres la liste des personnes. Toutes les listes n'ont pas été gardées, et un ancêtre a pu vivre hors de France : 100 % n'est pas toujours possible ;
 - **âge moyen à la première union**, hommes et femmes, par demi-siècle ;
 - **écart d'âge entre conjoints**, par demi-siècle de l'union (la plus ancienne du couple) : de combien d'années l'homme est en moyenne l'aîné (négatif : la femme), et la part des couples où c'est l'un ou l'autre qui est l'aîné. **Unions** : chaque couple compte une fois. Un mariage, un PACS ou une union libre compte même sans source ; tout autre événement du couple compte s'il est **daté et sourcé**, quel que soit son type ou son libellé, sauf un divorce, une séparation ou une annulation. **PACS** et **Union libre** se choisissent dans la liste des types d'un événement de couple ; ils sont enregistrés comme Heredis les exporte (`EVEN`, `TYPE PACS`) ;
 - **grandes fratries** : les dix couples qui ont le plus d'enfants connus, à partir de cinq, avec les années de la première et de la dernière naissance (à défaut, du baptême). Le nombre d'enfants ouvre leur liste, du premier né au dernier. Les enfants recueillis ne comptent pas, et les demi-frères et demi-sœurs comptent avec leur propre couple. Dans une période choisie, une fratrie compte par sa première naissance ;
@@ -675,7 +676,7 @@ L'écran **Accueil**, ouvert à la connexion, résume l'arbre :
 
 La croix à côté du titre de la liste revient à tous les individus ; le bouton **Précédent** revient au tableau de bord.
 
-**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année de l'union), origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
+**Période** : les deux années en haut à droite (« entre 1601 et 2026 ») limitent à cette période ce qui est daté : nombre d'événements, naissances et décès, âge à la première union, écart d'âge entre conjoints (année de l'union), recensements, origine des ancêtres (année de naissance) et communes les plus présentes. Ce qui n'est pas daté n'est alors pas compté ; les tuiles Individus, Sources, Lieux et Médias restent sur tout l'arbre. La croix efface la période.
 
 **Personnaliser** : chaque tuile et chaque tableau prend des flèches pour le déplacer et une croix pour le retirer ; la liste **Ajouter un bloc** remet un bloc retiré, **Disposition par défaut** revient à l'ordre d'origine. La disposition et la période sont gardées dans le navigateur (chacun la sienne, sur chaque appareil).
 

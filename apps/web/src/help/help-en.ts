@@ -9,7 +9,7 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
   "help.dashboard.body": `The home page sums up your tree: how many people, ancestors and sources, what is left to do, and charts showing where your family comes from.
 
 ## Reading the dashboard
-- Each **tile** gives a key figure (people, ancestors, sources, places, media, research, corrections, backup). The **Details** link opens the matching screen.
+- Each **tile** gives a key figure (people, ancestors, sources, places, media, censuses, research, corrections, backup). The **Details** link opens the matching screen.
 - The **charts** (births and deaths per quarter century, ancestors per generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
 - Anything with a **dotted underline**, the lines of the rankings and the bars of the chart can be clicked: a first name, a generation, twins… open the **list of the people concerned**, with the reason under each name. A place opens its page in Places. **Back** returns to the dashboard.
 - The **Ancestors** tile counts the ancestors of the **main person** (usually you), who can be changed from that tile.
@@ -18,10 +18,11 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
 - **Related couples**: spouses who share an ancestor, sorted by degree, period or place. **Crossings between branches**: two of your blood relatives who formed a couple without being related to each other, for instance an uncle on the father's side and a cousin on the mother's side.
 - **Multiple births**: twins, triplets…, their share of all deliveries, sexes, periods, branches and survival at one year.
 - **Large families**: the ten couples with the most known children (five at least). Click the number to see the children, or a name to open a parent's record.
+- **Censuses by year**: the households and people recorded, then your ancestors found and those **to find** (alive that year, but absent). Click the number to see whom to look for. A list may be missing from the archives, and an ancestor may have lived outside France.
 
 ## Limiting to a period
 1. At the top right, type the first and last year (for example 1700 and 1850).
-2. Dated figures (events, births and deaths, marriages, origin of the ancestors) then only count that period.
+2. Dated figures (events, births and deaths, marriages, censuses, origin of the ancestors) then only count that period.
 3. The cross clears the period.
 
 ## Arranging the page
@@ -330,7 +331,9 @@ Base maps come from the Internet: those services see the area shown, never the n
   "help.census.title": "Censuses",
   "help.census.body": `All the census households in your tree, whether entered in one go or person by person.
 
-- **Search**: type a name, a town or an address, or choose a year.
+- **Search**: type a name, a town or an address.
+- **Filter**: choose a town, a year, or both. The number of households is shown beside each town. **Clear the filters** shows everything again.
+- **Sort by** town (households are then gathered under its name), year or name of the head of household. Your choice is kept on this device.
 - Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
 - **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.
 - **Enter a census** starts from an empty page: drop or paste the image.

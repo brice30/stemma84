@@ -4,7 +4,7 @@
  * En haut, les chiffres clés en tuiles, chacune avec un bouton « Détail » vers
  * l'écran correspondant. Puis les graphiques et tableaux : naissances et décès
  * par période, ascendants par génération (avec les implexes), actes non sourcés
- * par génération, âge à la première union, grandes fratries, recherches par département, noms,
+ * par génération, recensements par année, âge à la première union, grandes fratries, recherches par département, noms,
  * prénoms, professions et communes les plus fréquents, prénoms les plus originaux, anniversaires à venir et
  * éphéméride du jour.
  *
@@ -29,6 +29,7 @@ import {
   IconChecklist,
   IconCircleCheck,
   IconDatabase,
+  IconListDetails,
   IconPhoto,
   IconMapPin,
   IconUsers,
@@ -90,6 +91,8 @@ interface Dashboard {
     origins: Ranked[];
     originsUnknown: number;
   } | null;
+  /** `found` et `missing` : ancêtres trouvés dans ce recensement, et ceux qui devraient y être. */
+  census: { households: number; people: number; toEnter: number; years: { year: number; households: number; people: number; found: number; missing: number }[] };
   research: { open: number; byDepartment: { code: string | null; count: number }[] };
   corrections: { open: number };
   related: { couples: number; crossings: number; multipleBirths: { births: number } };
@@ -99,8 +102,8 @@ interface Dashboard {
 }
 
 /** Tuiles (chiffres clés) et tableaux, dans l'ordre par défaut. */
-const TILES = ["people", "ancestors", "events", "sources", "places", "media", "research", "corrections", "backup"] as const;
-const PANELS = ["periods", "generations", "relatedCouples", "crossings", "multipleBirths", "largeSiblings", "origins", "unsourced", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "rareGiven", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
+const TILES = ["people", "ancestors", "events", "sources", "places", "media", "census", "research", "corrections", "backup"] as const;
+const PANELS = ["periods", "generations", "relatedCouples", "crossings", "multipleBirths", "largeSiblings", "origins", "unsourced", "censusYears", "unionAge", "spouseGap", "researchByDepartment", "surnames", "given", "rareGiven", "occupations", "topPlaces", "birthdays", "ephemeris"] as const;
 type BlockId = (typeof TILES)[number] | (typeof PANELS)[number];
 const LAYOUT_KEY = "stemma84.dashboard.layout";
 const PERIOD_KEY = "stemma84.dashboard.period";
@@ -123,7 +126,7 @@ function arrange<T extends string>(all: readonly T[], layout: Layout): T[] {
   return [...known, ...all.filter((id) => !known.includes(id))].filter((id) => !layout.hidden.includes(id));
 }
 
-export type DashboardTarget = "nav.people" | "nav.tree" | "nav.sources" | "nav.media" | "nav.places" | "nav.research" | "nav.corrections" | "nav.givenNames" | "nav.settings";
+export type DashboardTarget = "nav.people" | "nav.tree" | "nav.sources" | "nav.media" | "nav.places" | "nav.census" | "nav.research" | "nav.corrections" | "nav.givenNames" | "nav.settings";
 
 const nf = new Intl.NumberFormat(localeTag());
 const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
@@ -433,6 +436,15 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
           </p>
         </Tile>
         );
+      case "census":
+        return (
+          <Tile icon={<IconListDetails size={18} />} title={t("nav.census")} onDetail={() => onNavigate("nav.census")}>
+          <Big value={data.census.households} />
+          <p className="tile-line">{t("dashboard.households")}</p>
+          <p className="tile-line">{count(data.census.people, inPeriod("census", "all"), t("dashboard.censusPeople", { n: nf.format(data.census.people) }))}</p>
+          {data.census.toEnter > 0 && <p className="tile-line">{count(data.census.toEnter, () => onNavigate("nav.census"), t("dashboard.censusToEnter", { n: nf.format(data.census.toEnter) }))}</p>}
+        </Tile>
+        );
       case "research":
         return (
           <Tile icon={<IconZoomQuestion size={18} />} title={t("nav.research")} onDetail={() => onNavigate("nav.research")}>
@@ -586,6 +598,64 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
             </table>
           </Panel>
         ) : null;
+      case "censusYears": {
+        const years = data.census.years;
+        const found = years.reduce((n, y) => n + y.found, 0);
+        const missing = years.reduce((n, y) => n + y.missing, 0);
+        const share = (f: number, m: number) => (f + m > 0 ? `${pct(f, f + m)} %` : "—");
+        return years.length > 0 ? (
+          <Panel title={t("dashboard.censusYears")} hint={a ? t("dashboard.censusYearsHint", { name: a.rootName }) : undefined}>
+            <div className="dash-scroll census-years">
+            <table className="table dash-table tight">
+              <thead>
+                <tr>
+                  <th scope="col">{t("dashboard.censusYear")}</th>
+                  <th scope="col" className="num">{t("dashboard.censusHouseholds")}</th>
+                  <th scope="col" className="num">{t("dashboard.censusPersons")}</th>
+                  {a && (
+                    <>
+                      <th scope="col" className="num" title={t("dashboard.censusFoundHint")}>{t("dashboard.ancestors")}</th>
+                      <th scope="col" className="num" title={t("dashboard.censusMissingHint")}>{t("dashboard.censusMissing")}</th>
+                      <th scope="col" className="num" title={t("dashboard.censusShare")} aria-label={t("dashboard.censusShare")}>%</th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {years.map((y) => (
+                  <tr key={y.year}>
+                    <td>{y.year}</td>
+                    <td className="num">{y.households > 0 ? <Go title={t("dashboard.censusSee")} onClick={() => onNavigate("nav.census", { filter: String(y.year) })}>{nf.format(y.households)}</Go> : "—"}</td>
+                    <td className="num">{y.people > 0 ? count(y.people, people("census", y.year)) : "—"}</td>
+                    {a && (
+                      <>
+                        <td className="num">{y.found > 0 ? count(y.found, people("censusFound", y.year)) : "—"}</td>
+                        <td className="num">{count(y.missing, people("censusMissing", y.year))}</td>
+                        <td className="num" title={t("dashboard.censusShare")}>{share(y.found, y.missing)}</td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+              {a && (
+                <tfoot>
+                  <tr>
+                    <th scope="row">{t("dashboard.total")}</th>
+                    <td className="num">{nf.format(data.census.households)}</td>
+                    <td className="num" title={t("dashboard.censusDistinct")}>{nf.format(data.census.people)}</td>
+                    <td className="num">{nf.format(found)}</td>
+                    <td className="num">{nf.format(missing)}</td>
+                    <td className="num">
+                      <strong>{share(found, missing)}</strong>
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+            </div>
+          </Panel>
+        ) : null;
+      }
       case "unionAge":
         return data.unionAge.length > 0 ? (
           <Panel title={t("dashboard.unionAge")} hint={t("dashboard.unionAgeHint")}>

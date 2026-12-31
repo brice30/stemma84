@@ -2,7 +2,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { householdKind, relationSex } from "@stemma84/core";
+import { DEFAULT_PREFERENCES, householdKind, relationSex } from "@stemma84/core";
 import { browser, testServer } from "./helpers.ts";
 
 const OWNER = { username: "proprietaire", displayName: "Propriétaire", password: "cheval agrafe batterie" };
@@ -252,6 +252,72 @@ describe("retrouver et comparer", () => {
     expect((await find("commune=villeneuve&year=1891")).total).toBe(1);
     expect((await find("year=1901")).total).toBe(0);
     expect((await find("")).toEnter.map((s: Any) => s.title)).toHaveLength(1);
+  });
+});
+
+describe("filtrer et trier les foyers", () => {
+  it("par commune exacte, avec les années et communes possibles", async () => {
+    const at = (date: string, placeName: string, surname: string) => census({ date, place: { placeName, placeDepartment: "30" }, source: { new: { title: `${placeName} ${date}` } }, members: [M("a", "Paul", surname, "chef", { sex: "M", age: "40 ans" })] });
+    await saved(at("1891", "Villeneuve-Exemple", "Bernard"));
+    await saved(at("1881", "Villeneuve-Exemple", "Zola"));
+    await saved(at("1901", "Écully-Exemple", "Martin"));
+    const paul = await person("Paul", "Seul", "M");
+    await owner.request("POST", "/api/events", { personId: paul, type: "CENS", date: "1886" });
+    const find = async (q = "") => (await owner.request("GET", `/api/census?${q}`)).json as Any;
+    const years = (r: Any) => r.households.map((h: Any) => h.year);
+
+    expect(years(await find())).toEqual([1881, 1886, 1891, 1901]);
+    expect(years(await find("sort=recent"))).toEqual([1901, 1891, 1886, 1881]);
+    // L'accent ne compte pas ; sans commune, à la fin.
+    expect(years(await find("sort=commune"))).toEqual([1901, 1881, 1891, 1886]);
+    expect(years(await find("sort=name"))).toEqual([1891, 1901, 1886, 1881]);
+    expect(years(await find("sort=inconnu"))).toEqual([1881, 1886, 1891, 1901]);
+
+    const { communes } = await find();
+    expect(communes.map((c: Any) => [c.name, c.count])).toEqual([[expect.stringContaining("Écully"), 1], [expect.stringContaining("Villeneuve"), 2], [null, 1]]);
+    const town = await find(`placeId=${communes[1].id}`);
+    expect([years(town), town.years, town.communes.length]).toEqual([[1881, 1891], [1881, 1891], 3]);
+    expect(years(await find("placeId=none"))).toEqual([1886]);
+    expect((await find("year=1901")).communes).toHaveLength(1);
+  });
+});
+
+describe("les chiffres du tableau de bord", () => {
+  const people = async (kind: string, value: string | number, more = "") => (await owner.request("GET", `/api/dashboard/people?kind=${kind}&value=${value}${more}`)).json.people as Any[];
+
+  it("compte foyers et personnes, ancêtres trouvés et à chercher, comme leurs listes", async () => {
+    await saved(census({ links: LINKS }));
+    let d = (await owner.request("GET", "/api/dashboard")).json as Any;
+    // Sans individu principal : aucun ancêtre. La domestique, sans fiche, n'est pas comptée.
+    expect(d.census).toEqual({ households: 1, people: 3, toEnter: 0, years: [{ year: 1891, households: 1, people: 3, found: 0, missing: 0 }] });
+
+    const [louis, marie, jules] = [idOf("Louis"), idOf("Marie"), idOf("Jules")];
+    await owner.request("PUT", "/api/preferences", { ...DEFAULT_PREFERENCES, general: { ...DEFAULT_PREFERENCES.general, rootPersonId: jules } });
+    await owner.request("POST", "/api/events", { personId: louis, type: "DEAT", date: "1900" });
+    await owner.request("POST", "/api/events", { personId: marie, type: "DEAT", date: "1903" });
+    await owner.request("POST", "/api/citations", { personId: louis, newSource: { title: "Recensement à lire", kind: "census" } });
+    d = (await owner.request("GET", "/api/dashboard")).json as Any;
+    expect(d.census.toEnter).toBe(1);
+    const year = (y: number) => d.census.years.find((x: Any) => x.year === y);
+    expect(year(1891)).toEqual({ year: 1891, households: 1, people: 3, found: 2, missing: 0 });
+    expect(year(1896)).toEqual({ year: 1896, households: 0, people: 0, found: 0, missing: 2 });
+    // Louis est mort en 1900.
+    expect(year(1901)).toMatchObject({ found: 0, missing: 1 });
+    expect(year(1906)).toBeUndefined();
+    for (const y of d.census.years) {
+      expect(await people("census", y.year)).toHaveLength(y.people);
+      expect(await people("censusFound", y.year)).toHaveLength(y.found);
+      expect(await people("censusMissing", y.year)).toHaveLength(y.missing);
+    }
+    expect(await people("censusMissing", 1901)).toEqual([{ id: marie, sosa: 3, censusAge: 45 }]);
+    // Les mêmes années que sur la fiche.
+    const sheet = (await owner.request("GET", `/api/census/missing?personId=${marie}`)).json.missing.map((m: Any) => m.year);
+    expect(d.census.years.map((y: Any) => y.year).filter((y: number) => sheet.includes(y))).toEqual(sheet);
+
+    d = (await owner.request("GET", "/api/dashboard?from=1895&to=1900")).json as Any;
+    expect(d.census).toMatchObject({ households: 0, people: 0, years: [{ year: 1896, missing: 2 }] });
+    expect(await people("census", "all", "&from=1895&to=1900")).toEqual([]);
+    expect(await people("census", "all")).toHaveLength(3);
   });
 });
 

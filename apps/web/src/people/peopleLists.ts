@@ -17,6 +17,7 @@ export interface ListedPerson {
   times?: number;
   events?: { type: string; label: string | null; year: number | null; place: string | null }[];
   age?: number;
+  censusAge?: number;
   unionYear?: number;
   gap?: number;
   elder?: boolean;
@@ -63,6 +64,7 @@ export function listNote(p: ListedPerson, nameOf: (id: string) => string): strin
     p.times !== undefined && t("list.note.times", { n: p.times }),
     ...(p.events ?? []).map((e) => [eventName(e.type, e.label), e.year, e.place].filter(Boolean).join(" ")),
     p.age !== undefined && t("list.note.age", { n: p.age }),
+    p.censusAge !== undefined && t("list.note.censusAge", { n: p.censusAge }),
     p.gap !== undefined && (p.gap === 0 ? t("list.note.sameYear") : t(p.elder ? "list.note.elder" : "list.note.younger", { n: p.gap })),
     others && t("list.note.with", { name: others }),
     p.unionYear,

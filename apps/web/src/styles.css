@@ -1657,6 +1657,9 @@ label.media-picker-search { display: flex; flex-direction: row; align-items: cen
 .birth-stats { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 3px 12px; margin: 0 0 8px; font-size: 0.9rem; }
 .birth-stats dt { color: var(--text-muted); }
 .birth-stats dd { margin: 0; }
+/* Une vingtaine de recensements : les titres et le total restent en vue. */
+.census-years thead th { position: sticky; top: 0; background: var(--surface); }
+.census-years tfoot th, .census-years tfoot td { position: sticky; bottom: 0; background: var(--surface); }
 .dash-table.tight { font-size: 0.78rem; }
 .dash-table.tight th, .dash-table.tight td { padding-left: 2px; padding-right: 2px; }
 .dash-table tfoot th, .dash-table tfoot td { border-top: 1px solid var(--border); border-bottom: 0; }
@@ -1961,6 +1964,9 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .census-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .census-filters .search-field { flex: 1 1 240px; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .census-filters input { flex: 1; min-width: 0; }
+.census-sort { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.census-filters select { max-width: 100%; }
+.census-commune { margin: 8px 0 2px; font-size: 0.95rem; color: var(--accent-text); }
 .census-list > li { border-top: 1px solid var(--border); padding: 6px 0; }
 .census-row { display: flex; align-items: center; gap: 10px; }
 .census-row > button { flex: none; display: inline-flex; align-items: center; gap: 6px; }

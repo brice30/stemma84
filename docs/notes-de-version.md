@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.49.2
+
+- **Tableau de bord : recensements**. Une tuile donne le nombre de foyers, de personnes recensées et de foyers à saisir.
+- **Recensements par année** : pour chaque recensement, les foyers, les personnes, vos ancêtres trouvés et ceux qui restent **à chercher**. Un clic sur un nombre ouvre les foyers ou les personnes concernés.
+- **Page Recensements : filtres et tri**. Filtrez par commune et par année ; triez par commune (réglage de départ), par année ou par nom du chef de foyer.
+- Si vous avez personnalisé votre tableau de bord, les deux blocs arrivent à la fin.
+
 ## 0.49.1
 
 - **Recensements de Saône-et-Loire (AD71)** : les images du dossier d'import sont maintenant proposées. Sur un microfilm (`6MI007_0210_D.JPG`), le fichier compte les vues de la bobine entière et le site celles de la commune : Stemma84 propose les images de la même bobine, à regarder avant de choisir. Pour un nom sans cote (`AD071_39_1921_0149.JPG`), il se sert du département et de l'année.

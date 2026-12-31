@@ -22,9 +22,14 @@
  *   births       value : all, boys, girls, mixed, unknown, father, mother, own,
  *                other, repeated ou un demi-siècle (« 1800 », « undated »)
  *   siblings     value : l'identifiant du couple, pour ses enfants
+ *   census       value : all ou une année ; les personnes recensées
+ *   censusFound, censusMissing   value : une année ; les ancêtres trouvés dans ce
+ *                recensement, ou ceux qui devraient y être (census/figures.ts)
  */
 import type { DatabaseSync } from "node:sqlite";
 import { fold } from "@stemma84/core";
+import { ancestorCensuses } from "../census/figures.ts";
+import { readHouseholds } from "../census/households.ts";
 import { livingPersonIds } from "../privacy/living.ts";
 import { describeBirths, multipleBirths } from "./births.ts";
 import { words } from "./rare-names.ts";
@@ -41,6 +46,8 @@ export interface ListedPerson {
   times?: number;
   events?: { type: string; label: string | null; year: number | null; place: string | null }[];
   age?: number;
+  /** Âge au recensement où on cherche la personne. */
+  censusAge?: number;
   /** Année de l'union. */
   unionYear?: number;
   /** Années d'écart avec le conjoint, toujours positif ; `elder` : la personne est l'aînée. */
@@ -207,6 +214,31 @@ export function peopleList(db: DatabaseSync, { kind, value, period, rootId, livi
         order: "list",
         people: (siblingGroups(db, value)[0]?.children ?? []).map((c) => ({ id: c.id, events: c.year === null ? [] : [{ type: "BIRT", label: null, year: c.year, place: null }] })),
       };
+    case "census": {
+      const bounded = period.from !== null || period.to !== null;
+      const people = new Map<string, ListedPerson>();
+      for (const h of readHouseholds(db)) {
+        if (value === "all" ? bounded && !within(period, h.year) : String(h.year) !== value) continue;
+        for (const id of new Set(h.members.map((m) => m.personId))) {
+          if (!id) continue;
+          const p = people.get(id) ?? { id, events: [] };
+          p.events!.push({ type: "CENS", label: null, year: h.year, place: h.place });
+          people.set(id, p);
+        }
+      }
+      return { order: "name", people: [...people.values()] };
+    }
+    case "censusFound":
+    case "censusMissing": {
+      const all = peopleList(db, { kind: "generation", value: "all", period, rootId, living })!.people;
+      const year = ancestorCensuses(db, all.map((a) => a.id)).get(Number(value));
+      const found = new Set(year?.found);
+      const ages = new Map(year?.missing.map((m) => [m.id, m.age]));
+      return {
+        order: "list",
+        people: kind === "censusFound" ? all.filter((a) => found.has(a.id)) : all.filter((a) => ages.has(a.id)).map((a) => ({ ...a, censusAge: ages.get(a.id)! })),
+      };
+    }
     default:
       return null;
   }
