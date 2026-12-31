@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.49.1
+
+- **Censuses of Saône-et-Loire (AD71)**: images in the import folder are now suggested. On a microfilm (`6MI007_0210_D.JPG`), the file counts the views of the whole reel and the website those of the commune: Stemma84 suggests the images of the same reel, to look at before choosing. For a name without a call number (`AD071_39_1921_0149.JPG`), it uses the department and the year.
+- **Call numbers written with zeros**: **Attach a folder** and the AI also recognise `6M_00193` for call number 6 M 193.
+
 ## 0.49.0
 
 - **Log of the AI's searches**: your assistant notes what it searched for, where and with what result, then reads it before searching again. It no longer does the same search twice.

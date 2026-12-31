@@ -90,6 +90,8 @@ export function SourceImages({
   view = null,
   url = null,
   date = null,
+  department = null,
+  census = false,
   onOpenSource,
 }: {
   sourceId: string;
@@ -102,6 +104,9 @@ export function SourceImages({
   view?: string | null;
   url?: string | null;
   date?: string | null;
+  /** Département du dépôt d'archives. */
+  department?: string | null;
+  census?: boolean;
   /** Ouvre un autre acte de la même page. */
   onOpenSource?: (id: string) => void;
   /** Ordre attendu d'après les noms des fichiers, quand il diffère de l'ordre actuel. */
@@ -120,7 +125,7 @@ export function SourceImages({
   const [picking, setPicking] = useState(false);
   const [importing, setImporting] = useState(false);
   const importFiles = useImportFiles(canEdit, importing);
-  const importSuggestions = useImportSuggestions(importFiles, { url, callNumber, view, date, people: title });
+  const importSuggestions = useImportSuggestions(importFiles, { url, callNumber, view, date, people: title, department, census });
   /** Range ici un fichier du dossier d'import ; il quitte ce dossier. */
   const attach = async (file: string) => {
     setReusing(file);

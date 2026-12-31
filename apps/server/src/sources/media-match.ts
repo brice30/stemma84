@@ -11,6 +11,11 @@
  *   et les sources qui le citent. Deux NOMS sans prénom (« mariage DUPONT MARTIN »)
  *   désignent un couple : l'événement est celui du couple formé d'un DUPONT et d'une MARTIN.
  *
+ * À défaut, une source sans image du même microfilm (sa vue est comptée dans la
+ * commune, celle du fichier dans la bobine), ou un recensement de la même année
+ * et du même département quand le nom ne porte pas de cote : jamais décidé seul,
+ * toujours « ambiguous » (packages/core/src/import-file-match.ts).
+ *
  * Résultat par fichier :
  * - « known »     : un fichier du même nom et de la même taille est déjà dans l'arbre ;
  * - « source »    : une seule source trouvée, l'image y sera ajoutée ;
@@ -18,12 +23,12 @@
  * - « confirm »   : un seul événement trouvé, sans source, mais l'acte est peut-être déjà
  *                   dans l'arbre (existing.ts) : l'utilisateur choisit entre cette source
  *                   et une nouvelle ;
- * - « ambiguous » : plusieurs sources possibles, l'utilisateur choisit ;
+ * - « ambiguous » : une ou plusieurs sources possibles, l'utilisateur choisit ;
  * - « none »      : rien trouvé.
  * Rien n'est modifié ici : l'utilisateur valide, puis l'écran envoie les fichiers.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { DOCUMENT_WORDS, fold, readMediaFileName, viewMatches } from "@stemma84/core";
+import { DOCUMENT_WORDS, fold, importFileMatcher, readImportFileName, readMediaFileName, UNSURE_REASONS, viewMatches } from "@stemma84/core";
 import { compact, existingSourceFinder, type ExistingSource } from "./existing.ts";
 
 export interface FileToMatch {
@@ -60,14 +65,17 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
   const sources = (
     db
       .prepare(
-        `SELECT s.id, s.title, s.call_number, s.view, r.department_code,
+        `SELECT s.id, s.title, s.kind, s.call_number, s.view, s.document_date_sort, r.department_code,
                 (SELECT COUNT(*) FROM media m WHERE m.source_id = s.id AND m.deleted_at IS NULL) AS images,
                 EXISTS (SELECT 1 FROM citations c WHERE c.source_id = s.id AND c.deleted_at IS NULL) AS cited
          FROM sources s LEFT JOIN repositories r ON r.id = s.repository_id
          WHERE s.deleted_at IS NULL`,
       )
       .all() as Row[]
-  ).map((s) => ({ id: String(s.id), title: String(s.title), callNumber: str(s.call_number), images: Number(s.images), cited: Boolean(s.cited), call: compact(str(s.call_number) ?? ""), view: str(s.view), department: str(s.department_code) }));
+  ).map((s) => ({ id: String(s.id), title: String(s.title), year: str(s.document_date_sort)?.slice(0, 4) ?? null, callNumber: str(s.call_number), images: Number(s.images), cited: Boolean(s.cited), call: compact(str(s.call_number) ?? ""), view: str(s.view), department: str(s.department_code),
+    // La cote lue malgré les zéros (« 6 MI 7 » dans « 6MI007 »), et les indices à vérifier.
+    match: importFileMatcher({ callNumber: str(s.call_number), view: str(s.view), date: str(s.document_date_sort), department: str(s.department_code), census: s.kind === "census" }),
+  }));
   const titleOf = new Map(sources.map((s) => [s.id, s.title]));
 
   // Les personnes, rangées par NOM replié.
@@ -101,6 +109,7 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
 
   return files.map((file): MatchResult => {
     const clues = readMediaFileName(file.path);
+    const fileName = readImportFileName(file.path);
     const name = file.path.split(/[\\/]/).pop() ?? file.path;
     const result: MatchResult = {
       status: "none",
@@ -120,8 +129,7 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
     const byCall = sources.filter(
       (s) =>
         s.call.length >= 4 &&
-        clues.compact.includes(s.call) &&
-        viewMatches(s.view, clues.view) &&
+        ((clues.compact.includes(s.call) && viewMatches(s.view, clues.view)) || s.match(fileName) === "callNumber") &&
         (!clues.departmentCode || !s.department || s.department.toUpperCase() === clues.departmentCode),
     );
 
@@ -192,6 +200,14 @@ export function matchMediaFiles(db: DatabaseSync, files: FileToMatch[]): MatchRe
     }
     const possible = [...new Set([...both, ...byEvent, ...byCall.map((s) => s.id)])].slice(0, 8);
     if (possible.length > 1) return { ...result, status: "ambiguous", candidates: possible.map((id) => ({ sourceId: id, title: titleOf.get(id) ?? "" })) };
+    if (possible.length === 0) {
+      const unsure = sources.filter((s) => {
+        if (s.images > 0 || (clues.departmentCode && s.department && s.department.toUpperCase() !== clues.departmentCode)) return false;
+        const reason = s.match(fileName);
+        return reason !== null && UNSURE_REASONS.includes(reason);
+      });
+      if (unsure.length) return { ...result, status: "ambiguous", candidates: unsure.slice(0, 8).map((s) => ({ sourceId: s.id, title: [s.title, s.year, s.callNumber].filter(Boolean).join(", ") })) };
+    }
     return result;
   });
 }

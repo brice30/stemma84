@@ -70,6 +70,19 @@ describe("propositions de rattachement", () => {
     const again = await b.request("POST", "/api/media/match", { files: [{ path: "AD30/AD30_5E1234_0071.png", size: png.length }] });
     expect(again.json.results[0].status).toBe("known");
 
+    // Cote écrite avec des zéros ; microfilm et recensement sans cote : à choisir, jamais décidés seuls.
+    const saone = (await b.request("POST", "/api/repositories", { name: "AD71", kind: "AD", departmentCode: "71" })).json.id;
+    const census = async (documentDate: string, callNumber: string | null, view: string) =>
+      (await b.request("POST", "/api/sources", { title: "Recensement", kind: "census", repositoryId: saone, documentDate, callNumber, view })).json.id;
+    const reel = await census("1836", "6 MI 7", "9");
+    const y1921 = await census("1921", null, "14");
+    const padded = await census("1886", "6 M 193", "32");
+    const r71 = (await b.request("POST", "/api/media/match", { files: ["6MI007_0210_D.JPG", "AD071_39_1921_0149.JPG", "FRAD071_6M_00193_0032.JPG", "6MI018_0009_D.JPG"].map((path) => ({ path, size: 9 })) })).json.results;
+    expect(r71.map((x: { status: string }) => x.status)).toEqual(["ambiguous", "ambiguous", "source", "none"]);
+    expect(r71[0].candidates.map((c: { sourceId: string }) => c.sourceId)).toEqual([reel]);
+    expect(r71[1].candidates.map((c: { sourceId: string }) => c.sourceId)).toEqual([y1921]);
+    expect(r71[2].sourceId).toBe(padded);
+
     expect((await b.request("POST", "/api/media/match", { files: [] })).status).toBe(400);
     expect((await b.request("POST", "/api/media/match", { files: [{ path: 3 }] })).status).toBe(400);
   });

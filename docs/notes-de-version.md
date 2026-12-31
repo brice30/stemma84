@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.49.1
+
+- **Recensements de Saône-et-Loire (AD71)** : les images du dossier d'import sont maintenant proposées. Sur un microfilm (`6MI007_0210_D.JPG`), le fichier compte les vues de la bobine entière et le site celles de la commune : Stemma84 propose les images de la même bobine, à regarder avant de choisir. Pour un nom sans cote (`AD071_39_1921_0149.JPG`), il se sert du département et de l'année.
+- **Cotes écrites avec des zéros** : **Rattacher un dossier** et l'IA reconnaissent aussi `6M_00193` pour la cote 6 M 193.
+
 ## 0.49.0
 
 - **Journal des recherches de l'IA** : votre assistant note ce qu'il a cherché, où et avec quel résultat, puis le relit avant de chercher à nouveau. Il ne refait plus deux fois la même recherche.

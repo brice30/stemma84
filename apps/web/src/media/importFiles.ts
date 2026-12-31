@@ -41,11 +41,11 @@ export function useImportFiles(enabled: boolean, again: unknown = null): ImportF
 }
 
 /** Les fichiers qui sont sans doute l'image de l'acte, d'après leur nom. */
-export function useImportSuggestions(files: ImportFile[], { url, callNumber, view, date, people }: ImportClues): ImportSuggestion[] {
+export function useImportSuggestions(files: ImportFile[], { url, callNumber, view, date, people, department, census }: ImportClues): ImportSuggestion[] {
   return useMemo(
     // Un fichier vide est une copie interrompue.
-    () => suggestImportFiles(files.filter((f) => f.size > 0).map((f) => f.path), { url, callNumber, view, date, people }),
-    [files, url, callNumber, view, date, people],
+    () => suggestImportFiles(files.filter((f) => f.size > 0).map((f) => f.path), { url, callNumber, view, date, people, department, census }),
+    [files, url, callNumber, view, date, people, department, census],
   );
 }
 

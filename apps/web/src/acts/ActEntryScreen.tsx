@@ -21,6 +21,7 @@ import { HelpButton } from "../help/HelpButton.tsx";
 import { DateField, Field, forgetPlaces, placeBody, PlaceField, usePlaces } from "../people/editing.tsx";
 import { ACCEPTED_TYPES, fileUrl, MAX_BYTES, readAsDataUrl } from "../sources/SourceImages.tsx";
 import { useFileDrop } from "../sources/fileDrop.ts";
+import { UNSURE_REASONS } from "@stemma84/core";
 import { REPOSITORY_KINDS, useRepositories } from "../sources/forms.tsx";
 import { CheckPage, type Preview } from "./CheckPage.tsx";
 import { ACT_TYPES, emptyForm, emptyPerson, isFilled, isStarted, keepDraft, nextKey, OTHERS, PRINCIPALS, readDraft, toEntry, toHousehold, toHouseholdQuestion, withType, type ActForm, type ActType, type PersonForm, type SourceRef } from "./form.ts";
@@ -291,15 +292,21 @@ export function ActEntryScreen({
   const pages = file || noPage || start?.images.length ? [] : (proposal?.pages ?? []);
   const importFiles = useImportFiles(addable && !file && !pages.length);
   const existing = sourceId && !other;
+  const repositories = useRepositories();
+  const repositoryId = existing ? start?.source.repositoryId : form.source.repositoryId;
   const importSuggestions = useImportSuggestions(importFiles, {
     url: existing ? start?.source.url : form.source.url,
     callNumber: existing ? start?.source.callNumber : form.source.callNumber,
     view: existing ? start?.source.view : form.source.view,
     date: form.date,
+    department: (!existing && form.source.newRepository?.departmentCode) || repositories.find((r) => r.id === repositoryId)?.departmentCode,
+    census: form.census,
     people: form.census
       ? form.household.map((m) => `${m.given} ${m.surname}`).join(" ")
       : form.people.filter((p) => PRINCIPALS[form.type].includes(p.key)).map((p) => `${p.given} ${p.surname}`).join(" "),
   });
+  // Même registre seulement : le fichier est à regarder, aucun n'est mis en avant.
+  const unsureImport = importSuggestions.some((s) => UNSURE_REASONS.includes(s.reason));
   const drop = useFileDrop(addable, (files) => void choose(files));
   // Une image copiée du site des archives, ou une capture d'écran, se colle n'importe où dans la page.
   useEffect(() => {
@@ -509,15 +516,15 @@ export function ActEntryScreen({
               {sourceId && <p>{t("actEntry.noImage")}</p>}
               {importSuggestions.length > 0 && (
                 <div className="act-import">
-                  <p>{t("actEntry.importFound")}</p>
+                  <p>{t(unsureImport ? "actEntry.importMaybe" : "actEntry.importFound")}</p>
                   <ul>
                     {importSuggestions.map((s, i) => (
                       <li key={s.path}>
                         <span>
                           <strong>{s.path}</strong> <span className="hint">{t(`importPicker.reason.${s.reason}`)}</span>
                         </span>
-                        <button type="button" className={i === 0 ? "primary" : "secondary"} disabled={fetching} onClick={() => void chooseImport(s.path)}>
-                          <IconCheck size={16} /> {t("actEntry.importThis")}
+                        <button type="button" className={i === 0 && !unsureImport ? "primary" : "secondary"} disabled={fetching} onClick={() => void chooseImport(s.path)}>
+                          <IconCheck size={16} /> {t(unsureImport ? "actEntry.importLook" : "actEntry.importThis")}
                         </button>
                       </li>
                     ))}

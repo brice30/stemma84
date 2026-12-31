@@ -8,7 +8,15 @@
  *  - « callNumber » : la même cote et la même vue. Une cote de recensement
  *    couvre plusieurs années dont les vues repartent à 1 : une autre année dans
  *    le nom écarte le fichier ;
- *  - « people » : le NOM et un prénom, quand le nom du fichier les porte.
+ *  - « people » : le NOM et un prénom, quand le nom du fichier les porte ;
+ *  - « microfilm » : la même cote de microfilm (« 6 MI 7 »), mais une autre vue.
+ *    La visionneuse compte les vues de la commune (vue 9), le fichier celles de
+ *    la bobine entière (« 6MI007_0210_D.JPG ») ;
+ *  - « year » : un recensement sans cote dans le nom (« AD071_39_1921_0149.JPG »),
+ *    du même département et de la même année.
+ *
+ * Les deux derniers sont à vérifier (UNSURE_REASONS) : ils ne servent que si
+ * rien de plus sûr n'est trouvé.
  *
  * Ce n'est qu'une proposition : l'utilisateur regarde l'image et décide.
  */
@@ -25,14 +33,20 @@ export interface ImportClues {
   date?: string | null;
   /** Les personnes de l'acte, ou son titre (« Acte de décès - DUPONT Jean »). */
   people?: string | null;
+  /** Département du dépôt d'archives (« 71 »). */
+  department?: string | null;
+  /** L'acte est un recensement. */
+  census?: boolean;
 }
-export type ImportReason = "link" | "callNumber" | "people";
+export type ImportReason = "link" | "callNumber" | "people" | "microfilm" | "year";
+/** Le nom ne désigne que le registre, pas la page : à regarder avant de choisir. */
+export const UNSURE_REASONS: readonly ImportReason[] = ["microfilm", "year"];
 export interface ImportSuggestion {
   path: string;
   reason: ImportReason;
 }
 
-const REASONS: readonly ImportReason[] = ["link", "callNumber", "people"];
+const REASONS: readonly ImportReason[] = ["link", "callNumber", "people", "microfilm", "year"];
 const YEAR = /(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)/g;
 const stemOf = (path: string) => fold((path.split(/[\\/]+/).pop() ?? "").replace(/\.[A-Za-z0-9]{2,5}$/, ""));
 
@@ -54,31 +68,69 @@ function yearFits(years: number[], year: number | null): boolean {
   return year === null || years.length === 0 || (year >= Math.min(...years) && year <= Math.max(...years));
 }
 
-function reasonFor(path: string, clues: ImportClues, image: string | null, call: RegExp | null, year: number | null, words: Set<string>): ImportReason | null {
+/** Une cote de microfilm : « 6 MI 7 », « 5Mi 1234 », « 1 MI EC 12 ». */
+const MICROFILM = /\d[^a-z0-9]*mi(?![a-z])/;
+
+/** Ce qu'on lit une fois pour toutes dans le nom d'un fichier. */
+export interface ImportFileName {
+  stem: string;
+  view: string | null;
+  departmentCode: string | null;
+  years: number[];
+  surname: string[];
+  given: string[];
+  /** Le nom porte une cote (« 6M999 », « 5MI5272 »), code du dépôt mis à part. */
+  hasCall: boolean;
+}
+export function readImportFileName(path: string): ImportFileName {
   const stem = stemOf(path);
-  if (image && stem.startsWith(image) && !/^\d/.test(stem.slice(image.length))) return "link";
   const file = readMediaFileName(path);
-  if (!yearFits(yearsOf(stem, file.view), year)) return null;
-  if (call?.test(stem) && clues.view && file.view && viewMatches(clues.view, file.view)) return "callNumber";
   const split = (s: string | null) => fold(s ?? "").match(/[a-z]+/g) ?? [];
-  const surname = split(file.surname);
-  if (surname.length && surname.every((w) => words.has(w)) && split(file.given).some((w) => words.has(w))) {
-    // Une vue connue des deux côtés et différente : une autre page de la même personne.
-    return clues.view && file.view && !viewMatches(clues.view, file.view) ? null : "people";
-  }
-  return null;
+  return {
+    stem,
+    view: file.view,
+    departmentCode: file.departmentCode,
+    years: yearsOf(stem, file.view),
+    surname: split(file.surname),
+    given: split(file.given),
+    hasCall: stem.split(/[^a-z0-9]+/).some((t) => /\d/.test(t) && /[a-z]/.test(t) && !/^(?:fr)?a[dm]\d/.test(t)),
+  };
 }
 
-/** Les fichiers qui sont sans doute l'image de l'acte, le plus sûr d'abord. */
-export function suggestImportFiles(paths: readonly string[], clues: ImportClues, max = 3): ImportSuggestion[] {
+/** Prépare un acte, puis dit pour chaque fichier ce qui le désigne (ou null). */
+export function importFileMatcher(clues: ImportClues): (file: ImportFileName) => ImportReason | null {
   const name = archiveImageName(clues.url);
   const image = name ? fold(name) : null;
   const call = callPattern(clues.callNumber);
+  const microfilm = MICROFILM.test(fold(clues.callNumber ?? ""));
   const year = Number((clues.date ?? "").match(YEAR)?.[0] ?? 0) || null;
   const words = new Set(fold(clues.people ?? "").match(/[a-z]+/g) ?? []);
+  const department = clues.department?.toUpperCase() || null;
+  return (file) => {
+    if (image && file.stem.startsWith(image) && !/^\d/.test(file.stem.slice(image.length))) return "link";
+    if (!yearFits(file.years, year)) return null;
+    const sameCall = Boolean(call?.test(file.stem) && clues.view && file.view);
+    if (sameCall && viewMatches(clues.view!, file.view)) return "callNumber";
+    if (file.surname.length && file.surname.every((w) => words.has(w)) && file.given.some((w) => words.has(w))) {
+      // Une vue connue des deux côtés et différente : une autre page de la même personne.
+      return clues.view && file.view && !viewMatches(clues.view, file.view) ? null : "people";
+    }
+    // Le lien donne le nom de l'image : un autre fichier n'est pas le bon. Un nom de personne qui ne convient pas non plus.
+    if (image || file.surname.length) return null;
+    if (sameCall && microfilm) return "microfilm";
+    if (clues.census && year !== null && file.years.length === 1 && !file.hasCall && department && file.departmentCode === department) return "year";
+    return null;
+  };
+}
+
+/** Les fichiers qui sont sans doute l'image de l'acte, le plus sûr d'abord ; à défaut, ceux du même registre, à vérifier. */
+export function suggestImportFiles(paths: readonly string[], clues: ImportClues, max = 3, maxUnsure = 6): ImportSuggestion[] {
+  const match = importFileMatcher(clues);
   const found = paths.flatMap((path) => {
-    const reason = reasonFor(path, clues, image, call, year, words);
+    const reason = match(readImportFileName(path));
     return reason ? [{ path, reason }] : [];
   });
-  return found.sort((a, b) => REASONS.indexOf(a.reason) - REASONS.indexOf(b.reason)).slice(0, max);
+  found.sort((a, b) => REASONS.indexOf(a.reason) - REASONS.indexOf(b.reason));
+  const sure = found.filter((s) => !UNSURE_REASONS.includes(s.reason));
+  return sure.length ? sure.slice(0, max) : found.slice(0, maxUnsure);
 }

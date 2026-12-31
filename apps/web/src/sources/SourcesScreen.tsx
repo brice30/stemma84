@@ -18,7 +18,7 @@ import { DeedBlock, type Deed } from "./Deed.tsx";
 import { Mentions, type Mention } from "./Mentions.tsx";
 import { NamePerson } from "./PressPeople.tsx";
 import { Buttons, useSave } from "../people/editing.tsx";
-import { draftOf, emptySource, SourceFields, sourceBody, withTitle, type SourceSummary } from "./forms.tsx";
+import { draftOf, emptySource, SourceFields, sourceBody, useRepositories, withTitle, type SourceSummary } from "./forms.tsx";
 import { opensAsFile, SourceImages, Viewer, type PageSuggestion, type SourceImage } from "./SourceImages.tsx";
 import { readSourceFlags } from "./flags.ts";
 import { countTypes, typeLabel, typeRank } from "./actTypes.ts";
@@ -341,6 +341,7 @@ function SourceView({
   onDeleted: () => void;
 }) {
   const [source, setSource] = useState<SourceDetail | null>(null);
+  const repositories = useRepositories();
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [version, setVersion] = useState(0);
@@ -477,6 +478,8 @@ function SourceView({
         view={source.view}
         url={source.url}
         date={source.documentDateText}
+        department={repositories.find((r) => r.id === source.repositoryId)?.departmentCode ?? null}
+        census={source.kind === "census"}
         onOpenSource={onOpenSource}
         transcription={source.transcription}
         canEdit={canEdit}

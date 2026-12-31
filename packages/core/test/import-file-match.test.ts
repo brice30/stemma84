@@ -32,6 +32,21 @@ describe("fichier d'import proposé", () => {
     // Registre de plusieurs années, et numéro de vue qui ressemble à une année.
     expect(paths({ callNumber: "5 E 12", view: "1851", date: "1785" }, ["AD30_5E12_1778-1790_1851.jpg"])).toEqual(["callNumber AD30_5E12_1778-1790_1851.jpg"]);
   });
+  it("à défaut, les images du même microfilm, dont la vue est comptée dans la bobine entière", () => {
+    const reel = ["6MI007_0210_D.JPG", "6MI007_0359_D.JPG", "6MI018_0210_D.JPG", "AD071_39_1836_0149.JPG"];
+    const url = "https://archives.example.org/ark:12345/s001/002.fiche=x";
+    expect(paths({ url, callNumber: "6 MI 7", view: "9", date: "1836" }, reel)).toEqual(["microfilm 6MI007_0210_D.JPG", "microfilm 6MI007_0359_D.JPG"]);
+    // La bonne vue l'emporte ; une cote qui n'est pas un microfilm, ou un lien qui nomme l'image, ne propose pas les autres pages.
+    expect(paths({ callNumber: "6 MI 7", view: "359" }, reel)).toEqual(["callNumber 6MI007_0359_D.JPG"]);
+    expect(paths({ callNumber: "6 M 999", view: "9", date: "1886" })).toEqual([]);
+    expect(paths({ url: "https://archives.example.org/v/FRAD071_6MI007_0009.jpg", callNumber: "6 MI 7", view: "9" }, reel)).toEqual([]);
+  });
+  it("à défaut, un recensement sans cote dans le nom, du même département et de la même année", () => {
+    const files = ["AD071_39_1921_0149.JPG", "AD071_39_1926_0142.JPG", "AD071_5MI5272_01921_C.JPG", "AD030_39_1921_0149.JPG", "FRAD071_1921_6M999_0149.jpg"];
+    expect(paths({ view: "14", date: "1921", department: "71", census: true }, files)).toEqual(["year AD071_39_1921_0149.JPG"]);
+    expect(paths({ view: "14", date: "1921", department: "71" }, files)).toEqual([]);
+    expect(paths({ view: "14", date: "1921", census: true }, files)).toEqual([]);
+  });
   it("ou le nom et un prénom des personnes de l'acte", () => {
     expect(paths({ people: "Acte de décès - DUPONT Jean" })).toEqual(["people deces DUPONT Jean Pierre.jpg"]);
     expect(paths({ people: "Marie DUPONT" })).toEqual([]);
