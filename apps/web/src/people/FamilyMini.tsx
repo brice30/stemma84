@@ -42,7 +42,7 @@ export function FamilyMini({ record, onOpen }: { record: MiniSource; onOpen: (id
       <>
         <span className="mini-name">
           {person.given || person.surname || t("people.unknownName")}
-          {person.given && person.surname && person.surname !== self.surname && <span className="surname"> {person.surname}</span>}
+          {person.given && person.surname && <span className="surname"> {person.surname}</span>}
         </span>
         {years && <span className="mini-years">{years}</span>}
       </>

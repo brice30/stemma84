@@ -567,11 +567,12 @@ The **Tree** screen opens on the **main person** (Sosa 1, see below). It shows o
 ![A person's ancestors](../images/en/arbre.webp)
 
 - The **ancestors' other unions** are shown too, up to the great-grandparents: the first wife of a grandfather who divorced and remarried appears next to him, on a card with a dotted border, joined by a line marked ⚭ (hover for the date and place). They are placed on the outside: left of the fathers, right of the mothers.
-- **A click** on a card centres the tree on that person and opens **their record next to the tree** (below on a phone); you can read it and edit it, and **Full screen** opens it in the People screen. The cross, always visible at the top of the record, or a click on the tree's background closes it (the background closes nothing while an entry is in progress). **A double-click** opens the record full screen, in Edit mode (the **Open the record** button does the same from the keyboard).
+- **A click** on a card opens, without moving the tree, **their record next to the tree** (below on a phone); you can read it and edit it, and **Full screen** opens it in the People screen. The cross, always visible at the top of the record, or a click on the tree's background closes it (the background closes nothing while an entry is in progress). **A double-click** opens the record full screen, in Edit mode (the **Open the record** button does the same from the keyboard).
+- **Centre**, at the top of the record, puts that person in the middle of the tree. The **Auto-centre** button above the tree does it on every click; it is off at first, and the choice is remembered on the device. **Centre on another person…**, **Main person** and **Previous person** always move the view.
 - The **symbols** before dates are chosen in **Settings → Display**: genealogical symbols (* birth, ⚭ union, † death), letters, emojis, or your own. The choice applies to the device.
 - You **move** the tree by dragging it, with the mouse or a finger, and **zoom** with the wheel, by pinching or with the − and + buttons; the third button shows the whole tree.
 - The higher you go, the smaller the cards: full up to the great-grandparents, then with the years only (generations 5 and 6), then with the name alone. The central person is always placed in the middle of the screen, with as much family around them as fits at a readable size; the third zoom button shows the whole tree, even with 10 generations or more. Zoom in to read, and hover over a card for the name and the years.
-- A small arrow at the top of a card says that the parents are known: clicking the card moves the tree up.
+- A small arrow at the top of a card says that the parents are known: **Centre** on that person to move the tree up.
 - For the owner and editors, unknown parents appear as **dotted "+" boxes** (over two generations): a click opens the form to create the person or choose someone from the tree. The "Add a child" and "Add a spouse" buttons are above the tree.
 - When the person had several unions, all are drawn; the list above the tree chooses the one "Add a child" adds to.
 - The **width of the record** is set by hand: drag the small bar between the tree and the record, with the mouse or a finger (or with the left and right arrow keys when the bar is selected). When wide enough, the record switches to two columns. A double-click on the bar restores the original width. The choice is remembered on the device. On a narrow screen, the record stays below the tree and takes the full width.
@@ -614,7 +615,7 @@ The **Fan** view replaces the cards with a fan of ancestors: the central person 
 - The four lines (paternal grandfather and grandmother, maternal grandfather and grandmother) each have their colour.
 - On the first four rings, the surname, given names and years follow the arc; beyond, the text starts from the centre and shrinks with the space available. Hovering over a box gives its **Sosa number**, the name and the years.
 - The **spread** can be set: 180° (half circle), 240° or 360° (full circle). The choice is remembered.
-- Same gestures as for the cards: click to centre, double-click to open the record, drag and zoom. Dotted boxes are the unknown parents: a click to add them.
+- Same gestures as for the cards: click to see the record alongside, double-click to open it large, drag and zoom. Dotted boxes are the unknown parents: a click to add them.
 
 ### Printing the tree
 
@@ -649,7 +650,7 @@ The **Whole tree** view shows **every person in the tree**, each only once: sibl
 - From afar, each person is just a blue, pink or grey rectangle; when you zoom in, their name, years and place appear. Only what is on screen is drawn, so that thousands of people stay smooth.
 - **The more you zoom, the more the box says**: full dates and places, then occupation, unions, children, parents and photo, as far as there is room. The same goes for every view made of boxes (not the fan).
 - **Find someone in the tree**: type a surname, a given name or a year, choose, and the view goes to the person.
-- A click puts the person in the middle, at the same zoom, and opens the record next to the tree; a double-click opens it large. **Centre on another person…** and **Main person**, at the top, move the view too.
+- A click opens the record next to the tree without moving the view (with **Auto-centre**, it also puts the person in the middle, at the same zoom); a double-click opens it large. **Centre on another person…** and **Main person**, at the top, move the view too.
 - **Union lines**: each union has its colour (six colours, never the same for two neighbouring unions, unless there are too many). Lines inevitably cross in a large family, but do not overlap: they are shifted by a few points. A click on a person thickens the lines of their unions and parents, and fades the others.
 - **Link two people**: click the button, then person 1 and person 2 (or choose them by name). The view frames the path that links them, in thick lines and outlines, and the rest fades; the banner names the relationship, by blood or by marriage. You can change either person, swap them, or leave with the cross or the **Esc** key. While choosing, a click does not open the record. On a record open beside the tree, **Link to…** takes that person as person 1. Only the closest link is shown.
 

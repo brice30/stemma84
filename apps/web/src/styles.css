@@ -283,7 +283,8 @@ button.mini-box:hover { border-color: var(--accent); background: var(--accent-so
 .mini-box.sex-M { border-left-color: #3b82f6; }
 .mini-box.sex-F { border-left-color: #ec4899; }
 .mini-box.unknown { border-style: dashed; border-left-width: 1px; background: none; color: var(--text-muted); }
-.mini-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Le nom complet, sur deux lignes s'il le faut : coupé, il laisserait un doute entre deux homonymes. */
+.mini-name { overflow-wrap: break-word; }
 .mini-years { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
 /* Au doigt : des cases plus hautes. */
 @media (pointer: coarse) { .mini-box { min-height: 40px; justify-content: center; } }
@@ -782,6 +783,7 @@ span:hover > .tree-card-add, .tree-card-add.shown, .tree-card-add:focus-visible 
 .fan-sector.lineage-3 > path { fill: color-mix(in oklab, var(--l3) 22%, var(--surface)); }
 .fan-sector:hover > path, .fan-sector:focus-visible > path { fill: color-mix(in oklab, var(--accent) 35%, var(--surface)); }
 .fan-sector:focus-visible > path { stroke: var(--accent); stroke-width: 2.5; }
+.fan-sector.selected > path { stroke: var(--accent); stroke-width: 3; }
 .fan-add > path { fill: transparent; stroke: var(--border); stroke-dasharray: 4 3; }
 .fan-plus { fill: var(--text-muted); font-size: 16px; }
 .fan-root circle { fill: var(--surface); stroke: var(--accent); stroke-width: 3; }

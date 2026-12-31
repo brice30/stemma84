@@ -4,8 +4,9 @@
  * descendance (voir compact.ts) ou tous les individus de l'arbre à la fois
  * (voir fullTree.ts), au choix.
  *
- * - Un clic sur une carte centre l'arbre sur cette personne ; un double-clic
- *   ouvre sa fiche (le bouton « Ouvrir la fiche » fait de même au clavier).
+ * - Un clic sur une carte ouvre la fiche à côté, sans bouger l'arbre ; avec « Centrage
+ *   auto », il centre aussi l'arbre sur cette personne. Un double-clic ouvre la fiche
+ *   en grand (le bouton « Ouvrir la fiche » fait de même au clavier).
  * - On déplace l'arbre en le faisant glisser (souris ou doigt), on zoome à la
  *   molette, en pinçant, ou avec les boutons − et +.
  * - « Personne précédente » revient à celle qui était au centre avant (voir trail.ts).
@@ -13,7 +14,7 @@
  *   le choix du conjoint et l'ajout d'un enfant ou d'un conjoint.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconPrinter, IconRoute, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
+import { IconSitemap, IconTopologyStar3, IconStarFilled, IconAffiliate, IconArrowBackUp, IconArrowForwardUp, IconArrowsMaximize, IconBinaryTree, IconChartDonut, IconChevronUp, IconFocusCentered, IconHierarchy, IconHome, IconHomeStar, IconHourglass, IconMinus, IconPlus, IconPrinter, IconRoute, IconTimeline, IconUser, IconUserPlus, IconX, IconPencil } from "@tabler/icons-react";
 import { api, ApiError } from "../api.ts";
 import { errorText, t, yearText } from "../i18n.ts";
 import { RelativeForm, type Relation } from "../people/editing.tsx";
@@ -49,6 +50,7 @@ import { canMove, currentStop, forget, move, NO_TRAIL, readTrail, visit, type Tr
 const UP_KEY = "stemma84.tree.up";
 const MODE_KEY = "stemma84.tree.mode";
 const EDIT_KEY = "stemma84.tree.edit";
+const CENTRE_KEY = "stemma84.tree.autoCentre";
 const SPAN_KEY = "stemma84.tree.span";
 const SPANS = [180, 240, 360];
 /** Vues de l'arbre : ancêtres en cartes, sablier, descendants, éventail, parenté, frise. */
@@ -128,6 +130,17 @@ export function TreeScreen({
     if (!on) setAddMenu(null);
   };
   const editing = canEdit && editMode;
+  /**
+   * Centrage automatique : un clic amène la personne au milieu. Éteint au départ :
+   * l'arbre ne bouge alors que si on le demande. Le choix est retenu sur l'appareil.
+   */
+  const [autoCentre, setAutoCentreState] = useState(() => localStorage.getItem(CENTRE_KEY) === "1");
+  const autoCentreRef = useRef(autoCentre);
+  autoCentreRef.current = autoCentre;
+  const setAutoCentre = (on: boolean) => {
+    setAutoCentreState(on);
+    localStorage.setItem(CENTRE_KEY, on ? "1" : "0");
+  };
   useEffect(() => {
     if (!canEdit) return;
     const onKey = (e: KeyboardEvent) => {
@@ -355,7 +368,7 @@ export function TreeScreen({
     const before = shown.current;
     shown.current = layout && ready ? { scene, spots } : null;
     // Même vue redessinée (une fiche vient d'être modifiée) : le zoom et l'endroit regardé sont gardés.
-    if (el && layout && before?.scene === scene && (adjusted.current || wide)) {
+    if (el && layout && before?.scene === scene && (adjusted.current || wide || !autoCentreRef.current)) {
       setView((v) => keepView(v, before.spots, spots, { w: el.clientWidth, h: el.clientHeight }));
     } else {
       // L'éventail se dessine déjà autour de la personne : on le montre en entier.
@@ -364,11 +377,13 @@ export function TreeScreen({
   }, [centre, ready, scene]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fenêtre redimensionnée, téléphone tourné, fiche ou formulaire ouvert ou fermé : on recentre
   // sur la personne, sauf si la vue a été réglée à la main ; son milieu reste alors au milieu.
+  // Sans centrage automatique, ouvrir ou fermer une fiche ne déplace rien.
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
     let last = { w: el.clientWidth, h: el.clientHeight };
     setViewSize(last);
+    let page = { w: window.innerWidth, h: window.innerHeight };
     const observer = new ResizeObserver(() => {
       const size = { w: el.clientWidth, h: el.clientHeight };
       if (size.w !== last.w || size.h !== last.h) {
@@ -379,6 +394,13 @@ export function TreeScreen({
         // Ouvrir une fiche rétrécit la zone : l'arbre complet reste où il est.
         // Régler la largeur de la fiche ne déplace pas non plus l'arbre sous les yeux.
         if (resizing.current) return;
+        const samePage = page.w === window.innerWidth && page.h === window.innerHeight;
+        page = { w: window.innerWidth, h: window.innerHeight };
+        if (samePage && !autoCentreRef.current) {
+          // Personne cherchée par son nom : sa fiche s'ouvre, elle reste au milieu.
+          if (mode === "full" && target.current && panelRef.current) moveTo(target.current, viewRef.current.s);
+          return;
+        }
         if (mode === "full") {
           // Sauf si l'on vient d'y chercher quelqu'un : la personne reste au milieu.
           if (target.current) moveTo(target.current, viewRef.current.s);
@@ -496,7 +518,7 @@ export function TreeScreen({
     if (pointers.current.size < 2) drag.current.pinch = null;
   };
 
-  // Un clic centre, un double-clic ouvre la fiche : le clic attend un instant de savoir s'il est double.
+  // Un clic montre la fiche à côté, un double-clic l'ouvre en grand : le clic attend un instant de savoir s'il est double.
   const clickTimer = useRef<number | undefined>(undefined);
   /**
    * Met une personne au centre et l'ajoute au parcours. L'arbre complet est déjà
@@ -519,6 +541,12 @@ export function TreeScreen({
     target.current = id;
     setView({ s, x: box.width / 2 - (b.x + FULL_W / 2) * s, y: box.height / 2 - (b.y + FULL_H / 2) * s });
   };
+  /** Ouvre la fiche à côté de l'arbre, qui ne se déplace que si le centrage automatique est actif. */
+  const showPerson = (id: string, scale?: number) => {
+    if (autoCentre) goTo(id, scale);
+    else target.current = null;
+    setPanelId(id);
+  };
   const picking = mode === "full" && Boolean(relating?.next);
   const choose = (id: string) => {
     if (relating) setRelating(pick(relating, id));
@@ -538,8 +566,7 @@ export function TreeScreen({
     window.clearTimeout(clickTimer.current);
     if (picking) return choose(id);
     clickTimer.current = window.setTimeout(() => {
-      goTo(id, viewRef.current.s);
-      setPanelId(id);
+      showPerson(id, viewRef.current.s);
     }, 250);
   };
   /** Revient à la personne précédente du parcours, ou à la suivante ; une fiche ouverte la suit. */
@@ -708,6 +735,9 @@ export function TreeScreen({
               <IconPencil size={16} /> {t(editMode ? "tree.editOn" : "tree.editOff")}
             </button>
           )}
+          <button type="button" className={`secondary tree-edit-toggle${autoCentre ? " on" : ""}`} aria-pressed={autoCentre} onClick={() => setAutoCentre(!autoCentre)} title={t(autoCentre ? "tree.autoCentreOnHint" : "tree.autoCentreOffHint")}>
+            <IconFocusCentered size={16} aria-hidden="true" /> {t("tree.autoCentre")}
+          </button>
           <span className="segmented tree-modes" role="group" aria-label={t("tree.display")}>
             {MODES.map((m) => {
               const Icon = MODE_ICONS[m];
@@ -811,7 +841,7 @@ export function TreeScreen({
             </button>
           </>
         )}
-        {DRAWN.includes(mode) && <span className="hint tree-help">{mode === "full" ? t("tree.fullHelp") : t("tree.help")}</span>}
+        {DRAWN.includes(mode) && <span className="hint tree-help">{t(autoCentre ? "tree.help" : "tree.helpStill")}</span>}
         {mode === "full" && full && fullDrawing && (
           <>
             <span className="tree-find">
@@ -891,7 +921,7 @@ export function TreeScreen({
       >
         <TreeLegend {...legend} symbol={symbols.union} />
         {fullDrawing && full && (
-          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId ?? ((initialMode === "full" || currentStop(trail)) && !relating ? (rootId ?? null) : null)} symbols={symbols} details={details} marks={marks} path={path} ends={[relating?.a ?? null, relating?.b ?? null]} picking={picking} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
+          <FullTree data={full} layout={fullDrawing} view={view} size={viewSize} selectedId={panelId ?? ((initialMode === "full" || currentStop(trail)) && !relating ? (rootId ?? null) : null)} symbols={symbols} details={details} marks={marks} path={path} ends={[relating?.a ?? null, relating?.b ?? null]} picking={picking} autoCentre={autoCentre} onClick={onCardClick} onDoubleClick={onCardDoubleClick} />
         )}
         <div className="tree-canvas" hidden={mode === "full"} style={{ width: layout.width, height: layout.height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           {fan && (
@@ -899,6 +929,8 @@ export function TreeScreen({
               layout={fan}
               people={tree.people}
               rootId={tree.rootId}
+              selectedId={panelId}
+              autoCentre={autoCentre}
               times={times}
               hoverId={hoverId}
               onHover={setHoverId}
@@ -930,7 +962,7 @@ export function TreeScreen({
                     style={{ left: b.x, top: b.y, width: BOX_W, height: BOX_H }}
                     onClick={() => onCardClick(b.id)}
                     onDoubleClick={() => onCardDoubleClick(b.id)}
-                    title={`${[p.surname.toUpperCase(), p.given].filter(Boolean).join(" ")}${relations[b.id] ? `\n${relations[b.id]}` : ""}\n${t("tree.cardHint")}`}
+                    title={`${[p.surname.toUpperCase(), p.given].filter(Boolean).join(" ")}${relations[b.id] ? `\n${relations[b.id]}` : ""}\n${t(autoCentre ? "tree.cardHint" : "tree.cardHintStill")}`}
                   >
                     {more ? (
                       <CardDetails
@@ -992,6 +1024,7 @@ export function TreeScreen({
                   symbols={symbols}
                   details={zoomed ? details?.[card.personId] : undefined}
                   scale={view.s}
+                  autoCentre={autoCentre}
                   selected={panelId === card.personId}
                   marks={marks}
                   times={times.get(card.personId) ?? 1}
@@ -1028,6 +1061,11 @@ export function TreeScreen({
             <button type="button" className="secondary" onClick={() => onOpenPerson(panelId, false)} title={t("tree.fullScreenHint")}>
               <IconArrowsMaximize size={15} /> {t("tree.fullScreen")}
             </button>
+            {!autoCentre && (
+              <button type="button" className="secondary" onClick={() => goTo(panelId, viewRef.current.s)} title={t("tree.centreHereHint")}>
+                <IconFocusCentered size={15} aria-hidden="true" /> {t("tree.centreHere")}
+              </button>
+            )}
             <button type="button" className="secondary" onClick={() => relate(panelId, null)} title={t("tree.relateToHint")}>
               <IconRoute size={15} /> {t("tree.relateTo")}
             </button>
@@ -1039,10 +1077,7 @@ export function TreeScreen({
             key={panelId}
             id={panelId}
             canEdit={canEdit}
-            onOpen={(id) => {
-              goTo(id);
-              setPanelId(id);
-            }}
+            onOpen={(id) => showPerson(id)}
             onChanged={() => setVersion((v) => v + 1)}
             onDeleted={() => {
               if (panelId === rootId) setUnionIndex(0);
@@ -1092,6 +1127,7 @@ function PersonCard({
   symbols,
   details,
   scale,
+  autoCentre,
   selected,
   marks,
   times,
@@ -1106,6 +1142,8 @@ function PersonCard({
   /** Donnés quand on zoome : la carte montre alors tout ce qui tient. */
   details?: PersonDetails;
   scale: number;
+  /** Un clic centre aussi l'arbre : l'infobulle le dit. */
+  autoCentre: boolean;
   selected: boolean;
   marks: Marks;
   /** Places de cette personne dans la vue. */
@@ -1124,7 +1162,7 @@ function PersonCard({
       data-person-id={person.id}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      title={`${nameOf(person)}${yearText(person.birthYear) || yearText(person.deathYear) ? ` (${yearText(person.birthYear) ?? ""}–${yearText(person.deathYear) ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t("tree.cardHint")}`}
+      title={`${nameOf(person)}${yearText(person.birthYear) || yearText(person.deathYear) ? ` (${yearText(person.birthYear) ?? ""}–${yearText(person.deathYear) ?? ""})` : ""}\n${card.central ? t("tree.cardCentral") : t(autoCentre ? "tree.cardHint" : "tree.cardHintStill")}`}
       aria-current={card.central ? "true" : undefined}
     >
       {details && <CardDetails person={person} details={details} symbols={symbols} scale={scale} w={card.w} h={card.h} marks={marks} times={times} />}

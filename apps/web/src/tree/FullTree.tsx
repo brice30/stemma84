@@ -40,6 +40,7 @@ export function FullTree({
   path,
   ends,
   picking,
+  autoCentre,
   onClick,
   onDoubleClick,
 }: {
@@ -60,6 +61,7 @@ export function FullTree({
   ends: [string | null, string | null];
   /** Un clic choisit une personne : de loin, celle qui est la plus proche du doigt. */
   picking: boolean;
+  autoCentre: boolean;
   onClick: (id: string) => void;
   onDoubleClick: (id: string) => void;
 }) {
@@ -175,7 +177,7 @@ export function FullTree({
                 style={{ left: b.x, top: b.y, width: FULL_W, height: FULL_H }}
                 onClick={() => onClick(b.id)}
                 onDoubleClick={() => onDoubleClick(b.id)}
-                title={`${name}\n${t("tree.fullCardHint")}`}
+                title={`${name}\n${t(autoCentre ? "tree.fullCardHint" : "tree.cardHintStill")}`}
               >
                 {more ? (
                   <CardDetails person={p} details={more} symbols={symbols} scale={view.s} w={FULL_W} h={FULL_H} marks={marks} times={marks.repeats[b.id]} />

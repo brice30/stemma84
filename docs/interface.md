@@ -102,7 +102,7 @@ Les anniversaires et toute tuile qui touche aux personnes vivantes ne sont montr
 
 ## Vue arbre
 
-Navigation : **un clic centre** l'arbre sur la personne, **un double-clic ouvre** sa fiche. Zoom et déplacement libres, à la souris comme au doigt (iPad). **Personne précédente** revient à celle qui était au centre avant, sans quitter l'arbre.
+Navigation : **un clic** ouvre la fiche à côté sans déplacer l'arbre (bouton **Centrage auto** pour qu'il centre aussi), **un double-clic ouvre** sa fiche. Zoom et déplacement libres, à la souris comme au doigt (iPad). **Personne précédente** revient à celle qui était au centre avant, sans quitter l'arbre.
 
 Deux affichages, au choix :
 

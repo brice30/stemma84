@@ -8,6 +8,15 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.53.0
+
+- **Arbre, centrage automatique au choix** : un clic sur une personne ouvre sa fiche sans plus déplacer l'arbre, dans toutes les vues. Le nouveau bouton **Centrage auto**, au-dessus de l'arbre, remet le centrage à chaque clic ; il est éteint au départ, et chaque appareil retient votre choix.
+- **Centrer** : quand le centrage automatique est éteint, ce bouton en haut de la fiche met la personne au milieu de l'arbre.
+
+## 0.52.3
+
+- **Petits arbres, noms complets** : chaque case montre le prénom et le nom de famille, même quand il est celui de la personne en orange, et aucun nom n'est plus coupé. Cela vaut pour les recensements et pour l'encart « Famille proche » de la fiche.
+
 ## 0.52.2
 
 - **Recensement, un seul petit arbre par fiche proposée** : « Famille proche » montrait deux arbres l'un au-dessus de l'autre, avec la même personne dans les deux. Il n'y en a plus qu'un : ses parents au-dessus, ses frères et sœurs à côté, son conjoint et leurs enfants en dessous.

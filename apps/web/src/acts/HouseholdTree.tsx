@@ -51,7 +51,7 @@ export function HouseholdTree({ members, used, kin, year }: { members: MemberFor
             </span>
           )}
           {b.given || b.surname || t("people.unknownName")}
-          {b.given && b.surname && b.surname.toLowerCase() !== head.surname.toLowerCase() && <span className="surname"> {b.surname}</span>}
+          {b.given && b.surname && <span className="surname"> {b.surname}</span>}
         </span>
         <span className="mini-years">{[kinship === "other" ? b.relation : "", b.detail].filter(Boolean).join(" · ")}</span>
       </>
@@ -170,7 +170,6 @@ export function HouseholdTree({ members, used, kin, year }: { members: MemberFor
 export function CandidateKin({ id, kin, inList, open = false }: { id: string; kin: CloseKin; inList: ReadonlySet<string>; open?: boolean }) {
   const family = recordKin(id, kin, inList);
   if (!family) return null;
-  const self = kin.people[id]!;
   const box = (person: string, unknown?: string) => {
     const p = kin.people[person];
     if (!p) return <span className="mini-box unknown">{unknown}</span>;
@@ -184,7 +183,7 @@ export function CandidateKin({ id, kin, inList, open = false }: { id: string; ki
             </span>
           )}
           {p.given || p.surname || t("people.unknownName")}
-          {p.given && p.surname && p.surname !== self.surname && <span className="surname"> {p.surname}</span>}
+          {p.given && p.surname && <span className="surname"> {p.surname}</span>}
         </span>
         <span className="mini-years">{lifeText(p)}</span>
       </span>

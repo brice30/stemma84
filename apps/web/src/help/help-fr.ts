@@ -150,7 +150,8 @@ Pendant le choix, un clic n'ouvre pas la fiche. Une fois les deux personnes choi
 
 ## Se déplacer
 - **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; le troisième bouton montre tout.
-- **Un clic** sur une carte centre l'arbre sur elle et ouvre sa fiche à côté ; **un double-clic** ouvre la fiche en grand, en mode Modifier. La **croix** de la fiche, ou un clic sur le **fond de l'arbre**, la referme.
+- **Un clic** sur une carte ouvre sa fiche à côté, sans déplacer l'arbre ; **Centrer**, en haut de la fiche, met la personne au milieu. Le bouton **Centrage auto**, au-dessus de l'arbre, le fait à chaque clic ; le choix est retenu sur l'appareil.
+- **Un double-clic** ouvre la fiche en grand, en mode Modifier. La **croix** de la fiche, ou un clic sur le **fond de l'arbre**, la referme.
 - **Largeur de la fiche** : faites glisser la petite barre entre l'arbre et la fiche ; un double-clic dessus rend la largeur d'origine. Le choix est retenu sur l'appareil.
 - **Personne précédente**, sous le nom, revient à la personne qui était au centre avant ; la flèche à côté repart dans l'autre sens. Les flèches tout en haut de l'écran, elles, changent d'écran.
 - **Individu principal** recentre l'arbre sur vous ; **Définir comme individu principal** fait de la personne au centre le point de départ (Sosa 1).

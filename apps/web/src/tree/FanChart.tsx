@@ -3,8 +3,8 @@
  *
  * Chaque case est colorée selon la lignée (les quatre grands-parents), en
  * teintes claires pour que le texte reste lisible ; le numéro Sosa, le nom et
- * les années s'affichent au survol. Un clic centre l'arbre sur la personne, un
- * double-clic ouvre sa fiche, comme pour les cartes. Les cases en pointillés
+ * les années s'affichent au survol. Un clic montre la fiche à côté (et
+ * centre l'arbre si on l'a choisi), un double-clic l'ouvre en grand, comme pour les cartes. Les cases en pointillés
  * sont les parents inconnus : un clic ouvre le formulaire d'ajout.
  */
 import type { KeyboardEvent } from "react";
@@ -22,6 +22,8 @@ export function FanChart({
   layout,
   people,
   rootId,
+  selectedId,
+  autoCentre,
   onClick,
   onDoubleClick,
   onAdd,
@@ -32,6 +34,9 @@ export function FanChart({
   layout: FanLayout;
   people: Record<string, TreePerson>;
   rootId: string;
+  /** Personne dont la fiche est ouverte à côté. */
+  selectedId: string | null;
+  autoCentre: boolean;
   onClick: (id: string) => void;
   onDoubleClick: (id: string) => void;
   onAdd: (sector: FanSector) => void;
@@ -60,7 +65,7 @@ export function FanChart({
         return (
           <g
             key={s.key}
-            className={`fan-sector${n > 1 ? " repeated" : ""}${n > 1 && s.personId === hoverId ? " same-person" : ""}${person ? ` lineage-${s.lineage} sex-${person.sex}` : " fan-add"}`}
+            className={`fan-sector${n > 1 ? " repeated" : ""}${n > 1 && s.personId === hoverId ? " same-person" : ""}${s.personId && s.personId === selectedId ? " selected" : ""}${person ? ` lineage-${s.lineage} sex-${person.sex}` : " fan-add"}`}
             role="button"
             tabIndex={0}
             aria-label={label}
@@ -72,7 +77,7 @@ export function FanChart({
             onDoubleClick={() => s.personId && onDoubleClick(s.personId)}
             onKeyDown={(e) => onKey(e, s)}
           >
-            <title>{`${label}\n${person ? t("tree.cardHint") : ""}`}</title>
+            <title>{`${label}\n${person ? t(autoCentre ? "tree.cardHint" : "tree.cardHintStill") : ""}`}</title>
             <path d={s.path} />
             {person ? <SectorText sector={s} person={person} times={n} cx={cx} cy={cy} /> : s.generation < RADIAL_FROM && <AddMark sector={s} cx={cx} cy={cy} />}
           </g>

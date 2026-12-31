@@ -6,6 +6,15 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.53.0
+
+- **Tree, optional automatic centring**: clicking a person opens their record and no longer moves the tree, in every view. The new **Auto-centre** button above the tree brings back centring on every click; it is off at first, and each device remembers your choice.
+- **Centre**: when automatic centring is off, this button at the top of the record puts the person in the middle of the tree.
+
+## 0.52.3
+
+- **Small trees, full names**: every box shows the given name and the surname, even when it is the same as that of the person in orange, and no name is cut any more. This applies to censuses and to the "Close family" box on the person record.
+
 ## 0.52.2
 
 - **Census, a single small tree for each suggested record**: "Close family" showed two trees one above the other, with the same person in both. There is now only one: their parents above, their siblings beside them, their spouse and children below.
