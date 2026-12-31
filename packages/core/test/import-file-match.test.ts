@@ -41,6 +41,19 @@ describe("fichier d'import proposé", () => {
     expect(paths({ callNumber: "6 M 999", view: "9", date: "1886" })).toEqual([]);
     expect(paths({ url: "https://archives.example.org/v/FRAD071_6MI007_0009.jpg", callNumber: "6 MI 7", view: "9" }, reel)).toEqual([]);
   });
+  it("à défaut, les images de la cote générale quand l'acte dit une pièce", () => {
+    const files = ["FRAD005_6M_00999_0032.JPG", "FRAD005_6M_00999_0053.JPG", "FRAD005_6M_00998_0053.JPG", "FRAD005_6M_00999_02_0053.JPG", "FRAD030_135_1836_6M999_0053.jpg", "FRAD005_6M_00999.JPG"];
+    const clues = { callNumber: "6 M 999/5", view: "4", date: "1836", department: "05", census: true };
+    expect(paths(clues, files)).toEqual(["register FRAD005_6M_00999_0032.JPG", "register FRAD005_6M_00999_0053.JPG"]);
+    // Le nom qui dit la pièce est plus sûr ; une cote sans pièce ne propose pas les autres pages.
+    expect(paths({ ...clues, callNumber: "6 M 999/2", view: "53" }, files)).toEqual(["callNumber FRAD005_6M_00999_02_0053.JPG"]);
+    expect(paths({ ...clues, callNumber: "6 M 999" }, files)).toEqual([]);
+  });
+  it("jamais la même cote d'un autre département", () => {
+    const clues = { callNumber: "6 M 999", view: "15", date: "1886" };
+    expect(paths({ ...clues, department: "05" })).toEqual([]);
+    expect(paths({ ...clues, department: "30" })).toEqual(["callNumber FRAD030_135_1886_6M999_0015.jpg"]);
+  });
   it("à défaut, un recensement sans cote dans le nom, du même département et de la même année", () => {
     const files = ["AD071_39_1921_0149.JPG", "AD071_39_1926_0142.JPG", "AD071_5MI5272_01921_C.JPG", "AD030_39_1921_0149.JPG", "FRAD071_1921_6M999_0149.jpg"];
     expect(paths({ view: "14", date: "1921", department: "71", census: true }, files)).toEqual(["year AD071_39_1921_0149.JPG"]);

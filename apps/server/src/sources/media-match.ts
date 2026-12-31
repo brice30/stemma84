@@ -12,7 +12,7 @@
  *   désignent un couple : l'événement est celui du couple formé d'un DUPONT et d'une MARTIN.
  *
  * À défaut, une source sans image du même microfilm (sa vue est comptée dans la
- * commune, celle du fichier dans la bobine), ou un recensement de la même année
+ * commune, celle du fichier dans la bobine), d'une pièce de la même cote, ou un recensement de la même année
  * et du même département quand le nom ne porte pas de cote : jamais décidé seul,
  * toujours « ambiguous » (packages/core/src/import-file-match.ts).
  *

@@ -1711,6 +1711,7 @@ export const en: Record<TextKey, string> = {
   "importPicker.reason.link": "same name as the image in the link",
   "importPicker.reason.callNumber": "same call number, same view",
   "importPicker.reason.people": "same person's name",
+  "importPicker.reason.register": "same call number, view to check",
   "importPicker.reason.microfilm": "same microfilm, view to check",
   "importPicker.reason.year": "same department, same year, to check",
   "importPicker.kept": "The server could not delete the file from the import folder: it is still there, you can delete it.",

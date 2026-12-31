@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.51.1
+
+- **Recensements des Hautes-Alpes (AD05)** : les images du dossier d'import sont maintenant proposées. La cote de l'acte précise une pièce (6 M 193/5, vue 4), le nom du fichier seulement la cote générale et une autre vue (`FRAD005_6M_00193_0053.JPG`) : Stemma84 propose les images de la même cote, à regarder avant de choisir.
+- **Dossier d'import** : un fichier d'un autre département n'est plus proposé quand la cote est la même (6 M 239 existe dans le Gard et dans les Hautes-Alpes).
+
 ## 0.51.0
 
 - **Recensement, arbre du foyer** : pendant la vérification, un petit arbre en haut de la page montre tout le foyer. On voit d'un coup d'œil qui a une fiche choisie, qui reste à confirmer, qui n'est pas dans l'arbre, et qui l'arbre connaît sans que la liste le nomme. Un clic sur une personne mène à sa ligne. Un lien donné seulement par la liste est en pointillés.

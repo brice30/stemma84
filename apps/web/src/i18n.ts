@@ -1722,6 +1722,7 @@ const fr = {
   "importPicker.reason.link": "même nom que l'image du lien",
   "importPicker.reason.callNumber": "même cote, même vue",
   "importPicker.reason.people": "même nom de personne",
+  "importPicker.reason.register": "même cote, vue à vérifier",
   "importPicker.reason.microfilm": "même microfilm, vue à vérifier",
   "importPicker.reason.year": "même département, même année, à vérifier",
   "importPicker.kept": "Le serveur n'a pas pu effacer le fichier du dossier d'import : il y est encore, vous pouvez le supprimer.",

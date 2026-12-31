@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.51.1
+
+- **Hautes-Alpes censuses (AD05)**: images in the import folder are now suggested. The record's call number gives a part (6 M 193/5, view 4), the file name only the general call number and another view (`FRAD005_6M_00193_0053.JPG`): Stemma84 suggests the images with the same call number, to look at before choosing.
+- **Import folder**: a file from another department is no longer suggested when the call number is the same (6 M 239 exists in both Gard and Hautes-Alpes).
+
 ## 0.51.0
 
 - **Census, household tree**: while you check a census, a small tree at the top of the page shows the whole household. You see at a glance who has a chosen record, who is still to confirm, who is not in the tree, and who the tree knows but the list does not name. Clicking a person takes you to their line. A link given only by the list is dotted.

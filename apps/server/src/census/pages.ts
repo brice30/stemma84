@@ -116,6 +116,8 @@ export function resolvePages(db: DatabaseSync, importDir: string, body: Body): F
   const source = sourceId ? (db.prepare("SELECT title, repository_id, call_number, view FROM sources WHERE id = ?").get(sourceId) as Row | undefined) : undefined;
   const given = (body.newSource ?? {}) as Body;
   const register = { repositoryId: source ? str(source.repository_id) : text(given.repositoryId, 100), callNumber: source ? str(source.call_number) : text(given.callNumber, 200) };
+  const newRepository = (given.newRepository ?? {}) as Body;
+  const department = register.repositoryId ? str(db.prepare("SELECT department_code FROM repositories WHERE id = ?").get(register.repositoryId)?.department_code) : text(newRepository.departmentCode, 10);
   const images = sourceId ? sourceImages(db, sourceId) : [];
   const image = db.prepare("SELECT m.id, m.sha256, m.path, m.mime_type, m.view, s.title FROM media m JOIN sources s ON s.id = m.source_id WHERE m.id = ? AND m.deleted_at IS NULL");
   const read = (id: string): TreeImage | null => {
@@ -153,7 +155,7 @@ export function resolvePages(db: DatabaseSync, importDir: string, body: Body): F
   let folder: string[] | null = null;
   const waiting = (view: string | null, url: string | null) => {
     folder ??= listImportFiles(importDir).filter((f) => f.size > 0).map((f) => f.path);
-    return suggestImportFiles(folder.filter((f) => !used.has(f)), { callNumber: register.callNumber, view, url, date: str(body.date), census: true }).find((s) => !UNSURE_REASONS.includes(s.reason))?.path;
+    return suggestImportFiles(folder.filter((f) => !used.has(f)), { callNumber: register.callNumber, view, url, date: str(body.date), department, census: true }).find((s) => !UNSURE_REASONS.includes(s.reason))?.path;
   };
   const inFolder = (file: string | null | undefined, view: string | null): FoundPage | null => {
     if (!file || used.has(file) || !existsSync(importPath(importDir, file))) return null;

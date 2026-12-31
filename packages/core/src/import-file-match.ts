@@ -12,10 +12,16 @@
  *  - « microfilm » : la même cote de microfilm (« 6 MI 7 »), mais une autre vue.
  *    La visionneuse compte les vues de la commune (vue 9), le fichier celles de
  *    la bobine entière (« 6MI007_0210_D.JPG ») ;
+ *  - « register » : la cote de l'acte dit une pièce (« 6 M 193/5 »), le nom du fichier
+ *    seulement la cote générale (« FRAD005_6M_00193_0053.JPG ») : le site compte les
+ *    vues de la pièce (vue 4), le fichier celles de toute la cote (vue 53) ;
  *  - « year » : un recensement sans cote dans le nom (« AD071_39_1921_0149.JPG »),
  *    du même département et de la même année.
  *
- * Les deux derniers sont à vérifier (UNSURE_REASONS) : ils ne servent que si
+ * Un fichier d'un autre département n'est jamais proposé d'après sa cote : « 6 M 239 »
+ * existe dans plusieurs dépôts.
+ *
+ * Les trois derniers sont à vérifier (UNSURE_REASONS) : ils ne servent que si
  * rien de plus sûr n'est trouvé.
  *
  * Ce n'est qu'une proposition : l'utilisateur regarde l'image et décide.
@@ -38,15 +44,15 @@ export interface ImportClues {
   /** L'acte est un recensement. */
   census?: boolean;
 }
-export type ImportReason = "link" | "callNumber" | "people" | "microfilm" | "year";
+export type ImportReason = "link" | "callNumber" | "people" | "microfilm" | "register" | "year";
 /** Le nom ne désigne que le registre, pas la page : à regarder avant de choisir. */
-export const UNSURE_REASONS: readonly ImportReason[] = ["microfilm", "year"];
+export const UNSURE_REASONS: readonly ImportReason[] = ["microfilm", "register", "year"];
 export interface ImportSuggestion {
   path: string;
   reason: ImportReason;
 }
 
-const REASONS: readonly ImportReason[] = ["link", "callNumber", "people", "microfilm", "year"];
+const REASONS: readonly ImportReason[] = ["link", "callNumber", "people", "microfilm", "register", "year"];
 const YEAR = /(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)/g;
 const stemOf = (path: string) => fold((path.split(/[\\/]+/).pop() ?? "").replace(/\.[A-Za-z0-9]{2,5}$/, ""));
 
@@ -57,6 +63,17 @@ function callPattern(callNumber: string | null | undefined): RegExp | null {
   if (!parts || parts.length < 2 || !parts.some((p) => /\d/.test(p))) return null;
   const body = parts.map((p) => (/\d/.test(p) ? `0*${p.replace(/^0+(?=\d)/, "")}` : p)).join("[^a-z0-9]*");
   return new RegExp(`(?<![a-z0-9])${body}(?!${/\d/.test(parts.at(-1)!) ? "\\d" : "[a-z]"})`);
+}
+
+/** La cote générale d'une pièce : « 6 M 193 » pour « 6 M 193/5 » ; null si la cote n'a pas de pièce. */
+const registerOf = (callNumber: string | null | undefined) => /^(.*\d)\s*\/\s*\d+\s*$/.exec(callNumber ?? "")?.[1] ?? null;
+
+/** Le nom porte la cote générale, suivie de la vue seule : un autre nombre entre les deux serait une autre pièce. */
+function inRegister(register: RegExp, file: ImportFileName): boolean {
+  const found = register.exec(file.stem);
+  if (!found || !file.view) return false;
+  const next = (file.stem.slice(found.index + found[0].length).match(/\d+/g) ?? []).map(Number).find((n) => !file.years.includes(n));
+  return next === Number.parseInt(file.view, 10);
 }
 
 /** Les années écrites dans le nom, sans le numéro de vue (« …_1851.jpg » peut être la vue 1851). */
@@ -102,6 +119,7 @@ export function importFileMatcher(clues: ImportClues): (file: ImportFileName) =>
   const name = archiveImageName(clues.url);
   const image = name ? fold(name) : null;
   const call = callPattern(clues.callNumber);
+  const register = callPattern(registerOf(clues.callNumber));
   const microfilm = MICROFILM.test(fold(clues.callNumber ?? ""));
   const year = Number((clues.date ?? "").match(YEAR)?.[0] ?? 0) || null;
   const words = new Set(fold(clues.people ?? "").match(/[a-z]+/g) ?? []);
@@ -109,7 +127,8 @@ export function importFileMatcher(clues: ImportClues): (file: ImportFileName) =>
   return (file) => {
     if (image && file.stem.startsWith(image) && !/^\d/.test(file.stem.slice(image.length))) return "link";
     if (!yearFits(file.years, year)) return null;
-    const sameCall = Boolean(call?.test(file.stem) && clues.view && file.view);
+    const elsewhere = Boolean(department && file.departmentCode && file.departmentCode !== department);
+    const sameCall = Boolean(!elsewhere && call?.test(file.stem) && clues.view && file.view);
     if (sameCall && viewMatches(clues.view!, file.view)) return "callNumber";
     if (file.surname.length && file.surname.every((w) => words.has(w)) && file.given.some((w) => words.has(w))) {
       // Une vue connue des deux côtés et différente : une autre page de la même personne.
@@ -118,6 +137,7 @@ export function importFileMatcher(clues: ImportClues): (file: ImportFileName) =>
     // Le lien donne le nom de l'image : un autre fichier n'est pas le bon. Un nom de personne qui ne convient pas non plus.
     if (image || file.surname.length) return null;
     if (sameCall && microfilm) return "microfilm";
+    if (register && !elsewhere && inRegister(register, file)) return "register";
     if (clues.census && year !== null && file.years.length === 1 && !file.hasCall && department && file.departmentCode === department) return "year";
     return null;
   };
