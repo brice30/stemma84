@@ -94,13 +94,11 @@ Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une
 5. **Jumeaux, triplés…** : Stemma84 les reconnaît quand les dates de naissance sont complètes et à un jour près. **Confirmer** ou **Écarter** le dit pour de bon ; si une date manque, **Naissance multiple…** permet de cocher les frères et sœurs nés en même temps.
 
 ## Un enfant n'a pas les bons parents
-Un enfant appartient à un **couple** : on retire donc **l'enfant du couple**, et non les parents de l'enfant.
-1. Ouvrez la fiche du **père** ou de la **mère**, puis **Modifier**.
-2. Dans **Unions**, repérez l'enfant dans la liste **Enfants** du couple.
-3. Cliquez sur l'icône ⛓ barrée à côté de **son nom**, puis confirmez. Sa fiche, le couple et les autres enfants ne changent pas.
-4. Pour le rattacher aux bons parents : sur la fiche de l'un d'eux, sous la bonne union, **Ajouter un enfant**, puis **Personne de l'arbre**.
+1. Ouvrez la fiche de l'**enfant**, puis **Modifier**.
+2. Sous **Parents**, cliquez sur **Détacher de ces parents**, puis confirmez. Le couple garde son mariage et ses autres enfants.
+3. Pour le rattacher aux bons parents : sur la fiche de l'un d'eux, sous la bonne union, **Ajouter un enfant**, puis **Personne de l'arbre**.
 
-**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent du couple entier, donc aussi à **tous les frères et sœurs**. En cas d'erreur, annulez dans **Suivi → Historique des modifications**.
+**Attention** : l'icône ⛓ barrée à côté du père ou de la mère fait autre chose. Elle retire ce parent du couple entier, donc aussi à **tous les frères et sœurs** ; Stemma84 vous prévient avant. En cas d'erreur, annulez dans **Suivi → Historique des modifications**.
 
 ## Citer une source
 1. Sur la ligne d'un événement sans source, **+ Source** ; ou, l'événement déplié, **+ Citer une source**.

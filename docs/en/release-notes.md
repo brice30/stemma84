@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.49.4
+
+- **A child attached to the wrong parents**: on the child's record, in Edit mode, the **Detach from these parents** button removes only the child. The couple keeps its marriage and its other children.
+- **Removing a parent**: the crossed-out ⛓ icon now warns that this parent leaves the couple, for all the children.
+- **Empty “Parents” block**: it no longer shows when reading; in Edit mode, you can remove it.
+
 ## 0.49.3
 
 - **Census household on two pages**: the AI now tells Stemma84 which pages the household is on (4 at most). Stemma84 looks for each image in the tree and in the import folder, shows them beside the entry page and stores them together, in order. A page that cannot be found is pointed out.

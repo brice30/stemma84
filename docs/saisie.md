@@ -203,15 +203,14 @@ L'icône ⛓ barrée à côté d'un parent, d'un conjoint, d'un enfant ou d'un f
 
 #### Un enfant rattaché aux mauvais parents
 
-Les parents ne sont pas enregistrés sur la fiche de l'enfant : l'enfant appartient à un **couple**. Pour lui retirer ses parents, on retire donc **l'enfant du couple**, et non les parents de l'enfant :
+1. Ouvrez la fiche de l'**enfant**, puis **Modifier**.
+2. Sous **Parents**, cliquez sur **Détacher de ces parents**, puis confirmez.
 
-1. Ouvrez la fiche du **père** ou de la **mère**, puis **Modifier**.
-2. Dans **Unions**, sous le couple, repérez l'enfant dans la liste **Enfants**.
-3. Cliquez sur l'icône ⛓ barrée à côté de **son nom**, puis confirmez.
+L'enfant n'a plus de parents ; sa fiche, le couple, son mariage et ses autres enfants ne changent pas. Pour le rattacher aux bons parents, ouvrez la fiche de l'un d'eux et, sous la bonne union, **Ajouter un enfant** → **Personne de l'arbre**. On peut aussi le détacher depuis la fiche du père ou de la mère : l'icône ⛓ barrée à côté de son nom, dans la liste **Enfants** de l'union.
 
-L'enfant n'a plus de parents ; sa fiche, le couple et ses autres enfants ne changent pas. Pour le rattacher aux bons parents, ouvrez la fiche de l'un d'eux et, sous la bonne union, **Ajouter un enfant** → **Personne de l'arbre**.
+**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent **du couple entier**. Tous les frères et sœurs le perdent aussi, et le couple n'a plus ce conjoint. Stemma84 le dit avant de le faire. Ne l'utilisez que si ce parent est faux pour toute la fratrie. En cas d'erreur, la modification s'annule dans **Suivi → Historique des modifications**.
 
-**Attention** : sur la fiche de l'enfant, l'icône ⛓ barrée à côté du père ou de la mère retire ce parent **du couple entier**. Tous les frères et sœurs le perdent aussi, et le couple n'a plus ce conjoint. Ne l'utilisez que si ce parent est faux pour toute la fratrie. En cas d'erreur, la modification s'annule dans **Suivi → Historique des modifications**.
+Un bloc **Parents** resté vide (ni père, ni mère, ni frère ou sœur) n'est montré qu'en mode Modifier. **Détacher de ces parents** l'enlève, avec le mariage qui y serait resté sans époux ; pour retrouver ce mariage, annulez plutôt le retrait des parents dans l'historique.
 
 Stemma84 refuse :
 

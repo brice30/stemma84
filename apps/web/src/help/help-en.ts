@@ -89,13 +89,11 @@ Both notes show apart from the other notes, one field per line. A note already t
 5. **Twins, triplets…**: Stemma84 recognises them when the dates of birth are complete and within one day. **Confirm** or **Dismiss** settles it; when a date is missing, **Multiple birth…** lets you tick the siblings born at the same time.
 
 ## A child has the wrong parents
-A child belongs to a **couple**: so you remove **the child from the couple**, not the parents from the child.
-1. Open the record of the **father** or the **mother**, then **Edit**.
-2. Under **Unions**, find the child in the couple's **Children** list.
-3. Click the crossed-out ⛓ icon next to **the child's name**, then confirm. The child's record, the couple and the other children do not change.
-4. To attach the child to the right parents: on the record of one of them, under the right union, **Add a child**, then **Person from the tree**.
+1. Open the **child's** record, then **Edit**.
+2. Under **Parents**, click **Detach from these parents**, then confirm. The couple keeps its marriage and its other children.
+3. To attach the child to the right parents: on the record of one of them, under the right union, **Add a child**, then **Person from the tree**.
 
-**Careful**: on the child's record, the crossed-out ⛓ icon next to the father or mother removes that parent from the whole couple, so from **all the brothers and sisters** too. If you made a mistake, undo it in **Follow-up → Change history**.
+**Careful**: the crossed-out ⛓ icon next to the father or mother does something else. It removes that parent from the whole couple, so from **all the brothers and sisters** too; Stemma84 warns you first. If you made a mistake, undo it in **Follow-up → Change history**.
 
 ## Citing a source
 1. On the line of an event without a source, **+ Source**; or, with the event expanded, **+ Cite a source**.

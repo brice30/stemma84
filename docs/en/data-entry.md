@@ -201,15 +201,14 @@ The crossed-out ⛓ icon next to a parent, a spouse, a child or a sibling **remo
 
 #### A child attached to the wrong parents
 
-Parents are not saved on the child's record: the child belongs to a **couple**. To take a child's parents away, you therefore remove **the child from the couple**, and not the parents from the child:
+1. Open the **child's** record, then **Edit**.
+2. Under **Parents**, click **Detach from these parents**, then confirm.
 
-1. Open the record of the **father** or the **mother**, then **Edit**.
-2. Under **Unions**, below the couple, find the child in the **Children** list.
-3. Click the crossed-out ⛓ icon next to **their name**, then confirm.
+The child no longer has parents; their record, the couple, its marriage and its other children do not change. To attach them to the right parents, open the record of one of them and, under the right union, **Add a child** → **Person from the tree**. You can also detach the child from the father's or mother's record: the crossed-out ⛓ icon next to their name, in the union's **Children** list.
 
-The child no longer has parents; their record, the couple and the other children do not change. To attach them to the right parents, open the record of one of them and, under the right union, **Add a child** → **Person from the tree**.
+**Careful**: on the child's record, the crossed-out ⛓ icon next to the father or the mother removes that parent **from the whole couple**. All the brothers and sisters lose them too, and the couple no longer has that spouse. Stemma84 says so before doing it. Use it only if that parent is wrong for all the siblings. A mistake can be undone in **Follow-up → Change history**.
 
-**Careful**: on the child's record, the crossed-out ⛓ icon next to the father or the mother removes that parent **from the whole couple**. All the brothers and sisters lose them too, and the couple no longer has that spouse. Use it only if that parent is wrong for all the siblings. A mistake can be undone in **Follow-up → Change history**.
+A **Parents** block left empty (no father, mother, brother or sister) is only shown in Edit mode. **Detach from these parents** removes it, with any marriage left there without spouses; to get that marriage back, undo the removal of the parents in the history instead.
 
 Stemma84 refuses:
 

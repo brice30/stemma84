@@ -110,6 +110,22 @@ describe("family links", () => {
     expect((await b.request("GET", "/api/checks")).json.findings.some((f: { code: string }) => f.code === "duplicate_couple")).toBe(false);
   });
 
+  it("détache un enfant de ses parents : le couple garde son mariage et ses autres enfants", async () => {
+    const father = await person("Pierre", "Dupont", "M");
+    const { familyId } = (await relative(father, { relation: "partner", newPerson: { given: "Marie", surname: "Martin", sex: "F" } })).json;
+    const kid = async (given: string) => (await relative(father, { relation: "child", familyId, newPerson: { given, surname: "Dupont" } })).json.personId as string;
+    const [jean, louis] = [await kid("Jean"), await kid("Louis")];
+    expect((await b.request("POST", "/api/events", { familyId, type: "MARR", date: "1850" })).status).toBe(200);
+
+    expect((await b.request("POST", `/api/families/${familyId}/unlink`, { personId: jean })).status).toBe(200);
+    expect((await record(jean)).parents).toEqual([]);
+    const [union] = (await record(father)).unions;
+    expect(union).toMatchObject({ partner: { given: "Marie" } });
+    expect(union.events).toHaveLength(1);
+    expect(union.children.map((c: { id: string }) => c.id)).toEqual([louis]);
+    expect((await record(louis)).parents[0]).toMatchObject({ father: { given: "Pierre" }, mother: { given: "Marie" } });
+  });
+
   it("unlinks a child and a partner, and removes an empty couple", async () => {
     const a = await person("Pierre", "Dupont", "M");
     const couple = await relative(a, { relation: "partner", newPerson: { given: "Marie", surname: "Martin", sex: "F" } });

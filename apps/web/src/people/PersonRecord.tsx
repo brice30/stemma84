@@ -45,6 +45,7 @@ import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, ye
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { FamilyMini } from "./FamilyMini.tsx";
+import { detachWarning, parentWarning, shownParents } from "./parents.ts";
 import { Portrait } from "./Portrait.tsx";
 import {
   EventForm,
@@ -617,6 +618,8 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
 
   const main = record.names[0] ?? { given: "", surname: "" };
   const fullName = `${main.given} ${main.surname}`.trim();
+  const childName = fullName || t("people.unknownName");
+  const parentCouples = shownParents(record.parents, changing);
   /** Bouton qui ouvre le formulaire pour relier un proche, et le formulaire lui-même là où il a été ouvert. */
   const linkHere = (relation: Relation, label: string, familyId?: string, child?: { surname: string; parents: string }) => {
     const focusKey = `link-${relation}-${familyId ?? ""}`;
@@ -648,19 +651,19 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
       parents: partner ? `${fullName} et ${`${partner.given} ${partner.surname}`.trim()}` : fullName,
     };
   };
-  const unlinkButton = (familyId: string, person: PersonRef) =>
+  const unlinkFrom = (familyId: string, personId: string, warning: string) => {
+    if (!confirm(warning)) return;
+    api("POST", `/api/families/${familyId}/unlink`, { personId })
+      .then(saved)
+      .catch((e) => alert(errorText(e)));
+  };
+  const unlinkButton = (familyId: string, person: PersonRef, warning?: string) =>
     changing && !editing ? (
       <button
         className="icon-button unlink"
         title={t("link.unlink")}
         aria-label={`${t("link.unlink")} : ${person.given} ${person.surname}`}
-        onClick={() => {
-          const name = `${person.given} ${person.surname}`.trim();
-          if (!confirm(t("link.confirmUnlink", { name }))) return;
-          api("POST", `/api/families/${familyId}/unlink`, { personId: person.id })
-            .then(saved)
-            .catch((e) => alert(errorText(e)));
-        }}
+        onClick={() => unlinkFrom(familyId, person.id, warning ?? t("link.confirmUnlink", { name: `${person.given} ${person.surname}`.trim() }))}
       >
         <IconLinkOff size={15} />
       </button>
@@ -680,10 +683,10 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     ...(record.tags ?? []),
   ];
   /** Un proche : lien vers sa fiche et, en mode Modifier, le bouton pour le retirer de la famille. */
-  const relative = (person: PersonRef, familyId: string, surnameOf?: string) => (
+  const relative = (person: PersonRef, familyId: string, surnameOf?: string, warning?: string) => (
     <span className="relative">
       <PersonLink person={person} onOpen={onOpen} hideSurname={surnameOf} />
-      {unlinkButton(familyId, person)}
+      {unlinkButton(familyId, person, warning)}
     </span>
   );
   /** Liste indentée « → Prénom (années) » des enfants ou des frères et sœurs. */
@@ -964,7 +967,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             </Section>
           )}
           <Section title={t("record.parents")}>
-            {record.parents.length === 0 ? (
+            {parentCouples.length === 0 ? (
               <>
                 <p className="hint">{t("record.noParents")}</p>
                 {changing && (
@@ -976,17 +979,22 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                 )}
               </>
             ) : (
-              record.parents.map((f) => (
+              parentCouples.map((f) => (
                 <div key={f.familyId} className="kin-family">
                   {f.relation !== "biological" && f.relation !== "unknown" && hasText(`record.relation.${f.relation}`) && (
                     <span className="chip">{t(`record.relation.${f.relation}` as "record.relation.adopted")}</span>
                   )}
                   <dl className="kin-parents">
                     <dt>{t("record.father")}</dt>
-                    <dd>{f.father ? relative(f.father, f.familyId) : changing ? linkHere("father", t("link.father"), f.familyId) : <span className="hint">—</span>}</dd>
+                    <dd>{f.father ? relative(f.father, f.familyId, undefined, parentWarning(f.father, childName, f.siblings.length)) : changing ? linkHere("father", t("link.father"), f.familyId) : <span className="hint">—</span>}</dd>
                     <dt>{t("record.mother")}</dt>
-                    <dd>{f.mother ? relative(f.mother, f.familyId) : changing ? linkHere("mother", t("link.mother"), f.familyId) : <span className="hint">—</span>}</dd>
+                    <dd>{f.mother ? relative(f.mother, f.familyId, undefined, parentWarning(f.mother, childName, f.siblings.length)) : changing ? linkHere("mother", t("link.mother"), f.familyId) : <span className="hint">—</span>}</dd>
                   </dl>
+                  {changing && !editing && (
+                    <button type="button" className="add-button small detach-parents" title={t("link.detachHint")} onClick={() => unlinkFrom(f.familyId, record.id, detachWarning(f, childName))}>
+                      <IconLinkOff size={14} aria-hidden="true" /> {t("link.detach")}
+                    </button>
+                  )}
                   <UnionKinship familyId={f.familyId} marks={marks} onOpen={onOpen} />
                   {f.siblings.length > 0 && <PersonBirth personId={record.id} siblings={f.siblings} version={version} changing={changing && !editing} onOpen={onOpen} onChanged={refresh} />}
                   {(f.siblings.length > 0 || changing) && (
