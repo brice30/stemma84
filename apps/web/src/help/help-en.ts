@@ -693,10 +693,13 @@ The story is written by your server, without AI or the Internet. It stops at 400
 In records, you can type a Republican date directly: it is stored as such and shown with its Gregorian equivalent.`,
 
   "help.settings.backups.title": "Backups",
-  "help.settings.backups.body": `Stemma84 backs up the tree and the media **every night**, and before every risky operation (import, restore, update, merge, replacement, bulk deletion). The oldest backups are deleted automatically (7 daily, 4 weekly, 12 monthly).
+  "help.settings.backups.body": `Stemma84 backs up the tree and the media **every night**, and before every risky operation (import, restore, update, merge, replacement, bulk deletion). The oldest backups are deleted automatically (kept: 7 daily, 4 weekly, 12 monthly, the last 10 before an operation and the last 3 before a restore). Those made on demand and imported archives stay.
 
 ## Backing up now
 Click **Back up now** before a big change.
+
+## Keeping a backup for good
+Click **Lock**: it is never deleted automatically again, and cannot be deleted by mistake. Another click unlocks it.
 
 ## Going back
 1. In the list, find the backup you want (date, number of people).
@@ -715,6 +718,20 @@ Click **Back up now** before a big change.
 3. Then **Restore** that archive from the list.
 
 If a backup fails, a red banner appears at the top of the application. An error message ends with its code: note it for troubleshooting.`,
+
+  "help.settings.storage.title": "Disk space",
+  "help.settings.storage.body": `The space left on the disk where Stemma84 is installed, in GB and as a percentage. If backups are on another disk, it has its own gauge.
+
+- The gauge separates what Stemma84 uses, all trees included, from the other files on the disk.
+- **Orange alert**: less than 10% and less than 50 GB free.
+- **Red alert**: less than 5% and less than 10 GB free. The next backups may fail.
+
+The alert appears at the top of every screen, for the owner only.
+
+## Making room
+1. Delete other useless files from the disk: they are often the largest.
+2. In **Settings → Backups**, delete the backups made on demand that you no longer need. An image present in several backups is stored only once: the gain may be small.
+3. In **Tools → Clean-up**, erase the images no longer used.`,
 
   "help.settings.accounts.title": "Accounts and sharing",
   "help.settings.accounts.body": `To let your family take part or browse, without ever giving out your own password.

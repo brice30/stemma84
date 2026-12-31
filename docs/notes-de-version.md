@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.52.0
+
+- **Espace disque** : une nouvelle page des réglages montre la place qui reste sur le disque, en Go et en pourcentage, et ce que Stemma84 y occupe. Si les sauvegardes sont sur un autre disque, il a sa propre jauge. Un bandeau prévient le propriétaire quand le disque se remplit : orange sous 10 % et 50 Go libres, rouge sous 5 % et 10 Go.
+- **Verrouiller une sauvegarde** : elle n'est plus jamais effacée automatiquement, et ne peut pas être supprimée par erreur.
+- **Sauvegardes avant restauration** : seules les 3 dernières sont gardées, en plus des 10 dernières faites avant une opération. À la première sauvegarde après la mise à jour, les plus anciennes sont effacées.
+
 ## 0.51.2
 
 - **Recensements des Hautes-Alpes (AD05)** : Stemma84 ne propose plus toutes les images de la cote, mais la page de l'acte. Il compare les vues attendues aux numéros des fichiers du dossier d'import, et chaque image rangée confirme les suivantes. Si l'image n'est pas dans le dossier, celles d'une autre commune ne sont plus proposées à sa place.

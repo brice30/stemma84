@@ -43,6 +43,7 @@ export type HelpTopic =
   | "calendar"
   | "story"
   | "settings.backups"
+  | "settings.storage"
   | "settings.trees"
   | "settings.about"
   | "settings.accounts"

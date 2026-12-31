@@ -710,10 +710,13 @@ Dans les fiches, vous pouvez taper directement une date républicaine : elle est
 
   // ---------------------------------------------------------------------------
   "help.settings.backups.title": "Les sauvegardes",
-  "help.settings.backups.body": `Stemma84 sauvegarde l'arbre et les médias **chaque nuit**, et avant chaque opération risquée (import, restauration, mise à jour, fusion, remplacement, suppression en masse). Les plus anciennes sauvegardes sont effacées automatiquement (7 quotidiennes, 4 hebdomadaires, 12 mensuelles).
+  "help.settings.backups.body": `Stemma84 sauvegarde l'arbre et les médias **chaque nuit**, et avant chaque opération risquée (import, restauration, mise à jour, fusion, remplacement, suppression en masse). Les plus anciennes sauvegardes sont effacées automatiquement (on garde 7 quotidiennes, 4 hebdomadaires, 12 mensuelles, les 10 dernières avant une opération et les 3 dernières avant une restauration). Celles faites à la demande et les archives importées restent.
 
 ## Sauvegarder maintenant
 Cliquez sur **Sauvegarder maintenant** avant une grosse modification.
+
+## Garder une sauvegarde pour de bon
+Cliquez sur **Verrouiller** : elle n'est plus jamais effacée automatiquement, et ne peut pas être supprimée par erreur. Un nouveau clic la déverrouille.
 
 ## Revenir en arrière
 1. Dans la liste, repérez la sauvegarde voulue (date, nombre de personnes).
@@ -732,6 +735,21 @@ Cliquez sur **Sauvegarder maintenant** avant une grosse modification.
 3. Puis **Restaurer** cette archive dans la liste.
 
 Si une sauvegarde échoue, un bandeau rouge s'affiche en haut de l'application. Un message d'erreur se termine par son code : notez-le pour le dépannage.`,
+
+  // ---------------------------------------------------------------------------
+  "help.settings.storage.title": "L'espace disque",
+  "help.settings.storage.body": `La place qui reste sur le disque où Stemma84 est installé, en Go et en pourcentage. Si les sauvegardes sont sur un autre disque, il a sa propre jauge.
+
+- La jauge distingue ce que Stemma84 occupe, tous arbres compris, et les autres fichiers du disque.
+- **Alerte orange** : moins de 10 % et moins de 50 Go libres.
+- **Alerte rouge** : moins de 5 % et moins de 10 Go libres. Les prochaines sauvegardes risquent d'échouer.
+
+L'alerte s'affiche en haut de tous les écrans, pour le propriétaire seulement.
+
+## Faire de la place
+1. Supprimez les autres fichiers inutiles du disque : ce sont souvent les plus gros.
+2. Dans **Réglages → Sauvegardes**, supprimez les sauvegardes faites à la demande dont vous n'avez plus besoin. Une image présente dans plusieurs sauvegardes n'y est rangée qu'une fois : le gain peut être faible.
+3. Dans **Outils → Ménage**, effacez les images qui ne servent plus.`,
 
   // ---------------------------------------------------------------------------
   "help.settings.accounts.title": "Comptes et partage",

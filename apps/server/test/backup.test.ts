@@ -188,6 +188,53 @@ describe("backups", () => {
   });
 });
 
+describe("verrou et ménage", () => {
+  const kinds = (kind: string) => t.backups.list().filter((b) => b.kind === kind);
+
+  it("garde les 3 dernières sauvegardes avant restauration, sans toucher à celles d'avant une opération", async () => {
+    const saved = await t.backups.backup("manual", "test");
+    for (let i = 0; i < 4; i++) await t.backups.backup("before-operation", `opération ${i}`);
+    for (let i = 0; i < 5; i++) await t.backups.restore(saved.id);
+    expect(kinds("before-restore")).toHaveLength(3);
+    expect(kinds("before-operation")).toHaveLength(4);
+    expect(kinds("manual")).toHaveLength(1);
+  });
+
+  it("restaure la plus ancienne des 3 sans que le ménage l'efface en route", async () => {
+    addPerson("p1");
+    addMedia("autres/photo.jpg", "image fictive");
+    const oldest = await t.backups.backup("before-restore", "test");
+    // Dates distinctes : plusieurs sauvegardes peuvent tomber dans la même milliseconde.
+    const file = path.join(t.backups.snapshotDir(oldest.id), "manifest.json");
+    writeFileSync(file, JSON.stringify({ ...oldest, createdAt: "2026-01-01T00:00:00.000Z" }));
+    await t.backups.backup("before-restore", "test");
+    await t.backups.backup("before-restore", "test");
+    addPerson("p2");
+    await t.backups.restore(oldest.id);
+    expect(countPersons()).toBe(1);
+  });
+
+  it("n'efface jamais une sauvegarde verrouillée, ni ses images", async () => {
+    const owner = browser(t.app);
+    await owner.request("POST", "/api/auth/setup", OWNER);
+    addMedia("autres/photo.jpg", "image fictive");
+    const kept = await t.backups.backup("before-restore", "à garder");
+    const file = path.join(t.backups.snapshotDir(kept.id), "manifest.json");
+    writeFileSync(file, JSON.stringify({ ...kept, createdAt: "2026-01-01T00:00:00.000Z" }));
+    expect((await owner.request("PUT", `/api/backups/${kept.id}/lock`, { locked: true })).json).toMatchObject({ locked: true });
+    t.store.db.exec("DELETE FROM media");
+    for (let i = 0; i < 4; i++) await t.backups.backup("before-restore", "test");
+    expect(kinds("before-restore")).toHaveLength(4); // la verrouillée ne prend pas une des 3 places
+    expect(await t.backups.verify(kept.id)).toEqual({ ok: true, problems: [] });
+
+    const refused = await owner.request("DELETE", `/api/backups/${kept.id}`);
+    expect([refused.status, refused.json.error]).toEqual([409, "backup_locked"]);
+    expect((await owner.request("PUT", `/api/backups/${kept.id}/lock`, {})).status).toBe(400);
+    expect((await owner.request("PUT", `/api/backups/${kept.id}/lock`, { locked: false })).json).toMatchObject({ locked: false });
+    expect((await owner.request("DELETE", `/api/backups/${kept.id}`)).status).toBe(200);
+  });
+});
+
 describe("retention", () => {
   it("keeps the newest backup of each day, week and month", () => {
     const items = Array.from({ length: 120 }, (_, i) => {

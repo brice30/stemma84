@@ -7,6 +7,7 @@ import { isWithoutPassword, type User } from "../api.ts";
 import { t, type TextKey } from "../i18n.ts";
 import { AccountsSettings } from "./AccountsSettings.tsx";
 import { BackupSettings } from "./BackupSettings.tsx";
+import { StorageSettings } from "./StorageSettings.tsx";
 import { TokensSettings } from "./TokensSettings.tsx";
 import { ConnectorSettings } from "./ConnectorSettings.tsx";
 import { AiGuide } from "./AiGuide.tsx";
@@ -19,13 +20,13 @@ import { TreesSettings } from "./TreesSettings.tsx";
 import { AboutSettings } from "./AboutSettings.tsx";
 import { CountrySettings } from "./CountrySettings.tsx";
 
-export type SettingsTab = "backups" | "sync" | "accounts" | "tokens" | "dictionaries" | "places" | "security" | "devices" | "activity" | "display" | "trees" | "about";
+export type SettingsTab = "backups" | "storage" | "sync" | "accounts" | "tokens" | "dictionaries" | "places" | "security" | "devices" | "activity" | "display" | "trees" | "about";
 
 export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User; initialTab?: SettingsTab; onUserChanged: () => void }) {
   const owner = user.role === "owner";
   // Un lien de partage n'a ni mot de passe ni appareils à gérer.
   const all: SettingsTab[] = owner
-    ? ["backups", "trees", "sync", "accounts", "tokens", "dictionaries", "places", "display", "security", "devices", "activity", "about"]
+    ? ["backups", "storage", "trees", "sync", "accounts", "tokens", "dictionaries", "places", "display", "security", "devices", "activity", "about"]
     : user.kind === "link"
       ? ["display", "about"]
       : user.role === "editor"
@@ -47,6 +48,7 @@ export function SettingsScreen({ user, initialTab, onUserChanged }: { user: User
         ))}
       </div>
       {tab === "backups" && <BackupSettings />}
+      {tab === "storage" && <StorageSettings />}
       {tab === "trees" && <TreesSettings />}
       {tab === "about" && <AboutSettings />}
       {tab === "sync" && <SyncSettings user={user} />}

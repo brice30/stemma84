@@ -74,6 +74,8 @@ export interface BackupManifest {
   media: BackupMediaEntry[];
   /** Problems that did not stop the backup (a media file missing on disk...). */
   warnings: string[];
+  /** Verrouillée par le propriétaire : ni le ménage automatique ni « Supprimer » ne l'effacent. */
+  locked?: boolean;
 }
 
 export interface BackupStatus {
@@ -101,8 +103,13 @@ export class BackupDeleteError extends Error {
   }
 }
 
+/** Suppression refusée : la sauvegarde est verrouillée. */
+export class BackupLockedError extends Error {}
+
 /** Number of "before an operation" backups kept, newest first. */
 const KEEP_OPERATION_BACKUPS = 10;
+/** Sauvegardes faites avant une restauration : les trois dernières suffisent pour revenir en arrière. */
+const KEEP_RESTORE_BACKUPS = 3;
 /** Une modification qui s'annule dans l'Historique (fusion…) se contente d'une sauvegarde de moins d'une heure. */
 const RECENT_BACKUP_MS = 3600_000;
 /** Hours without a successful backup before the alert is shown. */
@@ -316,8 +323,9 @@ export class BackupService {
   /**
    * `thorough` : relit aussi les copies d'images déjà rangées, et refait celles qui sont
    * abîmées. Fait chaque nuit, à la demande et avant une restauration ; trop long avant une saisie.
+   * `inUse` : la sauvegarde en train d'être restaurée, que le ménage ne doit pas effacer.
    */
-  async #backupNow(kind: BackupKind, reason: string, by?: { userId: string; username: string }): Promise<BackupManifest> {
+  async #backupNow(kind: BackupKind, reason: string, by?: { userId: string; username: string }, inUse?: string): Promise<BackupManifest> {
     const thorough = kind !== "before-operation";
     const createdAt = new Date();
     const id = `${createdAt.toISOString().slice(0, 19).replace(/:/g, "-")}Z-${randomBytes(2).toString("hex")}`;
@@ -384,7 +392,7 @@ export class BackupService {
         detail: { id, kind, reason, persons: counts.persons, media: media.length, warnings: warnings.length },
       });
       this.#log(`Backup ${id} done (${kind}: ${reason})`);
-      this.#prune();
+      this.#prune(inUse);
       return manifest;
     } catch (error) {
       rmSync(workDir, { recursive: true, force: true });
@@ -431,14 +439,17 @@ export class BackupService {
   // Retention
   // ---------------------------------------------------------------------------
 
-  /** Deletes the backups no longer needed, then the media files no backup refers to. */
-  #prune(): void {
-    const all = this.list();
+  /**
+   * Deletes the backups no longer needed, then the media files no backup refers to.
+   * Une sauvegarde verrouillée reste toujours, et ne prend la place d'aucune autre.
+   */
+  #prune(inUse?: string): void {
+    const all = this.list().filter((m) => !m.locked);
     const keep = selectToKeep(all.filter((m) => m.kind === "daily"), this.#config.backupRetention);
     for (const m of all.filter((m) => m.kind === "manual" || m.kind === "imported")) keep.add(m.id);
-    for (const m of all.filter((m) => m.kind === "before-operation" || m.kind === "before-restore").slice(0, KEEP_OPERATION_BACKUPS)) {
-      keep.add(m.id);
-    }
+    for (const m of all.filter((m) => m.kind === "before-operation").slice(0, KEEP_OPERATION_BACKUPS)) keep.add(m.id);
+    for (const m of all.filter((m) => m.kind === "before-restore").slice(0, KEEP_RESTORE_BACKUPS)) keep.add(m.id);
+    if (inUse) keep.add(inUse);
     // Le ménage ne doit jamais faire échouer la sauvegarde qui vient de réussir :
     // ce qui ne peut pas être supprimé est signalé dans le journal et réessayé la fois suivante.
     for (const m of all) {
@@ -485,11 +496,27 @@ export class BackupService {
     return failures;
   }
 
+  /** Verrouille ou déverrouille une sauvegarde (noté dans son manifest.json). */
+  setLocked(id: string, locked: boolean): Promise<BackupManifest | null> {
+    return this.#enqueue(async () => {
+      const manifest = this.get(id);
+      if (!manifest) return null;
+      if (locked) manifest.locked = true;
+      else delete manifest.locked;
+      // Écrit à côté puis renommé : une coupure ne laisse jamais un manifeste incomplet.
+      const file = path.join(this.snapshotDir(id), "manifest.json");
+      writeFileSync(`${file}.tmp`, JSON.stringify(manifest, null, 2));
+      renameSync(`${file}.tmp`, file);
+      return manifest;
+    });
+  }
+
   /** Deletes one backup (owner's decision). */
   delete(id: string): Promise<boolean> {
     return this.#enqueue(async () => {
       const dir = this.snapshotDir(id);
       if (!existsSync(dir)) return false;
+      if (this.list().some((m) => m.id === id && m.locked)) throw new BackupLockedError("Backup is locked");
       try {
         rmSync(dir, { recursive: true, force: true });
       } catch (error) {
@@ -701,7 +728,7 @@ export class BackupService {
       if (manifest.database.migrations.some((m) => !known.has(m))) problems.push("elle vient d'une version plus récente de Stemma84");
       if (problems.length) throw new Error(`Sauvegarde invalide : ${problems.join(" ; ")}`);
 
-      const safetyBackup = await this.#backupNow("before-restore", `avant restauration de la sauvegarde du ${manifest.createdAt}`, by);
+      const safetyBackup = await this.#backupNow("before-restore", `avant restauration de la sauvegarde du ${manifest.createdAt}`, by, id);
       // Après cette sauvegarde, qui a refait les copies abîmées des images encore présentes.
       const missingMedia = (await this.#damagedMedia(manifest)).map((m) => m.path);
 

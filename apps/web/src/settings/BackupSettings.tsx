@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, isWithoutPassword, uploadFile } from "../api.ts";
+import { IconLock, IconLockOpen } from "@tabler/icons-react";
 import { errorText, formatBytes, formatDateTime, t, type TextKey } from "../i18n.ts";
 
 export interface BackupStatus {
@@ -25,6 +26,7 @@ interface BackupSummary {
   mediaBytes: number;
   databaseBytes: number;
   warnings: string[];
+  locked: boolean;
 }
 
 /** Red banner shown at the top of every screen to the owner when backups fail. */
@@ -129,6 +131,12 @@ export function BackupSettings() {
     });
   };
 
+  const toggleLock = (b: BackupSummary) =>
+    run(b.id, async () => {
+      await api("PUT", `/api/backups/${b.id}/lock`, { locked: !b.locked });
+      return "";
+    });
+
   if (!data) return <p>{t("common.loading")}</p>;
   const { status, backups } = data;
   return (
@@ -151,6 +159,7 @@ export function BackupSettings() {
       {message?.text && <p className={message.ok ? "success" : "error"}>{message.text}</p>}
 
       <h2>{t("backup.list")}</h2>
+      <p className="hint">{t("backup.lock.hint")}</p>
       <ul className="list">
         {backups.map((b) => (
           <li key={b.id}>
@@ -168,13 +177,16 @@ export function BackupSettings() {
               </small>
             </span>
             <span className="actions">
+              <button className={b.locked ? "locked" : ""} aria-pressed={b.locked} onClick={() => void toggleLock(b)} disabled={busy !== null}>
+                {b.locked ? <IconLock size={16} /> : <IconLockOpen size={16} />} {t(b.locked ? "backup.locked" : "backup.lock")}
+              </button>
               <button onClick={() => void verify(b)} disabled={busy !== null}>
                 {t("backup.verify")}
               </button>
               <button onClick={() => restore(b)} disabled={busy !== null}>
                 {t("backup.restore")}
               </button>
-              <button onClick={() => remove(b)} disabled={busy !== null}>
+              <button onClick={() => remove(b)} disabled={busy !== null || b.locked} title={b.locked ? t("backup.locked.noDelete") : undefined}>
                 {t("backup.delete")}
               </button>
             </span>

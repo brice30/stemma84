@@ -49,6 +49,7 @@ import { censusRoutes } from "./routes/census.ts";
 import { revisionRoutes } from "./routes/revisions.ts";
 import { timelineRoutes } from "./routes/timeline.ts";
 import { backupRoutes } from "./routes/backups.ts";
+import { storageRoutes } from "./routes/storage.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
 import { personRoutes } from "./routes/persons.ts";
@@ -182,6 +183,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(revisionRoutes(store), { prefix: "/api/revisions" });
   await app.register(timelineRoutes(store), { prefix: "/api/timeline" });
   await app.register(backupRoutes(backups), { prefix: "/api/backups" });
+  await app.register(storageRoutes(() => trees?.main.config ?? config), { prefix: "/api/storage" });
   await app.register(preferencesRoutes(store), { prefix: "/api/preferences" });
   await app.register(personRoutes(store), { prefix: "/api/persons" });
   await app.register(personEditRoutes(store), { prefix: "/api/persons" });

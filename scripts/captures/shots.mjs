@@ -22,6 +22,17 @@ const zoom = (times) => async (tools) => {
 const FOLLOW = "nav.followUp";
 const TOOLS = "nav.tools";
 
+/** Espace disque inventé (la capture ne montre rien du vrai disque) : `free` Go libres sur 500. */
+const disk = (free) => async ({ page, sleep }) => {
+  const GB = 1024 ** 3;
+  const answers = {
+    "/api/storage": { disks: [{ folder: "/data", totalBytes: 500 * GB, freeBytes: free * GB, level: free < 10 ? "critical" : free < 50 ? "low" : "ok", holds: ["images", "backups", "other"] }] },
+    "/api/storage/usage": { images: 6.2 * GB, backups: 7.1 * GB, other: 0.4 * GB },
+  };
+  await page.run(`{const real=fetch,answers=${JSON.stringify(answers)};window.fetch=(url,...rest)=>{const a=answers[new URL(url,location).pathname];return a?Promise.resolve(Response.json(a)):real(url,...rest)};const tabs=[...document.querySelectorAll("[role=tab]")],i=tabs.findIndex((b)=>b.classList.contains("active"));tabs[i+1].click();setTimeout(()=>tabs[i].click(),200)};1`);
+  await sleep(900);
+};
+
 export const SHOTS = [
   { name: "tableau-de-bord", view: at("nav.home") },
   { name: "statistiques", view: at("nav.home"), act: ({ page, sleep }) => page.run(`scrollTo({top:640,behavior:"instant"})`).then(() => sleep(400)) },
@@ -69,7 +80,9 @@ export const SHOTS = [
   { name: "calendrier", group: TOOLS, view: at("nav.calendar"), size: [1280, 640] },
   { name: "arbres-multiples", view: settings("trees"), size: [1280, 640] },
   { name: "comptes", view: settings("accounts") },
-  { name: "sauvegardes", view: settings("backups") },
+  // Une sauvegarde verrouillée, pour montrer le cadenas (l'autre langue l'a peut-être déjà fait).
+  { name: "sauvegardes", view: settings("backups"), act: ({ page, sleep }) => page.run(`if(!document.querySelector(".list button.locked"))document.querySelector(".list .actions button")?.click();1`).then(() => sleep(700)) },
+  { name: "espace-disque", view: settings("storage"), size: [1280, 640], act: disk(120) },
   { name: "brancher-claude", view: settings("tokens") },
   { name: "dictionnaires", view: settings("dictionaries") },
   { name: "pays", view: settings("places"), size: [1280, 640] },

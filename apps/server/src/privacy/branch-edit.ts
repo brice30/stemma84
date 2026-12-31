@@ -94,6 +94,7 @@ const BRANCH_NO_READ = [
   "/api/media/refile",
   "/api/revisions",
   "/api/search-log",
+  "/api/storage",
   "/api/stories",
   "/api/sync",
 ];

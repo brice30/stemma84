@@ -2692,6 +2692,7 @@ const fr = {
   // Settings
   "settings.title": "Réglages",
   "settings.backups": "Sauvegardes",
+  "settings.storage": "Espace disque",
   "settings.trees": "Arbres",
   "settings.about": "À propos",
   "trees.switch": "Changer d'arbre",
@@ -3416,6 +3417,28 @@ const fr = {
   "backup.restore.missing": "Attention : {count} image(s) étaient abîmées ou absentes dans la sauvegarde et n'ont pas pu être remises ({files}).",
   "backup.delete": "Supprimer",
   "backup.delete.confirm": "Supprimer définitivement la sauvegarde du {date} ?",
+  "backup.lock": "Verrouiller",
+  "backup.locked": "Verrouillée",
+  "backup.lock.hint": "Les plus anciennes sauvegardes automatiques sont effacées au fur et à mesure. Une sauvegarde verrouillée est toujours gardée.",
+  "backup.locked.noDelete": "Déverrouillez-la d'abord pour la supprimer.",
+  "storage.disk": "Disque de Stemma84",
+  "storage.diskData": "Disque des données",
+  "storage.diskBackups": "Disque des sauvegardes",
+  "storage.free": "{free} libres",
+  "storage.share": "{percent} de {total}",
+  "storage.mine": "Stemma84 : {size}",
+  "storage.others": "Autres fichiers : {size}",
+  "storage.counting": "Calcul de la place prise par Stemma84…",
+  "storage.images": "Images : {size}",
+  "storage.backups": "Sauvegardes : {size}",
+  "storage.other": "Base, cache et divers : {size}",
+  "storage.unknown": "Le système n'indique pas la place libre de ce disque.",
+  "storage.hint": "Une alerte orange s'affiche sous 10 % et 50 Go libres, rouge sous 5 % et 10 Go. Tous les arbres sont comptés.",
+  "storage.alert.low": "Le disque se remplit : il reste {free} ({percent}).",
+  "storage.alert.critical": "Disque presque plein : il reste {free} ({percent}). Les prochaines sauvegardes risquent d'échouer.",
+  "storage.alert.lowBackups": "Le disque des sauvegardes se remplit : il reste {free} ({percent}).",
+  "storage.alert.criticalBackups": "Disque des sauvegardes presque plein : il reste {free} ({percent}). Les prochaines sauvegardes risquent d'échouer.",
+  "storage.alert.open": "Voir l'espace disque",
   "backup.download": "Télécharger une sauvegarde complète",
   "backup.download.intro": "Une archive avec la base et tous les médias, à garder ailleurs que sur le serveur (disque externe, clé USB, cloud).",
   "backup.download.password": "Mot de passe pour chiffrer l'archive (facultatif, 12 caractères au moins)",
@@ -3520,6 +3543,7 @@ const fr = {
   "error.causeLine": "cause : {cause}",
   "error.refLine": "référence : {ref}",
   "error.backup_delete_failed": "La sauvegarde n'a pas pu être supprimée : le serveur n'a pas le droit d'effacer certains de ses fichiers ({message}). Sur un NAS, vérifiez les droits du dossier des sauvegardes.",
+  "error.backup_locked": "Cette sauvegarde est verrouillée : déverrouillez-la d'abord.",
   "error.not_backup_archive": "Ce fichier n'est pas une archive de sauvegarde Stemma84.",
   "error.archive_damaged": "L'archive est abîmée : {message}",
   "error.archive_too_recent": "Cette archive vient d'une version plus récente de Stemma84 : mettez d'abord ce serveur à jour.",
@@ -3674,6 +3698,11 @@ export function formatNumber(n: number): string {
 }
 
 /** "1,2 Go" ; "1.2 GB" */
+/** 0.083 -> « 8,3 % » : une décimale sous 10 %, là où elle compte. */
+export function formatPercent(share: number): string {
+  return share.toLocaleString(localeTag(), { style: "percent", maximumFractionDigits: share < 0.1 ? 1 : 0 });
+}
+
 export function formatBytes(bytes: number): string {
   const units = current === "en" ? ["bytes", "KB", "MB", "GB", "TB"] : ["octets", "Ko", "Mo", "Go", "To"];
   let value = bytes;

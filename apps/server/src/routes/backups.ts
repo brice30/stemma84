@@ -5,7 +5,8 @@
  *   POST   /                 backs up now
  *   POST   /:id/verify       reads a backup back entirely, changes nothing
  *   POST   /:id/restore      restores it (the current state is backed up first)
- *   DELETE /:id              deletes a backup
+ *   PUT    /:id/lock         { locked } : verrouille ou déverrouille (verrouillée, elle n'est jamais effacée)
+ *   DELETE /:id              deletes a backup (409 si elle est verrouillée)
  *   POST   /archive          prepares a downloadable archive, optionally with a password
  *   GET    /archive/:token   downloads it (link valid 10 minutes, once)
  *   POST   /upload           envoi d'une archive téléchargée (corps brut, application/octet-stream)
@@ -27,7 +28,7 @@ import { createWriteStream, readdirSync, rmSync, statSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
 import type { FastifyPluginAsync } from "fastify";
-import { ArchiveError, type BackupManifest, type BackupService, BackupDeleteError } from "../backup/service.ts";
+import { ArchiveError, type BackupManifest, type BackupService, BackupDeleteError, BackupLockedError } from "../backup/service.ts";
 import { archiveFileName, decryptFile, encryptStream, isEncryptedArchive, tarStream } from "../backup/archive.ts";
 import { requireRole } from "../auth/guard.ts";
 import { randomToken } from "../security/crypto.ts";
@@ -50,6 +51,7 @@ function summary(m: BackupManifest) {
     mediaBytes: m.media.reduce((total, e) => total + e.size, 0),
     databaseBytes: m.database.size,
     warnings: m.warnings,
+    locked: m.locked === true,
   };
 }
 
@@ -160,10 +162,19 @@ export const backupRoutes =
       }
     });
 
+    app.put<{ Params: { id: string } }>("/:id/lock", async (request, reply) => {
+      const locked = (request.body as { locked?: unknown } | undefined)?.locked;
+      if (typeof locked !== "boolean") return reply.code(400).send({ error: "invalid" });
+      if (!backups.get(request.params.id)) return reply.code(404).send({ error: "not_found" });
+      const manifest = await backups.setLocked(request.params.id, locked);
+      return manifest ? summary(manifest) : reply.code(404).send({ error: "not_found" });
+    });
+
     app.delete<{ Params: { id: string } }>("/:id", async (request, reply) => {
       try {
         if (!(await backups.delete(request.params.id))) return reply.code(404).send({ error: "not_found" });
       } catch (error) {
+        if (error instanceof BackupLockedError) return reply.code(409).send({ error: "backup_locked" });
         if (!(error instanceof BackupDeleteError)) throw error;
         // Le plus souvent, des droits du NAS sur le dossier des sauvegardes.
         return reply.code(500).send({ error: "backup_delete_failed", message: `${error.code} : ${error.message}` });

@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.52.0
+
+- **Disk space**: a new settings page shows the space left on the disk, in GB and as a percentage, and what Stemma84 uses. If backups are on another disk, it has its own gauge. A banner warns the owner when the disk is filling up: orange below 10% and 50 GB free, red below 5% and 10 GB.
+- **Locking a backup**: it is never deleted automatically again, and cannot be deleted by mistake.
+- **Backups before a restore**: only the last 3 are kept, in addition to the last 10 made before an operation. At the first backup after the update, the oldest are deleted.
+
 ## 0.51.2
 
 - **Hautes-Alpes censuses (AD05)**: Stemma84 no longer suggests every image with the call number, but the page of the record. It compares the expected views with the file numbers in the import folder, and each image filed confirms the next ones. If the image is not in the folder, those of another town are no longer suggested instead.
