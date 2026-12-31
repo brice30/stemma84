@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.50.1
+
+- **Whole tree view**: clicking a person now places them in the middle of the screen, without changing the zoom. The **Centre on another person** and **Main person** buttons move the view too.
+- **Record open alongside**: it follows the person chosen at the top of the tree, in every view.
+
 ## 0.50.0
 
 - **Richer family story**: it now tells the household of each census (who lived there, with their age), notarial deeds and estates (role, share, property, total), press articles, the time of births, marriages and deaths, twins, and witnesses without a record of their own. Every fact keeps its source.

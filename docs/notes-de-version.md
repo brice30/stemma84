@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.50.1
+
+- **Affichage complet de l'arbre** : un clic sur une personne la place maintenant au milieu de l'écran, sans changer le zoom. Les boutons **Centrer sur une autre personne** et **Individu principal** déplacent aussi la vue.
+- **Fiche ouverte à côté** : elle suit la personne choisie en haut de l'arbre, dans toutes les vues.
+
 ## 0.50.0
 
 - **Récit de famille plus riche** : il raconte maintenant le foyer de chaque recensement (qui vivait là, avec son âge), les actes notariés et successions (rôle, part, biens, total), les articles de presse, l'heure des naissances, mariages et décès, les jumeaux, et les témoins sans fiche. Chaque fait garde sa source.

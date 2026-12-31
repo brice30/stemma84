@@ -146,7 +146,7 @@ While choosing, a click does not open the record. Once both people are chosen it
 - **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; the third button shows everything.
 - **One click** on a card centres the tree on it and opens its record alongside; **a double click** opens the record full size, in edit mode. The **cross** on the record, or a click on the **background of the tree**, closes it.
 - **Record width**: drag the small bar between the tree and the record; a double click on it restores the original width. The choice is remembered on the device.
-- **Previous person**, below the name, goes back to the person who was in the centre before; the arrow next to it goes forward again. In the whole tree, they bring you back to the people you looked at. The arrows at the very top of the screen change screens instead.
+- **Previous person**, below the name, goes back to the person who was in the centre before; the arrow next to it goes forward again. The arrows at the very top of the screen change screens instead.
 - **Main person** recentres the tree on you; the person in the centre can also be set as the main person (Sosa 1).
 
 ## Adding relatives
