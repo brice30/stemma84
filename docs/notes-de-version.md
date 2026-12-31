@@ -8,6 +8,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.51.2
+
+- **Recensements des Hautes-Alpes (AD05)** : Stemma84 ne propose plus toutes les images de la cote, mais la page de l'acte. Il compare les vues attendues aux numéros des fichiers du dossier d'import, et chaque image rangée confirme les suivantes. Si l'image n'est pas dans le dossier, celles d'une autre commune ne sont plus proposées à sa place.
+
 ## 0.51.1
 
 - **Recensements des Hautes-Alpes (AD05)** : les images du dossier d'import sont maintenant proposées. La cote de l'acte précise une pièce (6 M 193/5, vue 4), le nom du fichier seulement la cote générale et une autre vue (`FRAD005_6M_00193_0053.JPG`) : Stemma84 propose les images de la même cote, à regarder avant de choisir.

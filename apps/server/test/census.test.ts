@@ -438,6 +438,23 @@ describe("l'IA", () => {
     expect(all("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL", second.sourceId)).toHaveLength(1);
   });
 
+  it("retrouve la page du registre quand la cote dit une pièce, d'abord d'après une image rangée", async () => {
+    const name = (n: number) => `FRAD005_6M_00999_00${n}.png`;
+    for (const n of [53, 54, 60]) writeFileSync(path.join(t.config.importDir, name(n)), Buffer.from(PNG, "base64"));
+    const repository = (await owner.request("POST", "/api/repositories", { name: "Archives d'exemple", departmentCode: "05" })).json as Any;
+    const source = async (view: string) => ((await owner.request("POST", "/api/sources", { title: `Recensement vue ${view}`, kind: "census", callNumber: "6 M 999/5", view, repositoryId: repository.id })).json as Any).id as string;
+    const pages = async () => ((await owner.request("GET", "/api/media/import?names=1")).json as Any).files.map((f: Any) => [f.path, f.page?.view ?? null, f.page?.sure ?? null]);
+    // Une seule vue attendue : trois fichiers possibles, rien n'est dit.
+    const first = await source("4");
+    expect(await pages()).toEqual([[name(53), null, null], [name(54), null, null], [name(60), null, null]]);
+    await source("5");
+    expect(await pages()).toEqual([[name(53), 4, true], [name(54), 5, true], [name(60), null, null]]);
+    // Une fois la première rangée, elle donne le décalage de toute la pièce.
+    expect((await owner.request("POST", "/api/media/import/attach", { file: name(53), sourceId: first })).status).toBeLessThan(300);
+    await source("11");
+    expect(await pages()).toEqual([[name(54), 5, true], [name(60), 11, true]]);
+  });
+
   it("prend l'image dans le dossier d'import, qu'elle quitte une fois le foyer enregistré", async () => {
     const drop = (name: string, data = Buffer.from(PNG, "base64")) => (writeFileSync(path.join(t.config.importDir, name), data), path.join(t.config.importDir, name));
     const file = drop("FRAD030_135_1891_10M12_0004.png");

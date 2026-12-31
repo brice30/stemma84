@@ -20,6 +20,7 @@ export * from "./departments.ts";
 export * from "./media-order.ts";
 export * from "./archive-link.ts";
 export * from "./import-file-match.ts";
+export * from "./register-pages.ts";
 export * from "./military.ts";
 export * from "./occupations.ts";
 export * from "./kinship-names.ts";

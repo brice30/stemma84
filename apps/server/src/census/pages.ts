@@ -14,7 +14,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { compactCallNumber, fold, MAX_ACT_PAGES, suggestImportFiles, UNSURE_REASONS, viewFromFileName, viewNumbers } from "@stemma84/core";
+import { compactCallNumber, fold, MAX_ACT_PAGES, suggestImportFiles, UNSURE_REASONS, viewFromFileName, viewNumbers, type ImportCandidate } from "@stemma84/core";
+import { withRegisterPages } from "./register-pages.ts";
 import { imageUrl } from "../media/remote-image.ts";
 import { Invalid, text, type Body } from "../routes/edit.ts";
 import { sourceImages } from "../routes/media.ts";
@@ -152,10 +153,10 @@ export function resolvePages(db: DatabaseSync, importDir: string, body: Body): F
     const mine = own.some((o) => o.id === m.id);
     return { ...shown(m, mine ? state : "tree"), view: m.view ?? view };
   };
-  let folder: string[] | null = null;
+  let folder: ImportCandidate[] | null = null;
   const waiting = (view: string | null, url: string | null) => {
-    folder ??= listImportFiles(importDir).filter((f) => f.size > 0).map((f) => f.path);
-    return suggestImportFiles(folder.filter((f) => !used.has(f)), { callNumber: register.callNumber, view, url, date: str(body.date), department, census: true }).find((s) => !UNSURE_REASONS.includes(s.reason))?.path;
+    folder ??= withRegisterPages(db, listImportFiles(importDir).filter((f) => f.size > 0));
+    return suggestImportFiles(folder.filter((f) => !used.has(f.path)), { callNumber: register.callNumber, view, url, date: str(body.date), department, census: true }).find((s) => !UNSURE_REASONS.includes(s.reason))?.path;
   };
   const inFolder = (file: string | null | undefined, view: string | null): FoundPage | null => {
     if (!file || used.has(file) || !existsSync(importPath(importDir, file))) return null;

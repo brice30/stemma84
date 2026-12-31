@@ -56,6 +56,7 @@ import { DOCUMENT_WORDS, imageOrderIssue, readMediaFileName, viewFromFileName } 
 import type { Store } from "../db/store.ts";
 import { requireRole } from "../auth/guard.ts";
 import { insideFolder } from "../backup/service.ts";
+import { withRegisterPages } from "../census/register-pages.ts";
 import { matchMediaFiles, KIND_OF } from "../sources/media-match.ts";
 import { existingSourceFinder, type ExistingSource } from "../sources/existing.ts";
 import { insertRow, exists } from "../tree/write.ts";
@@ -268,7 +269,8 @@ export const mediaImportRoutes =
       const limit = Math.min(500, Math.max(1, Number(request.query.limit ?? 200) || 200));
       const files = listImportFiles(importDir);
       const proposed = proposedFiles(store.realDb);
-      if (request.query.names === "1") return { folder: "import", total: files.length, offset: 0, files: files.map((f) => ({ ...f, proposed: proposed.has(f.path) })) };
+      // La page de registre dit des cotes de l'arbre : pour les comptes, pas pour les jetons.
+      if (request.query.names === "1") return { folder: "import", total: files.length, offset: 0, files: (request.tokenScope ? files : withRegisterPages(store.realDb, files)).map((f) => ({ ...f, proposed: proposed.has(f.path) })) };
       const page = files.slice(offset, offset + limit);
       const matches = page.length ? matchMediaFiles(store.db, page) : [];
       return {

@@ -6,6 +6,10 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.51.2
+
+- **Hautes-Alpes censuses (AD05)**: Stemma84 no longer suggests every image with the call number, but the page of the record. It compares the expected views with the file numbers in the import folder, and each image filed confirms the next ones. If the image is not in the folder, those of another town are no longer suggested instead.
+
 ## 0.51.1
 
 - **Hautes-Alpes censuses (AD05)**: images in the import folder are now suggested. The record's call number gives a part (6 M 193/5, view 4), the file name only the general call number and another view (`FRAD005_6M_00193_0053.JPG`): Stemma84 suggests the images with the same call number, to look at before choosing.

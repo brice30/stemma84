@@ -4,7 +4,7 @@
  * copier l'image depuis un autre programme.
  */
 import { useEffect, useMemo, useState } from "react";
-import { suggestImportFiles, type ImportClues, type ImportSuggestion } from "@stemma84/core";
+import { suggestImportFiles, type ImportCandidate, type ImportClues, type ImportSuggestion } from "@stemma84/core";
 import { api, ApiError, isLimitedToBranch } from "../api.ts";
 import { apiUrl } from "../treeBase.ts";
 
@@ -14,6 +14,8 @@ export interface ImportFile {
   modifiedAt: string;
   /** Une proposition de l'IA attend déjà pour ce fichier. */
   proposed: boolean;
+  /** La page du registre, retrouvée par le serveur quand la cote de l'acte dit une pièce. */
+  page?: ImportCandidate["page"];
 }
 
 export const importFileUrl = (path: string) => apiUrl(`/api/media/import/file?path=${encodeURIComponent(path)}`);
@@ -44,7 +46,7 @@ export function useImportFiles(enabled: boolean, again: unknown = null): ImportF
 export function useImportSuggestions(files: ImportFile[], { url, callNumber, view, date, people, department, census }: ImportClues): ImportSuggestion[] {
   return useMemo(
     // Un fichier vide est une copie interrompue.
-    () => suggestImportFiles(files.filter((f) => f.size > 0).map((f) => f.path), { url, callNumber, view, date, people, department, census }),
+    () => suggestImportFiles(files.filter((f) => f.size > 0), { url, callNumber, view, date, people, department, census }),
     [files, url, callNumber, view, date, people, department, census],
   );
 }

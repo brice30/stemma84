@@ -15,6 +15,7 @@
  *  - « register » : la cote de l'acte dit une pièce (« 6 M 193/5 »), le nom du fichier
  *    seulement la cote générale (« FRAD005_6M_00193_0053.JPG ») : le site compte les
  *    vues de la pièce (vue 4), le fichier celles de toute la cote (vue 53) ;
+ *  - « page » : le même cas, quand register-pages.ts a retrouvé la page ;
  *  - « year » : un recensement sans cote dans le nom (« AD071_39_1921_0149.JPG »),
  *    du même département et de la même année.
  *
@@ -26,9 +27,10 @@
  *
  * Ce n'est qu'une proposition : l'utilisateur regarde l'image et décide.
  */
-import { archiveImageName } from "./archive-link.ts";
 import { fold } from "./entry-format.ts";
+import { archiveImageName, compactCallNumber } from "./archive-link.ts";
 import { readMediaFileName, viewMatches } from "./media-file-clues.ts";
+import { viewNumbers } from "./media-order.ts";
 
 export interface ImportClues {
   /** Lien vers l'acte en ligne. */
@@ -44,15 +46,20 @@ export interface ImportClues {
   /** L'acte est un recensement. */
   census?: boolean;
 }
-export type ImportReason = "link" | "callNumber" | "people" | "microfilm" | "register" | "year";
+export type ImportReason = "link" | "callNumber" | "page" | "people" | "microfilm" | "register" | "year";
 /** Le nom ne désigne que le registre, pas la page : à regarder avant de choisir. */
 export const UNSURE_REASONS: readonly ImportReason[] = ["microfilm", "register", "year"];
+/** Un fichier, et la page que register-pages.ts lui a trouvée. */
+export interface ImportCandidate {
+  path: string;
+  page?: { callNumber: string; view: number; sure: boolean } | null;
+}
 export interface ImportSuggestion {
   path: string;
   reason: ImportReason;
 }
 
-const REASONS: readonly ImportReason[] = ["link", "callNumber", "people", "microfilm", "register", "year"];
+const REASONS: readonly ImportReason[] = ["link", "callNumber", "page", "people", "microfilm", "register", "year"];
 const YEAR = /(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)/g;
 const stemOf = (path: string) => fold((path.split(/[\\/]+/).pop() ?? "").replace(/\.[A-Za-z0-9]{2,5}$/, ""));
 
@@ -65,11 +72,15 @@ function callPattern(callNumber: string | null | undefined): RegExp | null {
   return new RegExp(`(?<![a-z0-9])${body}(?!${/\d/.test(parts.at(-1)!) ? "\\d" : "[a-z]"})`);
 }
 
-/** La cote générale d'une pièce : « 6 M 193 » pour « 6 M 193/5 » ; null si la cote n'a pas de pièce. */
-const registerOf = (callNumber: string | null | undefined) => /^(.*\d)\s*\/\s*\d+\s*$/.exec(callNumber ?? "")?.[1] ?? null;
+/** La cote générale et la pièce : « 6 M 193 » et 5 pour « 6 M 193/5 » ; null si la cote n'a pas de pièce. */
+export function registerParts(callNumber: string | null | undefined): { register: string; piece: number } | null {
+  const m = /^(.*\d)\s*\/\s*(\d+)\s*$/.exec(callNumber ?? "");
+  return m ? { register: m[1]!, piece: Number(m[2]) } : null;
+}
+export const registerPattern = (register: string | null | undefined): RegExp | null => callPattern(register);
 
 /** Le nom porte la cote générale, suivie de la vue seule : un autre nombre entre les deux serait une autre pièce. */
-function inRegister(register: RegExp, file: ImportFileName): boolean {
+export function inRegister(register: RegExp, file: ImportFileName): boolean {
   const found = register.exec(file.stem);
   if (!found || !file.view) return false;
   const next = (file.stem.slice(found.index + found[0].length).match(/\d+/g) ?? []).map(Number).find((n) => !file.years.includes(n));
@@ -119,7 +130,7 @@ export function importFileMatcher(clues: ImportClues): (file: ImportFileName) =>
   const name = archiveImageName(clues.url);
   const image = name ? fold(name) : null;
   const call = callPattern(clues.callNumber);
-  const register = callPattern(registerOf(clues.callNumber));
+  const register = registerPattern(registerParts(clues.callNumber)?.register);
   const microfilm = MICROFILM.test(fold(clues.callNumber ?? ""));
   const year = Number((clues.date ?? "").match(YEAR)?.[0] ?? 0) || null;
   const words = new Set(fold(clues.people ?? "").match(/[a-z]+/g) ?? []);
@@ -144,13 +155,23 @@ export function importFileMatcher(clues: ImportClues): (file: ImportFileName) =>
 }
 
 /** Les fichiers qui sont sans doute l'image de l'acte, le plus sûr d'abord ; à défaut, ceux du même registre, à vérifier. */
-export function suggestImportFiles(paths: readonly string[], clues: ImportClues, max = 3, maxUnsure = 6): ImportSuggestion[] {
+export function suggestImportFiles(files: readonly (string | ImportCandidate)[], clues: ImportClues, max = 3, maxUnsure = 6): ImportSuggestion[] {
   const match = importFileMatcher(clues);
-  const found = paths.flatMap((path) => {
+  const views = viewNumbers(clues.view);
+  const call = compactCallNumber(clues.callNumber);
+  let placed = false;
+  let found = files.flatMap((file): (ImportSuggestion & { placed?: boolean })[] => {
+    const { path, page } = typeof file === "string" ? { path: file, page: null } : file;
     const reason = match(readImportFileName(path));
-    return reason ? [{ path, reason }] : [];
+    if (!reason) return [];
+    if (reason !== "register" || !page) return [{ path, reason }];
+    // La page de ce fichier est connue : c'est celle de l'acte, ou celle d'un autre.
+    if (compactCallNumber(page.callNumber) !== call || !views.has(page.view)) return [];
+    placed = true;
+    return [{ path, reason: page.sure ? "page" : "register", placed: true }];
   });
+  if (placed) found = found.filter((s) => s.reason !== "register" || s.placed);
   found.sort((a, b) => REASONS.indexOf(a.reason) - REASONS.indexOf(b.reason));
   const sure = found.filter((s) => !UNSURE_REASONS.includes(s.reason));
-  return sure.length ? sure.slice(0, max) : found.slice(0, maxUnsure);
+  return (sure.length ? sure.slice(0, max) : found.slice(0, maxUnsure)).map(({ path, reason }) => ({ path, reason }));
 }
