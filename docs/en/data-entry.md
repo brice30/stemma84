@@ -19,7 +19,7 @@ The record opens **for reading**, in two columns (one on a narrow screen):
 - **on the left**, the person's life: their events, one line each (type, date, place, and on the right the number of sources), then their sources and notes;
 - **on the right**, their family: parents, brothers and sisters, then each union with the spouse, the couple's events and the children (→).
 
-At the bottom right of the record, the **Close family** box stays in view as you scroll and shows a small tree: the parents, the person among their siblings, their spouses and their children. A click opens the relative's record without changing screen, and Edit mode stays on. It disappears while a form is open, so that nothing you typed is lost. Click the box's title to fold it; the choice is kept on the device. On a phone, it is folded at first.
+At the bottom right of the record, the **Close family** box stays in view as you scroll and shows a small tree: the person in orange, their parents above, their siblings beside them, their spouse and children below. A click opens the relative's record without changing screen, and Edit mode stays on. It disappears while a form is open, so that nothing you typed is lost. Click the box's title to fold it; the choice is kept on the device. On a phone, it is folded at first.
 
 The person's **research to do** has its own box, below the identity and above the two columns, so as not to be confused with the notes.
 
@@ -507,7 +507,7 @@ The **household tree**, folded above the lines, opens when you click its title; 
 - A **solid** line is a link already in the tree; a **dotted** one is a link given only by the list.
 - A mother, nephew or brother-in-law the tree does not link stays with the other people in the household, with the relation as written: Stemma84 does not guess kinship.
 
-Under each suggested record, **Close family** shows their parents, siblings, spouses and children; the suggested record is solid orange, those the list also names are ticked in light green, the others are pale. The first is open; open another to compare two people of the same name. These trees only show: they choose and link nobody.
+Under each suggested record, **Close family** shows in a single tree their parents above, their siblings beside them, their spouse and children below; the suggested record is solid orange, those the list also names are ticked in light green, the others are pale. The first is open; open another to compare two people of the same name. These trees only show: they choose and link nobody.
 
 ### Seeing the page while checking
 

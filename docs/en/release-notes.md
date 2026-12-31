@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.52.2
+
+- **Census, a single small tree for each suggested record**: "Close family" showed two trees one above the other, with the same person in both. There is now only one: their parents above, their siblings beside them, their spouse and children below.
+- **Person record**: the "Close family" box follows the same layout, with the person in orange.
+
 ## 0.52.1
 
 - **Census, clearer small trees**: in "Close family", the suggested record is solid orange, its relatives named in the household are ticked in light green, the others are pale. A legend says so, and the blue and pink bars are gone from these trees.

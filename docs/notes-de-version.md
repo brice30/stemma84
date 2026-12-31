@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.52.2
+
+- **Recensement, un seul petit arbre par fiche proposée** : « Famille proche » montrait deux arbres l'un au-dessus de l'autre, avec la même personne dans les deux. Il n'y en a plus qu'un : ses parents au-dessus, ses frères et sœurs à côté, son conjoint et leurs enfants en dessous.
+- **Fiche d'une personne** : l'encart « Famille proche » suit la même présentation, avec la personne en orange.
+
 ## 0.52.1
 
 - **Recensement, petits arbres plus lisibles** : dans « Famille proche », la fiche proposée est en orange plein, ses proches cités dans le foyer sont cochés en vert clair, les autres sont pâles. Une légende le rappelle, et les barres bleues et roses ont disparu de ces arbres.

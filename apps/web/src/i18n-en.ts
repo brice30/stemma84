@@ -544,6 +544,7 @@ export const en: Record<TextKey, string> = {
   "mini.father": "Unknown father",
   "mini.mother": "Unknown mother",
   "mini.union": "Union",
+  "mini.otherUnion": "Other union",
   "record.edit": "Edit",
   "record.done": "Done",
   "record.closeFormFirst": "Save or cancel the open form first.",

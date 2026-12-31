@@ -7,6 +7,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { t, type TextKey } from "../i18n.ts";
+import { FamilyShape } from "../people/FamilyShape.tsx";
 import { householdTree, lifeText, recordKin, type BoxState, type CloseKin, type TreeBox } from "./householdTree.ts";
 import type { MemberForm } from "./household.ts";
 
@@ -163,7 +164,9 @@ export function HouseholdTree({ members, used, kin, year }: { members: MemberFor
   );
 }
 
-/** La famille proche d'une fiche proposée ou choisie, dépliable. */
+/**
+ * La famille proche d'une fiche proposée ou choisie, dépliable.
+ */
 export function CandidateKin({ id, kin, inList, open = false }: { id: string; kin: CloseKin; inList: ReadonlySet<string>; open?: boolean }) {
   const family = recordKin(id, kin, inList);
   if (!family) return null;
@@ -196,47 +199,19 @@ export function CandidateKin({ id, kin, inList, open = false }: { id: string; ki
       ),
       box(p),
     ]);
+  const siblings = [...new Set(family.parents.flatMap((f) => f.children))].filter((p) => p !== id);
   return (
     <details className="candidate-kin" open={open}>
       <summary>
         {t("mini.title")}
         {family.listed.length > 0 && <span className="chip hh-listed">✓ {t("census.tree.listedCount", { count: family.listed.length })}</span>}
       </summary>
-      <div className="mini-tree">
-        <div className="mini-level">
-          {family.parents.map((f) => (
-            <div key={f.id} className="mini-group">
-              <div className="mini-couple" role="group" aria-label={t("record.parents")}>
-                {f.partners.length > 0 ? couple(f.partners) : box("", t("census.tree.unknownParents"))}
-              </div>
-              <div className="mini-children" role="group" aria-label={t("record.siblings")}>
-                {f.children.map((p) => box(p))}
-              </div>
-            </div>
-          ))}
-          {family.parents.length === 0 && box(id)}
-        </div>
-        {family.unions.length > 0 && (
-          <div className="mini-level mini-unions">
-            {family.unions.map((u) => (
-              <div key={u.id} className="mini-group">
-                <div className="mini-couple" role="group" aria-label={t("mini.union")}>
-                  <span className="mini-box hh-box self">{self.given || self.surname}</span>
-                  <span className="union-mark" aria-hidden="true">
-                    ×
-                  </span>
-                  {u.partners.length > 0 ? couple(u.partners) : box("", t("record.unknownPartner"))}
-                </div>
-                {u.children.length > 0 && (
-                  <div className="mini-children" role="group" aria-label={t("record.children")}>
-                    {u.children.map((p) => box(p))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <FamilyShape
+        parents={family.parents.map((f) => ({ id: f.id, couple: f.partners.length > 0 ? couple(f.partners) : box("", t("census.tree.unknownParents")) }))}
+        self={box(id)}
+        siblings={siblings.map((p) => box(p))}
+        unions={family.unions.map((u) => ({ id: u.id, partner: u.partners.length > 0 ? couple(u.partners) : box("", t("record.unknownPartner")), children: u.children.map((p) => box(p)) }))}
+      />
       <p className="hint hh-legend">
         <span>
           <span className="hh-key self" aria-hidden="true" /> {t("census.tree.self")}

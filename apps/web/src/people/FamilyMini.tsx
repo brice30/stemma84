@@ -1,13 +1,13 @@
 /**
  * Petit arbre de la famille proche, en encart flottant en bas à droite de la
- * fiche (il suit le défilement) : les parents,
- * la personne parmi ses frères et sœurs, puis chaque union avec ses enfants.
+ * fiche (il suit le défilement). Sa forme est dans FamilyShape.tsx.
  * Un clic ouvre la fiche du proche sans changer d'écran ; le mode Modifier suit.
  * L'encart se replie, et le choix est retenu sur l'appareil ; sur un petit
  * écran, il est replié au départ. Il s'efface pendant la saisie d'un formulaire.
  */
 import { useState } from "react";
 import { t, yearText } from "../i18n.ts";
+import { FamilyShape, UnionMark } from "./FamilyShape.tsx";
 import { miniFamily, type MiniPerson, type MiniSource } from "./familyMini.ts";
 
 const OPEN_KEY = "stemma84.familyMini";
@@ -49,7 +49,7 @@ export function FamilyMini({ record, onOpen }: { record: MiniSource; onOpen: (id
     );
     if (person.id === self.id)
       return (
-        <span key={person.id} className={`mini-box sex-${person.sex} current`} aria-current="true" title={name}>
+        <span key={person.id} className={"mini-box hh-box self"} aria-current="true" title={name}>
           {content}
         </span>
       );
@@ -79,45 +79,21 @@ export function FamilyMini({ record, onOpen }: { record: MiniSource; onOpen: (id
       }}
     >
       <summary>{t("mini.title")}</summary>
-      <div className="mini-tree">
-        <div className="mini-level">
-          {parents.map((f) => (
-            <div key={f.familyId} className="mini-group">
-              <div className="mini-couple" role="group" aria-label={t("record.parents")}>
-                {box(f.father, t("mini.father"))}
-                <span className="union-mark" aria-hidden="true">
-                  ×
-                </span>
-                {box(f.mother, t("mini.mother"))}
-              </div>
-              <div className="mini-children" role="group" aria-label={t("record.siblings")}>
-                {f.children.map((p) => box(p, ""))}
-              </div>
-            </div>
-          ))}
-          {parents.length === 0 && box(self, "")}
-        </div>
-        {unions.length > 0 && (
-          <div className="mini-level mini-unions">
-            {unions.map((u) => (
-              <div key={u.familyId} className="mini-group">
-                <div className="mini-couple" role="group" aria-label={t("mini.union")}>
-                  <span className="mini-self">{self.given || self.surname || t("people.unknownName")}</span>
-                  <span className="union-mark" aria-hidden="true">
-                    ×
-                  </span>
-                  {box(u.partner, t("record.unknownPartner"))}
-                </div>
-                {u.children.length > 0 && (
-                  <div className="mini-children" role="group" aria-label={t("record.children")}>
-                    {u.children.map((p) => box(p, ""))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <FamilyShape
+        parents={parents.map((f) => ({
+          id: f.familyId,
+          couple: (
+            <>
+              {box(f.father, t("mini.father"))}
+              <UnionMark />
+              {box(f.mother, t("mini.mother"))}
+            </>
+          ),
+        }))}
+        self={box(self, "")}
+        siblings={[...new Map(parents.flatMap((f) => f.children).map((p) => [p.id, p])).values()].filter((p) => p.id !== self.id).map((p) => box(p, ""))}
+        unions={unions.map((u) => ({ id: u.familyId, partner: box(u.partner, t("record.unknownPartner")), children: u.children.map((p) => box(p, "")) }))}
+      />
     </details>
   );
 }

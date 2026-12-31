@@ -554,6 +554,7 @@ const fr = {
   "mini.father": "Père inconnu",
   "mini.mother": "Mère inconnue",
   "mini.union": "Union",
+  "mini.otherUnion": "Autre union",
   "record.edit": "Modifier",
   "record.done": "Terminer",
   "record.closeFormFirst": "Enregistrez ou annulez d'abord le formulaire ouvert.",

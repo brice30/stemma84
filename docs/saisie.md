@@ -19,7 +19,7 @@ La fiche s'ouvre **en lecture**, sur deux colonnes (une seule sur un écran étr
 - **à gauche**, la vie de la personne : ses événements, une ligne chacun (type, date, lieu, et à droite le nombre de sources 📖), puis ses sources et ses notes ;
 - **à droite**, sa famille : parents, frères et sœurs, puis chaque union avec le conjoint, les événements du couple et les enfants (→).
 
-En bas à droite de la fiche, l'encart **Famille proche** reste visible pendant le défilement et montre un petit arbre : les parents, la personne parmi ses frères et sœurs, ses conjoints et ses enfants. Un clic ouvre la fiche du proche sans changer d'écran, et le mode Modifier reste actif. Il s'efface tant qu'un formulaire est ouvert, pour ne pas perdre la saisie. L'encart se replie d'un clic sur son titre ; le choix est retenu sur l'appareil. Sur un téléphone, il est replié au départ.
+En bas à droite de la fiche, l'encart **Famille proche** reste visible pendant le défilement et montre un petit arbre : la personne en orange, ses parents au-dessus, ses frères et sœurs à côté, son conjoint et leurs enfants en dessous. Un clic ouvre la fiche du proche sans changer d'écran, et le mode Modifier reste actif. Il s'efface tant qu'un formulaire est ouvert, pour ne pas perdre la saisie. L'encart se replie d'un clic sur son titre ; le choix est retenu sur l'appareil. Sur un téléphone, il est replié au départ.
 
 Les **recherches à faire** de la personne ont leur propre cadre, sous l'identité et au-dessus des deux colonnes, pour ne pas les confondre avec les notes.
 
@@ -507,7 +507,7 @@ L'**arbre du foyer**, replié au-dessus des lignes, s'ouvre d'un clic sur son ti
 - Un trait **plein** est un lien déjà dans l'arbre ; en **pointillés**, un lien que seule la liste donne.
 - Une mère, un neveu ou un beau-frère que l'arbre ne relie pas reste avec les autres personnes du foyer, avec le lien écrit : Stemma84 ne devine pas la parenté.
 
-Sous chaque fiche proposée, **Famille proche** montre ses parents, ses frères et sœurs, ses conjoints et ses enfants ; la fiche proposée est en orange plein, ceux que la liste nomme aussi sont cochés en vert clair, les autres sont pâles. La première est ouverte ; ouvrez-en une autre pour comparer deux homonymes. Ces arbres montrent seulement : ils ne choisissent et ne relient personne.
+Sous chaque fiche proposée, **Famille proche** montre en un seul arbre ses parents au-dessus, ses frères et sœurs à côté, son conjoint et leurs enfants en dessous ; la fiche proposée est en orange plein, ceux que la liste nomme aussi sont cochés en vert clair, les autres sont pâles. La première est ouverte ; ouvrez-en une autre pour comparer deux homonymes. Ces arbres montrent seulement : ils ne choisissent et ne relient personne.
 
 ### Voir la page pendant la vérification
 
