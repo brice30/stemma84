@@ -41,7 +41,7 @@ import { HistoryScreen } from "./research/HistoryScreen.tsx";
 import { ChronologyScreen } from "./tree/ChronologyScreen.tsx";
 import { useProposalBatch } from "./research/proposalBatch.ts";
 import { ActEntryScreen } from "./acts/ActEntryScreen.tsx";
-import { setActOpener } from "./acts/opener.ts";
+import { setActOpener, setHouseholdOpener } from "./acts/opener.ts";
 import { setCanContribute, setLimitedToBranch, api, isWithoutPassword } from "./api.ts";
 import { NAV, Sidebar } from "./Sidebar.tsx";
 import { TreeSwitcher } from "./settings/TreeSwitcher.tsx";
@@ -67,6 +67,8 @@ interface View {
   census?: boolean;
   /** Foyer de recensement proposé par l'IA, à relire sur la page de saisie. */
   proposalId?: string;
+  /** Foyer déjà enregistré, à modifier sur la même page. */
+  householdKey?: string;
   /** Arbre ouvert depuis la fiche de cette personne : affichage complet, centré sur elle. */
   treePersonId?: string;
   /** Chronologie filtrée sur une personne ou un lieu. */
@@ -136,6 +138,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
   const openAct = (sourceId?: string, otherAct?: boolean) => go({ screen: "nav.actEntry", sourceId, otherAct, entry: Date.now() });
   const openCensusProposal = (proposalId: string, sourceId?: string, otherAct?: boolean) => go({ screen: "nav.actEntry", sourceId, otherAct, proposalId, entry: Date.now() });
   setActOpener(canEditAll ? openAct : null);
+  setHouseholdOpener(canEditAll ? (h) => go({ screen: "nav.actEntry", sourceId: h.sourceId ?? undefined, otherAct: h.other, householdKey: h.key, entry: Date.now() }) : null);
   const openPersonId = view.personId;
   const openSourceId = view.sourceId;
   const treePersonId = view.treePersonId;
@@ -233,6 +236,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             sourceId={openSourceId}
             other={view.otherAct}
             proposalId={view.proposalId}
+            householdKey={view.householdKey}
             census={view.census}
             onDecided={() => setProposalsDecided((n) => n + 1)}
             onOpenProposals={() => openScreen("nav.proposals")}
@@ -353,7 +357,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
         </div>
       )}
       <Sidebar
-        current={current === "nav.actEntry" ? (view.census || view.proposalId ? "nav.census" : "nav.sources") : current}
+        current={current === "nav.actEntry" ? (view.census || view.proposalId || view.householdKey ? "nav.census" : "nav.sources") : current}
         canEdit={canEdit}
         hidden={[
           ...(user.role === "owner" && desktopPending === null ? [] : ["nav.contributions" as const]),

@@ -34,6 +34,7 @@ export function HouseholdCheck({
   onAccept,
   onAdd,
   onRemove,
+  onHead,
 }: {
   members: MemberForm[];
   suggestions: Record<string, Candidate[]>;
@@ -46,6 +47,8 @@ export function HouseholdCheck({
   onAccept: (key: string, accepted: Accepted) => void;
   onAdd: () => void;
   onRemove: (key: string) => void;
+  /** Cette ligne est celle du chef de ménage. */
+  onHead: (key: string) => void;
 }) {
   /** La question choisie ; sinon, la première sans réponse. */
   const [asked, setAsked] = useState<string | null>(null);
@@ -134,7 +137,12 @@ export function HouseholdCheck({
                 <p className="act-match-state">
                   {answered(m, i) && (
                     <button type="button" className="link" onClick={() => reset(m)}>
-                      {t(m.personId ? "actEntry.unlink" : "census.check.change")}
+                      {t(m.personId ? "census.check.another" : "census.check.change")}
+                    </button>
+                  )}
+                  {i > 0 && (
+                    <button type="button" className="link" onClick={() => onHead(m.key)}>
+                      {t("census.check.makeHead")}
                     </button>
                   )}
                   {members.length > 1 && (

@@ -2170,7 +2170,9 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .household-moves ul, .household-view ul { margin: 0; padding-left: 20px; }
 .household-moves p { margin: 0; }
 .household-view { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.household-view { display: flow-root; }
 .household-view .household-delete { margin-top: 10px; }
+.household-view .household-edit { float: left; margin: 10px 8px 0 0; }
 .household-removal th { text-align: left; vertical-align: top; padding: 3px 12px 3px 0; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 .household-removal td { padding: 3px 0; overflow-wrap: anywhere; }
 .duplicate-compare .household-removal { table-layout: auto; }

@@ -10,6 +10,7 @@
  *     citent le recensement. Celui qu'elle a déjà cette année-là est complété.
  *   - Une naissance inconnue est estimée, sauf refus ; une naissance connue ne change pas.
  *   - Un lien de parenté n'est créé que si l'utilisateur l'a coché (`links`).
+ *   - `householdId` : un foyer déjà enregistré que l'on corrige (acts/household-edit.ts).
  */
 import type { DatabaseSync } from "node:sqlite";
 import {
@@ -23,18 +24,20 @@ import {
   longDate,
   parseAgeInput,
   parseDateInput,
+  placeShortLabel,
   relationSex,
   splitOccupations,
   suggestSourceTitle,
   type HouseholdKind,
   type Preferences,
 } from "@stemma84/core";
-import { exists, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
 import { Invalid, names, placeFor, text, type Body } from "../routes/edit.ts";
 import { addChild, ancestors, createPerson, fillPlace, newFamily, parentFamilies, roles, type FamilyRow } from "../routes/family.ts";
 import { createSource } from "../routes/sources.ts";
 import { BIRTH, DEATH } from "../persons/record.ts";
 import { householdOf, readHouseholds, yearOfDate } from "../census/households.ts";
+import { HouseholdCorrection, relationNote } from "./household-edit.ts";
 import type { Sex } from "./entry.ts";
 
 type Row = Record<string, unknown>;
@@ -55,6 +58,8 @@ export interface HouseholdMember {
   record: boolean;
 }
 export interface HouseholdEntry {
+  /** Foyer déjà enregistré, à corriger. */
+  householdId: string | null;
   date: string;
   typedDate: string;
   place: Body | null;
@@ -121,7 +126,10 @@ export function readHousehold(body: Body, prefs: Preferences): HouseholdEntry {
   const newSource = object(source.new);
   if ((sourceId === null) === (newSource === null)) throw new Invalid();
   const place = object(body.place);
+  const householdId = text(body.householdId, 100);
+  if (householdId && !sourceId) throw new Invalid();
   return {
+    householdId,
     date,
     typedDate,
     place: place && (text(place.placeId, 100) || text(place.placeName, 200)) ? place : null,
@@ -156,7 +164,7 @@ export interface HouseholdBirth {
   accepted: boolean;
 }
 export interface HouseholdWarning {
-  code: "age" | "birth_year" | "census_dead" | "census_sex" | "census_kept" | "census_elsewhere" | "census_other_parent" | "siblings";
+  code: "age" | "birth_year" | "census_dead" | "census_sex" | "census_kept" | "census_elsewhere" | "census_other_parent" | "census_left" | "census_event_left" | "siblings";
   name: string;
   age?: string;
   birth?: string;
@@ -172,6 +180,17 @@ export interface AppliedHousehold {
   links: KinLink[];
 }
 
+/** Une commune telle que l'écran l'écrit (« Vienne (38) »). */
+const placeLabel = (db: DatabaseSync, id: string): string => {
+  const p = db.prepare("SELECT name, department_code, country FROM places WHERE id = ?").get(id) as Row;
+  return placeShortLabel({ name: String(p.name), departmentCode: str(p.department_code) ?? undefined, country: str(p.country) ?? undefined });
+};
+/** N'écrit que les colonnes qui changent : l'historique ne montre que la correction. */
+function changeRow(db: DatabaseSync, table: string, before: Row, next: Values): void {
+  const v = Object.fromEntries(Object.entries(next).filter(([c, x]) => str(before[c]) !== str(x)).map(([c, x]) => [c, x ?? null])) as Values;
+  if (Object.keys(v).length) updateRow(db, table, String(before.id), v);
+}
+
 export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: Preferences): AppliedHousehold {
   const { date } = entry;
   const format = names(prefs);
@@ -181,6 +200,7 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
   const births: HouseholdBirth[] = [];
   const warnings: HouseholdWarning[] = [];
   const links: KinLink[] = [];
+  const correction = entry.householdId ? new HouseholdCorrection(db, entry.householdId) : null;
 
   const nameOf = (id: string) => {
     const n = db.prepare("SELECT given, surname FROM person_names WHERE person_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as Row | undefined;
@@ -218,8 +238,11 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
     sourceId = entry.sourceId;
     const s = db.prepare("SELECT document_date_gedcom, kind FROM sources WHERE id = ? AND deleted_at IS NULL").get(sourceId) as Row | undefined;
     if (!s) throw new Invalid("source_not_found");
-    if (db.prepare("SELECT 1 FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId)) throw new Invalid("census_exists");
-    const v: Values = { ...(!s.document_date_gedcom ? { document_date_gedcom: date, document_date_sort: sort } : {}), ...(s.kind === "other" ? { kind: "census" } : {}) };
+    if (correction && correction.household.source_id !== sourceId) throw new Invalid();
+    if (!correction && db.prepare("SELECT 1 FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId)) throw new Invalid("census_exists");
+    // Corriger la date du foyer corrige celle de l'acte, si elle en venait.
+    const followed = correction && s.document_date_gedcom === correction.household.date_gedcom && s.document_date_gedcom !== date;
+    const v: Values = { ...(!s.document_date_gedcom || followed ? { document_date_gedcom: date, document_date_sort: sort } : {}), ...(s.kind === "other" ? { kind: "census" } : {}) };
     if (Object.keys(v).length) updateRow(db, "sources", sourceId, v);
   } else {
     const head = entry.members[0]!;
@@ -234,11 +257,15 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
   };
 
   // --------------------------------------------------------------- Le ménage
-  const placeId = entry.place ? placeFor(db, entry.place, prefs) : null;
+  const typedPlace = entry.place ? placeFor(db, entry.place, prefs) : null;
+  // La commune n'a pas été retouchée : la même, même si une autre porte le même nom.
+  const oldPlace = str(correction?.household.place_id);
+  const placeId = typedPlace && oldPlace && placeLabel(db, typedPlace) === placeLabel(db, oldPlace) ? oldPlace : typedPlace;
+  if (correction) warnings.push(...correction.apply({ date, sort, placeId, placeDetail: entry.placeDetail, members: entry.members }, nameOf));
   const groups = readHouseholds(db);
   const previous = householdOf(groups, entry.previous);
   if (entry.previous && (!previous || previous.year >= censusYear)) throw new Invalid("census_previous");
-  const householdId = insertRow(db, "census_households", {
+  const described: Values = {
     source_id: sourceId,
     date_gedcom: date,
     date_sort: sort,
@@ -247,14 +274,26 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
     notes: entry.notes,
     previous_id: previous?.householdId ?? null,
     previous_event_id: previous && !previous.householdId ? previous.key.slice(2) : null,
-  });
+  };
+  let householdId: string;
+  if (correction) {
+    householdId = entry.householdId!;
+    const h = correction.household;
+    // Le même foyer précédent, désigné par un autre de ses événements : rien ne change.
+    if (previous && h.previous_event_id && householdOf(groups, `e:${h.previous_event_id}`) === previous) described.previous_event_id = String(h.previous_event_id);
+    changeRow(db, "census_households", h, described);
+    // Un foyer plus récent qui le suivait ne peut plus le suivre si sa date l'a dépassé.
+    for (const n of db.prepare("SELECT id FROM census_households WHERE previous_id = ? AND deleted_at IS NULL AND substr(date_sort, 1, 4) <= ?").all(householdId, sort.slice(0, 4))) updateRow(db, "census_households", String(n.id), { previous_id: null });
+  } else householdId = insertRow(db, "census_households", described);
 
   const mergedPlace = (id: string) => str((db.prepare("SELECT merged_into_id FROM places WHERE id = ?").get(id) as Row | undefined)?.merged_into_id) ?? id;
   const samePlace = (a: string, b: string) => mergedPlace(a) === mergedPlace(b);
 
   /** L'événement CENS de la personne : celui de cette année-là s'il n'est pas ailleurs, sinon un nouveau. */
   const census = (m: HouseholdMember, id: string): string => {
-    const note = m.relation && m.kind !== "head" ? `Lien avec le chef de ménage : ${m.relation}` : m.kind === "head" ? "Chef de ménage" : null;
+    const already = correction?.censusEvent(id);
+    if (already) return already;
+    const note = relationNote(m.relation, m.kind === "head");
     const v: Values = { date_gedcom: date, date_sort: sort, place_id: placeId, place_detail: entry.placeDetail, age: m.age, notes: note };
     const sameYear = (db.prepare("SELECT * FROM events WHERE person_id = ? AND type = 'CENS' AND deleted_at IS NULL AND substr(date_sort, 1, 4) = ? ORDER BY created_at, rowid").all(id, sort.slice(0, 4)) as Row[]);
     const known = sameYear.find((e) => !placeId || !e.place_id || samePlace(String(e.place_id), placeId));
@@ -283,19 +322,22 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
   const birth = (m: HouseholdMember, id: string) => {
     if (!m.age && !m.birthYear) return;
     const rows = db.prepare(`SELECT id, type, date_gedcom FROM events WHERE person_id = ? AND deleted_at IS NULL AND type IN (${BIRTH.map(() => "?").join(",")}) ORDER BY created_at, rowid`).all(id, ...BIRTH) as Row[];
-    const known = str(BIRTH.map((tag) => rows.find((r) => r.type === tag && r.date_gedcom)).find(Boolean)?.date_gedcom);
-    if (known) {
+    const knownRow = BIRTH.map((tag) => rows.find((r) => r.type === tag && r.date_gedcom)).find(Boolean);
+    const known = str(knownRow?.date_gedcom);
+    const estimated = m.birthYear ? String(m.birthYear) : birthFromAge(m.age, date);
+    // Une naissance que seul ce foyer avait estimée peut suivre l'âge corrigé.
+    const ours = knownRow && estimated && estimated !== known && correction?.isOurEstimate(id, knownRow) ? knownRow : null;
+    if (known && !ours) {
       const year = yearOfDate(known);
       if (m.birthYear ? year !== null && Math.abs(year - m.birthYear) > 2 : ageDisagrees(m.age, ageAt(known, date)))
         warnings.push(m.birthYear ? { code: "birth_year", name: nameOf(id), names: [String(m.birthYear)], birth: known } : { code: "age", name: nameOf(id), age: m.age!, birth: known });
       return;
     }
-    const estimated = m.birthYear ? String(m.birthYear) : birthFromAge(m.age, date);
     if (!estimated) return;
     const accepted = entry.births[m.key] !== false;
     births.push({ key: m.key, name: nameOf(id), age: m.birthYear ? null : m.age, date: estimated, accepted });
     if (!accepted) return;
-    const empty = rows.find((r) => r.type === "BIRT");
+    const empty = ours ?? rows.find((r) => r.type === "BIRT");
     const v: Values = { date_gedcom: estimated, date_sort: dateSortKey(estimated) };
     const target = empty ? String(empty.id) : insertRow(db, "events", { person_id: id, type: "BIRT", ...v, research_state: prefs.entry.defaultResearchState });
     if (empty) updateRow(db, "events", target, v);
@@ -308,12 +350,12 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
     if (id) {
       eventId = census(m, id);
       cite(eventId, direct);
-      for (const label of splitOccupations(m.occupation)) occupation(id, label, m.age);
+      for (const label of splitOccupations(m.occupation)) if (!correction?.hadOccupation(id, label)) occupation(id, label, m.age);
       birth(m, id);
     }
     const w = written(m);
     const n = id && !w.given && !w.surname ? (db.prepare("SELECT given, surname FROM person_names WHERE person_id = ? AND position = 0 AND deleted_at IS NULL").get(id) as Row | undefined) : undefined;
-    insertRow(db, "census_lines", {
+    const line: Values = {
       household_id: householdId,
       position,
       person_id: id,
@@ -325,8 +367,12 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
       birth_year: m.birthYear,
       occupation: m.occupation,
       relation: m.relation ?? (m.kind === "head" ? "chef de ménage" : null),
-    });
+    };
+    const old = correction?.lines[position];
+    if (old) changeRow(db, "census_lines", old, line);
+    else insertRow(db, "census_lines", line);
   });
+  for (const l of correction?.lines.slice(entry.members.length) ?? []) deleteRow(db, "census_lines", String(l.id));
 
   // ------------------------------ Les liens de parenté : proposés, jamais d'office
   const couple = (a: string, b: string): string | null =>
@@ -389,4 +435,4 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
 
 /** « Recensement par foyer - Louis DUPONT - 1901 » : ce que montre l'historique. */
 export const householdSummary = (entry: HouseholdEntry): string =>
-  ["Recensement par foyer", [entry.members[0]!.given, entry.members[0]!.surname].filter(Boolean).join(" "), longDate(entry.date)].filter(Boolean).join(" - ").slice(0, 300);
+  [entry.householdId ? "Foyer de recensement corrigé" : "Recensement par foyer", [entry.members[0]!.given, entry.members[0]!.surname].filter(Boolean).join(" "), longDate(entry.date)].filter(Boolean).join(" - ").slice(0, 300);

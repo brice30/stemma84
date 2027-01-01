@@ -6,6 +6,14 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.62.0
+
+- **Editing a census household**: open it in **Censuses**, then **Edit this household**. It reopens in the checking screen, beside its image, with the same suggested people. No need to undo the entry and start again. See [data entry](data-entry.md#editing-a-saved-household).
+- **The records follow**: date, address, age and occupation are corrected without duplicates, and what you changed by hand stays. If a line changes person, the previous one loses this census. Everything can be undone with one click.
+- **Complete this household**: a census entered person by person opens in the same screen and becomes a household.
+- **Head of household**: a button puts the right person on the first line.
+- Back in **Censuses**, the search, filters and open household are kept.
+
 ## 0.61.0
 
 - **Deleting a census household entered twice**: open the household in **Censuses**, or the Census event of a person's record in Edit mode, then **Delete this household**. The confirmation shows the date, town, address, members and source, and points out a source without an image. Only the household and its lines go: people, events, citations, source and images stay. The deletion can be undone from the history. See [data entry](data-entry.md#deleting-a-duplicate-household).

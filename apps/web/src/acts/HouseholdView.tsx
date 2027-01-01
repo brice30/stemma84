@@ -1,13 +1,15 @@
 /**
  * Un foyer recensé : ses membres, et ce qui a changé depuis le recensement précédent.
  * Une arrivée ou un départ n'a une explication que si l'arbre en donne une.
+ * On peut le modifier, dans l'écran qui sert à vérifier ceux de l'IA (ActEntryScreen.tsx).
  * On peut supprimer un foyer saisi d'un bloc (DeleteHousehold.tsx), pas un recensement
  * saisi fiche par fiche, qui n'est fait que des événements des fiches.
  */
 import { useEffect, useState } from "react";
-import { IconArrowRight, IconEqual, IconLogin2, IconLogout2 } from "@tabler/icons-react";
+import { IconArrowRight, IconEqual, IconLogin2, IconLogout2, IconPencil } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { ageText, dateText, errorText, t, type TextKey } from "../i18n.ts";
+import { openHousehold } from "./opener.ts";
 import { DeleteHouseholdButton, useHouseholdUndo } from "./DeleteHousehold.tsx";
 
 interface Fact {
@@ -32,6 +34,9 @@ export interface Comparison {
 interface HouseholdData {
   key: string;
   householdId: string | null;
+  sourceId: string | null;
+  editable?: boolean;
+  otherOfPage?: boolean;
   date: string;
   place: string | null;
   placeDetail: string | null;
@@ -116,6 +121,7 @@ export function HouseholdView({
   onOpenPerson,
   canDelete = false,
   onDeleted,
+  onEdit,
 }: {
   eventId?: string;
   householdKey?: string;
@@ -123,6 +129,8 @@ export function HouseholdView({
   canDelete?: boolean;
   /** Le foyer quitte l'écran : à l'appelant de le dire et de proposer l'annulation. Sans lui, c'est fait ici. */
   onDeleted?: (revisionId: string) => void;
+  /** On quitte l'écran pour modifier ce foyer. */
+  onEdit?: () => void;
 }) {
   const key = householdKey ?? `e:${eventId}`;
   const [data, setData] = useState<HouseholdData | null>(null);
@@ -162,6 +170,11 @@ export function HouseholdView({
       {data.hidden > 0 && <p className="hint">{t("census.hiddenLines", { count: data.hidden })}</p>}
       {data.notes && <p className="pre hint">{data.notes}</p>}
       {data.comparison && <ComparisonView comparison={data.comparison} onOpenPerson={onOpenPerson} />}
+      {canDelete && data.editable && openHousehold() && (
+        <button type="button" className="secondary household-edit" onClick={() => (onEdit?.(), openHousehold()!({ key: data.key, sourceId: data.sourceId, other: data.otherOfPage === true }))}>
+          <IconPencil size={16} /> {t(data.householdId ? "census.edit.button" : "census.edit.complete")}
+        </button>
+      )}
       {canDelete && data.householdId && (
         <DeleteHouseholdButton
           key={data.householdId}

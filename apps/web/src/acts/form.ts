@@ -142,6 +142,8 @@ export interface EntryContext {
   births: Record<string, boolean>;
   /** Liens de parenté cochés sur la page de vérification d'un recensement. */
   links?: Record<string, boolean>;
+  /** Foyer déjà enregistré que l'on corrige. */
+  householdId?: string | null;
 }
 
 function sourceBody(form: ActForm, context: EntryContext) {
@@ -164,6 +166,7 @@ export function toHousehold(form: ActForm, context: EntryContext, read: PlaceRea
     previous: form.previous === NO_PREVIOUS ? "" : form.previous,
     births: context.births,
     links: context.links ?? {},
+    ...(context.householdId ? { householdId: context.householdId } : {}),
     members: filledMembers(form.household).map(memberBody),
   };
 }

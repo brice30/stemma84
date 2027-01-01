@@ -64,6 +64,44 @@ export const memberBody = (m: MemberForm, index: number): Record<string, unknown
 export const filledMembers = (list: MemberForm[]): MemberForm[] => list.filter(isMemberFilled);
 
 const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+/** Les lignes d'un foyer déjà enregistré : chacune a déjà sa réponse. `age` : l'âge comme on le tape. */
+export function savedMembers(list: SavedMember[], age: (stored: string) => string): MemberForm[] {
+  return list.map((m, i) => ({
+    ...emptyMember(`m${i + 1}`),
+    personId: m.personId,
+    personName: m.personName,
+    given: m.given ?? "",
+    surname: m.surname ?? "",
+    sex: m.sex,
+    age: m.birthYear ? String(m.birthYear) : m.age ? age(m.age) : "",
+    occupation: m.occupation ?? "",
+    relation: m.relation ?? "",
+    record: m.personId ? null : false,
+    hintId: m.hintId,
+    auto: false,
+    checked: true,
+  }));
+}
+export interface SavedMember {
+  personId: string | null;
+  personName: string;
+  given: string | null;
+  surname: string | null;
+  sex: string;
+  age: string | null;
+  birthYear: number | null;
+  occupation: string | null;
+  relation: string | null;
+  hintId: string | null;
+}
+/** Cette ligne devient la première, celle du chef de ménage. */
+export function asHead(list: MemberForm[], key: string): MemberForm[] {
+  const m = list.find((x) => x.key === key);
+  if (!m) return list;
+  const noHead = (x: MemberForm) => (/^\s*(chef|head)\b/i.test(x.relation) ? { ...x, relation: "" } : x);
+  return [{ ...m, relation: "" }, ...list.filter((x) => x !== m).map(noHead)];
+}
+
 /** Les lignes proposées par l'IA. Les fiches qu'elle reconnaît restent des pistes : aucune n'est choisie. */
 export function proposedMembers(raw: unknown): MemberForm[] {
   const list = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];

@@ -214,7 +214,7 @@ If a source is cited by two events of the same type for different people (two ma
 - **The household continues on the next page**: click **Add the next page** above the image. The images are stored together, in order. When the AI announces several pages, they show by themselves if Stemma84 finds them; otherwise it says which one is missing.
 - On a person's record, unfold the Census event, then **Show the household**.
 - **Another household on the same page**: after saving, **Another household on this page** keeps the image. If the census has several images, tick **This household is on this page** on those of the household.
-- To correct a saved household, undo its entry and start again.
+- To correct a saved household, open it in **Censuses**, then **Edit this household**.
 
 ## Checking the households read by the AI
 1. In **Censuses**, click **Start**. The households follow one another, family by family, from the oldest year to the most recent.
@@ -359,6 +359,8 @@ Base maps come from the Internet: those services see the area shown, never the n
 - **Filter**: choose a town, a year, or both. The number of households is shown beside each town. **Clear the filters** shows everything again.
 - **Sort by** town (households are then gathered under its name), year (oldest or most recent first) or name of the head of household. Your choice is kept on this device.
 - Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
+- **Edit this household**, under an open household, reopens it beside its image. The pencil corrects a line; **Choose another record** shows the similar people again. The people's records follow the correction, and **Undo the change** puts everything back as before.
+- **Complete this household**: for a census entered person by person, which then becomes a household.
 - **Delete this household**, under an open household, removes a household entered twice. The people, their events, the source and the images stay; **Undo** brings it back.
 - **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.
 - **Enter a census** starts from an empty page: drop or paste the image.

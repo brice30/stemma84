@@ -8,6 +8,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.62.0
+
+- **Modifier un foyer de recensement** : dépliez-le dans **Recensements**, puis **Modifier ce foyer**. Il se rouvre dans l'écran de vérification, à côté de son image, avec les mêmes propositions de personnes. Plus besoin d'annuler la saisie et de recommencer. Voir [la saisie](saisie.md#modifier-un-foyer-enregistré).
+- **Les fiches suivent** : date, adresse, âge et métier sont corrigés sans doublon, et ce que vous avez changé à la main reste. Si une ligne change de personne, l'ancienne perd ce recensement. Tout s'annule d'un clic.
+- **Compléter ce foyer** : un recensement saisi fiche par fiche s'ouvre dans le même écran et devient un foyer.
+- **Chef de ménage** : un bouton met la bonne personne en première ligne.
+- En revenant à **Recensements**, la recherche, les filtres et le foyer ouvert sont gardés.
+
 ## 0.61.0
 
 - **Supprimer un foyer de recensement saisi en double** : dépliez le foyer dans **Recensements**, ou l'événement Recensement d'une fiche en mode Modifier, puis **Supprimer ce foyer**. La confirmation montre la date, la commune, l'adresse, les membres et la source, et signale une source sans image. Seuls le foyer et ses lignes partent : personnes, événements, citations, source et images restent. La suppression s'annule depuis l'historique. Voir [la saisie](saisie.md#supprimer-un-foyer-en-double).

@@ -569,7 +569,18 @@ The next page then shows the **arrivals**, the **departures** and those **in bot
 - **Estimated births**: only for those whose birth the tree does not know; untick to refuse. A known birth is never changed; a discrepancy is pointed out.
 - Each record gets a **Census** event (date, address, age, relation as written) and the occupation, with the census as the source. A census of the same year and place already on the record is completed, not duplicated.
 
-**Undo the whole entry** removes everything at once. To correct a saved household, undo its entry and start again: it cannot be edited in place. To read it again, unfold the Census event on a person's record, then **Show the household**.
+**Undo the whole entry** removes everything at once. To read it again, unfold the Census event on a person's record, then **Show the household**.
+
+### Editing a saved household
+
+Open the household in **Censuses** (or the Census event of a person's record in Edit mode), then **Edit this household**. It is the same screen as for [checking the households read by the AI](#checking-the-households-read-by-the-ai), beside the image, with the answers already given.
+
+- The **pencil** corrects a line. **Choose another record** asks the question again, with the similar records, the small tree and the one the AI had pointed to. **This is the head of household** puts the line first.
+- The date, town, address and previous household are folded at the bottom.
+- **Save the changes** also corrects the census and the occupation on the people's records, without duplicates. What you changed there by hand stays. **Undo the change** puts everything back as before.
+- Someone removed from the household loses what it had given them: their census, occupation and estimated birth, if they come only from it. Their record and family links stay; Stemma84 says so when they date from this entry.
+
+**Complete this household** replaces this button when the census was entered person by person: the list opens with the people already known, and becomes a household when you save. What is already on the records does not change. A census noted on a couple cannot be opened this way.
 
 ### Deleting a duplicate household
 

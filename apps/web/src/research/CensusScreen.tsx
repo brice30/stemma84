@@ -26,14 +26,18 @@ type Sort = (typeof SORTS)[number];
 const SORT_KEY = "stemma84.census.sort";
 const readSort = (): Sort => SORTS.find((s) => s === localStorage.getItem(SORT_KEY)) ?? "commune";
 
+/** La liste telle qu'on l'a laissée pour modifier un foyer : on y revient au même endroit. */
+let left: { query: string; year: string; placeId: string; open: string | null } | null = null;
+
 export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenSource, onEnter, onOpenProposals, onCheck }: { /** Année choisie depuis le tableau de bord. */ initialYear?: string; /** Saisir et relire les propositions : éditeurs de tout l'arbre. */ canEnter: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onEnter: (sourceId?: string) => void; onOpenProposals: () => void; /** Vérifier les foyers lus par l'IA, à partir de celui-ci. */ onCheck: (first: QueuedCensus) => void }) {
   const [data, setData] = useState<Listed | null>(null);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [year, setYear] = useState(initialYear);
-  const [placeId, setPlaceId] = useState("");
+  const [back] = useState(left);
+  const [query, setQuery] = useState(back?.query ?? "");
+  const [year, setYear] = useState(back?.year ?? initialYear);
+  const [placeId, setPlaceId] = useState(back?.placeId ?? "");
   const [sort, setSort] = useState(readSort);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(back?.open ?? null);
   const [proposed, setProposed] = useState<QueuedCensus[]>([]);
   const [version, setVersion] = useState(0);
   const undo = useHouseholdUndo(() => setVersion((v) => v + 1));
@@ -57,6 +61,12 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
       clearTimeout(timer);
     };
   }, [query, year, placeId, sort, version]);
+  useEffect(() => {
+    left = null;
+  }, []);
+  useEffect(() => {
+    if (back?.open && data) document.querySelector('.census-toggle[aria-expanded="true"]')?.scrollIntoView({ block: "center" });
+  }, [back, data !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (canEnter) readQueue().then(setProposed, () => undefined);
   }, [canEnter]);
@@ -194,6 +204,7 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
                   householdKey={h.key}
                   onOpenPerson={onOpenPerson}
                   canDelete={canEnter}
+                  onEdit={() => (left = { query, year, placeId, open: h.key })}
                   onDeleted={(revisionId) => {
                     setOpen(null);
                     undo.deleted(revisionId);

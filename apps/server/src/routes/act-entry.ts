@@ -88,7 +88,7 @@ function censusEvent(db: DatabaseSync, sourceId: string) {
 function knownAct(db: DatabaseSync, sourceId: string) {
   const kind = String((db.prepare("SELECT kind FROM sources WHERE id = ?").get(sourceId) as Row).kind);
   // Un recensement : la liste entière se saisit par foyer (routes/census.ts).
-  const household = db.prepare("SELECT 1 FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId) !== undefined;
+  const household = str((db.prepare("SELECT id FROM census_households WHERE source_id = ? AND deleted_at IS NULL").get(sourceId) as Row | undefined)?.id);
   const type = kind === "census" || household ? "CENS" : actType(db, sourceId, kind);
   if (type === "CENS") return { type, event: censusEvent(db, sourceId), people: [], household };
   if (!ACT_TYPES.includes(type as ActType)) return { type: null, event: null, people: [] };

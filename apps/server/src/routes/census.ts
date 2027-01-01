@@ -9,11 +9,14 @@
  *   GET  /proposal/:id      un foyer proposé par l'IA, pour ouvrir la page préremplie ; pages :
  *                           ses images, déjà dans l'arbre, dans le dossier d'import, à
  *                           télécharger ou manquantes (census/pages.ts)
+ *   GET  /edit?key=        un foyer enregistré, pour le rouvrir dans le même écran (acts/household-edit.ts) ; saisi fiche par
+ *                           fiche, il y devient un foyer
  *   GET  /queue             les foyers proposés à vérifier, famille par famille (census/queue.ts)
  *   POST /suggest           personnes ressemblantes par ligne, celles qui sont sûres (acts/sure.ts), leur famille proche (acts/close-kin.ts), et
  *                           foyers précédents possibles
  *   POST /preview           ce qui serait créé ou modifié, les liens à cocher, la comparaison
- *   POST /        {…saisie, fingerprint, file? | images?, proposalId?}   enregistre tout, en une révision
+ *   POST /        {…saisie, fingerprint, file? | images?, proposalId? | householdId?}   enregistre tout, en une révision ;
+ *                           householdId : corrige ce foyer
  *   GET  /:id/removal       ce que supprimer ce foyer retirerait, pour la confirmation (census/delete.ts)
  *   DELETE /:id             supprime le foyer et ses lignes seulement ; l'IA le propose (delete_household)
  *
@@ -31,6 +34,7 @@ import { requireRole } from "../auth/guard.ts";
 import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
 import { applyHousehold, householdSummary, readHousehold, readMember, type HouseholdEntry } from "../acts/household.ts";
+import { householdToEdit, sourceHasHousehold } from "../acts/household-edit.ts";
 import { RepeatedEntries } from "../acts/repeated.ts";
 import { closeKin } from "../acts/close-kin.ts";
 import { sureRecords } from "../acts/sure.ts";
@@ -155,7 +159,17 @@ export const censusRoutes =
       const key = request.query.key ?? "";
       // Un événement CENS d'une fiche ouvre le ménage où il est.
       const h = householdOf(list, key);
-      return h ? detail(db, list, h) : reply.code(404).send({ error: "not_found" });
+      if (!h) return reply.code(404).send({ error: "not_found" });
+      if (request.tokenScope || request.user!.role === "reader") return detail(db, list, h);
+      // Pour « Modifier » : peut-il s'ouvrir, et comme un autre foyer de la même page ?
+      return { ...detail(db, list, h), editable: householdToEdit(db, h.key) !== null, otherOfPage: !h.householdId && sourceHasHousehold(db, h.sourceId) };
+    });
+
+    app.get<{ Querystring: { key?: string } }>("/edit", async (request, reply) => {
+      if (request.tokenScope) return reply.code(403).send({ error: "forbidden" });
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      if (request.user!.branch) return reply.code(403).send({ error: "forbidden" });
+      return householdToEdit(store.realDb, request.query.key ?? "") ?? reply.code(404).send({ error: "household_not_found" });
     });
 
     app.get("/queue", async (request, reply) => {
@@ -245,6 +259,7 @@ export const censusRoutes =
         const body = (request.body ?? {}) as Body;
         const entry = readHousehold(body, prefs);
         const proposalId = text(body.proposalId, 100);
+        if (proposalId && entry.householdId) throw new Invalid();
         const hash = RepeatedEntries.hash(body);
         // Déjà enregistré (demande renvoyée) : un fichier d'import a pu quitter son dossier depuis.
         const done = repeated.find(store.realDb, request.user!.id, hash);

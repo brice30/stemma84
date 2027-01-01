@@ -569,7 +569,18 @@ La page suivante montre alors les **arrivées**, les **départs** et les **prés
 - **Naissances estimées** : seulement pour ceux dont l'arbre ignore la naissance ; décochez pour refuser. Une naissance connue n'est jamais changée ; un écart est signalé.
 - Chaque fiche reçoit un événement **Recensement** (date, adresse, âge, lien écrit) et son métier, avec le recensement pour source. Un recensement de la même année et du même lieu déjà sur la fiche est complété, pas doublé.
 
-**Annuler toute la saisie** retire tout d'un coup. Pour corriger un foyer enregistré, annulez sa saisie puis recommencez : il ne se modifie pas sur place. Pour le relire, dépliez l'événement Recensement d'une fiche, puis **Voir le foyer**.
+**Annuler toute la saisie** retire tout d'un coup. Pour le relire, dépliez l'événement Recensement d'une fiche, puis **Voir le foyer**.
+
+### Modifier un foyer enregistré
+
+Dépliez le foyer dans **Recensements** (ou l'événement Recensement d'une fiche en mode Modifier), puis **Modifier ce foyer**. C'est le même écran que pour [vérifier les foyers lus par l'IA](#vérifier-les-foyers-lus-par-lia), à côté de l'image, avec les réponses déjà données.
+
+- Le **crayon** corrige une ligne. **Choisir une autre fiche** repose la question, avec les fiches ressemblantes, le petit arbre et celle que l'IA avait désignée. **C'est le chef de ménage** met la ligne en premier.
+- La date, la commune, l'adresse et le foyer précédent sont repliés en bas.
+- **Enregistrer les modifications** corrige aussi le recensement et le métier sur les fiches, sans doublon. Ce que vous y avez changé à la main reste. **Annuler la modification** remet tout comme avant.
+- Une personne retirée du foyer perd ce qu'il lui avait donné : son recensement, son métier et sa naissance estimée, s'ils ne viennent que de lui. Sa fiche et ses liens de parenté restent ; Stemma84 le signale quand ils datent de cette saisie.
+
+**Compléter ce foyer** remplace ce bouton quand le recensement a été saisi fiche par fiche : la liste s'ouvre avec les personnes connues, et devient un foyer à l'enregistrement. Ce qui est déjà écrit sur les fiches ne change pas. Un recensement noté sur un couple ne s'ouvre pas ainsi.
 
 ### Supprimer un foyer en double
 
