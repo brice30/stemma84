@@ -12,7 +12,7 @@ import { CandidateLine, type Candidate } from "./PersonCard.tsx";
 import { CandidateKin, lineId } from "./HouseholdTree.tsx";
 import { lifeText, usedRecords, type CloseKin } from "./householdTree.ts";
 import { isNamed, kindOf, makesRecord, sexOfMember, type MemberForm } from "./household.ts";
-import { bornAbout, isAnswered, writtenLinks } from "./householdCheck.ts";
+import { bornAbout, isAnswered, isReopened, writtenLinks } from "./householdCheck.ts";
 
 /** Ce que la réponse « créer sa fiche » accepte avec elle. */
 export interface Accepted {
@@ -137,7 +137,7 @@ export function HouseholdCheck({
                 <p className="act-match-state">
                   {answered(m, i) && (
                     <button type="button" className="link" onClick={() => reset(m)}>
-                      {t(m.personId ? "census.check.another" : "census.check.change")}
+                      {t(m.personId ? "census.check.another" : makesRecord(m, i) ? "census.check.change" : "census.check.choose")}
                     </button>
                   )}
                   {i > 0 && (
@@ -168,7 +168,8 @@ const kinText = (m: MemberForm, i: number, of: MemberForm[]) => t(kindOf(m, i) =
 
 function Question({ member: m, index: i, members, candidates, kin, inList, date, editing, onEdit, onChange, onAccept }: { member: MemberForm; index: number; members: MemberForm[]; candidates: Candidate[]; kin: CloseKin; inList: ReadonlySet<string>; date: string; editing: boolean; onEdit: () => void; onChange: (patch: Partial<MemberForm>) => void; onAccept: (accepted: Accepted) => void }) {
   const [all, setAll] = useState(false);
-  const [searching, setSearching] = useState(false);
+  // On a demandé à choisir une fiche : la recherche est déjà là.
+  const [searching, setSearching] = useState(isReopened(m));
   const family = kindOf(m, i) !== "other";
   const links = writtenLinks(members, m);
   const born = bornAbout(m, date);

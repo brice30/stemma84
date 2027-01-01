@@ -19,6 +19,11 @@ describe("les questions d'un foyer", () => {
     expect(isAnswered({ ...servant, doubt: "prénom effacé" }, 1, [])).toBe(false);
   });
 
+  it("repose la question quand on demande à choisir une fiche, même pour un domestique ou sans lien écrit", () => {
+    for (const relation of ["domestique", "", "fils"]) expect(isAnswered(line("a", "Victor", relation, { auto: false }), 1, [])).toBe(false);
+    expect(isAnswered(line("a", "Victor", "", { auto: false, checked: true, record: false }), 1, [])).toBe(true);
+  });
+
   it("coche les lignes sûres, sans revenir sur ce que l'utilisateur a décidé", () => {
     const list = [line("a", "Jo", "chef"), line("b", "Paul", "fils", { auto: false }), line("c", "Luc", "fils", { checked: true })];
     const next = withSure(list, { a: "jo", b: "paul", c: "luc" }, { a: [cand("jo")], b: [cand("paul")], c: [cand("luc")] });

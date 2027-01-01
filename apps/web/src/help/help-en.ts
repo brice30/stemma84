@@ -359,7 +359,7 @@ Base maps come from the Internet: those services see the area shown, never the n
 - **Filter**: choose a town, a year, or both. The number of households is shown beside each town. **Clear the filters** shows everything again.
 - **Sort by** town (households are then gathered under its name), year (oldest or most recent first) or name of the head of household. Your choice is kept on this device.
 - Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
-- **Edit this household**, under an open household, reopens it beside its image. The pencil corrects a line; **Choose another record** shows the similar people again. The people's records follow the correction, and **Undo the change** puts everything back as before.
+- **Edit this household**, under an open household, reopens it beside its image. The pencil corrects a line; **Choose another record** shows the similar people again; **Choose a record** links a name kept without one. The people's records follow the correction, and **Undo the change** puts everything back as before.
 - **Complete this household**: for a census entered person by person, which then becomes a household.
 - **Delete this household**, under an open household, removes a household entered twice. The people, their events, the source and the images stay; **Undo** brings it back.
 - **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.

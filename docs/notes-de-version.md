@@ -8,6 +8,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.62.1
+
+- **Modifier un foyer** : on peut de nouveau relier à une fiche existante un nom gardé sans fiche. Le crayon propose **Choisir une fiche**, qui ouvre la recherche dans l'arbre. Le bouton ne faisait rien quand le lien avec le chef était vide, ou pour un domestique.
+
 ## 0.62.0
 
 - **Modifier un foyer de recensement** : dépliez-le dans **Recensements**, puis **Modifier ce foyer**. Il se rouvre dans l'écran de vérification, à côté de son image, avec les mêmes propositions de personnes. Plus besoin d'annuler la saisie et de recommencer. Voir [la saisie](saisie.md#modifier-un-foyer-enregistré).

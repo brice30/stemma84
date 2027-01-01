@@ -2111,6 +2111,7 @@ export const en: Record<TextKey, string> = {
   "census.check.spouseOf": "spouse of {names}",
   "census.check.nameOnly": "Name kept in this household, no record",
   "census.check.edit": "Edit this line",
+  "census.check.choose": "Choose a record",
   "census.check.change": "Change my answer",
   "census.check.isIt": "Is it this person?",
   "census.check.noRecord": "No similar record in the tree.",

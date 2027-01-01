@@ -575,7 +575,7 @@ La page suivante montre alors les **arrivées**, les **départs** et les **prés
 
 Dépliez le foyer dans **Recensements** (ou l'événement Recensement d'une fiche en mode Modifier), puis **Modifier ce foyer**. C'est le même écran que pour [vérifier les foyers lus par l'IA](#vérifier-les-foyers-lus-par-lia), à côté de l'image, avec les réponses déjà données.
 
-- Le **crayon** corrige une ligne. **Choisir une autre fiche** repose la question, avec les fiches ressemblantes, le petit arbre et celle que l'IA avait désignée. **C'est le chef de ménage** met la ligne en premier.
+- Le **crayon** corrige une ligne. **Choisir une autre fiche** repose la question, avec les fiches ressemblantes, le petit arbre et celle que l'IA avait désignée. Pour un nom gardé sans fiche, **Choisir une fiche** fait de même et ouvre la recherche dans l'arbre. **C'est le chef de ménage** met la ligne en premier.
 - La date, la commune, l'adresse et le foyer précédent sont repliés en bas.
 - **Enregistrer les modifications** corrige aussi le recensement et le métier sur les fiches, sans doublon. Ce que vous y avez changé à la main reste. **Annuler la modification** remet tout comme avant.
 - Une personne retirée du foyer perd ce qu'il lui avait donné : son recensement, son métier et sa naissance estimée, s'ils ne viennent que de lui. Sa fiche et ses liens de parenté restent ; Stemma84 le signale quand ils datent de cette saisie.

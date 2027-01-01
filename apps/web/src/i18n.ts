@@ -2122,6 +2122,7 @@ const fr = {
   "census.check.spouseOf": "époux ou épouse de {names}",
   "census.check.nameOnly": "Nom gardé dans ce foyer, sans fiche",
   "census.check.edit": "Modifier cette ligne",
+  "census.check.choose": "Choisir une fiche",
   "census.check.change": "Changer ma réponse",
   "census.check.isIt": "Est-ce cette personne ?",
   "census.check.noRecord": "Pas de fiche ressemblante dans l'arbre.",

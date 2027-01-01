@@ -6,6 +6,10 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.62.1
+
+- **Editing a household**: a name kept without a record can be linked to an existing record again. The pencil offers **Choose a record**, which opens the search in the tree. The button did nothing when the relation to the head was empty, or for a servant.
+
 ## 0.62.0
 
 - **Editing a census household**: open it in **Censuses**, then **Edit this household**. It reopens in the checking screen, beside its image, with the same suggested people. No need to undo the entry and start again. See [data entry](data-entry.md#editing-a-saved-household).

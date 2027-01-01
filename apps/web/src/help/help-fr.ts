@@ -370,7 +370,7 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 - **Filtrer** : choisissez une commune, une année, ou les deux. Le nombre de foyers est écrit à côté de chaque commune. **Effacer les filtres** remontre tout.
 - **Trier par** commune (les foyers sont alors réunis sous son nom), année (la plus ancienne ou la plus récente d'abord) ou nom du chef de foyer. Votre choix est gardé sur cet appareil.
 - Cliquez sur un foyer pour voir ses membres, et ce qui a changé depuis le recensement précédent quand vous l'avez choisi. Un nom souligné ouvre la fiche.
-- **Modifier ce foyer**, sous un foyer déplié, le rouvre à côté de son image. Le crayon corrige une ligne ; **Choisir une autre fiche** montre à nouveau les personnes ressemblantes. Les fiches suivent la correction, et **Annuler la modification** remet tout comme avant.
+- **Modifier ce foyer**, sous un foyer déplié, le rouvre à côté de son image. Le crayon corrige une ligne ; **Choisir une autre fiche** montre à nouveau les personnes ressemblantes ; **Choisir une fiche** relie un nom gardé sans fiche. Les fiches suivent la correction, et **Annuler la modification** remet tout comme avant.
 - **Compléter ce foyer** : pour un recensement saisi fiche par fiche, qui devient alors un foyer.
 - **Supprimer ce foyer**, sous un foyer déplié, retire un foyer saisi en double. Les personnes, leurs événements, la source et les images restent ; **Annuler** le rétablit.
 - **Foyers à saisir** : le recensement est rangé dans les sources, mais pas encore le foyer. **Saisir le foyer** ouvre la page à remplir à côté de l'image.

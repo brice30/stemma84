@@ -12,9 +12,13 @@ import { ageOrYear, isNamed, kindOf, makesRecord, type MemberForm } from "./hous
 /** Même seuil que le serveur (acts/matching.ts) : au-dessus, la fiche est probablement la bonne. */
 const LIKELY = 70;
 
+/** L'utilisateur a demandé à choisir de nouveau : la question reste ouverte, même pour un domestique. */
+export const isReopened = (m: MemberForm): boolean => m.auto === false && !m.checked && !m.personId;
+
 /** La ligne n'attend plus rien de l'utilisateur. Un domestique bien lu, sans fiche ressemblante, reste un nom. */
 export function isAnswered(m: MemberForm, index: number, candidates: Candidate[]): boolean {
   if (m.personId || m.checked) return true;
+  if (isReopened(m)) return false;
   return isNamed(m) && kindOf(m, index) === "other" && !m.doubt && !candidates.some((c) => c.score >= LIKELY);
 }
 

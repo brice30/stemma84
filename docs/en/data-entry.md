@@ -575,7 +575,7 @@ The next page then shows the **arrivals**, the **departures** and those **in bot
 
 Open the household in **Censuses** (or the Census event of a person's record in Edit mode), then **Edit this household**. It is the same screen as for [checking the households read by the AI](#checking-the-households-read-by-the-ai), beside the image, with the answers already given.
 
-- The **pencil** corrects a line. **Choose another record** asks the question again, with the similar records, the small tree and the one the AI had pointed to. **This is the head of household** puts the line first.
+- The **pencil** corrects a line. **Choose another record** asks the question again, with the similar records, the small tree and the one the AI had pointed to. For a name kept without a record, **Choose a record** does the same and opens the search in the tree. **This is the head of household** puts the line first.
 - The date, town, address and previous household are folded at the bottom.
 - **Save the changes** also corrects the census and the occupation on the people's records, without duplicates. What you changed there by hand stays. **Undo the change** puts everything back as before.
 - Someone removed from the household loses what it had given them: their census, occupation and estimated birth, if they come only from it. Their record and family links stay; Stemma84 says so when they date from this entry.
