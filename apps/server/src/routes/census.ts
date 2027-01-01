@@ -14,6 +14,8 @@
  *                           foyers précédents possibles
  *   POST /preview           ce qui serait créé ou modifié, les liens à cocher, la comparaison
  *   POST /        {…saisie, fingerprint, file? | images?, proposalId?}   enregistre tout, en une révision
+ *   GET  /:id/removal       ce que supprimer ce foyer retirerait, pour la confirmation (census/delete.ts)
+ *   DELETE /:id             supprime le foyer et ses lignes seulement ; l'IA le propose (delete_household)
  *
  * Écrire : propriétaire et éditeurs de tout l'arbre. L'IA n'écrit pas ici : elle propose
  * (enter_census, routes/proposals.ts), et seul l'enregistrement depuis cette page l'accepte.
@@ -34,6 +36,7 @@ import { closeKin } from "../acts/close-kin.ts";
 import { sureRecords } from "../acts/sure.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewHousehold } from "../acts/preview.ts";
+import { deleteHousehold, householdRemoval } from "../census/delete.ts";
 import { compareHouseholds, householdOf, HOUSEHOLD_SORTS, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, sortHouseholds, type Household, type Member } from "../census/households.ts";
 import { proposedPages, resolvePages } from "../census/pages.ts";
 import { censusQueue } from "../census/queue.ts";
@@ -172,6 +175,20 @@ export const censusRoutes =
       const body = JSON.parse(String(p.body)) as Body;
       return { id: String(p.id), body, summary: String(p.summary), reason: String(p.reason), placeLabel: proposedPlace(store.realDb, body), pages: resolvePages(store.realDb, importDir, body), doubt: (p.doubt as string | null) ?? null };
     });
+
+    app.get<{ Params: { id: string } }>("/:id/removal", async (request, reply) => {
+      if (request.tokenScope) return reply.code(403).send({ error: "forbidden" });
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      if (request.user!.branch) return reply.code(403).send({ error: "forbidden" });
+      return householdRemoval(store.realDb, request.params.id) ?? reply.code(404).send({ error: "household_not_found" });
+    });
+
+    app.delete<{ Params: { id: string } }>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db) => {
+        if (!deleteHousehold(db, request.params.id)) throw new Invalid("household_not_found");
+        return { ok: true, revisionId: currentRevisionId() };
+      }),
+    );
 
     app.post("/suggest", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return reply;

@@ -74,7 +74,7 @@ Node.js 24 ou plus récent est nécessaire. Il exécute directement les fichiers
 
 À chaque envoi sur `main`, l'onglet **Actions** de GitHub vérifie le code, puis publie l'image Docker et l'installateur Windows quand tout est vert (15 à 30 minutes). Chaque version a sa section `## x.y.z` dans `docs/notes-de-version.md` et `docs/en/release-notes.md`.
 
-L'image part chez GitHub (`ghcr.io`) et, si c'est réglé, sur **Docker Hub**, celle que la documentation recommande. À faire une seule fois par le propriétaire du dépôt :
+L'image part chez GitHub (`ghcr.io`) et, si c'est réglé, sur **Docker Hub**, celle que la documentation recommande sur un Synology (GitHub pour Linux et Portainer). À faire une seule fois par le propriétaire du dépôt :
 
 1. Sur hub.docker.com, créer un jeton d'accès (**Account settings → Personal access tokens**, droits *Read & Write*).
 2. Dans le dépôt GitHub, **Settings → Secrets and variables → Actions → New repository secret** : `DOCKERHUB_USERNAME` (le nom du compte) et `DOCKERHUB_TOKEN` (le jeton).

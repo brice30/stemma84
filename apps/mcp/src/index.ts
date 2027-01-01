@@ -166,7 +166,7 @@ export const OPERATIONS = {
     path: (id: string) => `/api/sources/${id}/delete-duplicate`,
     target: true,
     fields:
-      "keepSourceId (obligatoire : la source à garder) ; targetId = la source à supprimer, le doublon. Seulement pour un acte créé deux fois, dont l'un est vide : refusé (source_not_empty) tant qu'il lui reste une image, une citation, une transcription, des notes ou une recherche qui l'a trouvé. Une proposition par doublon ; l'utilisateur compare les deux actes et confirme deux fois, et peut annuler depuis l'historique",
+      "keepSourceId (obligatoire : la source à garder) ; targetId = la source à supprimer, le doublon. Seulement pour un acte créé deux fois, dont l'un est vide : refusé (source_not_empty) tant qu'il lui reste une image, une citation, une transcription, des notes, une recherche qui l'a trouvé ou un foyer recensé (proposez d'abord delete_household). Une proposition par doublon ; l'utilisateur compare les deux actes et confirme deux fois, et peut annuler depuis l'historique",
   },
   create_research: {
     method: "POST",
@@ -201,6 +201,13 @@ export const OPERATIONS = {
     target: false,
     fields:
       "un foyer de recensement en entier, en une seule proposition : date (« 1901 », obligatoire), placeName ou placeId (commune), placeDepartment ou placeCountry, placeDetail (adresse, hameau, numéro de ménage), members (obligatoire : toutes les lignes du ménage dans l'ordre de la liste, le chef en premier), notes, puis la source : sourceId (le recensement déjà dans l'arbre), ou sourceId avec otherHousehold: true (un autre foyer de la même page : il aura sa propre source et la même image), ou newSource {repositoryId, callNumber, view, url}. pages : les images du ménage dans l'ordre, obligatoire dès qu'il tient sur plusieurs pages (4 au plus, la première comprise), chacune {view (« 12 »), et si vous l'avez : mediaId (image de l'arbre), file (chemin donné par list_import_files) ou url (adresse directe de l'image, pas de la visionneuse)} ; Stemma84 cherche lui-même une page dont vous ne donnez que la vue, les montre toutes à l'utilisateur et les range ensemble : ne proposez ni attach_media ni fetch_media pour elles. Chaque ligne de members : given, surname, sex (M, F), age (« 35 ans ») ou birthYear (1866), selon ce qui est écrit, occupation, relation (le lien avec le chef, tel qu'il est écrit), personId (la personne de l'arbre que vous pensez reconnaître), doubt (ce que vous lisez mal sur cette ligne). L'utilisateur ouvre la page préremplie à côté de l'image, corrige, choisit les fiches et les liens de parenté, puis enregistre : ne proposez à part ni ces personnes, ni leurs événements, ni leurs liens",
+  },
+  delete_household: {
+    method: "DELETE",
+    path: (id: string) => `/api/census/${id}`,
+    target: true,
+    fields:
+      "aucun (fields vide) ; targetId = le foyer (householdId donné par get_census ; pas la clé « h:… »). Pour un foyer de recensement saisi en double : retire le foyer et ses lignes seulement ; les personnes, leurs événements, les citations, la source et ses images restent. L'utilisateur voit le foyer et confirme, et peut annuler depuis l'historique",
   },
   enter_deed: {
     method: "POST",
@@ -303,6 +310,7 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   create_search_log: SEARCH_LOG_FIELDS,
   update_search_log: SEARCH_LOG_FIELDS,
   enter_census: ["date", "placeId", "placeName", "placeDepartment", "placeCountry", "placeDetail", "members", "notes", "sourceId", "otherHousehold", "newSource", "pages"],
+  delete_household: [],
   enter_deed: ["type", "notary", "notaryPlace", "registered", "notes", "people", "assets"],
   create_correction: ["personId", "familyId", "eventId", "problem", "subject", "proposedFix", "reference", "checkedOn", "status"],
   attach_media: ["file", "files", "sourceId", "eventId", "newSource", "view", "callNumber", "title"],
@@ -341,7 +349,10 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       const code = typeof error === "string" ? error : `http_${status}`;
       // Détails donnés par le serveur (champs inconnus, sources déjà liées…) : utiles pour corriger la proposition.
       const extra = Object.keys(details).length ? ` Détails : ${JSON.stringify(details)}` : "";
-      return failure(`Stemma84 a refusé la demande (${status}, ${code}).${extra}`);
+      // Une source qui a encore un foyer : dire quoi faire d'abord.
+      const households = code === "source_not_empty" && (details.remaining as { households?: number } | undefined)?.households;
+      const advice = households ? " Il reste un foyer recensé sur cette source : proposez d'abord delete_household (targetId = l'identifiant donné dans householdIds), puis delete_source une fois cette proposition acceptée." : "";
+      return failure(`Stemma84 a refusé la demande (${status}, ${code}).${extra}${advice}`);
     }
     return text(shape(data));
   };
@@ -984,6 +995,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
           if (ids.length === 0 || ids.length > 500) return failure("delete_research : donnez targetId (une recherche) ou fields.ids (de 1 à 500 recherches), d'après list_research.");
           body = { ids };
         }
+        if (operation === "delete_household" && targetId?.startsWith("h:")) targetId = targetId.slice(2);
         const path = op.path(encodeURIComponent(targetId ?? ""));
         return call("POST", "/api/proposals", { operation, method: op.method, path, body, summary, reason, sourceId, doubt }, (p: { id: string }) => ({
           proposal: p.id,

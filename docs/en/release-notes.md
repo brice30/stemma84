@@ -6,6 +6,21 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.61.0
+
+- **Deleting a census household entered twice**: open the household in **Censuses**, or the Census event of a person's record in Edit mode, then **Delete this household**. The confirmation shows the date, town, address, members and source, and points out a source without an image. Only the household and its lines go: people, events, citations, source and images stay. The deletion can be undone from the history. See [data entry](data-entry.md#deleting-a-duplicate-household).
+- **The AI can propose this deletion** (`delete_household`): nothing changes before you confirm. When a duplicate record still has a household, it knows the household must be deleted first. See [the AI](ai-mcp.md#deleting-a-duplicate-household).
+- **AI proposals**: deletions and removals are no longer filed under censuses, but under **Sources** or **Images**.
+- **Research → Catch up**: each research task has its own box. Untick the ones to keep open.
+- **Documentation**: on Linux with Portainer, the image now comes from GitHub, and the guide says how to be told about new versions. If Stemma84 is already installed, there is nothing to change. See [the guide](installation-linux-portainer.md).
+
+## 0.60.1
+
+Documentation only: the application does not change.
+
+- **Requirements**: a [page](requirements.md) says what you need before installing: the machine, 20 GB of disk, and an https certificate for the AI.
+- **Linux**: the steps to get this certificate with Nginx Proxy Manager, in addition to Caddy. See [the guide](installation-linux-portainer.md).
+
 ## 0.60.0
 
 - **Changing your password can cut everything**: a box also cuts the AI's access and the linked laptops, in all your trees. Until now they stayed open and nothing said so. It is also offered with the recovery key. A new password given to a member cuts the AI they connected. See [security](backups-and-security.md).

@@ -566,6 +566,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                       onChanged={refresh}
                     />
                   }
+                  canDeleteHousehold={changing && !editing && !isLimitedToBranch()}
                   inline={changing ? inlineOf(e) : null}
                   swipe={swipe(() => open({ kind: "event", id: e.id, owner }, `event-${e.id}`), `/api/events/${e.id}`, e.id, t("undo.event"))}
                   media={
@@ -1161,8 +1162,11 @@ function EventRow({
   editButton,
   citations,
   mentions,
+  canDeleteHousehold,
 }: {
   event: RecordEvent;
+  /** Supprimer le foyer recensé, montré sous l'événement : éditeurs de tout l'arbre, en mode Modifier. */
+  canDeleteHousehold: boolean;
   onOpenPerson: (id: string) => void;
   open: boolean;
   onToggle: () => void;
@@ -1352,7 +1356,7 @@ function EventRow({
               <button type="button" className="link" aria-expanded={household} onClick={() => setHousehold((v) => !v)}>
                 <IconHome size={15} aria-hidden="true" /> {t(household ? "census.hideHousehold" : "census.showHousehold")}
               </button>
-              {household && <HouseholdView eventId={e.id} onOpenPerson={onOpenPerson} />}
+              {household && <HouseholdView eventId={e.id} onOpenPerson={onOpenPerson} canDelete={canDeleteHousehold} />}
             </>
           )}
           {media}

@@ -82,6 +82,8 @@ Free, open-source software that runs at home: every record is sourced, transcrib
 
 ## Installation
 
+Before you start: [the requirements](docs/en/requirements.md).
+
 | On | How |
 |---|---|
 | **A Windows PC** | Download `Stemma84-Setup-….exe` from the [releases page](https://github.com/brice30/stemma84/releases/latest). Works without the Internet, on its own or linked to your server. [Step by step](docs/en/installation-windows.md) |
@@ -134,6 +136,7 @@ For everyday use, the [**wiki**](https://github.com/brice30/stemma84/wiki/Englis
 
 | Document | Content |
 |---|---|
+| [requirements.md](docs/en/requirements.md) | What you need before installing: machine, disk space, https certificate for the AI |
 | [installation.md](docs/en/installation.md) | Choosing where to install, then what applies to every server: access from outside, settings, lost password. Step by step: [Windows](docs/en/installation-windows.md), [Synology](docs/en/installation-synology.md), [Linux with Portainer](docs/en/installation-linux-portainer.md) |
 | [windows-app.md](docs/en/windows-app.md) | Using the Windows application, on its own or linked to a server |
 | [data-entry.md](docs/en/data-entry.md) | The complete guide: people, events, sources and images, research, places |

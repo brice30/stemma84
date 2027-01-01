@@ -19,7 +19,8 @@
  * l'arbre (existing), il faut dire sur la carte lequel prendre avant d'accepter.
  * Un foyer de recensement (enter_census) ne s'accepte pas ici : « Ouvrir et vérifier »
  * ouvre la page de saisie préremplie, et c'est son enregistrement qui l'accepte.
- * Un lot laisse ces trois sortes de propositions de côté.
+ * Supprimer un foyer recensé (delete_household) ouvre de même ce qui partirait, à confirmer.
+ * Un lot laisse ces quatre sortes de propositions de côté.
  *
  * Des pastilles filtrent par genre (recensements, images…, proposalKinds.ts) ; « Tout
  * cocher » ne prend que ce qui est affiché.
@@ -40,6 +41,7 @@ import { IconCheck, IconClock, IconEye, IconEyeOff, IconListCheck, IconPhoto, Ic
 import { ProposalPreview } from "./ProposalPreview.tsx";
 import { ProposalAct, proposedLink, type ProposalActInfo } from "./ProposalAct.tsx";
 import { DuplicateCompare } from "./DuplicateCompare.tsx";
+import { HouseholdRemoval } from "../acts/DeleteHousehold.tsx";
 import { existingSourceText, type ExistingSource } from "../sources/existing.ts";
 import { PurgeDone } from "./PurgeDone.tsx";
 import { api } from "../api.ts";
@@ -83,6 +85,11 @@ function personOf(p: Proposal): string | null {
   if (target) return decodeURIComponent(target);
   return typeof p.body.personId === "string" ? p.body.personId : null;
 }
+
+/** Suppressions qui se confirment à part, après avoir vu ce qui partirait. */
+const CONFIRMED = ["delete_source", "delete_household"];
+/** Le foyer visé par delete_household. */
+const householdOf = (p: Proposal) => decodeURIComponent(/^\/api\/census\/([^/]+)/.exec(p.path)?.[1] ?? "");
 
 /** Valeur d'un champ, lisible (objets imbriqués : « clé : valeur, … »). */
 function show(value: unknown): string {
@@ -156,7 +163,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
     setSelected(new Set());
     setLeftAside(0);
   };
-  /** Suppression d'un doublon en attente de sa seconde confirmation. */
+  /** Suppression (acte en double, foyer) en attente de sa seconde confirmation. */
   const [comparing, setComparing] = useState<string | null>(null);
   /** Acte choisi quand il existe peut-être déjà : sa source, ou NEW pour en créer une. */
   const [chosen, setChosen] = useState<Record<string, string>>({});
@@ -174,7 +181,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
   useEffect(load, [load, batch?.done]);
 
   const decide = async (p: Proposal, action: "accept" | "reject", confirmed = false) => {
-    if (action === "accept" && p.operation === "delete_source" && !confirmed) {
+    if (action === "accept" && CONFIRMED.includes(p.operation) && !confirmed) {
       setErrors((e) => ({ ...e, [p.id]: "" }));
       setComparing(p.id);
       return;
@@ -210,7 +217,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
   const decideSelected = async (action: "accept" | "reject") => {
     const picked = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed"));
     // Supprimer un acte, ou en créer un qui existe peut-être déjà, se décide un par un : ces propositions restent cochées et en attente.
-    const aside = action === "accept" ? picked.filter((p) => p.operation === "delete_source" || p.operation === "enter_census" || p.existing.length > 0) : [];
+    const aside = action === "accept" ? picked.filter((p) => CONFIRMED.includes(p.operation) || p.operation === "enter_census" || p.existing.length > 0) : [];
     const ids = picked.filter((p) => !aside.includes(p)).map((p) => p.id);
     setLeftAside(aside.length);
     clearProposalBatch();
@@ -332,7 +339,13 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
             ))}
           </fieldset>
         )}
-        {comparing === p.id && <DuplicateCompare id={p.id} busy={working} onConfirm={() => void decide(p, "accept", true)} onCancel={() => setComparing(null)} />}
+        {comparing === p.id && p.operation === "delete_household" && (
+          <section className="duplicate-compare" aria-label={t("householdDelete.title")}>
+            <h3>{t("householdDelete.title")}</h3>
+            <HouseholdRemoval id={householdOf(p)} busy={working} onConfirm={() => void decide(p, "accept", true)} onCancel={() => setComparing(null)} />
+          </section>
+        )}
+        {comparing === p.id && p.operation === "delete_source" && <DuplicateCompare id={p.id} busy={working} onConfirm={() => void decide(p, "accept", true)} onCancel={() => setComparing(null)} />}
         <div className="form-buttons">
           {canEdit && (p.status === "pending" || failed) && comparing !== p.id && (
             <>

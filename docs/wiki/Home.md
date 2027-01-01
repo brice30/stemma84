@@ -8,6 +8,7 @@
 
 | Vous voulez… | Page |
 |---|---|
+| savoir ce qu'il faut avant d'installer | [Prérequis](Prérequis) |
 | essayer sur un PC Windows, sans serveur | [Installer sur Windows](Installer-sur-Windows) |
 | installer sur un NAS Synology | [Installer sur un NAS Synology](Installer-sur-Synology) |
 | installer sur un serveur Linux ou Proxmox | [Installer sur Linux avec Portainer](Installer-sur-Linux) |

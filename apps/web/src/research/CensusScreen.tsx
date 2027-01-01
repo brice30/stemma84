@@ -8,6 +8,7 @@ import { IconBooks, IconChevronDown, IconChevronRight, IconListCheck, IconPlus, 
 import { api } from "../api.ts";
 import { dateText, errorText, t } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
+import { useHouseholdUndo } from "../acts/DeleteHousehold.tsx";
 import { HouseholdView, whereText } from "../acts/HouseholdView.tsx";
 import { later, readQueue, type QueuedCensus } from "../acts/censusQueue.ts";
 
@@ -34,6 +35,8 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
   const [sort, setSort] = useState(readSort);
   const [open, setOpen] = useState<string | null>(null);
   const [proposed, setProposed] = useState<QueuedCensus[]>([]);
+  const [version, setVersion] = useState(0);
+  const undo = useHouseholdUndo(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     let current = true;
@@ -53,7 +56,7 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
       current = false;
       clearTimeout(timer);
     };
-  }, [query, year, placeId, sort]);
+  }, [query, year, placeId, sort, version]);
   useEffect(() => {
     if (canEnter) readQueue().then(setProposed, () => undefined);
   }, [canEnter]);
@@ -75,6 +78,7 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
         )}
       </div>
       {error && <p className="error">{error}</p>}
+      {undo.view}
       {proposed.length > 0 && (
         <p className="notice census-to-check">
           <IconRobot size={16} aria-hidden="true" /> <span>{t("censusList.proposed", { count: proposed.length })}</span>
@@ -185,7 +189,18 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
                   </button>
                 )}
               </div>
-              {open === h.key && <HouseholdView householdKey={h.key} onOpenPerson={onOpenPerson} />}
+              {open === h.key && (
+                <HouseholdView
+                  householdKey={h.key}
+                  onOpenPerson={onOpenPerson}
+                  canDelete={canEnter}
+                  onDeleted={(revisionId) => {
+                    setOpen(null);
+                    undo.deleted(revisionId);
+                    setVersion((v) => v + 1);
+                  }}
+                />
+              )}
             </li>
           ))}
         </ul>

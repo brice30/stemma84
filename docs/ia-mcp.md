@@ -271,12 +271,13 @@ Le propriétaire et les éditeurs peuvent accepter ou refuser. Un éditeur limit
 
 Seules les opérations de saisie courantes sont possibles : créer ou modifier une personne, un événement, une note, une source, un lieu, un dépôt d'archives, une recherche ou une ligne du journal des dépouillements ; créer une correction ; citer une source ; ajouter un parent, un conjoint ou un enfant ; relier une personne nommée dans un acte ; saisir un recensement ou un acte notarié ; ranger les images des actes.
 
-Les propositions ne suppriment presque rien. Cinq suppressions seulement sont possibles :
+Les propositions ne suppriment presque rien. Six suppressions seulement sont possibles :
 
 - une **citation erronée** (`delete_citation`) : l'événement et la source restent ; c'est ce qu'il faut pour corriger une source citée par des événements sans rapport, que le Contrôle des données signale ;
 - le **lien d'une personne nommée dans un acte** (`remove_participant`) : la personne et l'acte restent ;
 - l'**image d'un acte** (`remove_image`, `targetId` = l'image) : elle quitte cet acte seulement, son fichier est gardé, et le retrait s'annule depuis l'historique ; la proposition montre l'image visée ;
 - des **recherches** (`delete_research`) : une seule (`targetId`) ou une liste (`ids`, 500 au plus) en une seule proposition ; l'événement, la source et les citations restent, et la suppression s'annule depuis l'historique. Claude a pour consigne de ne pas proposer les « Introuvable », sauf à votre demande ;
+- un **foyer de recensement saisi en double** (`delete_household`), voir ci-dessous ;
 - un **acte en double resté vide** (`delete_source`), voir ci-dessous.
 
 ### Supprimer un acte en double
@@ -286,9 +287,15 @@ Un même acte se retrouve parfois deux fois dans les sources, l'un des deux éta
 1. **Accepter** ne supprime rien : il ouvre la comparaison, « Sera supprimé » et « Sera gardé », avec le titre, le type, la date, la cote, la vue, les images, les citations, les personnes nommées, la date de création et l'origine quand l'historique la connaît. Les différences ressortent en couleur.
 2. **Oui, supprimer ce doublon** le supprime. L'acte gardé n'est pas modifié, et la suppression s'annule depuis l'historique.
 
-- L'acte à supprimer doit être **vide** : s'il lui reste une image, une citation, une transcription, des notes ou une recherche qui l'a trouvé, la proposition est refusée, avec ce qui reste. Claude propose alors d'abord de déplacer ce contenu. Le contrôle est refait à la seconde confirmation.
+- L'acte à supprimer doit être **vide** : s'il lui reste une image, une citation, une transcription, des notes, une recherche qui l'a trouvé ou un foyer recensé, la proposition est refusée, avec ce qui reste. Claude propose alors d'abord de déplacer ce contenu, ou de supprimer le foyer en double. Le contrôle est refait à la seconde confirmation.
 - **Accepter la sélection** laisse ces propositions de côté et le dit : chacune se confirme à part.
 - Le serveur vérifie la seconde confirmation (`confirmation_required` sinon), et un jeton d'assistant ne peut donner aucune des deux.
+
+### Supprimer un foyer en double
+
+Quand un ménage a été saisi deux fois, Claude peut proposer de supprimer celui de trop (`delete_household` : `targetId` = l'identifiant du foyer, sans autre champ). **Accepter** montre le foyer et sa source ; **Oui, supprimer ce foyer** le supprime. Seuls le foyer et ses lignes partent, et la suppression s'annule depuis l'historique. **Accepter la sélection** laisse aussi ces propositions de côté. Voir [la saisie](saisie.md#supprimer-un-foyer-en-double).
+
+Si la source du foyer est elle-même en double, Claude propose de la supprimer ensuite, une fois le foyer supprimé.
 
 ## Ce qui part chez Anthropic
 

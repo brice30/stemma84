@@ -8,6 +8,8 @@ Without Portainer, see [On the command line](#without-portainer-on-the-command-l
 
 ## Before you start
 
+Details are in [Requirements](requirements.md). The essentials:
+
 - A 64-bit machine (Intel, AMD or ARM), preferably with 2 GB of memory.
 - An account allowed to use `sudo`.
 - If Docker was installed through **snap** on Ubuntu, remove it first: Portainer does not support it.
@@ -63,7 +65,7 @@ sudo docker restart portainer
 ```yaml
 services:
   stemma84:
-    image: kr0nos84/stemma84:latest
+    image: ghcr.io/brice30/stemma84:latest
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
@@ -105,6 +107,8 @@ What comes next is in [Getting started](https://github.com/brice30/stemma84/wiki
 
 If your version of Portainer does not show this option, open **Containers** → the `stemma84` container → **Recreate**, which offers it too.
 
+**Being told about new versions**: the free version of Portainer does not report them. On [Stemma84's GitHub page](https://github.com/brice30/stemma84), with a GitHub account, choose **Watch** → **Custom** → **Releases**: you will get a notification for each version.
+
 Stemma84 makes a copy of the database before changing it: see [Going back to the previous version](installation.md#going-back-to-the-previous-version).
 
 ## Rented server, or open to the Internet
@@ -121,7 +125,48 @@ Portainer is then at `https://localhost:9443`, in your browser.
 
 **Stemma84** (step 4): write `"127.0.0.1:8484:8484"` instead of `"8484:8484"`.
 
-**Https**: you need a domain name that leads to the server, and ports 80 and 443 open. With Caddy, which gets and renews the certificate by itself:
+**Https**: you need a domain name that leads to the server, and ports 80 and 443 open. Choose **only one** of the two programs below: both get and renew the certificate by themselves.
+
+### With Nginx Proxy Manager
+
+The easiest to use: everything is set with the mouse. Once the Stemma84 stack is created (step 4):
+
+1. In Portainer, **Stacks** → **Add stack**, name `npm`, **Web editor**. Paste this text, then **Deploy the stack**:
+
+   ```yaml
+   services:
+     npm:
+       image: jc21/nginx-proxy-manager:latest
+       restart: unless-stopped
+       ports:
+         - "80:80"
+         - "443:443"
+         - "127.0.0.1:81:81"
+       volumes:
+         - /opt/npm/data:/data
+         - /opt/npm/letsencrypt:/etc/letsencrypt
+       networks: [stemma84_default]
+   networks:
+     stemma84_default:
+       external: true
+   ```
+
+   It joins the network of the `stemma84` stack: this is what lets it find it by name.
+2. Its settings page is not open to the Internet. From your computer, open a passage, as for Portainer, then go to `http://localhost:8181` and create your account:
+
+   ```bash
+   ssh -L 8181:localhost:81 <user>@<server-address>
+   ```
+
+   On a machine at home, you can write `"81:81"` instead of `"127.0.0.1:81:81"`, and open `http://<machine-address>:81`. Never forward this port from your router.
+3. **Hosts** → **Proxy Hosts** → **Add Proxy Host**:
+   - **Domain Names**: your domain name, for example `genealogy.example.org`;
+   - **Scheme**: `http`; **Forward Hostname / IP**: `stemma84`; **Forward Port**: `8484`.
+4. **SSL** tab: choose **Request a new SSL Certificate**, turn on **Force SSL**, then save.
+
+### With Caddy
+
+A small text file, on the command line:
 
 ```bash
 sudo apt install -y caddy
@@ -131,9 +176,11 @@ echo 'genealogy.example.org {
 sudo systemctl reload caddy
 ```
 
-Replace `genealogy.example.org` with your domain name. The second command replaces Caddy's settings: if you already use it for other sites, add these lines to its file instead. Nginx Proxy Manager or Traefik will do as well.
+Replace `genealogy.example.org` with your domain name. The second command replaces Caddy's settings: if you already use it for other sites, add these lines to its file instead.
 
-Finally open `https://genealogy.example.org`, create the account (step 5) and answer **Yes, it is** to the banner: see [Access from outside](installation.md#access-from-outside).
+### To finish
+
+Open `https://genealogy.example.org`, create the account (step 5) and answer **Yes, it is** to the banner: see [Access from outside](installation.md#access-from-outside).
 
 ## Without Portainer, on the command line
 
@@ -149,7 +196,7 @@ sudo docker compose logs
 
 The last command shows the setup code. Then open `http://<machine-address>:8484`.
 
-All the settings are in the `docker-compose.yml` file. After a change, run `sudo docker compose up -d` again. It names the image by its GitHub address, `ghcr.io/brice30/stemma84`: it is the same one as `kr0nos84/stemma84`.
+All the settings are in the `docker-compose.yml` file. After a change, run `sudo docker compose up -d` again.
 
 **Updating**, in the same folder:
 

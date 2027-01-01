@@ -364,6 +364,72 @@ describe("suivre les autres outils", () => {
   });
 });
 
+describe("supprimer un foyer en double", () => {
+  const CITED = ["persons", "person_names", "families", "family_children", "events", "citations", "sources", "media"];
+  const rows = (tables: string[]) => JSON.stringify(tables.map((x) => all(`SELECT * FROM ${x} ORDER BY id`)));
+  const lines = (id: string) => all("SELECT id, position, person_id, event_id, surname, given, age, occupation, relation, deleted_at FROM census_lines WHERE household_id = ? ORDER BY position", id);
+  /** Le même ménage saisi deux fois, sous deux sources : mêmes fiches, mêmes événements. */
+  const twice = async () => {
+    const kept = await saved(census(), { file: { data: PNG, fileName: "liste.png" } });
+    const again = census({ source: { new: { callNumber: "10 M 12 bis", view: "4" } } });
+    again.members = again.members.map((m: Any) => (m.key === "d" ? m : { ...m, personId: idOf(m.given) }));
+    const twin = await saved(again);
+    const shared = (id: string) => lines(id).map((l) => l.event_id);
+    expect(shared(twin.householdId)).toEqual(shared(kept.householdId));
+    expect(shared(kept.householdId).filter(Boolean)).toHaveLength(3);
+    return { kept, twin };
+  };
+  const remove = (id: string) => owner.request("DELETE", `/api/census/${id}`);
+
+  it("ne retire que lui et ses lignes ; l'annuler le rétablit dans l'ordre", async () => {
+    const { kept, twin } = await twice();
+    const removal = (await owner.request("GET", `/api/census/${twin.householdId}/removal`)).json as Any;
+    expect(removal).toMatchObject({ date: "1891", placeDetail: "Le Mas", source: { id: twin.sourceId, images: 0 }, eventsLeftAlone: 0 });
+    expect(removal.members.map((m: Any) => m.name)).toEqual(["Louis DUPONT", "Marie LEFÈVRE", "Jules DUPONT", "Rose MARTIN"]);
+    const [others, keptLines, twinLines] = [rows(CITED), lines(kept.householdId), lines(twin.householdId)];
+    const r = await remove(twin.householdId);
+    expect(r.json).toEqual({ ok: true, revisionId: expect.any(String) });
+    expect(rows(CITED)).toBe(others);
+    expect(lines(kept.householdId)).toEqual(keptLines);
+    expect(lines(twin.householdId).every((l) => l.deleted_at)).toBe(true);
+    expect((await owner.request("GET", "/api/census")).json.households.map((h: Any) => h.key)).toEqual([`h:${kept.householdId}`]);
+    expect([(await remove(twin.householdId)).status, (await remove("inconnu")).json.error]).toEqual([404, "household_not_found"]);
+    const [revision] = (await owner.request("GET", "/api/revisions")).json.revisions as Any[];
+    expect(revision!.subjects[0].name).toBe("Louis DUPONT, 1891");
+
+    expect((await owner.request("POST", `/api/revisions/${r.json.revisionId}/undo`, {})).status).toBe(200);
+    expect(lines(twin.householdId)).toEqual(twinLines);
+    expect((await household(`h:${twin.householdId}`)).members).toHaveLength(4);
+    expect(rows(CITED)).toBe(others);
+  });
+
+  it("signale les événements qu'aucun autre foyer ne porte, et remet le lien du recensement suivant", async () => {
+    const first = await saved(census());
+    const next = await saved(census({ date: "1896", previous: `h:${first.householdId}`, members: census().members.map((m: Any) => (m.key === "d" ? m : { ...m, personId: idOf(m.given) })) }));
+    const previous = () => all("SELECT previous_id FROM census_households WHERE id = ?", next.householdId)[0]!.previous_id;
+    expect(previous()).toBe(first.householdId);
+    expect((await owner.request("GET", `/api/census/${first.householdId}/removal`)).json.eventsLeftAlone).toBe(3);
+    const { revisionId } = (await remove(first.householdId)).json;
+    expect(previous()).toBeNull();
+    await owner.request("POST", `/api/revisions/${revisionId}/undo`, {});
+    expect(previous()).toBe(first.householdId);
+  });
+
+  it("la source en double part ensuite, et revient avant le foyer", async () => {
+    const { kept, twin } = await twice();
+    for (const c of all("SELECT id FROM citations WHERE source_id = ? AND deleted_at IS NULL", twin.sourceId)) await owner.request("DELETE", `/api/citations/${c.id}`);
+    const removeSource = () => owner.request("POST", `/api/sources/${twin.sourceId}/delete-duplicate`, { keepSourceId: kept.sourceId });
+    expect((await removeSource()).json.error).toBe("source_not_empty");
+    const { revisionId } = (await remove(twin.householdId)).json;
+    expect((await removeSource()).status).toBe(200);
+    const [source] = (await owner.request("GET", "/api/revisions")).json.revisions as Any[];
+    for (const force of [false, true]) expect((await owner.request("POST", `/api/revisions/${revisionId}/undo`, { force })).json.error).toBe("undo_source_first");
+    expect(all("SELECT 1 FROM census_households WHERE id = ? AND deleted_at IS NULL", twin.householdId)).toHaveLength(0);
+    for (const id of [source!.id, revisionId]) expect((await owner.request("POST", `/api/revisions/${id}/undo`, {})).status).toBe(200);
+    expect((await household(`h:${twin.householdId}`)).sourceId).toBe(twin.sourceId);
+  });
+});
+
 describe("l'IA", () => {
   const bearer = async (scope: "read" | "propose") => {
     const token = (await owner.request("POST", "/api/tokens", { name: "Essai", scope })).json.token as string;

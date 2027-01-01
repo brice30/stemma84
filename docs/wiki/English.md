@@ -10,6 +10,7 @@
 
 | You want to… | Page |
 |---|---|
+| know what you need before installing | [Requirements](Requirements) |
 | try it on a Windows PC, without a server | [Installing on Windows](Installing-on-Windows) |
 | install it on a Synology NAS | [Installing on a Synology NAS](Installing-on-Synology) |
 | install it on a Linux server or Proxmox | [Installing on Linux with Portainer](Installing-on-Linux) |

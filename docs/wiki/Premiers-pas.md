@@ -6,6 +6,8 @@ De l'installation à un arbre utilisable, dans l'ordre.
 
 ## 1. Installer
 
+Vérifiez d'abord les [prérequis](Prérequis).
+
 - **Sur un PC Windows** : [Installer sur Windows](Installer-sur-Windows). C'est le plus simple pour essayer, et tout marche sans Internet, sauf les fonds de carte et l'IA.
 - **Sur un NAS Synology** : [Installer sur un NAS Synology](Installer-sur-Synology). **Sur un serveur Linux** : [Installer sur Linux avec Portainer](Installer-sur-Linux). L'arbre est alors accessible depuis un ordinateur, une tablette ou un téléphone.
 

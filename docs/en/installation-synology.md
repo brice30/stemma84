@@ -6,6 +6,8 @@ Everything is done with the mouse in **Container Manager**: no file to write, no
 
 ## Before you start
 
+Details are in [Requirements](requirements.md). The essentials:
+
 - A NAS running **DSM 7.2** or later, Intel, AMD or 64-bit ARM, with the **Container Manager** package (Package Center).
 - An administrator account on the NAS.
 - About 1 GB of free memory, and room for your record images.

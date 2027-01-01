@@ -82,6 +82,8 @@ Logiciel libre et gratuit, installé chez vous : chaque acte est sourcé, transc
 
 ## Installation
 
+Avant de commencer : [les prérequis](docs/prerequis.md).
+
 | Sur | Comment |
 |---|---|
 | **Un PC Windows** | Télécharger `Stemma84-Setup-….exe` sur la [page des versions](https://github.com/brice30/stemma84/releases/latest). Fonctionne sans Internet, seul ou relié à votre serveur. [Pas à pas](docs/installation-windows.md) |
@@ -151,6 +153,7 @@ Pour l'utilisation au quotidien, le [**wiki**](https://github.com/brice30/stemma
 | [docs/nommage-des-medias.md](docs/nommage-des-medias.md) | Règles de renommage et de classement des fichiers |
 | [docs/preferences.md](docs/preferences.md) | Préférences de l'arbre, contrôles de cohérence, événement complet |
 | [docs/sauvegarde-et-securite.md](docs/sauvegarde-et-securite.md) | Sauvegardes automatiques et à la demande, comptes, partage, protection du serveur |
+| [docs/prerequis.md](docs/prerequis.md) | Ce qu'il faut avant d'installer : machine, place, certificat https pour l'IA |
 | [docs/installation.md](docs/installation.md) | Choisir où installer, puis ce qui vaut pour tous les serveurs : accès depuis l'extérieur, réglages, mot de passe perdu. Pas à pas : [Windows](docs/installation-windows.md), [Synology](docs/installation-synology.md), [Linux avec Portainer](docs/installation-linux-portainer.md) |
 | [docs/notes-de-version.md](docs/notes-de-version.md) | Ce qui change à chaque version |
 | [docs/feuille-de-route.md](docs/feuille-de-route.md) | Ce qui est fait, ce qui vient ensuite |

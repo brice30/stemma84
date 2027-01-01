@@ -2,7 +2,7 @@
 
 *[English version](en/installation.md)*
 
-Choisissez votre machine, et suivez la page correspondante du début à la fin :
+Vérifiez d'abord les [prérequis](prerequis.md). Choisissez ensuite votre machine, et suivez la page correspondante du début à la fin :
 
 | Vous avez… | Page | Ce qu'il faut |
 |---|---|---|
@@ -12,7 +12,7 @@ Choisissez votre machine, et suivez la page correspondante du début à la fin :
 
 **Lequel choisir ?** Pour essayer, ou pour travailler seul, le PC Windows suffit. Un NAS ou un serveur permet d'ouvrir l'arbre depuis une tablette, un téléphone ou un autre ordinateur, et de le partager. On peut commencer sur le PC et le [relier à un serveur](application-windows.md) plus tard.
 
-La suite de cette page vaut pour **tous les serveurs**, quelle que soit la façon de les installer. Stemma84 y est une image Docker toute faite, `kr0nos84/stemma84` sur Docker Hub, pour les processeurs Intel, AMD et ARM 64 bits.
+La suite de cette page vaut pour **tous les serveurs**, quelle que soit la façon de les installer. Stemma84 y est une image Docker toute faite, pour les processeurs Intel, AMD et ARM 64 bits. La même image est publiée à deux endroits : chez GitHub (`ghcr.io/brice30/stemma84`), pour Linux et Portainer, et sur Docker Hub (`kr0nos84/stemma84`), où Container Manager la trouve sur un Synology.
 
 > **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et confirmez l'adresse du site (voir [Accès depuis l'extérieur](#accès-depuis-lextérieur)). Voir aussi [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
 
@@ -30,7 +30,7 @@ La marche à suivre dépend de la machine : [Windows](installation-windows.md#me
 
 Après la mise à jour d'un serveur, rechargez la page de Stemma84 (un bouton orange le propose si besoin) et vérifiez le **numéro de version** en haut à gauche.
 
-**Être prévenu des nouvelles versions** : Container Manager et Portainer signalent les mises à jour des images de Docker Hub. Employez donc `kr0nos84/stemma84:latest`. La même image est aussi chez GitHub, sous le nom `ghcr.io/brice30/stemma84`, mais tous les outils ne la surveillent pas.
+**Être prévenu des nouvelles versions** : sur un Synology, Container Manager signale celles de l'image de Docker Hub. Ailleurs, [GitHub peut vous prévenir](installation-linux-portainer.md#mettre-à-jour). Si vous avez installé Stemma84 depuis l'autre adresse, ne changez rien : les deux reçoivent chaque version.
 
 ### Revenir à la version précédente
 
@@ -38,7 +38,7 @@ Avant de modifier la base, une nouvelle version en fait une **copie** dans `data
 
 1. Arrêtez le conteneur.
 2. Dans `data`, mettez `stemma84.db` de côté, ainsi que `stemma84.db-wal` et `stemma84.db-shm` s'ils existent. Copiez-y ensuite la copie voulue, renommée `stemma84.db`.
-3. Redémarrez avec l'ancienne version, en remplaçant `latest` par son numéro dans le nom de l'image, par exemple `kr0nos84/stemma84:0.58.0`.
+3. Redémarrez avec l'ancienne version, en remplaçant `latest` par son numéro dans le nom de l'image, par exemple `ghcr.io/brice30/stemma84:0.58.0` (ou `kr0nos84/stemma84:0.58.0` sur un Synology).
 
 Ce qui a été saisi depuis la mise à jour n'est pas dans la copie. Une version trop ancienne refuse d'ouvrir une base plus récente, sans y toucher.
 

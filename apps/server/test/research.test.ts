@@ -284,4 +284,22 @@ describe("recherches fermées par la source de l'acte", () => {
     expect(after.find((r) => r.eventType === "BIRT")).toMatchObject({ status: "found" });
     expect(after.find((r) => r.eventType === "DEAT")).toMatchObject({ status: "todo", eventId: death });
   });
+
+  it("rattrapage : ne ferme que les recherches choisies", async () => {
+    const jean = await person("Jean", "Fictif");
+    const birth = await event({ personId: jean, type: "BIRT", date: "1825" });
+    const death = await event({ personId: jean, type: "DEAT", date: "1890" });
+    await b.request("POST", "/api/research/generate", {});
+    await cite(birth);
+    await cite(death);
+    const tasks = (await b.request("GET", "/api/research")).json as { id: string; eventType: string }[];
+    await b.request("POST", "/api/research/bulk", { ids: tasks.map((r) => r.id), status: "todo" });
+    for (const ids of [[], "tout", [3]]) expect((await b.request("POST", "/api/research/reconcile", { dryRun: false, ids })).status).toBe(400);
+    const chosen = tasks.find((r) => r.eventType === "DEAT")!.id;
+    expect((await b.request("POST", "/api/research/reconcile", { dryRun: false, ids: [chosen] })).json.items.map((i: { id: string }) => i.id)).toEqual([chosen]);
+    const after = (await b.request("GET", "/api/research")).json as { eventType: string; status: string }[];
+    expect(Object.fromEntries(after.map((r) => [r.eventType, r.status]))).toEqual({ BIRT: "todo", DEAT: "found" });
+    // Celle qu'on a gardée ouverte est proposée de nouveau.
+    expect((await b.request("POST", "/api/research/reconcile", { dryRun: true })).json.items).toHaveLength(1);
+  });
 });

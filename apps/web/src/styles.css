@@ -1599,7 +1599,8 @@ label.media-picker-search { display: flex; flex-direction: row; align-items: cen
 .recent-limits input { width: 4.5em; }
 .reconcile { margin: 10px 0; border-color: var(--accent); }
 .reconcile-list { max-height: 50vh; overflow: auto; margin: 8px 0; }
-.reconcile-list > li { padding: 6px 0; border-top: 1px solid var(--border); }
+.reconcile-list > li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--border); }
+.reconcile label.reconcile-all { display: flex; flex-direction: row; gap: 10px; align-items: baseline; margin-top: 8px; }
 .batch-result { display: grid; gap: 6px; margin: 0 0 10px; }
 .batch-result p { margin: 0; }
 
@@ -2169,6 +2170,12 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .household-moves ul, .household-view ul { margin: 0; padding-left: 20px; }
 .household-moves p { margin: 0; }
 .household-view { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.household-view .household-delete { margin-top: 10px; }
+.household-removal th { text-align: left; vertical-align: top; padding: 3px 12px 3px 0; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+.household-removal td { padding: 3px 0; overflow-wrap: anywhere; }
+.duplicate-compare .household-removal { table-layout: auto; }
+.household-removal th { width: 1%; }
+.household-removal ul { margin: 0; padding-left: 18px; }
 .household-view .household-comparison { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
 @container (max-width: 430px) {
   .household-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

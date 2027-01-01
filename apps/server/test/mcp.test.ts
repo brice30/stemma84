@@ -696,6 +696,46 @@ describe("serveur MCP", () => {
     await client.close();
   });
 
+  it("propose de supprimer un foyer en double, que l'utilisateur confirme, puis sa source", async () => {
+    const entry = (callNumber: string) => ({ date: "1891", place: { placeName: "Villeneuve-Exemple", placeDepartment: "30", placeDetail: "Le Mas" }, source: { new: { callNumber } }, members: [{ key: "a", given: "Rose", surname: "Essai", sex: "F", age: "20 ans", relation: "domestique" }] });
+    const enter = async (callNumber: string) => {
+      const e = entry(callNumber);
+      const { fingerprint } = (await owner.request("POST", "/api/census/preview", e)).json;
+      return (await owner.request("POST", "/api/census", { ...e, fingerprint })).json as { householdId: string; sourceId: string };
+    };
+    const [keep, twin] = [await enter("10 M 5"), await enter("10 M 5 bis")];
+    for (const c of t.store.realDb.prepare("SELECT id FROM citations WHERE source_id = ? AND deleted_at IS NULL").all(twin.sourceId)) await owner.request("DELETE", `/api/citations/${c.id}`);
+    const client = await connect(await token("propose"));
+    const propose = (operation: string, targetId: string, fields = {}) => client.callTool({ name: "propose_change", arguments: { operation, targetId, fields, summary: "Supprimer le doublon", reason: "Même page (essai)" } });
+    const alive = () => t.store.realDb.prepare("SELECT 1 FROM census_households WHERE id = ? AND deleted_at IS NULL").get(twin.householdId) !== undefined;
+
+    // La source d'abord : refusée, en disant quoi proposer avant.
+    const early = textOf(await propose("delete_source", twin.sourceId, { keepSourceId: keep.sourceId }));
+    for (const said of ["source_not_empty", "delete_household", twin.householdId]) expect(early).toContain(said);
+    expect(textOf(await propose("delete_household", "inconnu"))).toContain("household_not_found");
+    expect(textOf(await propose("delete_household", twin.householdId, { keepSourceId: keep.sourceId }))).toContain("champ(s) inconnu(s)");
+
+    // Le même droit que les autres propositions : rien avec un jeton de lecture, et jamais de suppression directe.
+    const payload = { operation: "delete_household", method: "DELETE", path: `/api/census/${twin.householdId}`, body: {}, summary: "Essai", reason: "Essai" };
+    const read = { authorization: `Bearer ${await token("read")}` };
+    expect((await t.app.inject({ method: "POST", url: "/api/proposals", headers: read, payload })).statusCode).toBe(403);
+    for (const scope of ["read", "propose"] as const)
+      expect((await t.app.inject({ method: "DELETE", url: `/api/census/${twin.householdId}`, headers: { authorization: `Bearer ${await token(scope)}` } })).statusCode).toBe(403);
+    expect(alive()).toBe(true);
+
+    expect((await propose("delete_household", `h:${twin.householdId}`)).isError).toBeFalsy();
+    const [p] = (await owner.request("GET", "/api/proposals?status=pending")).json as { id: string; act: { id: string } }[];
+    expect(p!.act.id).toBe(twin.sourceId);
+    const once = await owner.request("POST", `/api/proposals/${p!.id}/accept`, {});
+    expect([once.status, once.json.error, alive()]).toEqual([409, "confirmation_required", true]);
+    expect((await owner.request("POST", `/api/proposals/${p!.id}/accept`, { confirmed: true })).status).toBe(200);
+    expect(alive()).toBe(false);
+    const [revision] = (await owner.request("GET", "/api/revisions")).json.revisions as { kind: string }[];
+    expect(revision!.kind).toBe("proposal");
+    expect((await propose("delete_source", twin.sourceId, { keepSourceId: keep.sourceId })).isError).toBeFalsy();
+    await client.close();
+  });
+
   it("dépose une image dans le dossier d'import, en morceaux, puis la rattache après accord", async () => {
     const image = Buffer.from(jpeg.encode({ width: 300, height: 200, data: Buffer.alloc(300 * 200 * 4, 180) }, 80).data);
     const sha256 = createHash("sha256").update(image).digest("hex");

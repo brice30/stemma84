@@ -8,6 +8,21 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.61.0
+
+- **Supprimer un foyer de recensement saisi en double** : dépliez le foyer dans **Recensements**, ou l'événement Recensement d'une fiche en mode Modifier, puis **Supprimer ce foyer**. La confirmation montre la date, la commune, l'adresse, les membres et la source, et signale une source sans image. Seuls le foyer et ses lignes partent : personnes, événements, citations, source et images restent. La suppression s'annule depuis l'historique. Voir [la saisie](saisie.md#supprimer-un-foyer-en-double).
+- **L'IA peut proposer cette suppression** (`delete_household`) : rien ne change avant votre confirmation. Quand un acte en double a encore un foyer, elle sait qu'il faut d'abord supprimer le foyer. Voir [l'IA](ia-mcp.md#supprimer-un-foyer-en-double).
+- **Propositions de l'IA** : les suppressions et les retraits ne sont plus rangés parmi les recensements, mais dans **Sources** ou **Images**.
+- **Recherches → Rattraper** : chaque recherche a sa case. Décochez celles à garder ouvertes.
+- **Documentation** : sur Linux avec Portainer, l'image vient maintenant de GitHub, et le guide dit comment être prévenu des nouvelles versions. Si Stemma84 est déjà installé, rien à changer. Voir [le guide](installation-linux-portainer.md).
+
+## 0.60.1
+
+Documentation seulement : l'application ne change pas.
+
+- **Prérequis** : une [page](prerequis.md) dit ce qu'il faut avant d'installer : la machine, 20 Go de disque, et un certificat https pour l'IA.
+- **Linux** : la marche à suivre pour obtenir ce certificat avec Nginx Proxy Manager, en plus de Caddy. Voir [le guide](installation-linux-portainer.md).
+
 ## 0.60.0
 
 - **Changer de mot de passe peut tout couper** : une case coupe aussi les accès de l'IA et les portables reliés, dans tous vos arbres. Jusqu'ici, ils restaient ouverts sans que rien ne le dise. Elle est aussi proposée avec la clé de secours. Un nouveau mot de passe donné à un membre coupe l'IA qu'il a branchée. Voir [la sécurité](sauvegarde-et-securite.md).

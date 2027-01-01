@@ -370,6 +370,7 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 - **Filtrer** : choisissez une commune, une année, ou les deux. Le nombre de foyers est écrit à côté de chaque commune. **Effacer les filtres** remontre tout.
 - **Trier par** commune (les foyers sont alors réunis sous son nom), année (la plus ancienne ou la plus récente d'abord) ou nom du chef de foyer. Votre choix est gardé sur cet appareil.
 - Cliquez sur un foyer pour voir ses membres, et ce qui a changé depuis le recensement précédent quand vous l'avez choisi. Un nom souligné ouvre la fiche.
+- **Supprimer ce foyer**, sous un foyer déplié, retire un foyer saisi en double. Les personnes, leurs événements, la source et les images restent ; **Annuler** le rétablit.
 - **Foyers à saisir** : le recensement est rangé dans les sources, mais pas encore le foyer. **Saisir le foyer** ouvre la page à remplir à côté de l'image.
 - **Saisir un recensement** part d'une page vide : déposez ou collez l'image.
 - **Commencer** : les foyers lus par l'IA s'ouvrent l'un après l'autre pour que vous les vérifiiez. Seules les vraies questions ressortent, en orange.`,
@@ -457,7 +458,7 @@ Un assistant branché sur Stemma84 peut lire ces pistes.`,
 - Citez la source sur l'événement (à la main, ou en acceptant une proposition de Claude) : la recherche de cet acte passe **seule** à « Trouvé », avec la source et ce qui la situe (« cote 5 E 12, vue 71, acte n° 34 »), et l'événement passe à « recherches terminées ».
 - La recherche est rattachée à l'acte de la même personne (ou du même couple) et du même type. Si la personne en a plusieurs (deux mariages), c'est la **date attendue** qui choisit ; au moindre doute, rien ne se ferme.
 - Si la citation est retirée et que l'acte n'a plus de source, la recherche revient « À faire ».
-- **Rattraper** fait la même chose, une fois, pour les recherches plus anciennes : la liste de ce qui sera fermé s'affiche d'abord, rien ne change avant **Fermer ces recherches** ; une sauvegarde est faite juste avant.
+- **Rattraper** fait la même chose, une fois, pour les recherches plus anciennes : la liste de ce qui sera fermé s'affiche d'abord, décochez celles à garder ouvertes, rien ne change avant **Fermer ces recherches** ; une sauvegarde est faite juste avant.
 
 Une recherche n'est jamais supprimée toute seule : seuls **Supprimer les recherches trouvées**, **Supprimer** et la corbeille le font, à votre demande.`,
 
@@ -609,11 +610,11 @@ Quand un acte existe deux fois et que l'un est vide, l'IA peut proposer de le su
 ## Plusieurs à la fois
 **Dans l'ordre** : les propositions s'acceptent de haut en bas, dans l'ordre où l'IA les a pensées. Quand l'une en demande une autre, elle dit laquelle (« À décider avant ») et ne s'accepte pas tant que l'autre attend.
 
-Au-dessus de la liste, des boutons ne montrent qu'un genre de propositions : **Recensements** (foyers à saisir, et tout ce qui touche un recensement), **Images**, **Événements**… avec leur nombre. **Tout cocher** ne prend alors que celles qui sont affichées.
+Au-dessus de la liste, des boutons ne montrent qu'un genre de propositions : **Recensements** (foyers à saisir, et ce qui touche un recensement, sauf les suppressions), **Images**, **Événements**… avec leur nombre. **Tout cocher** ne prend alors que celles qui sont affichées.
 
 Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres. Vous pouvez changer d'écran pendant ce temps : le menu montre l'avancement (« 3/10 »). Ne fermez pas l'onglet avant la fin.
 
-**Accepter la sélection** laisse de côté ce qui se décide à part, sur sa carte : la suppression d'un acte en double, un foyer de recensement, un acte peut-être déjà dans l'arbre. Pour vérifier les foyers à la suite, allez dans **Recensements**, puis **Commencer**.
+**Accepter la sélection** laisse de côté ce qui se décide à part, sur sa carte : la suppression d'un acte en double ou d'un foyer, un foyer de recensement à vérifier, un acte peut-être déjà dans l'arbre. Pour vérifier les foyers à la suite, allez dans **Recensements**, puis **Commencer**.
 
 ## Purger l'historique
 **Purger…**, à côté des propositions déjà traitées, supprime les propositions acceptées ou refusées, toutes ou les plus anciennes. Pour n'en supprimer que certaines, utilisez le bouton **Supprimer** de chacune. L'arbre ne change pas.

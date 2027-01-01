@@ -1,11 +1,14 @@
 /**
  * Un foyer recensé : ses membres, et ce qui a changé depuis le recensement précédent.
  * Une arrivée ou un départ n'a une explication que si l'arbre en donne une.
+ * On peut supprimer un foyer saisi d'un bloc (DeleteHousehold.tsx), pas un recensement
+ * saisi fiche par fiche, qui n'est fait que des événements des fiches.
  */
 import { useEffect, useState } from "react";
 import { IconArrowRight, IconEqual, IconLogin2, IconLogout2 } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { ageText, dateText, errorText, t, type TextKey } from "../i18n.ts";
+import { DeleteHouseholdButton, useHouseholdUndo } from "./DeleteHousehold.tsx";
 
 interface Fact {
   code: string;
@@ -28,6 +31,7 @@ export interface Comparison {
 }
 interface HouseholdData {
   key: string;
+  householdId: string | null;
   date: string;
   place: string | null;
   placeDetail: string | null;
@@ -106,12 +110,28 @@ export function ComparisonView({ comparison: c, onOpenPerson }: { comparison: Co
 }
 
 /** Le foyer d'un événement « Recensement » (depuis une fiche), ou celui de cette clé (écran Recensements). */
-export function HouseholdView({ eventId, householdKey, onOpenPerson }: { eventId?: string; householdKey?: string; onOpenPerson?: (id: string) => void }) {
+export function HouseholdView({
+  eventId,
+  householdKey,
+  onOpenPerson,
+  canDelete = false,
+  onDeleted,
+}: {
+  eventId?: string;
+  householdKey?: string;
+  onOpenPerson?: (id: string) => void;
+  canDelete?: boolean;
+  /** Le foyer quitte l'écran : à l'appelant de le dire et de proposer l'annulation. Sans lui, c'est fait ici. */
+  onDeleted?: (revisionId: string) => void;
+}) {
   const key = householdKey ?? `e:${eventId}`;
   const [data, setData] = useState<HouseholdData | null>(null);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
+  const undo = useHouseholdUndo(() => setVersion((v) => v + 1));
   useEffect(() => {
     let current = true;
+    setError("");
     api<HouseholdData>("GET", `/api/census/household?key=${encodeURIComponent(key)}`).then(
       (h) => current && setData(h),
       (e: { code?: string }) => current && setError(e.code === "not_found" ? t("census.noHousehold") : errorText(e)),
@@ -119,11 +139,18 @@ export function HouseholdView({ eventId, householdKey, onOpenPerson }: { eventId
     return () => {
       current = false;
     };
-  }, [key]);
-  if (error) return <p className="hint">{error}</p>;
+  }, [key, version]);
+  if (error)
+    return (
+      <>
+        {undo.view}
+        <p className="hint">{error}</p>
+      </>
+    );
   if (!data) return <p className="hint">{t("common.loading")}</p>;
   return (
     <div className="household-view">
+      {undo.view}
       <ul>
         {data.members.map((m, i) => (
           <li key={i}>
@@ -135,6 +162,17 @@ export function HouseholdView({ eventId, householdKey, onOpenPerson }: { eventId
       {data.hidden > 0 && <p className="hint">{t("census.hiddenLines", { count: data.hidden })}</p>}
       {data.notes && <p className="pre hint">{data.notes}</p>}
       {data.comparison && <ComparisonView comparison={data.comparison} onOpenPerson={onOpenPerson} />}
+      {canDelete && data.householdId && (
+        <DeleteHouseholdButton
+          key={data.householdId}
+          id={data.householdId}
+          onDeleted={(revisionId) => {
+            if (onDeleted) return onDeleted(revisionId);
+            undo.deleted(revisionId);
+            setVersion((v) => v + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -4,7 +4,8 @@
  *
  * L'IA peut proposer de supprimer la source vide (delete_source, routes/proposals.ts).
  * Rien ne doit se perdre : la suppression est refusée tant qu'il lui reste une
- * image, une citation, une transcription, des notes ou une recherche. Le contrôle
+ * image, une citation, une transcription, des notes, une recherche ou un foyer
+ * recensé (à supprimer d'abord, census/delete.ts). Le contrôle
  * est fait quand la proposition arrive, puis au moment de supprimer.
  */
 import type { DatabaseSync } from "node:sqlite";
@@ -47,12 +48,15 @@ export function remainingIn(db: DatabaseSync, id: string): Remaining {
 }
 
 /** Pourquoi cette source ne peut pas être supprimée comme doublon de l'autre ; null si elle le peut. */
-export function duplicateRefusal(db: DatabaseSync, id: string, keepId: unknown): { error: string; remaining?: Remaining } | null {
+export function duplicateRefusal(db: DatabaseSync, id: string, keepId: unknown): { error: string; remaining?: Remaining; householdIds?: string[] } | null {
   if (!exists(db, "sources", id)) return { error: "source_not_found" };
   if (typeof keepId !== "string" || !exists(db, "sources", keepId)) return { error: "keep_source_not_found" };
   if (id === keepId) return { error: "same_source" };
   const remaining = remainingIn(db, id);
-  return Object.values(remaining).some(Boolean) ? { error: "source_not_empty", remaining } : null;
+  if (!Object.values(remaining).some(Boolean)) return null;
+  // Les foyers à supprimer d'abord (delete_household).
+  const householdIds = (db.prepare("SELECT id FROM census_households WHERE source_id = ? AND deleted_at IS NULL").all(id) as Row[]).map((h) => String(h.id));
+  return { error: "source_not_empty", remaining, ...(householdIds.length ? { householdIds } : {}) };
 }
 
 export type SourceOrigin = "app" | "proposal" | "sync";

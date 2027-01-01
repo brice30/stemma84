@@ -37,6 +37,7 @@ import { deleteRow, exists, insertRow, updateRow, type Values } from "../tree/wr
 import { treeSeenBy } from "../auth/guard.ts";
 import { edit, has, Invalid, text, type Body } from "./edit.ts";
 import { recentSince } from "../persons/tree-figures.ts";
+import { deleteHousehold } from "../census/delete.ts";
 import { duplicateRefusal, originOf } from "../sources/duplicates.ts";
 import { mentionsOfSource, namedInTranscription } from "../persons/mentions.ts";
 import { deedOf, deleteDeed } from "../deeds/deeds.ts";
@@ -171,13 +172,7 @@ function personName(db: DatabaseSync, id: string | null): string {
   return n ? `${n.given} ${n.surname}`.trim() : "";
 }
 
-/** Le ménage saisi d'après une source part avec elle ; les événements des fiches restent. */
-function deleteHousehold(db: DatabaseSync, id: string): void {
-  for (const l of db.prepare("SELECT id FROM census_lines WHERE household_id = ? AND deleted_at IS NULL").all(id)) deleteRow(db, "census_lines", String(l.id));
-  for (const h of db.prepare("SELECT id FROM census_households WHERE previous_id = ? AND deleted_at IS NULL").all(id)) updateRow(db, "census_households", String(h.id), { previous_id: null });
-  deleteRow(db, "census_households", id);
-}
-
+/** Supprime une source ; le ménage saisi d'après elle part aussi, les événements des fiches restent. */
 export function deleteSource(db: DatabaseSync, id: string): boolean {
   if (!exists(db, "sources", id)) return false;
   for (const c of db.prepare("SELECT id FROM citations WHERE source_id = ? AND deleted_at IS NULL").all(id)) deleteRow(db, "citations", String(c.id));

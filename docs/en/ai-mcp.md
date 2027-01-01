@@ -271,12 +271,13 @@ The owner and the editors can accept or reject. An editor limited to a branch se
 
 Only everyday entry operations are possible: create or change a person, an event, a note, a source, a place, a repository, research or an archive log entry; create a correction; cite a source; add a parent, a spouse or a child; link a person named in a record; enter a census or a notarial deed; file the images of records.
 
-Proposals delete almost nothing. Only five deletions are possible:
+Proposals delete almost nothing. Only six deletions are possible:
 
 - a **wrong citation** (`delete_citation`): the event and the source stay; this is what is needed to correct a source cited by unrelated events, which the data check reports;
 - the **link of a person named in a record** (`remove_participant`): the person and the record stay;
 - a **record's image** (`remove_image`, `targetId` = the image): it leaves that record only, its file is kept, and the removal can be undone from the history; the proposal shows the image concerned;
 - **research** (`delete_research`): a single item (`targetId`) or a list (`ids`, 500 at most) in one proposal; the event, the source and the citations stay, and the deletion can be undone from the history. Claude is instructed not to propose those marked "Not found", unless you ask;
+- a **census household entered twice** (`delete_household`), see below;
 - an **empty duplicate record** (`delete_source`), see below.
 
 ### Deleting a duplicate record
@@ -286,9 +287,15 @@ The same record is sometimes in the sources twice, one of the two having stayed 
 1. **Accept** deletes nothing: it opens the comparison, "Will be deleted" and "Will be kept", with the title, type, date, call number, view, images, citations, people named, creation date, and the origin when the history knows it. Differences stand out in colour.
 2. **Yes, delete this duplicate** deletes it. The record kept is not changed, and the deletion can be undone from the history.
 
-- The record to delete must be **empty**: if it still has an image, a citation, a transcription, notes or research that found it, the proposal is refused, saying what is left. Claude then first proposes moving that content. The check is done again at the second confirmation.
+- The record to delete must be **empty**: if it still has an image, a citation, a transcription, notes, research that found it or a census household, the proposal is refused, saying what is left. Claude then first proposes moving that content, or deleting the duplicate household. The check is done again at the second confirmation.
 - **Accept selection** leaves these proposals aside and says so: each is confirmed separately.
 - The server checks the second confirmation (`confirmation_required` otherwise), and an assistant's token can give neither of the two.
+
+### Deleting a duplicate household
+
+When a household has been entered twice, Claude can propose deleting the extra one (`delete_household`: `targetId` = the household's identifier, no other field). **Accept** shows the household and its source; **Yes, delete this household** deletes it. Only the household and its lines go, and the deletion can be undone from the history. **Accept selection** leaves these proposals aside too. See [data entry](data-entry.md#deleting-a-duplicate-household).
+
+If the household's source is itself a duplicate, Claude proposes deleting it next, once the household is gone.
 
 ## What goes to Anthropic
 

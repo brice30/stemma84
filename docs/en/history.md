@@ -31,6 +31,7 @@ The filters at the top of the screen choose a period and, if there are several a
 
 - An **AI** line is undone as a whole: all the corrections of the batch get back their previous status, note and check. For a single one, use **Undo** next to that correction, in the Corrections screen.
 - Undoing a census household proposed by the AI puts it back among the proposals to check.
+- A deleted census household comes back with all its lines. If its source has been deleted since, first undo the deletion of the source.
 - Undoing a merge also gives back the main person and the starting person of accesses limited to a branch.
 
 If one of the records has been changed since, or if something has been attached to a record this change had created (an event, a child…), Stemma84 says so and does nothing. **Force the undo** puts the former values back all the same, overwriting what was done afterwards on those fields: keep it for when you know what you are doing.

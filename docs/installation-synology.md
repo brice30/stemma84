@@ -6,6 +6,8 @@ Tout se fait à la souris dans **Container Manager** : ni fichier à écrire, ni
 
 ## Avant de commencer
 
+Le détail est dans [Prérequis](prerequis.md). L'essentiel :
+
 - Un NAS sous **DSM 7.2** ou plus récent, Intel, AMD ou ARM 64 bits, avec le paquet **Container Manager** (Centre de paquets).
 - Un compte administrateur du NAS.
 - Environ 1 Go de mémoire libre, et la place de vos images d'actes.

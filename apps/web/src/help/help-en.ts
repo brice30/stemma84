@@ -359,6 +359,7 @@ Base maps come from the Internet: those services see the area shown, never the n
 - **Filter**: choose a town, a year, or both. The number of households is shown beside each town. **Clear the filters** shows everything again.
 - **Sort by** town (households are then gathered under its name), year (oldest or most recent first) or name of the head of household. Your choice is kept on this device.
 - Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
+- **Delete this household**, under an open household, removes a household entered twice. The people, their events, the source and the images stay; **Undo** brings it back.
 - **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.
 - **Enter a census** starts from an empty page: drop or paste the image.
 - **Start**: the households read by the AI open one after another for you to check. Only the real questions stand out, in orange.`,
@@ -446,7 +447,7 @@ An assistant connected to Stemma84 can read these leads.`,
 - Cite the source on the event (by hand, or by accepting a proposal from Claude): the research task for that record becomes "Found" **by itself**, with the source and what locates it ("cote 5 E 12, vue 71, acte n° 34"), and the event becomes "research done".
 - The task is matched to the record of the same person (or couple) and the same type. If the person has several (two marriages), the **expected date** decides; when in any doubt, nothing is closed.
 - If the citation is removed and the record has no source left, the task goes back to "To do".
-- **Catch up** does the same, once, for older tasks: the list of what will be closed is shown first, and nothing changes before **Close these research tasks**; a backup is made just before.
+- **Catch up** does the same, once, for older tasks: the list of what will be closed is shown first, untick the ones to keep open, and nothing changes before **Close these research tasks**; a backup is made just before.
 
 A research task is never deleted by itself: only **Delete the research found**, **Delete** and the bin do that, when you ask.`,
 
@@ -596,11 +597,11 @@ When a record exists twice and one of them is empty, the AI can propose deleting
 ## Several at once
 **In order**: proposals are accepted from top to bottom, in the order the AI thought of them. When one needs another, it says which (“To be decided first”) and cannot be accepted while the other is waiting.
 
-Above the list, buttons show only one kind of proposal: **Censuses** (households to enter, and anything concerning a census), **Images**, **Events**… with their number. **Check all** then takes only those displayed.
+Above the list, buttons show only one kind of proposal: **Censuses** (households to enter, and what concerns a census, except deletions), **Images**, **Events**… with their number. **Check all** then takes only those displayed.
 
 Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others. You can switch screens meanwhile: the menu shows the progress (“3/10”). Do not close the tab before the end.
 
-**Accept selection** leaves aside what is decided separately, on its card: deleting a duplicate record, a census household, a record that may already be in the tree. To check the households one after another, go to **Censuses**, then **Start**.
+**Accept selection** leaves aside what is decided separately, on its card: deleting a duplicate record or a household, a census household to check, a record that may already be in the tree. To check the households one after another, go to **Censuses**, then **Start**.
 
 ## Purging the history
 **Purge…**, next to the proposals already handled, deletes the accepted or rejected proposals, all of them or the oldest. To delete only some, use the **Delete** button of each one. The tree does not change.

@@ -345,7 +345,7 @@ export function edit(
     return result ?? { ok: true };
   } catch (error) {
     if (error instanceof Invalid) {
-      const status = error.code === "not_found" ? 404 : error.code === "invalid" ? 400 : error.code === "outside_branch" || error.code === "branch_link" ? 403 : 422;
+      const status = error.code === "not_found" || error.code === "household_not_found" ? 404 : error.code === "invalid" ? 400 : error.code === "outside_branch" || error.code === "branch_link" ? 403 : 422;
       return reply.code(status).send({ error: error.code });
     }
     throw error;

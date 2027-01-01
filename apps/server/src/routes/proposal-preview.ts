@@ -138,7 +138,7 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
     case "census_lines":
       return { name: `${str(r.given)} ${str(r.surname)}`.trim() || "?", ...(r.person_id ? { ownerId: str(r.person_id) } : {}) };
     case "census_households": {
-      const head = db.prepare("SELECT given, surname FROM census_lines WHERE household_id = ? AND deleted_at IS NULL ORDER BY position LIMIT 1").get(id) as Row | undefined;
+      const head = db.prepare("SELECT given, surname FROM census_lines WHERE household_id = ? ORDER BY deleted_at IS NOT NULL, position LIMIT 1").get(id) as Row | undefined;
       return { name: [`${str(head?.given)} ${str(head?.surname)}`.trim(), str(r.date_sort).slice(0, 4)].filter(Boolean).join(", ") };
     }
     case "deeds":

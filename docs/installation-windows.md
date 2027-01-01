@@ -6,6 +6,8 @@ Un seul fichier à lancer : il contient tout. C'est le plus simple pour essayer 
 
 ## Avant de commencer
 
+Le détail est dans [Prérequis](prerequis.md). L'essentiel :
+
 - Un PC sous **Windows 10 ou 11**, 64 bits, Intel ou AMD.
 - Pas besoin d'être administrateur, ni d'installer autre chose.
 - À décider : travailler **seul sur ce PC**, ou **relié** à un serveur Stemma84 que vous avez déjà ([Synology](installation-synology.md) ou [Linux](installation-linux-portainer.md)). Ce choix se change plus tard.

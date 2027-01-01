@@ -14,6 +14,9 @@ describe("genre d'une proposition", () => {
     expect(proposalKind(p("create_event", { type: "CENS" }))).toBe("census");
     expect(proposalKind(p("create_source", { kind: "census" }))).toBe("census");
   });
+  it("range les suppressions d'après l'opération, même sur un recensement", () => {
+    expect(["delete_citation", "delete_source", "delete_household", "remove_image"].map((op) => proposalKind(p(op, {}, "census")))).toEqual(["sources", "sources", "sources", "images"]);
+  });
   it("laisse les autres actes à leur place", () => {
     expect(proposalKind(p("attach_media", {}, "civil"))).toBe("images");
     expect(proposalKind(p("create_event", { type: "BIRT" }))).toBe("events");

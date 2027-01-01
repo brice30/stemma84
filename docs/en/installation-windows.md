@@ -6,6 +6,8 @@ A single file to run: it contains everything. It is the easiest way to try Stemm
 
 ## Before you start
 
+Details are in [Requirements](requirements.md). The essentials:
+
 - A PC running **Windows 10 or 11**, 64-bit, Intel or AMD.
 - No need to be an administrator, nor to install anything else.
 - To decide: work **on this PC only**, or **linked** to a Stemma84 server you already have ([Synology](installation-synology.md) or [Linux](installation-linux-portainer.md)). This can be changed later.

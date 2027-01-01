@@ -218,8 +218,9 @@ export interface ReconcileItem {
  * l'acte ne peut être désigné sans doute sont comptées à part, jamais fermées.
  * Les recherches ouvertes dont l'acte est sûr mais sans source reçoivent leur
  * event_id (à l'application seulement), pour que la suite se fasse seule.
+ * `only` : seulement ces recherches, choisies dans la liste ; les autres restent ouvertes.
  */
-export function reconcile(db: DatabaseSync, apply: boolean): { items: ReconcileItem[]; doubtful: number; linked: number } {
+export function reconcile(db: DatabaseSync, apply: boolean, only?: ReadonlySet<string>): { items: ReconcileItem[]; doubtful: number; linked: number } {
   const items: ReconcileItem[] = [];
   let doubtful = 0;
   let linked = 0;
@@ -237,6 +238,7 @@ export function reconcile(db: DatabaseSync, apply: boolean): { items: ReconcileI
       }
       continue;
     }
+    if (only && !only.has(task.id)) continue;
     const e = db.prepare("SELECT type, date_gedcom FROM events WHERE id = ?").get(eventId) as Row;
     const s = db.prepare("SELECT title FROM sources WHERE id = ?").get(String(source.id)) as Row;
     items.push({

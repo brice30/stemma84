@@ -6,6 +6,8 @@ From installation to a usable tree, in order.
 
 ## 1. Install
 
+First check the [requirements](Requirements).
+
 - **On a Windows PC**: [Installing on Windows](Installing-on-Windows). It is the easiest way to try, and everything works without the Internet, except the base maps and the AI.
 - **On a Synology NAS**: [Installing on a Synology NAS](Installing-on-Synology). **On a Linux server**: [Installing on Linux with Portainer](Installing-on-Linux). The tree can then be reached from a computer, a tablet or a phone.
 

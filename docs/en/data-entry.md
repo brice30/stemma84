@@ -571,6 +571,15 @@ The next page then shows the **arrivals**, the **departures** and those **in bot
 
 **Undo the whole entry** removes everything at once. To correct a saved household, undo its entry and start again: it cannot be edited in place. To read it again, unfold the Census event on a person's record, then **Show the household**.
 
+### Deleting a duplicate household
+
+The same household has sometimes been entered twice, under two sources. Unfold the extra one in **Censuses** (or the Census event of a person's record, in Edit mode, then **Show the household**) and click **Delete this household**. The confirmation shows the date, town, address, members and source; it points out a source without an image, which helps to recognise the duplicate.
+
+- **What goes**: the household and its lines, and its links with the previous and next censuses. The people, their events, the citations, the source and its images stay.
+- If some Census events are in no other household, the confirmation says so: these people then stay in the list, as a census entered person by person.
+- **Undo** appears straight away; later, the deletion is undone in [the history](history.md). If the source has been deleted in the meantime, bring it back first.
+- Reserved for the owner and the editors of the whole tree.
+
 In a GEDCOM export, a household containing names without a record becomes a note of its first person; imported again, it does not become a household.
 
 ## Conclusions on hard cases
@@ -762,7 +771,7 @@ Research **closes by itself** when its record receives a cited source: by hand, 
 - **Several possible records** (two marriages, two baptisms): the expected date decides, to the year, or to the day if both dates are complete. Without a date, or if two records fit, nothing is closed. An expected date that contradicts the record (1840 for a birth in 1825) also prevents closing.
 - Two **namesakes** are never confused: the rule compares people, not names.
 - If the citation is **removed** and the record has no source left, the research closed by that source returns to "To do", and so does the event. Research marked "Found" by hand does not change.
-- **Catch up** applies the rule, once, to older open research whose record is already sourced. The list is shown first (person, record, date, source, call number) without changing anything; the number of items left open because of a doubt is given separately. After your agreement, a backup is made, then they are closed. Nothing is deleted; the change history keeps the trace of each change.
+- **Catch up** applies the rule, once, to older open research whose record is already sourced. The list is shown first (person, record, date, source, call number) without changing anything; untick the research to keep open, for instance when the cited source is not the record you are looking for. The number of items left open because of a doubt is given separately. After your agreement, a backup is made, then the ticked ones are closed. Nothing is deleted; the change history keeps the trace of each change.
 
 #### Where to look
 

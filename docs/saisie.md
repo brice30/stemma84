@@ -571,6 +571,15 @@ La page suivante montre alors les **arrivées**, les **départs** et les **prés
 
 **Annuler toute la saisie** retire tout d'un coup. Pour corriger un foyer enregistré, annulez sa saisie puis recommencez : il ne se modifie pas sur place. Pour le relire, dépliez l'événement Recensement d'une fiche, puis **Voir le foyer**.
 
+### Supprimer un foyer en double
+
+Un même ménage a parfois été saisi deux fois, sous deux sources. Dépliez celui de trop dans **Recensements** (ou l'événement Recensement d'une fiche, en mode Modifier, puis **Voir le foyer**) et cliquez sur **Supprimer ce foyer**. La confirmation montre la date, la commune, l'adresse, les membres et la source ; elle signale une source sans image, ce qui aide à reconnaître le doublon.
+
+- **Ce qui part** : le foyer et ses lignes, et ses liens avec le recensement précédent et le suivant. Les personnes, leurs événements, les citations, la source et ses images restent.
+- Si des événements Recensement ne sont dans aucun autre foyer, la confirmation le dit : ces personnes restent alors dans la liste, comme un recensement saisi fiche par fiche.
+- **Annuler** s'affiche aussitôt ; plus tard, la suppression s'annule dans [l'historique](historique.md). Si la source a été supprimée entre-temps, rétablissez-la d'abord.
+- Réservé au propriétaire et aux éditeurs de tout l'arbre.
+
 Dans un export GEDCOM, un foyer qui contient des noms sans fiche devient une note de sa première personne ; réimporté, il ne redevient pas un foyer.
 
 ## Les conclusions des cas difficiles
@@ -762,7 +771,7 @@ Une recherche **se ferme seule** quand son acte reçoit une source citée : à l
 - **Plusieurs actes possibles** (deux mariages, deux baptêmes) : la date attendue choisit, à l'année près, ou au jour près si les deux dates sont complètes. Sans date, ou si deux actes conviennent, rien n'est fermé. Une date attendue qui contredit l'acte (1840 pour une naissance de 1825) empêche aussi la fermeture.
 - Deux **homonymes** ne se confondent jamais : la règle compare les personnes, pas les noms.
 - Si la citation est **retirée** et que l'acte n'a plus aucune source, la recherche fermée par cette source revient « À faire », et l'événement aussi. Une recherche passée à « Trouvé » à la main ne change pas.
-- **Rattraper** applique la règle, une fois, aux recherches ouvertes plus anciennes dont l'acte est déjà sourcé. La liste s'affiche d'abord (personne, acte, date, source, cote) sans rien changer ; le nombre de recherches laissées ouvertes pour un doute est donné à part. **Fermer ces recherches** fait une sauvegarde, puis les ferme. Rien n'est supprimé ; l'historique des modifications garde la trace de chaque changement.
+- **Rattraper** applique la règle, une fois, aux recherches ouvertes plus anciennes dont l'acte est déjà sourcé. La liste s'affiche d'abord (personne, acte, date, source, cote) sans rien changer ; décochez les recherches à garder ouvertes, par exemple quand la source citée n'est pas l'acte cherché. Le nombre de recherches laissées ouvertes pour un doute est donné à part. **Fermer ces recherches** fait une sauvegarde, puis ferme celles qui sont cochées. Rien n'est supprimé ; l'historique des modifications garde la trace de chaque changement.
 
 #### Où chercher
 

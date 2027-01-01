@@ -18,9 +18,10 @@
  *                                     (naissance, baptême, mariage, décès…) qui n'en a pas déjà
  *                                     une -> {count}. Un acte qui a une source n'en reçoit jamais :
  *                                     une recherche trouvée puis supprimée ne revient pas   (éditeurs)
- *   POST   /api/research/reconcile    {dryRun?} rattrapage : les recherches ouvertes dont l'acte a
+ *   POST   /api/research/reconcile    {dryRun?, ids?} rattrapage : les recherches ouvertes dont l'acte a
  *                                     déjà une source, à fermer (« trouvées »). dryRun : la liste
- *                                     seule ; sinon, une sauvegarde d'abord, puis la fermeture
+ *                                     seule ; sinon, une sauvegarde d'abord, puis la fermeture,
+ *                                     de celles de ids seulement si la liste est donnée
  *                                     -> {items, doubtful, linked}                          (éditeurs)
  *   GET    /api/research/leads        pistes de recherches et de corrections pour l'assistant IA
  *                                     (actes sans source, personnes sans parents, couples sans
@@ -432,7 +433,7 @@ export const researchRoutes =
       }),
     );
 
-    app.post<{ Body: { dryRun?: boolean } }>("/reconcile", async (request, reply) => {
+    app.post<{ Body: { dryRun?: boolean; ids?: unknown } }>("/reconcile", async (request, reply) => {
       if (!requireRole(request, reply, "owner", "editor")) return;
       const named = (r: ReturnType<typeof reconcile>) => ({
         ...r,
@@ -444,9 +445,11 @@ export const researchRoutes =
         })),
       });
       if (request.body?.dryRun !== false) return named(reconcile(store.db, false));
+      const ids = request.body.ids;
+      if (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || !ids.every((x) => typeof x === "string"))) return reply.code(400).send({ error: "invalid" });
       // Beaucoup de recherches changent d'un coup : une sauvegarde d'abord.
       if (backups) await backups.beforeOperation("Avant le rattrapage des recherches", { userId: request.user!.id, username: request.user!.username });
-      return edit(store, request, reply, (db) => named(reconcile(db, true)));
+      return edit(store, request, reply, (db) => named(reconcile(db, true, ids && new Set(ids as string[]))));
     });
 
     app.post("/generate", async (request, reply) =>

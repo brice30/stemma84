@@ -139,6 +139,7 @@ export function DuplicateCompare({ id, busy, onConfirm, onCancel }: { id: string
           {data.refusal ? (
             <p className="error">
               {data.refusal.remaining ? t("duplicate.notEmpty", { left: remainingText(data.refusal.remaining) }) : errorText({ code: data.refusal.error, details: {} })}
+              {data.refusal.remaining && data.refusal.remaining.households > 0 && ` ${t("duplicate.householdFirst")}`}
             </p>
           ) : (
             <p>{t("duplicate.warning")}</p>

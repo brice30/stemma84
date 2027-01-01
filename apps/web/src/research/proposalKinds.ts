@@ -1,7 +1,9 @@
 /**
  * Filtre des propositions de l'IA par genre. Tout ce qui vient d'un recensement
  * (foyer à saisir, événement, image ou source d'un recensement) est rangé
- * ensemble ; le reste l'est selon ce que la proposition touche.
+ * ensemble ; le reste l'est selon ce que la proposition touche. Les suppressions et
+ * retraits (REMOVALS) suivent toujours leur opération, même pour un recensement :
+ * ils ne se mêlent pas aux foyers à vérifier.
  */
 export const PROPOSAL_KINDS = ["census", "persons", "events", "images", "sources", "research", "notes", "places", "other"] as const;
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
@@ -27,6 +29,7 @@ const KIND_OF: Record<string, ProposalKind> = {
   cite_source: "sources",
   delete_citation: "sources",
   delete_source: "sources",
+  delete_household: "sources",
   enter_deed: "sources",
   create_repository: "sources",
   update_repository: "sources",
@@ -42,8 +45,10 @@ const KIND_OF: Record<string, ProposalKind> = {
   update_place: "places",
 };
 
+const REMOVALS = new Set(["delete_citation", "remove_image", "delete_source", "delete_household"]);
+
 export function proposalKind(p: { operation: string; body: Record<string, unknown>; act: { kind?: string } | null }): ProposalKind {
-  if (p.act?.kind === "census" || p.body.type === "CENS" || (p.operation === "create_source" && p.body.kind === "census")) return "census";
+  if (!REMOVALS.has(p.operation) && (p.act?.kind === "census" || p.body.type === "CENS" || (p.operation === "create_source" && p.body.kind === "census"))) return "census";
   return KIND_OF[p.operation] ?? "other";
 }
 

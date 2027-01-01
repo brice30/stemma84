@@ -205,6 +205,9 @@ export const revisionRoutes =
               updateRow(d, e.table_name, e.row_id, prev);
             }
           }
+          // Un foyer remis sans sa source, supprimée depuis, n'aurait plus d'acte : la source d'abord, même en forçant.
+          const orphan = d.prepare("SELECT 1 FROM census_households h WHERE h.id = ? AND h.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.id = h.source_id AND s.deleted_at IS NULL)");
+          if (entries.some((e) => e.table_name === "census_households" && orphan.get(e.row_id))) throw new Invalid("undo_source_first");
           const undo = d.prepare("SELECT id FROM revisions WHERE undoes = ? ORDER BY created_at DESC LIMIT 1").get(id) as Row | undefined;
           if (!undo) throw new Invalid("nothing_to_undo");
           undoMoves(d, id, String(undo.id));

@@ -122,6 +122,7 @@ const SHOTS = {
 };
 /** Document de docs/ → page. Les autres (architecture…) restent des liens vers le dépôt. */
 const DOCS = [
+  ["prerequis.md", "Prérequis", "Prérequis"],
   ["installation.md", "Installation", "Installation : par où commencer"],
   ["installation-windows.md", "Installer-sur-Windows", "Installer sur Windows"],
   ["installation-synology.md", "Installer-sur-Synology", "Installer sur un NAS Synology"],
@@ -129,6 +130,7 @@ const DOCS = [
   ["application-windows.md", "Application-Windows", "L'application Windows"],
 ];
 const DOCS_EN = [
+  ["en/requirements.md", "Requirements", "Requirements"],
   ["en/installation.md", "Installing-the-server", "Installation: where to start"],
   ["en/installation-windows.md", "Installing-on-Windows", "Installing on Windows"],
   ["en/installation-synology.md", "Installing-on-Synology", "Installing on a Synology NAS"],

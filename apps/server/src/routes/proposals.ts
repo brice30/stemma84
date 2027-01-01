@@ -8,7 +8,7 @@
  *                          que chacune attend (waitsFor, voir proposal-order.ts), puis les autres,
  *                          les plus récentes d'abord (propriétaire, éditeurs, jetons)
  *   POST /:id/accept       applique la proposition (propriétaire, éditeurs) ; supprimer un acte en
- *                          double demande en plus { confirmed: true }, sinon confirmation_required ;
+ *                          double ou un foyer recensé demande en plus { confirmed: true }, sinon confirmation_required ;
  *                          proposal_waiting quand une autre doit être décidée avant
  *                          enter_census ne s'accepte pas ici (census_review_required) : le ménage se
  *                          relit et s'enregistre sur la page de saisie (routes/census.ts)
@@ -34,8 +34,9 @@
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
  * modifier une personne, un événement, une note, une source, une citation, une
  * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ou
- * d'un site d'archives ; cinq suppressions seulement : une citation erronée, des recherches,
- * l'image d'un acte, le lien d'une personne nommée dans un acte, un acte vide en double). L'acceptation rejoue
+ * d'un site d'archives ; six suppressions seulement : une citation erronée, des recherches,
+ * l'image d'un acte, le lien d'une personne nommée dans un acte, un acte vide en double,
+ * un foyer recensé). L'acceptation rejoue
  * l'appel au nom de la personne qui accepte, avec son cookie et son jeton
  * CSRF : l'API vérifie la saisie comme si elle l'avait tapée elle-même, la
  * modification est versionnée et inscrite au journal comme les autres.
@@ -69,6 +70,10 @@ const NOT_SIMULATED = new Set(["attach_media", "fetch_media", "reuse_image"]);
 const STATUSES = ["pending", "accepted", "rejected", "failed"];
 /** L'acte que delete_source supprimerait. */
 const duplicateId = (path: string) => decodeURIComponent(/^\/api\/sources\/([^/]+)/.exec(path)?.[1] ?? "");
+/** Le foyer que delete_household supprimerait. */
+const householdId = (path: string) => decodeURIComponent(/^\/api\/census\/([^/]+)/.exec(path)?.[1] ?? "");
+/** Suppressions à confirmer à part, après avoir vu ce qui partirait : jamais d'un seul geste, ni dans un lot. */
+const CONFIRMED = new Set(["delete_source", "delete_household"]);
 /** Morceau de chemin : un identifiant (UUID, ou ce qu'un import a pu créer). */
 const ID = "[A-Za-z0-9_-]{1,100}";
 
@@ -117,6 +122,7 @@ function actOf(db: DatabaseSync, r: Record<string, unknown>, body: Record<string
   if (mediaId && (!id || path.endsWith("/remove"))) id = (db.prepare("SELECT source_id FROM media WHERE id = ?").get(mediaId)?.source_id as string | undefined) ?? null;
   // Suppression d'un doublon : l'acte montré est celui qui partirait.
   if (r.operation === "delete_source") id = duplicateId(path);
+  if (r.operation === "delete_household") id = (db.prepare("SELECT source_id FROM census_households WHERE id = ?").get(householdId(path))?.source_id as string | undefined) ?? null;
   if (!id) return null;
   const s = db.prepare("SELECT id, kind, title, call_number, view, url, transcription, repository_id FROM sources WHERE id = ? AND deleted_at IS NULL").get(decodeURIComponent(id));
   if (!s) return null;
@@ -214,6 +220,8 @@ export const proposalRoutes =
         const refusal = duplicateRefusal(tree, duplicateId(path), (body as Record<string, unknown>).keepSourceId);
         if (refusal) return reply.code(400).send(refusal);
       }
+      // Supprimer un foyer : il doit exister.
+      if (operation === "delete_household" && !tree.prepare("SELECT 1 FROM census_households WHERE id = ? AND deleted_at IS NULL").get(householdId(path))) return reply.code(400).send({ error: "household_not_found" });
       // Un ménage : relu dès maintenant comme il le sera à la saisie, pour que l'assistant corrige.
       if (operation === "enter_census") {
         try {
@@ -317,8 +325,7 @@ export const proposalRoutes =
       if (!allowed(p.operation, p.method, p.path)) return reply.code(400).send({ error: "invalid" });
       // Un ménage se relit ligne par ligne : jamais accepté d'un clic, ni dans un lot.
       if (p.operation === "enter_census") return reply.code(409).send({ error: "census_review_required" });
-      // Un acte supprimé se confirme deux fois, après comparaison : jamais d'un seul geste, ni dans un lot.
-      if (p.operation === "delete_source" && (request.body as { confirmed?: unknown } | null)?.confirmed !== true) return reply.code(409).send({ error: "confirmation_required" });
+      if (CONFIRMED.has(p.operation) && (request.body as { confirmed?: unknown } | null)?.confirmed !== true) return reply.code(409).send({ error: "confirmation_required" });
       // Une autre doit être décidée avant : rien n'est essayé, celle-ci reste telle quelle.
       if (orderProposals(db(), openProposals(db(), request.user!.branch ? request.user!.id : null)).waitsFor.has(p.id)) return reply.code(409).send({ error: "proposal_waiting" });
       // L'acte à créer est peut-être déjà dans l'arbre : la personne dit laquelle prendre, ou d'en créer une autre.

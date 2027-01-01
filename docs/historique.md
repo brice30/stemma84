@@ -31,6 +31,7 @@ Les filtres en haut de l'écran choisissent une période et, s'il y a plusieurs 
 
 - Une ligne **IA** s'annule en entier : toutes les corrections du lot reprennent leur statut, leur note et leur vérification d'avant. Pour une seule, utilisez **Annuler** à côté de cette correction, dans l'écran Corrections.
 - Annuler un foyer de recensement proposé par l'IA le remet parmi les propositions à vérifier.
+- Un foyer de recensement supprimé revient avec toutes ses lignes. Si sa source a été supprimée depuis, annulez d'abord la suppression de la source.
 - Annuler une fusion rend aussi l'individu principal et la personne de départ des accès limités à une branche.
 
 Si une des fiches a été modifiée depuis, ou si quelque chose a été rattaché à une fiche que cette modification avait créée (un événement, un enfant…), Stemma84 le signale et ne fait rien. **Forcer l'annulation** remet quand même les anciennes valeurs, en écrasant ce qui a été fait ensuite sur ces champs : à réserver aux cas où l'on sait ce que l'on fait.
