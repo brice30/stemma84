@@ -23,6 +23,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { withUniqueSuffix } from "@stemma84/core";
 import { insideFolder } from "../backup/service.ts";
+import { beforeErase } from "../backup/set-aside.ts";
 import { insertRow, transaction, updateRow } from "../tree/write.ts";
 import { setImageOrder, sourceImages } from "../routes/media.ts";
 import { CONVERTED_TYPES, toStorable } from "./decode.ts";
@@ -110,6 +111,7 @@ export function convertStoredImages(db: DatabaseSync, mediaDir: string): { conve
     }
     // 3. L'ancien fichier n'a plus d'image.
     try {
+      beforeErase(mediaDir, file);
       unlinkSync(file);
     } catch {
       // Gardé : sans conséquence, plus rien ne pointe vers lui.

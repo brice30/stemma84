@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.54.0
+
+- **Sauvegarde complète ou légère** : dans Réglages → Sauvegardes, un interrupteur permet de ne plus garder les images en double. En sauvegarde légère, elles prennent environ moitié moins de place, et une image effacée reste récupérable tant qu'une sauvegarde en a besoin. Rien ne change tant que vous n'y touchez pas.
+- **Rappel sur l'accueil** : Stemma84 propose de télécharger une sauvegarde complète quand la dernière date de plus d'un mois. Le rappel se règle sur tous les mois, tous les 3 mois ou jamais.
+
 ## 0.53.0
 
 - **Arbre, centrage automatique au choix** : un clic sur une personne ouvre sa fiche sans plus déplacer l'arbre, dans toutes les vues. Le nouveau bouton **Centrage auto**, au-dessus de l'arbre, remet le centrage à chaque clic ; il est éteint au départ, et chaque appareil retient votre choix.

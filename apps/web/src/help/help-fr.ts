@@ -716,6 +716,13 @@ Dans les fiches, vous pouvez taper directement une date républicaine : elle est
 ## Sauvegarder maintenant
 Cliquez sur **Sauvegarder maintenant** avant une grosse modification.
 
+## Complète ou légère
+L'interrupteur **Sauvegarde complète** choisit ce qui est fait des images :
+- **Activé** : chaque image a une copie dans les sauvegardes. Une image abîmée peut être remplacée par sa copie.
+- **Désactivé** (sauvegarde légère) : les images ne sont pas recopiées, et prennent environ moitié moins de place. Une image effacée dans Stemma84 est mise de côté tant qu'une sauvegarde en a besoin.
+
+En sauvegarde légère, si le disque tombe en panne, ou si une image est effacée directement dans le dossier du serveur, elle ne se retrouve que dans une sauvegarde complète téléchargée.
+
 ## Garder une sauvegarde pour de bon
 Cliquez sur **Verrouiller** : elle n'est plus jamais effacée automatiquement, et ne peut pas être supprimée par erreur. Un nouveau clic la déverrouille.
 
@@ -727,8 +734,9 @@ Cliquez sur **Verrouiller** : elle n'est plus jamais effacée automatiquement, e
 5. Si des images étaient abîmées dans la sauvegarde, l'arbre revient quand même, et l'application les nomme.
 
 ## Garder une copie ailleurs
-1. **Télécharger une sauvegarde complète** donne une archive avec la base et toutes les images, à garder sur une clé USB ou un disque.
+1. **Télécharger une sauvegarde complète** donne une archive avec la base et toutes les images, à garder sur une clé USB ou un disque. Elle contient toujours les images, même en sauvegarde légère.
 2. Donnez un mot de passe pour la chiffrer (indispensable sur un cloud). Sans ce mot de passe, l'archive est illisible : notez-le.
+3. **Me le rappeler sur l'accueil** : tous les mois, tous les 3 mois ou jamais. Sur l'accueil, **Plus tard** repousse le rappel d'une semaine, **Passer cette fois** jusqu'à l'échéance suivante. Choisissez « jamais » si votre serveur est déjà copié ailleurs autrement.
 
 ## Changer de serveur ou de NAS
 1. Sur l'ancien serveur, téléchargez une sauvegarde complète.
@@ -750,7 +758,8 @@ L'alerte s'affiche en haut de tous les écrans, pour le propriétaire seulement.
 ## Faire de la place
 1. Supprimez les autres fichiers inutiles du disque : ce sont souvent les plus gros.
 2. Dans **Réglages → Sauvegardes**, supprimez les sauvegardes faites à la demande dont vous n'avez plus besoin. Une image présente dans plusieurs sauvegardes n'y est rangée qu'une fois : le gain peut être faible.
-3. Dans **Outils → Ménage**, effacez les images qui ne servent plus.`,
+3. Dans ce même écran, désactivez **Sauvegarde complète** : les images ne sont plus gardées en double.
+4. Dans **Outils → Ménage**, effacez les images qui ne servent plus.`,
 
   // ---------------------------------------------------------------------------
   "help.settings.accounts.title": "Comptes et partage",

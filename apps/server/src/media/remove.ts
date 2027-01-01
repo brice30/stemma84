@@ -7,6 +7,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { existsSync, readdirSync, rmdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { insideFolder } from "../backup/service.ts";
+import { beforeErase } from "../backup/set-aside.ts";
 import { deleteRow, updateRow } from "../tree/write.ts";
 
 /** Retire des images de l'arbre, là où elles servent aussi ; renvoie les chemins de leurs fichiers. */
@@ -33,6 +34,7 @@ export function eraseFiles(db: DatabaseSync, mediaDir: string, paths: string[]):
     try {
       const file = insideFolder(mediaDir, relative);
       if (!existsSync(file) || !statSync(file).isFile()) continue;
+      beforeErase(mediaDir, file);
       rmSync(file);
       erased++;
       // Un dossier devenu vide ne sert plus à rien.

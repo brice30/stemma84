@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.54.0
+
+- **Full or light backup**: in Settings → Backups, a switch lets you stop keeping images twice. With light backup they take about half the space, and an erased image can still be recovered as long as a backup needs it. Nothing changes until you touch it.
+- **Reminder on the home page**: Stemma84 suggests downloading a full backup when the last one is more than a month old. The reminder can be set to every month, every 3 months or never.
+
 ## 0.53.0
 
 - **Tree, optional automatic centring**: clicking a person opens their record and no longer moves the tree, in every view. The new **Auto-centre** button above the tree brings back centring on every click; it is off at first, and each device remembers your choice.

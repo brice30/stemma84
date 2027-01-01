@@ -29,7 +29,7 @@ import { createReadStream, createWriteStream, renameSync, rmSync, statSync } fro
 import { open } from "node:fs/promises";
 import { Readable, Transform, type TransformCallback } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { BackupManifest } from "./service.ts";
+import type { BackupManifest, BackupMediaEntry } from "./service.ts";
 
 export const ENCRYPTION_MAGIC = Buffer.from("STEMMA84-ENC-1\n", "ascii");
 const SCRYPT = { N: 65536, r: 8, p: 1 } as const;
@@ -112,8 +112,8 @@ export interface ArchiveSources {
   manifest: BackupManifest;
   /** Path of the database copy of the backup. */
   databaseFile: string;
-  /** Where the content of a media file is, from its fingerprint. */
-  blobPath: (sha256: string) => string;
+  /** Where the content of a media file is, asked when its turn comes; null if it is gone (the import reports it). */
+  mediaFile: (entry: BackupMediaEntry) => string | null;
 }
 
 /** The archive as a stream of TAR bytes. */
@@ -126,11 +126,13 @@ export function tarStream(sources: ArchiveSources): Readable {
     yield* text("LISEZMOI.txt", README);
     yield* text("manifest.json", JSON.stringify(sources.manifest, null, 2));
 
-    const files: { name: string; file: string }[] = [
-      { name: "stemma84.db", file: sources.databaseFile },
-      ...sources.manifest.media.map((e) => ({ name: `media/${e.path}`, file: sources.blobPath(e.sha256) })),
+    const files: { name: string; find: () => string | null }[] = [
+      { name: "stemma84.db", find: () => sources.databaseFile },
+      ...sources.manifest.media.map((e) => ({ name: `media/${e.path}`, find: () => sources.mediaFile(e) })),
     ];
-    for (const { name, file } of files) {
+    for (const { name, find } of files) {
+      const file = find();
+      if (!file) continue;
       const { size, mtimeMs } = statSync(file);
       yield* entryHeaders(`${ROOT}/${name}`, size, mtimeMs);
       for await (const chunk of createReadStream(file)) yield chunk as Buffer;

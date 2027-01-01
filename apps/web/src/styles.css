@@ -488,6 +488,17 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   display: flex; flex-direction: column; gap: 12px; align-items: flex-start; max-width: 900px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px 20px;
 }
+.switch-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.switch-state { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+/* Interrupteur : le rond est à droite quand c'est activé. */
+button.switch { position: relative; flex: none; width: 40px; height: 20px; min-height: 0; padding: 0; border: 1px solid var(--text-muted); border-radius: 10px; background: transparent; cursor: pointer; }
+button.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-muted); transition: transform 0.15s; }
+button.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+button.switch[aria-checked="true"]::before { background: var(--on-accent); transform: translateX(20px); }
+.reminder-choice { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+.download-reminder { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.download-reminder-text { flex: 1 1 260px; }
+.download-reminder-text svg { vertical-align: -4px; color: var(--warn); }
 .list { list-style: none; padding: 0; margin: 0; width: 100%; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .list li:last-child { border-bottom: 0; }

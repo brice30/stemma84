@@ -15,6 +15,12 @@
  * The database copy uses SQLite's VACUUM INTO, which produces a consistent
  * copy while the application keeps working.
  *
+ * Deux modes, au choix du propriétaire (status.json) :
+ *   « full »   chaque image a sa copie dans media/ ;
+ *   « light »  l'original du dossier des médias sert de copie. media/ ne garde que ce qui n'y
+ *              est plus : une image effacée ou remplacée y est mise de côté (voir setAside).
+ * Une image d'une sauvegarde se cherche donc dans media/, puis parmi les originaux.
+ *
  * Operations run one at a time (a queue), so a nightly backup never overlaps
  * a manual one or a restore.
  *
@@ -43,6 +49,7 @@ import { findOwner, keepCredentials, readAccess, writeAccess } from "../auth/acc
 import { audit } from "../auth/audit.ts";
 import { knownMigrations } from "../db/database.ts";
 import { extractEntry, readTarIndex } from "./archive.ts";
+import { onErase } from "./set-aside.ts";
 
 export type BackupKind = "daily" | "manual" | "before-operation" | "before-restore" | "imported";
 
@@ -83,7 +90,23 @@ export interface BackupStatus {
   installedAt: string;
   lastSuccessAt: string | null;
   lastFailure: { at: string; message: string } | null;
+  /** « full » par défaut (absent). */
+  mode?: BackupMode;
+  /** Rappel de télécharger une sauvegarde complète, « monthly » par défaut (absent). */
+  reminder?: BackupReminder;
+  /** Dernière sauvegarde complète entièrement envoyée au navigateur. */
+  lastDownloadAt?: string | null;
+  /** « Plus tard » ou « Passer cette fois » : pas de rappel avant cette date. */
+  remindAfter?: string | null;
 }
+
+export type BackupMode = "full" | "light";
+export type BackupReminder = "monthly" | "quarterly" | "never";
+const REMINDER_DAYS = { monthly: 30, quarterly: 91 };
+const REMIND_LATER_DAYS = 7;
+const DAY_MS = 24 * 3600_000;
+/** Raison donnée à la sauvegarde faite pour un téléchargement. */
+export const DOWNLOAD_REASON = "archive téléchargée";
 
 export interface VerifyReport {
   ok: boolean;
@@ -197,6 +220,10 @@ export class BackupService {
     mkdirSync(this.#snapshotsDir, { recursive: true });
     mkdirSync(this.#blobsDir, { recursive: true });
     if (!existsSync(this.#statusFile)) this.#writeStatus({ installedAt: new Date().toISOString(), lastSuccessAt: null, lastFailure: null });
+    // Version précédente : la date du dernier téléchargement se lit dans la liste des sauvegardes.
+    const s = this.#readStatus();
+    if (s.lastDownloadAt === undefined) this.#writeStatus({ ...s, lastDownloadAt: this.list().find((m) => m.reason === DOWNLOAD_REASON)?.createdAt ?? null });
+    onErase(config.mediaDir, (file) => this.#setAside(file));
   }
 
   get #snapshotsDir() {
@@ -264,7 +291,56 @@ export class BackupService {
     let alert: "failed" | "stale" | null = null;
     if (s.lastFailure && (!s.lastSuccessAt || s.lastFailure.at > s.lastSuccessAt)) alert = "failed";
     else if (now.getTime() - Date.parse(lastOk) > STALE_AFTER_HOURS * 3600_000) alert = "stale";
-    return { ...s, alert, nextRunAt: this.#nextRun?.toISOString() ?? null, backupDir: this.#config.backupDir };
+    const reminder = s.reminder ?? "monthly";
+    const reminderDue =
+      reminder !== "never" &&
+      // Copie d'un serveur (application Windows) : c'est au serveur de le rappeler.
+      !(this.#config.desktop && this.#config.desktopMode === "server") &&
+      now.getTime() - Date.parse(s.lastDownloadAt ?? s.installedAt) > REMINDER_DAYS[reminder] * DAY_MS &&
+      (!s.remindAfter || now.toISOString() >= s.remindAfter);
+    return { ...s, mode: s.mode ?? "full", reminder, reminderDue, lastDownloadAt: s.lastDownloadAt ?? null, alert, nextRunAt: this.#nextRun?.toISOString() ?? null, backupDir: this.#config.backupDir };
+  }
+
+  setReminder(reminder: BackupReminder): void {
+    this.#writeStatus({ ...this.#readStatus(), reminder, remindAfter: null });
+  }
+
+  /**
+   * Repousse le rappel d'une semaine, ou (`skip`) jusqu'à l'échéance suivante : un mois ou trois.
+   * Il revient toujours : seul le réglage « jamais » l'arrête. Renvoie la date du prochain.
+   */
+  remindLater(skip = false, now = new Date()): string {
+    const s = this.#readStatus();
+    const reminder = s.reminder ?? "monthly";
+    const days = skip && reminder !== "never" ? REMINDER_DAYS[reminder] : REMIND_LATER_DAYS;
+    const remindAfter = new Date(now.getTime() + days * DAY_MS).toISOString();
+    this.#writeStatus({ ...s, remindAfter });
+    return remindAfter;
+  }
+
+  /** Une sauvegarde complète vient d'être entièrement envoyée. */
+  downloaded(now = new Date()): void {
+    this.#writeStatus({ ...this.#readStatus(), lastDownloadAt: now.toISOString(), remindAfter: null });
+  }
+
+  /**
+   * Change de mode, et fait aussitôt une sauvegarde : elle recopie les images qui manquent
+   * (« full »), ou efface les copies dont l'original vient d'être relu intact (« light »).
+   * Si elle échoue, le mode d'avant est remis.
+   */
+  setMode(mode: BackupMode, by?: { userId: string; username: string }): Promise<void> {
+    return this.#enqueue(async () => {
+      const before = this.#readStatus().mode ?? "full";
+      if (before === mode) return;
+      this.#writeStatus({ ...this.#readStatus(), mode });
+      try {
+        await this.#backupNow("daily", "changement de mode", by);
+      } catch (error) {
+        this.#writeStatus({ ...this.#readStatus(), mode: before });
+        throw error;
+      }
+      audit(this.#store.realDb, { action: "backup_mode", userId: by?.userId, username: by?.username, detail: { mode } });
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -359,8 +435,16 @@ export class BackupService {
 
       const warnings: string[] = [];
       const media: BackupMediaEntry[] = [];
+      const light = this.#readStatus().mode === "light";
+      /** Originaux relus intacts, par empreinte : leur copie ne sert plus en mode léger. */
+      const intact = new Map<string, string>();
       for (const row of mediaRows) {
         const source = insideFolder(this.#config.mediaDir, row.path);
+        if (light) {
+          const entry = await this.#checkOriginal(source, row.path, row.sha256, warnings, thorough, intact);
+          if (entry) media.push(entry);
+          continue;
+        }
         if (!existsSync(source)) {
           warnings.push(`Fichier absent : ${row.path}`);
           continue;
@@ -392,7 +476,7 @@ export class BackupService {
         detail: { id, kind, reason, persons: counts.persons, media: media.length, warnings: warnings.length },
       });
       this.#log(`Backup ${id} done (${kind}: ${reason})`);
-      this.#prune(inUse);
+      this.#prune(inUse, intact);
       return manifest;
     } catch (error) {
       rmSync(workDir, { recursive: true, force: true });
@@ -435,6 +519,58 @@ export class BackupService {
     return { path: relative, ...actual };
   }
 
+  /** Mode léger : l'original sert de copie ; on le relit au lieu de le recopier. Null s'il n'y a plus rien. */
+  async #checkOriginal(source: string, relative: string, expected: string, warnings: string[], thorough: boolean, intact: Map<string, string>): Promise<BackupMediaEntry | null> {
+    const blob = this.blobPath(expected);
+    if (!existsSync(source)) {
+      warnings.push(`Fichier absent : ${relative}`);
+      return existsSync(blob) ? { path: relative, sha256: expected, size: statSync(blob).size } : null;
+    }
+    if (!thorough) return { path: relative, sha256: expected, size: statSync(source).size };
+    const actual = await hashFile(source);
+    if (actual.sha256 === expected) {
+      intact.set(expected, source);
+      return { path: relative, ...actual };
+    }
+    warnings.push(`Contenu modifié depuis l'enregistrement : ${relative}`);
+    // Une bonne copie existe encore : c'est elle que la sauvegarde désigne, et le ménage la garde.
+    if (existsSync(blob) && (await hashFile(blob)).sha256 === expected) return { path: relative, sha256: expected, size: statSync(blob).size };
+    return { path: relative, ...actual };
+  }
+
+  /**
+   * Met de côté une image juste avant qu'elle soit effacée ou remplacée : une sauvegarde peut
+   * n'avoir que cet original. Le ménage suivant l'efface si aucune n'en a besoin. Une erreur
+   * (disque plein…) remonte : l'image ne doit alors pas être effacée.
+   */
+  #setAside(file: string): void {
+    const blob = this.blobPath(createHash("sha256").update(readFileSync(file)).digest("hex"));
+    if (existsSync(blob) && statSync(blob).size === statSync(file).size) return;
+    mkdirSync(path.dirname(blob), { recursive: true });
+    copyFileSync(file, `${blob}.tmp`);
+    renameSync(`${blob}.tmp`, blob);
+  }
+
+  /** Où peut se trouver une image d'une sauvegarde : sa copie, puis les originaux (renommés depuis ou non). */
+  #places(entry: BackupMediaEntry): string[] {
+    const originals = [
+      entry.path,
+      ...this.#store.realDb.prepare("SELECT path FROM media WHERE sha256 = ?").all(entry.sha256).map((r) => String(r.path)),
+    ].map((p) => insideFolder(this.#config.mediaDir, p));
+    return [...new Set([this.blobPath(entry.sha256), ...originals])].filter((f) => existsSync(f));
+  }
+
+  /** Fichier d'une image à mettre dans une archive (la taille seule est vérifiée), ou null s'il n'y en a plus. */
+  mediaFile(entry: BackupMediaEntry): string | null {
+    return this.#places(entry).find((f) => statSync(f).size === entry.size) ?? null;
+  }
+
+  /** La même, relue et conforme à son empreinte. */
+  async #goodFile(entry: BackupMediaEntry): Promise<string | null> {
+    for (const file of this.#places(entry)) if ((await hashFile(file)).sha256 === entry.sha256) return file;
+    return null;
+  }
+
   // ---------------------------------------------------------------------------
   // Retention
   // ---------------------------------------------------------------------------
@@ -443,7 +579,7 @@ export class BackupService {
    * Deletes the backups no longer needed, then the media files no backup refers to.
    * Une sauvegarde verrouillée reste toujours, et ne prend la place d'aucune autre.
    */
-  #prune(inUse?: string): void {
+  #prune(inUse?: string, intact?: Map<string, string>): void {
     const all = this.list().filter((m) => !m.locked);
     const keep = selectToKeep(all.filter((m) => m.kind === "daily"), this.#config.backupRetention);
     for (const m of all.filter((m) => m.kind === "manual" || m.kind === "imported")) keep.add(m.id);
@@ -460,7 +596,7 @@ export class BackupService {
         this.#log(`Old backup ${m.id} not deleted: ${(error as Error).message}`);
       }
     }
-    this.#collectBlobs();
+    this.#collectBlobs(intact);
   }
 
   /**
@@ -468,9 +604,11 @@ export class BackupService {
    * ses propres fichiers (dossiers « ab », fichiers nommés par leur empreinte, restes
    * « .tmp ») : un NAS dépose parfois les siens dans les dossiers (Synology : @eaDir).
    * Un fichier qui résiste est laissé et signalé, sans arrêter le reste.
+   * En mode léger, `intact` donne les originaux qui viennent d'être relus : leur copie part
+   * aussi, à condition que l'original soit encore là à cet instant.
    * Renvoie le nombre de fichiers qui n'ont pas pu être supprimés.
    */
-  #collectBlobs(): number {
+  #collectBlobs(intact?: Map<string, string>): number {
     const used = new Set(this.list().flatMap((m) => m.media.map((e) => e.sha256)));
     let failures = 0;
     for (const prefix of readdirSync(this.#blobsDir)) {
@@ -484,7 +622,9 @@ export class BackupService {
       }
       for (const name of names) {
         // Une copie utilisée reste ; un reste « .tmp » (copie interrompue) part toujours.
-        if (!BLOB_NAME.test(name) || (!name.endsWith(".tmp") && used.has(name))) continue;
+        const original = intact?.get(name);
+        const needed = used.has(name) && !(original && existsSync(original));
+        if (!BLOB_NAME.test(name) || (!name.endsWith(".tmp") && needed)) continue;
         try {
           rmSync(path.join(dir, name), { force: true });
         } catch (error) {
@@ -700,8 +840,9 @@ export class BackupService {
     const out: { path: string; problem: string }[] = [];
     for (const entry of manifest.media) {
       const blob = this.blobPath(entry.sha256);
-      if (!existsSync(blob)) out.push({ path: entry.path, problem: `Média absent : ${entry.path}` });
-      else if ((await hashFile(blob)).sha256 !== entry.sha256) out.push({ path: entry.path, problem: `Média abîmé : ${entry.path}` });
+      if (!existsSync(blob)) {
+        if (!(await this.#goodFile(entry))) out.push({ path: entry.path, problem: `Média absent ou modifié : ${entry.path}` });
+      } else if ((await hashFile(blob)).sha256 !== entry.sha256) out.push({ path: entry.path, problem: `Média abîmé : ${entry.path}` });
     }
     return out;
   }
@@ -730,7 +871,20 @@ export class BackupService {
 
       const safetyBackup = await this.#backupNow("before-restore", `avant restauration de la sauvegarde du ${manifest.createdAt}`, by, id);
       // Après cette sauvegarde, qui a refait les copies abîmées des images encore présentes.
-      const missingMedia = (await this.#damagedMedia(manifest)).map((m) => m.path);
+      // Ce qui n'existe que parmi les originaux est d'abord copié à l'abri : la suite les déplace.
+      const missingMedia: string[] = [];
+      for (const entry of manifest.media) {
+        const good = await this.#goodFile(entry);
+        if (!good) {
+          missingMedia.push(entry.path);
+          continue;
+        }
+        const blob = this.blobPath(entry.sha256);
+        if (good === blob || good === insideFolder(this.#config.mediaDir, entry.path)) continue;
+        mkdirSync(path.dirname(blob), { recursive: true });
+        copyFileSync(good, `${blob}.tmp`);
+        renameSync(`${blob}.tmp`, blob);
+      }
 
       const ownerBefore = findOwner(this.#store.realDb);
       const access = readAccess(this.#store.realDb);
@@ -746,6 +900,8 @@ export class BackupService {
         const target = insideFolder(media, entry.path);
         if (existsSync(target) && statSync(target).size === entry.size && (await hashFile(target)).sha256 === entry.sha256) continue;
         mkdirSync(path.dirname(target), { recursive: true });
+        // Le fichier qui occupe cette place peut être le seul exemplaire d'une autre sauvegarde.
+        if (existsSync(target)) this.#setAside(target);
         copyFileSync(this.blobPath(entry.sha256), target);
       }
       const retired = path.join(path.dirname(media), `media-retires-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}`);
@@ -753,6 +909,7 @@ export class BackupService {
         if (wanted.has(relative)) continue;
         const target = insideFolder(retired, relative);
         mkdirSync(path.dirname(target), { recursive: true });
+        this.#setAside(insideFolder(media, relative));
         renameSync(insideFolder(media, relative), target);
       }
 
@@ -811,6 +968,7 @@ export class BackupService {
     this.#timer = null;
     this.#nextRun = null;
     await this.#queue;
+    onErase(this.#config.mediaDir, null);
   }
 }
 

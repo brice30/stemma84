@@ -699,6 +699,13 @@ In records, you can type a Republican date directly: it is stored as such and sh
 ## Backing up now
 Click **Back up now** before a big change.
 
+## Full or light
+The **Full backup** switch decides what happens to the images:
+- **On**: each image has a copy in the backups. A damaged image can be replaced by its copy.
+- **Off** (light backup): images are not copied, and take about half the space. An image erased in Stemma84 is set aside as long as a backup needs it.
+
+With light backup, if the disk fails, or if an image is erased directly in the server's folder, it can only be found in a downloaded full backup.
+
 ## Keeping a backup for good
 Click **Lock**: it is never deleted automatically again, and cannot be deleted by mistake. Another click unlocks it.
 
@@ -710,8 +717,9 @@ Click **Lock**: it is never deleted automatically again, and cannot be deleted b
 5. If images were damaged in the backup, the tree comes back anyway, and the application names them.
 
 ## Keeping a copy elsewhere
-1. **Download a full backup** gives an archive with the database and all the images, to keep on a USB stick or a disk.
+1. **Download a full backup** gives an archive with the database and all the images, to keep on a USB stick or a disk. It always contains the images, even with light backup.
 2. Give a password to encrypt it (essential on a cloud). Without that password the archive cannot be read: write it down.
+3. **Remind me on the home page**: every month, every 3 months or never. On the home page, **Later** puts the reminder off for a week, **Skip this time** until it is next due. Choose "never" if your server is already copied elsewhere in another way.
 
 ## Moving to another server or NAS
 1. On the old server, download a full backup.
@@ -732,7 +740,8 @@ The alert appears at the top of every screen, for the owner only.
 ## Making room
 1. Delete other useless files from the disk: they are often the largest.
 2. In **Settings → Backups**, delete the backups made on demand that you no longer need. An image present in several backups is stored only once: the gain may be small.
-3. In **Tools → Clean-up**, erase the images no longer used.`,
+3. On the same screen, turn off **Full backup**: images are no longer kept twice.
+4. In **Tools → Clean-up**, erase the images no longer used.`,
 
   "help.settings.accounts.title": "Accounts and sharing",
   "help.settings.accounts.body": `To let your family take part or browse, without ever giving out your own password.

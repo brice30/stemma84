@@ -14,6 +14,7 @@ A tree represents years of research: it must never be lost. It also holds data a
 
 - **Every day**, at a time you can set (3 a.m. by default), the server makes a full, consistent copy of the database, even while it is in use (SQLite's `VACUUM INTO` command, which does not block work).
 - **Media** are backed up at the same time, incrementally: only new or changed files are copied, recognised by their SHA-256 fingerprint. The copies already stored are read again; a damaged one is redone, and reported as a warning on the backup.
+- **Full or light**: the **Full backup** switch (**Settings → Backups**, on at first, separate for each tree) can be turned off so that images are no longer kept twice. The original then serves as the copy: it is read back every night, and set aside in the backups if it is erased or replaced from Stemma84. In return, the backup folder no longer contains the images: a failure of the data disk, or a file erased by hand, can only be recovered from a downloaded full backup. If Hyper Backup or another tool copies your backups out of the house, it must then copy the data folder too.
 - **Before each risky operation**, a copy is made automatically: GEDCOM import, merging people or sources, replacing in a dictionary, bulk deletion, restore, application update. For merges, replacements and bulk deletions, which can also be undone in the history, a backup less than an hour old is enough; if it fails, the operation still goes ahead and the alert banner appears.
 - **Retention**: 7 daily, 4 weekly and 12 monthly backups (can be changed), the last 10 made before an operation and the last 3 made before a restore. The oldest are erased automatically. Those made on request and imported archives stay.
 - **Lock**: a locked backup (**Settings → Backups**, "Lock") is never erased automatically, and must be unlocked before it can be deleted. It does not take the place of any other.
@@ -25,6 +26,7 @@ A tree represents years of research: it must never be lost. It also holds data a
 
 - **Back up now**, in the settings.
 - **Download a full backup**: a `.tar` archive (readable by 7-Zip, Windows, macOS and Linux, with no size limit) containing the database, the media under their usual names, a manifest with the fingerprint of each file and instructions. It can be **encrypted with a password** (AES-256-GCM, `.tar.chiffre` file), useful for keeping it on a USB stick or a cloud; it is decrypted with `npm run decrypt-backup -w @stemma84/server -- <file>`.
+- **Reminder**: the home page suggests that the owner download a full backup when the last one is more than a month old (or 3 months, or never: **Remind me on the home page**). Only a completed download counts.
 - **GEDCOM export** at any time: it is not a full backup (it does not hold everything Stemma84 knows), but it is a copy that all genealogy programs can read.
 
 ### Restoring

@@ -268,7 +268,7 @@ describe("archive", () => {
       tarStream({
         manifest,
         databaseFile: path.join(t.backups.snapshotDir(manifest.id), "stemma84.db"),
-        blobPath: (sha) => t.backups.blobPath(sha),
+        mediaFile: (e) => t.backups.mediaFile(e),
       }),
       createWriteStream(tar),
     );

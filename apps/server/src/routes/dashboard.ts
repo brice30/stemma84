@@ -352,10 +352,10 @@ export const dashboardRoutes =
         .slice(0, 10)
         .map(({ living: _living, ...e }) => e);
 
-      let backup: { alert: string | null; lastSuccessAt: string | null } | null = null;
+      let backup: { alert: string | null; lastSuccessAt: string | null; reminderDue: boolean; lastDownloadAt: string | null } | null = null;
       if (role === "owner" && backups) {
         const s = backups.status(now);
-        backup = { alert: s.alert, lastSuccessAt: s.lastSuccessAt };
+        backup = { alert: s.alert, lastSuccessAt: s.lastSuccessAt, reminderDue: s.reminderDue, lastDownloadAt: s.lastDownloadAt };
       }
 
       return {

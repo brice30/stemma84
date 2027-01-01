@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, isWithoutPassword, uploadFile } from "../api.ts";
 import { IconLock, IconLockOpen } from "@tabler/icons-react";
+import { downloadFullBackup } from "./backupDownload.ts";
 import { errorText, formatBytes, formatDateTime, t, type TextKey } from "../i18n.ts";
 
 export interface BackupStatus {
@@ -15,6 +16,10 @@ export interface BackupStatus {
   alert: "failed" | "stale" | null;
   nextRunAt: string | null;
   backupDir: string;
+  /** « light » : les images ne sont pas recopiées, l'original sert de copie. */
+  mode: "full" | "light";
+  reminder: "monthly" | "quarterly" | "never";
+  lastDownloadAt: string | null;
 }
 
 interface BackupSummary {
@@ -137,8 +142,25 @@ export function BackupSettings() {
       return "";
     });
 
+  const setMode = (full: boolean) => {
+    // Seul le passage en légère efface quelque chose : les copies des images.
+    if (!full && !confirm(t("backup.mode.confirmLight"))) return;
+    void run("mode", async () => {
+      await api("PUT", "/api/backups/settings", { mode: full ? "full" : "light" });
+      return t(full ? "backup.mode.fullDone" : "backup.mode.lightDone");
+    });
+  };
+
+  const setReminder = (reminder: string) =>
+    run("reminder", async () => {
+      await api("PUT", "/api/backups/settings", { reminder });
+      return "";
+    });
+
   if (!data) return <p>{t("common.loading")}</p>;
   const { status, backups } = data;
+  const full = status.mode === "full";
+  const imageBytes = backups[0]?.mediaBytes ?? 0;
   return (
     <div className="settings-section">
       {status.alert && (
@@ -157,6 +179,37 @@ export function BackupSettings() {
         {busy === "now" ? t("backup.running") : t("backup.now")}
       </button>
       {message?.text && <p className={message.ok ? "success" : "error"}>{message.text}</p>}
+
+      <div className="switch-row">
+        <span>
+          <strong id="backup-mode">{t("backup.mode.title")}</strong>
+          <br />
+          <span className="hint">{t(full ? "backup.mode.full" : "backup.mode.light")}</span>
+          {imageBytes > 0 && (
+            <>
+              <br />
+              <span className="hint">{t(full ? "backup.mode.fullSize" : "backup.mode.lightSize", { size: formatBytes(full ? 2 * imageBytes : imageBytes), copy: formatBytes(imageBytes) })}</span>
+            </>
+          )}
+        </span>
+        <span className="switch-state">
+          <span aria-hidden="true">{busy === "mode" ? t("backup.mode.working") : t(full ? "common.on" : "common.off")}</span>
+          <button type="button" role="switch" className="switch" aria-checked={full} aria-labelledby="backup-mode" disabled={busy !== null} onClick={() => setMode(!full)} />
+        </span>
+      </div>
+      {!full && <p className="notice warn">{t("backup.mode.lightWarning")}</p>}
+
+      <h2>{t("backup.download")}</h2>
+      <p className="hint">{status.lastDownloadAt ? t("backup.download.last", { date: formatDateTime(status.lastDownloadAt) }) : t("backup.download.noneYet")}</p>
+      <label className="reminder-choice">
+        {t("backup.reminder.label")}
+        <select value={status.reminder} disabled={busy !== null} onChange={(e) => void setReminder(e.target.value)}>
+          <option value="monthly">{t("backup.reminder.monthly")}</option>
+          <option value="quarterly">{t("backup.reminder.quarterly")}</option>
+          <option value="never">{t("backup.reminder.off")}</option>
+        </select>
+      </label>
+      <DownloadArchive />
 
       <h2>{t("backup.list")}</h2>
       <p className="hint">{t("backup.lock.hint")}</p>
@@ -193,9 +246,6 @@ export function BackupSettings() {
           </li>
         ))}
       </ul>
-
-      <h2>{t("backup.download")}</h2>
-      <DownloadArchive />
 
       <h2>{t("backup.import")}</h2>
       <ImportArchive onImported={load} />
@@ -309,14 +359,7 @@ function DownloadArchive() {
     setBusy(true);
     setError(null);
     try {
-      const { downloadUrl, fileName } = await api<{ downloadUrl: string; fileName: string }>("POST", "/api/backups/archive", { password });
-      // A plain link: the browser saves the archive straight to disk, however large.
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await downloadFullBackup(password);
       setPassword("");
     } catch (e) {
       setError(errorText(e));

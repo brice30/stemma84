@@ -50,6 +50,7 @@ import { NO_DEPARTMENT } from "../research/ResearchScreen.tsx";
 import { presetFilters } from "../sources/sourceFilters.ts";
 import type { ListQuery } from "../people/peopleLists.ts";
 import { Go } from "./Go.tsx";
+import { DownloadReminder } from "./DownloadReminder.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { Crossings, MultipleBirths, percent, RelatedCouples } from "../related/DashboardPanels.tsx";
 
@@ -98,7 +99,7 @@ interface Dashboard {
   related: { couples: number; crossings: number; multipleBirths: { births: number } };
   birthdays: { personId: string; name: string; date: string; days: number; age: number }[];
   ephemeris: { type: string; year: number | null; people: { id: string; name: string }[] }[];
-  backup: { alert: string | null; lastSuccessAt: string | null } | null;
+  backup: { alert: string | null; lastSuccessAt: string | null; reminderDue: boolean; lastDownloadAt: string | null } | null;
 }
 
 /** Tuiles (chiffres clés) et tableaux, dans l'ordre par défaut. */
@@ -289,6 +290,7 @@ export function DashboardScreen({ role, onNavigate: navigate, onOpenPerson: open
           </button>
         </span>
       </div>
+      {data.backup?.reminderDue && <DownloadReminder lastDownloadAt={data.backup.lastDownloadAt} />}
       {(data.period.from !== null || data.period.to !== null) && (
         <p className="hint dashboard-period-note">
           {t("dashboard.periodNote", { from: data.period.from ?? "…", to: data.period.to ?? "…" })}

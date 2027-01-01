@@ -3,6 +3,8 @@
  *
  *   GET    /                 state (alert, last success, next run) and the list of backups
  *   POST   /                 backs up now
+ *   PUT    /settings         { mode?: full|light, reminder?: monthly|quarterly|never }
+ *   POST   /reminder/later   { skip? } : repousse le rappel d'une semaine, ou jusqu'à l'échéance suivante (skip)
  *   POST   /:id/verify       reads a backup back entirely, changes nothing
  *   POST   /:id/restore      restores it (the current state is backed up first)
  *   PUT    /:id/lock         { locked } : verrouille ou déverrouille (verrouillée, elle n'est jamais effacée)
@@ -28,7 +30,7 @@ import { createWriteStream, readdirSync, rmSync, statSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
 import type { FastifyPluginAsync } from "fastify";
-import { ArchiveError, type BackupManifest, type BackupService, BackupDeleteError, BackupLockedError } from "../backup/service.ts";
+import { ArchiveError, DOWNLOAD_REASON, type BackupManifest, type BackupService, BackupDeleteError, BackupLockedError } from "../backup/service.ts";
 import { archiveFileName, decryptFile, encryptStream, isEncryptedArchive, tarStream } from "../backup/archive.ts";
 import { requireRole } from "../auth/guard.ts";
 import { randomToken } from "../security/crypto.ts";
@@ -67,6 +69,19 @@ export const backupRoutes =
     });
 
     app.get("/", async () => ({ status: backups.status(), backups: backups.list().map(summary) }));
+
+    app.put("/settings", async (request, reply) => {
+      const { mode, reminder } = (request.body ?? {}) as { mode?: unknown; reminder?: unknown };
+      if (mode !== undefined && mode !== "full" && mode !== "light") return reply.code(400).send({ error: "invalid" });
+      if (reminder !== undefined && reminder !== "monthly" && reminder !== "quarterly" && reminder !== "never") return reply.code(400).send({ error: "invalid" });
+      if (reminder) backups.setReminder(reminder);
+      if (mode) await backups.setMode(mode, by(request));
+      return { status: backups.status() };
+    });
+
+    app.post("/reminder/later", async (request) => ({
+      remindAfter: backups.remindLater((request.body as { skip?: unknown } | undefined)?.skip === true),
+    }));
 
     // --- Archive envoyée depuis l'application -------------------------------
     // Le corps n'est pas lu en mémoire : il est écrit tel quel sur le disque.
@@ -186,7 +201,7 @@ export const backupRoutes =
       const raw = (request.body as { password?: unknown } | undefined)?.password;
       const password = typeof raw === "string" && raw !== "" ? raw : null;
       if (password !== null && password.length < 12) return reply.code(400).send({ error: "password_too_short" });
-      const manifest = await backups.backup("manual", "archive téléchargée", by(request));
+      const manifest = await backups.backup("manual", DOWNLOAD_REASON, by(request));
       const now = Date.now();
       for (const [token, d] of downloads) if (d.expiresAt < now) downloads.delete(token);
       const token = randomToken();
@@ -204,8 +219,10 @@ export const backupRoutes =
       let stream: NodeJS.ReadableStream = tarStream({
         manifest: pending.manifest,
         databaseFile: path.join(backups.snapshotDir(pending.manifest.id), "stemma84.db"),
-        blobPath: (sha) => backups.blobPath(sha),
+        mediaFile: (entry) => backups.mediaFile(entry),
       });
+      // « end » : tout a été lu, donc envoyé. Un téléchargement interrompu ne compte pas.
+      stream.on("end", () => backups.downloaded());
       if (pending.password) stream = stream.pipe(await encryptStream(pending.password));
       return reply
         .header("Content-Type", pending.password ? "application/octet-stream" : "application/x-tar")
