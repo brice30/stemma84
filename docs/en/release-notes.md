@@ -6,6 +6,10 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.56.1
+
+- **Installing on Ubuntu**: the [documentation](installation.md#step-by-step-on-ubuntu) now has a step-by-step guide, with the mouse using Portainer or on the command line. The app itself does not change.
+
 ## 0.56.0
 
 - **All of a person's documents**: at the top of their record, the **Documents** button gives the number of their records with an image and opens them one after the other, by date, with their transcription. It gathers their events, unions, sources and the records where they are named, without duplicates and without mixing up people with the same name. A **Record type** choice keeps only one kind.

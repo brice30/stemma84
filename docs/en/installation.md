@@ -69,6 +69,70 @@ To do everything with the mouse, as in Container Manager, install **Portainer** 
 
 **Building it yourself from the code**: clone the repository and, in `docker-compose.yml`, replace the `image` and `pull_policy` lines with the `build` section given as a comment, then `docker compose up -d --build`. The build takes 5 to 15 minutes and downloads the public files of Insee and La Poste for the catalogues.
 
+## Step by step on Ubuntu
+
+For a PC, a virtual machine or a rented server running Ubuntu. The first method is done almost entirely **with the mouse**.
+
+> **Server rented on the Internet** (OVH, for example): type no password there until the address is in https, and do not leave ports 8484 and 9443 open to everyone. See [Access from outside](#access-from-outside). The `ufw` firewall does not block the ports published by Docker: write `"127.0.0.1:8484:8484"` instead of `"8484:8484"` when the reverse proxy is on the same machine.
+
+### With the mouse, using Portainer
+
+Portainer is a web page that drives Docker. If you already have it, go to step 3.
+
+1. **Open the Terminal** (Ctrl+Alt+T), or connect to the server, and install Docker. Paste the lines, press Enter and give your Ubuntu password when asked (nothing shows while you type, that is normal):
+
+```bash
+sudo apt update && sudo apt install -y curl
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+2. **Install Portainer**, the same way. This is the last time the Terminal is needed:
+
+```bash
+sudo docker volume create portainer_data
+sudo docker run -d --name portainer --restart=always -p 9443:9443 -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data portainer/portainer-ce:lts
+```
+
+3. In a browser, open `https://<machine-address>:9443` (on the machine itself: `https://localhost:9443`). The browser warns about an unknown certificate: this is expected, continue. Create Portainer's administrator account without waiting (after a few minutes, Portainer has to be restarted), then choose the **local** environment.
+4. **Stacks** → **Add stack**. Name: `stemma84`. In **Web editor**, paste the text below, then **Deploy the stack**:
+
+```yaml
+services:
+  stemma84:
+    image: kr0nos84/stemma84:latest
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    mem_limit: 1g
+    ports:
+      - "8484:8484"
+    volumes:
+      - /opt/stemma84/data:/data
+      - /opt/stemma84/sauvegardes:/backups
+    environment:
+      - TZ=Europe/Paris
+      - STEMMA_BACKUP_DIR=/backups
+```
+
+5. **Containers** → log icon (**Logs**) next to Stemma84: note the **setup code**.
+6. Open `http://<machine-address>:8484`, type the code and create the owner account.
+
+The tree and images are in `/opt/stemma84/data`, the backups in `/opt/stemma84/sauvegardes`. To update: **Stacks** → `stemma84` → **Editor** → **Update the stack**, with *Re-pull image*.
+
+### On the command line
+
+Install Docker (step 1 above), then:
+
+```bash
+mkdir -p ~/stemma84/data ~/stemma84/sauvegardes
+cd ~/stemma84
+curl -fsSLO https://raw.githubusercontent.com/brice30/stemma84/main/docker-compose.yml
+sudo docker compose up -d
+sudo docker compose logs
+```
+
+The last command shows the setup code. Then open `http://<machine-address>:8484`.
+
 ## Updating
 
 On a Synology, see [Updating on a Synology](#updating-on-a-synology): one click in Container Manager.

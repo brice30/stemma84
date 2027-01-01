@@ -8,6 +8,10 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.56.1
+
+- **Installation sur Ubuntu** : la [documentation](installation.md#pas-à-pas-sur-ubuntu) a un pas à pas, à la souris avec Portainer ou en ligne de commande. L'application elle-même ne change pas.
+
 ## 0.56.0
 
 - **Tous les documents d'une personne** : en haut de sa fiche, le bouton **Documents** donne le nombre de ses actes avec image et les ouvre à la suite, par date, avec leur transcription. Il réunit ses événements, ses unions, ses sources et les actes où elle est nommée, sans doublon et sans mélanger les homonymes. Un choix **Type d'acte** n'en garde qu'une sorte.

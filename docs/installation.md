@@ -69,6 +69,70 @@ Pour tout faire à la souris, comme dans Container Manager, installez **Portaine
 
 **Construire soi-même à partir du code** : clonez le dépôt et, dans `docker-compose.yml`, remplacez les lignes `image` et `pull_policy` par la section `build` indiquée en commentaire, puis `docker compose up -d --build`. La construction prend 5 à 15 minutes et télécharge les fichiers publics de l'Insee et de La Poste pour les catalogues.
 
+## Pas à pas sur Ubuntu
+
+Pour un PC, une machine virtuelle ou un serveur loué sous Ubuntu. La première méthode se fait presque entièrement **à la souris**.
+
+> **Serveur loué sur Internet** (OVH, par exemple) : n'y tapez aucun mot de passe tant que l'adresse n'est pas en https, et ne laissez pas les ports 8484 et 9443 ouverts à tous. Voir [Accès depuis l'extérieur](#accès-depuis-lextérieur). Le pare-feu `ufw` ne bloque pas les ports publiés par Docker : écrivez `"127.0.0.1:8484:8484"` à la place de `"8484:8484"` quand le reverse proxy est sur la même machine.
+
+### À la souris, avec Portainer
+
+Portainer est une page web qui pilote Docker. Si vous l'avez déjà, passez à l'étape 3.
+
+1. **Ouvrir le Terminal** (Ctrl+Alt+T), ou se connecter au serveur, et installer Docker. Collez les lignes, validez avec Entrée et donnez votre mot de passe Ubuntu quand il est demandé (rien ne s'affiche pendant la frappe, c'est normal) :
+
+```bash
+sudo apt update && sudo apt install -y curl
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+2. **Installer Portainer**, de la même façon. C'est la dernière fois que le Terminal sert :
+
+```bash
+sudo docker volume create portainer_data
+sudo docker run -d --name portainer --restart=always -p 9443:9443 -v /var/run/docker.sock:/var/run/docker.sock -v portainer_data:/data portainer/portainer-ce:lts
+```
+
+3. Dans un navigateur, ouvrez `https://<adresse-de-la-machine>:9443` (sur la machine elle-même : `https://localhost:9443`). Le navigateur signale un certificat inconnu : c'est attendu, continuez. Créez le compte administrateur de Portainer sans attendre (au-delà de quelques minutes, il faut redémarrer Portainer), puis choisissez l'environnement **local**.
+4. **Stacks** → **Add stack**. Nom : `stemma84`. Dans **Web editor**, collez le texte ci-dessous, puis **Deploy the stack** :
+
+```yaml
+services:
+  stemma84:
+    image: kr0nos84/stemma84:latest
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    mem_limit: 1g
+    ports:
+      - "8484:8484"
+    volumes:
+      - /opt/stemma84/data:/data
+      - /opt/stemma84/sauvegardes:/backups
+    environment:
+      - TZ=Europe/Paris
+      - STEMMA_BACKUP_DIR=/backups
+```
+
+5. **Containers** → icône du journal (**Logs**) à côté de Stemma84 : notez le **code d'installation**.
+6. Ouvrez `http://<adresse-de-la-machine>:8484`, saisissez le code et créez le compte propriétaire.
+
+L'arbre et les images sont dans `/opt/stemma84/data`, les sauvegardes dans `/opt/stemma84/sauvegardes`. Pour mettre à jour : **Stacks** → `stemma84` → **Editor** → **Update the stack**, avec *Re-pull image*.
+
+### En ligne de commande
+
+Installez Docker (étape 1 ci-dessus), puis :
+
+```bash
+mkdir -p ~/stemma84/data ~/stemma84/sauvegardes
+cd ~/stemma84
+curl -fsSLO https://raw.githubusercontent.com/brice30/stemma84/main/docker-compose.yml
+sudo docker compose up -d
+sudo docker compose logs
+```
+
+La dernière commande affiche le code d'installation. Ouvrez ensuite `http://<adresse-de-la-machine>:8484`.
+
 ## Mettre à jour
 
 Sur Synology, voir [Mettre à jour](#mettre-à-jour-sur-synology) : un clic dans Container Manager.
