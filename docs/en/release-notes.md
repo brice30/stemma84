@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.60.0
+
+- **Changing your password can cut everything**: a box also cuts the AI's access and the linked laptops, in all your trees. Until now they stayed open and nothing said so. It is also offered with the recovery key. A new password given to a member cuts the AI they connected. See [security](backups-and-security.md).
+- **Sharing**: a correction attached to nobody is no longer shown to readers or in share links, because its text may name a living person. A reader to whom you show everything still sees it.
+- **Server set up with `STEMMA_PUBLIC_URL` alone**: two-factor authentication becomes mandatory for the owner, as on other servers open to the Internet. **Have your phone at hand the first time you open it after the update.** A banner then asks you to confirm the proxy. If you never filled in this variable, nothing changes.
+- **Screenshots** in the documentation taken again.
+
 ## 0.59.0
 
 - **Claude closes settled corrections itself**: ask it to check the corrections to do. It reads the person's record or the document again, then sets each one to **Fixed** or **Dropped**, with a note saying what it checked. It never touches the record: a change in the tree remains a proposal to accept. It needs a "read and propose" token. See [the AI](ai-mcp.md#research-and-corrections-proposed-by-claude).

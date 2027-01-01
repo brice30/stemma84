@@ -34,7 +34,7 @@ Deux façons :
 Préparer Stemma84, une fois :
 
 1. Mettez Stemma84 en ligne en https, par un hébergeur ou derrière un reverse proxy (celui du NAS par exemple) : voir [installation.md](installation.md#accès-depuis-lextérieur).
-2. Ouvrez-le à cette adresse avec le compte propriétaire, et répondez **Oui, c'est elle** au bandeau qui demande si c'est bien l'adresse du site. C'est elle que Stemma84 annonce aux connecteurs. (Rien n'est demandé si la variable `STEMMA_PUBLIC_URL` du conteneur est remplie, c'est alors elle qui sert, ou si `STEMMA_TRUST_PROXY` l'est.)
+2. Ouvrez-le à cette adresse avec le compte propriétaire, et répondez **Oui, c'est elle** au bandeau qui demande si c'est bien l'adresse du site. C'est elle que Stemma84 annonce aux connecteurs. (Si la variable `STEMMA_PUBLIC_URL` du conteneur est remplie, c'est elle qui sert. Rien n'est demandé si `STEMMA_TRUST_PROXY` l'est.)
 3. Dans **Réglages → Accès de l'IA**, le cadre **Connecteur Claude** montre l'adresse à donner à Claude : `https://genealogie.example.org/api/mcp`. Elle doit commencer par https.
 
 Ajouter le connecteur dans Claude :

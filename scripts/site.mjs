@@ -76,7 +76,8 @@ const TEXTS = {
     installTitle: "Installer",
     install: [
       ["Sur un PC Windows", "Le plus simple pour essayer. L'installateur contient tout.", "Télécharger", `${REPO}/releases/latest`],
-      ["Sur un NAS ou un serveur", "Avec Docker : Synology, Proxmox ou serveur loué. Accessible depuis un ordinateur, une tablette ou un téléphone.", "Suivre le guide", `${REPO}/wiki/Installation`],
+      ["Sur un NAS Synology", "Tout à la souris, dans Container Manager. L'arbre s'ouvre depuis un ordinateur, une tablette ou un téléphone.", "Suivre le guide", `${REPO}/wiki/Installer-sur-Synology`],
+      ["Sur un serveur Linux", "Avec Portainer : Ubuntu, Debian, Proxmox ou serveur loué.", "Suivre le guide", `${REPO}/wiki/Installer-sur-Linux`],
     ],
     status: "Stemma84 est utilisable et en développement actif (versions 0.x) : gardez les sauvegardes activées. L'installateur Windows n'est pas signé, Windows affiche donc un avertissement au premier lancement.",
     footer: [["Wiki", `${REPO}/wiki`], ["Code source", REPO], ["Notes de version", `${REPO}/releases`], ["Discussions", `${REPO}/discussions`], ["Signaler un problème", `${REPO}/issues`], ["Faire un don", "https://ko-fi.com/brice_stemma84"]],
@@ -144,7 +145,8 @@ const TEXTS = {
     installTitle: "Install",
     install: [
       ["On a Windows PC", "The easiest way to try. The installer contains everything.", "Download", `${REPO}/releases/latest`],
-      ["On a NAS or a server", "With Docker: Synology, Proxmox or a rented server. Reachable from a computer, a tablet or a phone.", "Follow the guide", `${REPO}/wiki/Installing-the-server`],
+      ["On a Synology NAS", "All with the mouse, in Container Manager. The tree opens from a computer, a tablet or a phone.", "Follow the guide", `${REPO}/wiki/Installing-on-Synology`],
+      ["On a Linux server", "With Portainer: Ubuntu, Debian, Proxmox or a rented server.", "Follow the guide", `${REPO}/wiki/Installing-on-Linux`],
     ],
     status: "Stemma84 is usable and in active development (0.x versions): keep backups on. The Windows installer is not signed, so Windows shows a warning the first time.",
     footer: [["Wiki", `${REPO}/wiki/English`], ["Source code", REPO], ["Releases", `${REPO}/releases`], ["Discussions", `${REPO}/discussions`], ["Report a problem", `${REPO}/issues`], ["Donate", "https://ko-fi.com/brice_stemma84"]],
@@ -191,7 +193,7 @@ function page(lang) {
 <section class="hero">
 <h1>${html(t.h1)}</h1>
 <p class="lead">${html(t.lead)}</p>
-<p class="actions"><a class="button" href="${REPO}/releases/latest">${html(t.download)}</a><a class="button quiet" href="${t.install[1][3]}">${html(t.server)}</a></p>
+<p class="actions"><a class="button" href="${REPO}/releases/latest">${html(t.download)}</a><a class="button quiet" href="#installer">${html(t.server)}</a></p>
 <a class="shot" href="${src("arbre")}"><picture><source media="(prefers-color-scheme: dark)" srcset="${src("sombre")}"><img src="${src("arbre")}" alt="${html(t.heroAlt)}" width="2160" height="1350"></picture></a>
 <p class="note">${html(t.fiction)}</p>
 </section>
@@ -210,7 +212,7 @@ ${s.more.length ? `<div class="pair">${s.more.map(([name, title, text]) => `<div
 </section>
 <section id="installer" class="part">
 <h2>${html(t.installTitle)}</h2>
-<div class="pair">${t.install.map(([a, b, c, d]) => `<div class="card"><h3>${html(a)}</h3><p>${html(b)}</p><a class="button" href="${d}">${html(c)}</a></div>`).join("")}</div>
+<div class="pair three">${t.install.map(([a, b, c, d]) => `<div class="card"><h3>${html(a)}</h3><p>${html(b)}</p><a class="button" href="${d}">${html(c)}</a></div>`).join("")}</div>
 <p class="note">${html(t.status)}</p>
 </section>
 </main>

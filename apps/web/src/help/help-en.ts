@@ -784,7 +784,7 @@ The alert appears at the top of every screen, for the owner only.
 - **reader**: browses without changing anything; you choose what they see.
 2. Stemma84 shows a **temporary password**, displayed only once: pass it on to the person.
 3. They sign in with it, then choose their own password.
-4. If they forget it, **New password** gives another one.
+4. If they forget it, **New password** gives another one. The AI they connected, if any, is then cut.
 
 ## Sharing with a link, without an account
 1. **Create a link**: who it is for ("Cousins on mother's side") and for how long (7 days, 30 days, a year, no limit).
@@ -914,7 +914,8 @@ Each device has its own countries: they are neither backed up nor synchronised. 
   "help.settings.security.title": "Account security",
   "help.settings.security.body": `## Changing your password
 1. Type the current password, then the new one twice (at least 12 characters; a phrase of a few words is safer and easier to remember).
-2. Save. Other devices are signed out.
+2. Do you fear that someone got in? Tick **Also cut the AI's access and the linked laptops**: they do not use the password, and would still work. Synchronise your laptops first; you will then have to link them again, and reconnect Claude.
+3. Save. Other devices are signed out.
 
 ## Preparing for a forgotten password
 1. Click **Create my recovery key** and type your current password.
@@ -988,7 +989,7 @@ If the server's tree is replaced (restore, GEDCOM import), the laptop offers to 
   "help.settings.devices.body": `The devices and browsers signed in to your account, with their last activity.
 
 - You do not recognise a device, or lost a phone: **Sign out** closes its session remotely.
-- To be safe, also change your password (Security tab): all other devices are then signed out.`,
+- To be safe, also change your password (Security tab): all other devices are then signed out. A box also lets you cut the AI and the linked laptops.`,
 
   "help.settings.activity.title": "Activity log",
   "help.settings.activity.body": `Everything security-related, in order: sign-ins (share links included), failed sign-ins, accounts, links and tokens created or removed, backups and restores, exports.

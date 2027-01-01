@@ -59,6 +59,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
 .pair p { color: var(--muted); }
 .pair .shot { box-shadow: none; aspect-ratio: 16 / 10; }
 .pair .shot img { height: 100%; object-fit: cover; object-position: top; }
+.pair.three { grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .card { padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .card h3 { margin: 0; }
 .card .button { margin-top: auto; }
@@ -73,7 +74,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px;
 @media (max-width: 760px) {
   .bar nav { display: none; }
   .lang { margin-left: auto; }
-  .intro, .pair { grid-template-columns: 1fr; }
+  .intro, .pair, .pair.three { grid-template-columns: 1fr; }
   dl { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

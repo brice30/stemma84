@@ -32,6 +32,7 @@ import { audit } from "../auth/audit.ts";
 import {
   createShareLink,
   createUser,
+  cutOtherAccess,
   deleteAccount,
   listAccounts,
   setPassword,
@@ -188,6 +189,8 @@ export const accountRoutes =
       const password = temporaryPassword();
       await setPassword(db(), account.id, password, true);
       db().prepare("DELETE FROM sessions WHERE user_id = ?").run(account.id);
+      // Son IA aussi : sinon celui qui s'était introduit garderait un accès.
+      cutOtherAccess(db(), account.id);
       log(request, "password_reset", { id: account.id, username: account.username });
       return { password };
     });

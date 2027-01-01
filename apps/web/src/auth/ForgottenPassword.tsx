@@ -6,6 +6,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api.ts";
 import { errorText, t } from "../i18n.ts";
+import { CutAccess } from "../settings/SecuritySettings.tsx";
 import { AuthFooter } from "./AuthFooter.tsx";
 
 export function ForgottenPasswordScreen({
@@ -25,6 +26,7 @@ export function ForgottenPasswordScreen({
   const [key, setKey] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [cutAccess, setCutAccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +36,7 @@ export function ForgottenPasswordScreen({
     setBusy(true);
     setError(null);
     try {
-      await api("POST", "/api/auth/reset", { username, key, password });
+      await api("POST", "/api/auth/reset", { username, key, password, cutAccess });
       onDone(username);
     } catch (e) {
       setError(errorText(e));
@@ -81,6 +83,7 @@ export function ForgottenPasswordScreen({
           <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
         </label>
         <p className="hint">{t("auth.passwordHint")}</p>
+        <CutAccess checked={cutAccess} onChange={setCutAccess} />
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>
           {t("security.password.submit")}

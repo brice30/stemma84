@@ -163,6 +163,15 @@ describe("comptes", () => {
     expect((await me.request("GET", "/api/persons")).status).toBe(200);
   });
 
+  it("coupe l'IA et les portables dans tous ses arbres, à sa demande", async () => {
+    const { id, path: at } = await create("Cousins");
+    for (const url of ["/api/tokens", `${at}api/tokens`]) expect((await me.request("POST", url, { name: "IA", scope: "read" })).status).toBe(200);
+    const open = () => [host.main, host.tree(id)!].map((tree) => Number(tree.store.realDb.prepare("SELECT count(*) AS n FROM api_tokens WHERE revoked_at IS NULL").get()!.n));
+    expect(open()).toEqual([1, 1]);
+    expect((await me.request("POST", `${at}api/auth/password`, { currentPassword: OWNER.password, newPassword: NEW_PASSWORD, cutAccess: true })).status).toBe(200);
+    expect(open()).toEqual([0, 0]);
+  });
+
   it("change le mot de passe oublié dans tous les arbres, et déconnecte partout", async () => {
     const { path: at } = await create("Cousins");
     const { key } = (await me.request("POST", `${at}api/auth/reset-key`, { password: OWNER.password })).json;

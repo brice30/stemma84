@@ -33,6 +33,7 @@ import {
   createResetKey,
   createSession,
   createUser,
+  cutOtherAccess,
   deleteAllSessions,
   deleteSession,
   disableTotp,
@@ -96,6 +97,9 @@ function describeSession(s: Session, current?: Session) {
     current: s.id === current?.id,
   };
 }
+
+/** « Couper aussi les accès de l'IA et les portables reliés », coché avec le nouveau mot de passe. */
+export const wantsCut = (body: unknown): boolean => (body as { cutAccess?: unknown } | undefined)?.cutAccess === true;
 
 export const authRoutes =
   (store: Store, config: ServerConfig): FastifyPluginAsync =>
@@ -260,7 +264,8 @@ export const authRoutes =
       if (problem) return reply.code(400).send({ error: problem });
       await setPassword(store.db, user.id, next);
       deleteAllSessions(store.db, user.id, request.session?.id);
-      audit(store.db, { action: "password_changed", userId: user.id, username: user.username, ip: request.ip });
+      const detail = wantsCut(request.body) ? { cut: cutOtherAccess(store.db, user.id) } : undefined;
+      audit(store.db, { action: "password_changed", userId: user.id, username: user.username, ip: request.ip, detail });
       return { ok: true };
     });
 
@@ -299,7 +304,8 @@ export const authRoutes =
       }
       clearFailures(store.db, keys);
       deleteAllSessions(store.db, user.id);
-      audit(store.db, { action: "password_reset_with_key", userId: user.id, username: user.username, ip: request.ip });
+      const detail = wantsCut(request.body) ? { cut: cutOtherAccess(store.db, user.id) } : undefined;
+      audit(store.db, { action: "password_reset_with_key", userId: user.id, username: user.username, ip: request.ip, detail });
       // Pas de session ici : la connexion qui suit demande aussi le code du téléphone, s'il y en a un.
       return { ok: true };
     });

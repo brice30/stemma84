@@ -61,7 +61,7 @@ describe("adresse publique confirmée", () => {
   it("ne croit aucun proxy avant la confirmation, puis seulement celui-là", async () => {
     const b = await signedIn({ STEMMA_REQUIRE_2FA: "false" });
     expect(await mcp(b, PROXY)).toMatch(/^http:/);
-    expect((await b.request("GET", "/api/online", undefined, PROXY)).json).toEqual({ managed: false, publicUrl: null, ignored: null, proxyChanged: true });
+    expect((await b.request("GET", "/api/online", undefined, PROXY)).json).toEqual({ managed: false, fixed: false, publicUrl: null, ignored: null, proxyChanged: true });
 
     expect((await b.request("PUT", "/api/online", { url: SITE }, PROXY)).status).toBe(200);
     expect(await mcp(b)).toBe(`${SITE}/api/mcp`);
@@ -103,9 +103,25 @@ describe("adresse publique confirmée", () => {
     expect((await b.request("GET", "/api/online")).json).toMatchObject({ publicUrl: null, ignored: SITE });
     await t.close();
 
-    const c = await signedIn({ STEMMA_PUBLIC_URL: "https://regle.exemple.org" });
-    expect((await c.request("GET", "/api/online", undefined, PROXY)).json).toMatchObject({ managed: true, publicUrl: "https://regle.exemple.org" });
+    t = await testServer({ STEMMA_TRUST_PROXY: "172.17.0.1", STEMMA_REQUIRE_2FA: "false", STEMMA_SETUP_CODE: "exemple-2027" });
+    const c = browser(t.app);
+    await c.request("POST", "/api/auth/setup", { ...OWNER, code: "exemple-2027" });
+    expect((await c.request("GET", "/api/online", undefined, PROXY)).json).toMatchObject({ managed: true });
     expect((await c.request("PUT", "/api/online", { url: SITE }, PROXY)).status).toBe(409);
-    expect((await c.request("GET", "/api/backups")).status).toBe(200); // rien de changé pour les serveurs déjà réglés
+  });
+
+  it("STEMMA_PUBLIC_URL seule : double authentification exigée, et le proxy reste à confirmer", async () => {
+    const strict = await signedIn({ STEMMA_PUBLIC_URL: SITE });
+    expect((await strict.request("GET", "/api/backups")).json).toEqual({ error: "enable_two_factor" });
+    await t.close();
+
+    const b = await signedIn({ STEMMA_PUBLIC_URL: SITE, STEMMA_REQUIRE_2FA: "false" });
+    expect((await b.request("GET", "/api/online", undefined, PROXY)).json).toEqual({ managed: false, fixed: true, publicUrl: SITE, ignored: null, proxyChanged: true });
+    // Une autre adresse ne remplace pas celle de la variable.
+    expect((await b.request("PUT", "/api/online", { url: "https://autre.exemple.org" }, PROXY)).status).toBe(409);
+    expect((await b.request("PUT", "/api/online", { url: SITE }, PROXY)).status).toBe(200);
+    expect((await b.request("GET", "/api/online", undefined, PROXY)).json).toMatchObject({ publicUrl: SITE, proxyChanged: false });
+    const { response } = await browser(t.app).request("POST", "/api/auth/login", OWNER, PROXY);
+    expect(String(response.headers["set-cookie"])).toContain("Secure");
   });
 });

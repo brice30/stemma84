@@ -219,8 +219,10 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       AND NOT EXISTS (SELECT 1 FROM persons p WHERE p.portrait_media_id = media.id);
 
     DELETE FROM persons WHERE id IN (SELECT id FROM hp);
-    -- Recherches et corrections qui ne disent pas de qui il s'agit : pas forcément de cette branche.
-    ${branch ? "DELETE FROM research_tasks WHERE person_id IS NULL AND family_id IS NULL; DELETE FROM corrections WHERE person_id IS NULL AND family_id IS NULL AND event_id IS NULL;" : ""}
+    -- Recherches qui ne disent pas de qui il s'agit : pas forcément de cette branche.
+    ${branch ? "DELETE FROM research_tasks WHERE person_id IS NULL AND family_id IS NULL;" : ""}
+    -- Corrections dans le même cas : leur texte peut nommer une personne cachée, et elles n'ont pas de case « privée ».
+    ${showsAll ? "" : "DELETE FROM corrections WHERE person_id IS NULL AND family_id IS NULL AND event_id IS NULL;"}
 
     -- Faits d'histoire locale marqués privés.
     DELETE FROM local_facts WHERE ${privateAct};

@@ -27,7 +27,7 @@ const CALLBACK = "https://assistant.example/callback";
 let t: Awaited<ReturnType<typeof testServer>>;
 let owner: ReturnType<typeof browser>;
 beforeEach(async () => {
-  t = await testServer({ STEMMA_PUBLIC_URL: SITE });
+  t = await testServer({ STEMMA_PUBLIC_URL: SITE, STEMMA_REQUIRE_2FA: "false" });
   owner = browser(t.app);
   await owner.request("POST", "/api/auth/setup", OWNER);
 });

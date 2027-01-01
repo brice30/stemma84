@@ -34,7 +34,7 @@ Two ways:
 Preparing Stemma84, once:
 
 1. Put Stemma84 online over https, with a hosting service or behind a reverse proxy (the NAS one, for example): see [installation.md](installation.md#access-from-outside).
-2. Open it at that address with the owner account, and answer **Yes, it is** to the banner asking whether this is the site's address. This is the address Stemma84 gives to connectors. (Nothing is asked if the container's `STEMMA_PUBLIC_URL` variable is filled in, in which case it is used, or if `STEMMA_TRUST_PROXY` is.)
+2. Open it at that address with the owner account, and answer **Yes, it is** to the banner asking whether this is the site's address. This is the address Stemma84 gives to connectors. (If the container's `STEMMA_PUBLIC_URL` variable is filled in, it is the one used. Nothing is asked if `STEMMA_TRUST_PROXY` is.)
 3. In **Settings → AI access**, the **Claude connector** box shows the address to give Claude: `https://genealogy.example.org/api/mcp`. It must start with https.
 
 Adding the connector in Claude:

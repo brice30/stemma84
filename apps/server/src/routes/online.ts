@@ -1,7 +1,8 @@
 /**
  * Adresse publique confirmée, sous /api/online (voir online.ts). Propriétaire du premier arbre.
  *
- *   GET    /    { managed, publicUrl, ignored, proxyChanged }
+ *   GET    /    { managed, fixed, publicUrl, ignored, proxyChanged } ; fixed : adresse donnée par STEMMA_PUBLIC_URL,
+ *               seul le proxy reste à confirmer
  *   PUT    /    { url } : « oui, c'est l'adresse du site » ; { ignore: url } : « non, ne plus demander »
  *   DELETE /    oublie l'adresse confirmée
  */
@@ -25,7 +26,7 @@ export const onlineRoutes =
 
     app.get("/", async (request) => {
       const proxy = announcedProxy(request.raw.socket.remoteAddress, request.headers);
-      return { managed, publicUrl: config.publicUrl ?? online.publicUrl, ignored: online.ignored, proxyChanged: proxy !== null && !online.trusts(proxy) };
+      return { managed, fixed: config.publicUrl !== null, publicUrl: config.publicUrl ?? online.publicUrl, ignored: online.ignored, proxyChanged: proxy !== null && !online.trusts(proxy) };
     });
 
     app.put("/", async (request, reply) => {
@@ -41,6 +42,7 @@ export const onlineRoutes =
       // Le navigateur dit d'où vient la demande : on ne confirme que l'adresse où l'on est.
       const from = request.headers.origin;
       if (!origin?.startsWith("https://") || (from && from !== origin)) return reply.code(400).send({ error: "invalid" });
+      if (config.publicUrl !== null && origin !== config.publicUrl) return reply.code(409).send({ error: "invalid" });
       if (url === undefined) {
         online.ignore(origin);
         return { ok: true };

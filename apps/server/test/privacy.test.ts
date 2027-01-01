@@ -81,6 +81,23 @@ describe("qui est vivant", () => {
   });
 });
 
+describe("corrections", () => {
+  it("rattachées à personne, restent cachées aux lecteurs, sauf à qui voit tout", async () => {
+    const f = await family();
+    const loose = await owner.request("POST", "/api/corrections", { personId: f.pierre, problem: "Zoé Vivante : adresse à revoir" });
+    expect(loose.status).toBe(200);
+    // Comme une correction proposée par l'IA sur une source que rien ne cite.
+    t.store.db.prepare("UPDATE corrections SET person_id = NULL WHERE id = ?").run(loose.json.id);
+    expect((await owner.request("POST", "/api/corrections", { personId: f.pierre, problem: "Prénom à relire" })).status).toBe(200);
+    const { reader, id } = await readerSession();
+    const seen = async () => JSON.stringify((await reader.request("GET", "/api/corrections")).json);
+    expect(await seen()).toContain("Prénom à relire");
+    expect(await seen()).not.toContain("Zoé Vivante");
+    await owner.request("PATCH", `/api/accounts/${id}`, { shows: { living: true, privatePeople: true, privateActs: true } });
+    expect(await seen()).toContain("Zoé Vivante");
+  });
+});
+
 describe("lecteurs", () => {
   it("ne reçoivent ni les vivants, ni le privé, ni ce qui ne servait qu'à eux", async () => {
     const f = await family();

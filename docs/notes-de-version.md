@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.60.0
+
+- **Changer de mot de passe peut tout couper** : une case coupe aussi les accès de l'IA et les portables reliés, dans tous vos arbres. Jusqu'ici, ils restaient ouverts sans que rien ne le dise. Elle est aussi proposée avec la clé de secours. Un nouveau mot de passe donné à un membre coupe l'IA qu'il a branchée. Voir [la sécurité](sauvegarde-et-securite.md).
+- **Partage** : une correction rattachée à personne n'est plus montrée aux lecteurs ni dans les liens de partage, car son texte peut nommer une personne vivante. Un lecteur à qui vous montrez tout la voit encore.
+- **Serveur réglé avec `STEMMA_PUBLIC_URL` seule** : la double authentification devient obligatoire pour le propriétaire, comme pour les autres serveurs ouverts sur Internet. **À la première ouverture après la mise à jour, ayez votre téléphone à portée de main.** Un bandeau fait ensuite confirmer le proxy. Si vous n'avez jamais rempli cette variable, rien ne change.
+- **Captures d'écran** de la documentation refaites.
+
 ## 0.59.0
 
 - **Claude clôt lui-même les corrections réglées** : demandez-lui de vérifier les corrections à faire. Il relit la fiche ou l'acte, puis passe chacune à **Corrigée** ou **Sans suite**, avec une note qui dit ce qu'il a vérifié. Il ne touche jamais à la fiche : un changement dans l'arbre reste une proposition à accepter. Il faut un jeton « lecture et propositions ». Voir [l'IA](ia-mcp.md#les-recherches-et-corrections-que-claude-propose).

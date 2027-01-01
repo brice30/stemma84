@@ -16,11 +16,11 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { ServerConfig } from "../config.ts";
 import { audit } from "../auth/audit.ts";
-import { deleteAllSessions, deleteSession, findOwner, findSession } from "../auth/accounts.ts";
+import { cutOtherAccess, deleteAllSessions, deleteSession, findOwner, findSession } from "../auth/accounts.ts";
 import { readCookie } from "../auth/guard.ts";
 import { TreeError, type OpenTree, type TreeHost } from "../trees/host.ts";
 import { MAIN_TREE } from "../trees/paths.ts";
-import { setSessionCookie } from "./auth.ts";
+import { setSessionCookie, wantsCut } from "./auth.ts";
 
 const STATUS: Record<string, number> = { tree_not_found: 404, tree_name_taken: 409 };
 const field = (request: FastifyRequest, name: string): string => {
@@ -173,7 +173,10 @@ export function shareOwnerAccount(app: FastifyInstance, host: TreeHost, config: 
       const typed = (request.body as { username?: unknown } | undefined)?.username;
       const owner = findOwner(from.store.realDb);
       if (!owner || typeof typed !== "string" || typed.trim().toLowerCase() !== owner.username.toLowerCase()) return;
-      for (const to of others.filter((t) => host.ownerId(t) === owner.id)) deleteAllSessions(to.store.realDb, owner.id);
+      for (const to of others.filter((t) => host.ownerId(t) === owner.id)) {
+        deleteAllSessions(to.store.realDb, owner.id);
+        if (wantsCut(request.body)) cutOtherAccess(to.store.realDb, owner.id);
+      }
       return;
     }
     const user = request.user;
@@ -181,7 +184,10 @@ export function shareOwnerAccount(app: FastifyInstance, host: TreeHost, config: 
     for (const to of others.filter((t) => host.ownerId(t) === user.id)) {
       const db = to.store.realDb;
       if (path === "/api/auth/logout") deleteSession(db, request.session.id, user.id);
-      else if (path === "/api/auth/password") deleteAllSessions(db, user.id, request.session.id);
+      else if (path === "/api/auth/password") {
+        deleteAllSessions(db, user.id, request.session.id);
+        if (wantsCut(request.body)) cutOtherAccess(db, user.id);
+      }
       else if (path.startsWith("/api/auth/sessions/")) deleteSession(db, path.slice("/api/auth/sessions/".length), user.id);
     }
   });

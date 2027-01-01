@@ -5,21 +5,24 @@ import { api, type User } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey, hasText } from "../i18n.ts";
 import { ResetKeySettings } from "./ResetKey.tsx";
 
-export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
+/** `offerCut` : proposer de couper aussi l'IA et les portables reliés (inutile au tout premier changement). */
+export function ChangePasswordForm({ onDone, offerCut = false }: { onDone?: () => void; offerCut?: boolean }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [cutAccess, setCutAccess] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (next !== confirm) return setMessage({ ok: false, text: t("auth.passwordMismatch") });
     try {
-      await api("POST", "/api/auth/password", { currentPassword: current, newPassword: next });
+      await api("POST", "/api/auth/password", { currentPassword: current, newPassword: next, cutAccess });
       setCurrent("");
       setNext("");
       setConfirm("");
-      setMessage({ ok: true, text: t("security.password.done") });
+      setMessage({ ok: true, text: [t("security.password.done"), offerCut && t(cutAccess ? "security.password.cutDone" : "security.password.kept")].filter(Boolean).join(" ") });
+      setCutAccess(false);
       onDone?.();
     } catch (e) {
       setMessage({ ok: false, text: errorText(e) });
@@ -41,9 +44,23 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
         <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
       </label>
       <p className="hint">{t("auth.passwordHint")}</p>
+      {offerCut && <CutAccess checked={cutAccess} onChange={setCutAccess} />}
       {message && <p className={message.ok ? "success" : "error"}>{message.text}</p>}
       <button className="primary">{t("security.password.submit")}</button>
     </form>
+  );
+}
+
+/** Case « couper aussi l'IA et les portables » : le mot de passe seul ne les arrête pas. */
+export function CutAccess({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <>
+      <label className="checkbox">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-describedby="cut-access-help" />
+        {t("security.password.cut")}
+      </label>
+      <p className="hint" id="cut-access-help">{t("security.password.cutHelp")}</p>
+    </>
   );
 }
 
@@ -153,7 +170,7 @@ export function SecuritySettings({ user, onChanged }: { user: User; onChanged: (
           </button>
         ))}
       <h2>{t("security.password.title")}</h2>
-      <ChangePasswordForm />
+      <ChangePasswordForm offerCut={user.role !== "reader"} />
     </div>
   );
 }

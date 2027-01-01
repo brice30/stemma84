@@ -803,7 +803,7 @@ L'alerte s'affiche en haut de tous les écrans, pour le propriétaire seulement.
 - **lecteur** : consulte sans rien modifier ; vous choisissez ce qu'il voit.
 2. Stemma84 affiche un **mot de passe provisoire**, montré une seule fois : transmettez-le à la personne.
 3. Elle se connecte avec, puis choisit son propre mot de passe.
-4. Si elle l'oublie : **Nouveau mot de passe** en donne un autre.
+4. Si elle l'oublie : **Nouveau mot de passe** en donne un autre. L'IA qu'elle a branchée, s'il y en a une, est alors coupée.
 
 ## Partager par un lien, sans compte
 1. **Créer un lien** : pour qui (« Cousins de la branche maternelle ») et pour combien de temps (7 jours, 30 jours, un an, sans limite).
@@ -936,7 +936,8 @@ Chaque appareil a ses pays : ils ne sont ni sauvegardés ni synchronisés. Un li
   "help.settings.security.title": "La sécurité du compte",
   "help.settings.security.body": `## Changer de mot de passe
 1. Tapez le mot de passe actuel, puis le nouveau deux fois (12 caractères au moins ; une phrase de quelques mots est plus sûre et plus facile à retenir).
-2. Enregistrez. Les autres appareils sont déconnectés.
+2. Vous craignez que quelqu'un soit entré ? Cochez **Couper aussi les accès de l'IA et les portables reliés** : ils n'emploient pas le mot de passe, et marcheraient encore. Synchronisez d'abord vos portables ; il faudra ensuite les relier de nouveau, et rebrancher Claude.
+3. Enregistrez. Les autres appareils sont déconnectés.
 
 ## Prévoir un mot de passe oublié
 1. Cliquez sur **Créer ma clé de secours** et tapez votre mot de passe actuel.
@@ -1011,7 +1012,7 @@ Si l'arbre du serveur est remplacé (restauration, import GEDCOM), le portable p
   "help.settings.devices.body": `La liste des appareils et navigateurs connectés à votre compte, avec leur dernière activité.
 
 - Vous ne reconnaissez pas un appareil, ou vous avez perdu un téléphone : **Déconnecter** ferme sa session à distance.
-- Par prudence, changez aussi votre mot de passe (onglet Sécurité) : tous les autres appareils sont alors déconnectés.`,
+- Par prudence, changez aussi votre mot de passe (onglet Sécurité) : tous les autres appareils sont alors déconnectés. Une case permet de couper aussi l'IA et les portables reliés.`,
 
   // ---------------------------------------------------------------------------
   "help.settings.activity.title": "Le journal d'activité",

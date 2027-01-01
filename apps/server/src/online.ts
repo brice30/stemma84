@@ -7,7 +7,8 @@
  * proxy par lequel il vient de passer, dont les en-têtes sont crus désormais.
  *
  * On ne croit jamais un proxy sans cet accord : n'importe quel visiteur peut envoyer ces en-têtes.
- * STEMMA_PUBLIC_URL et STEMMA_TRUST_PROXY, si l'une est remplie, l'emportent : rien n'est demandé.
+ * STEMMA_TRUST_PROXY remplie l'emporte : rien n'est demandé. STEMMA_PUBLIC_URL seule donne l'adresse
+ * mais pas le proxy : il reste à confirmer, à cette adresse seulement (routes/online.ts).
  */
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { BlockList, isIP } from "node:net";
@@ -40,7 +41,7 @@ export function announcedProxy(remoteAddress: string | undefined, headers: Recor
 
 export class OnlineAddress {
   readonly #file: string;
-  /** Réglé par les variables du conteneur : rien à demander ni à confirmer. */
+  /** Proxy réglé par les variables du conteneur : rien à demander ni à confirmer. */
   readonly managed: boolean;
   #saved: Saved | null = null;
 

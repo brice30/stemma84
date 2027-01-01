@@ -48,7 +48,7 @@ Ce qui a été saisi depuis la mise à jour n'est pas dans la copie. Une version
 2. Ouvrez Stemma84 à sa nouvelle adresse en https, avec le compte propriétaire. Un bandeau demande si c'est bien l'adresse de votre site : répondez **Oui, c'est elle**. Stemma84 retient l'adresse et le proxy, sans redémarrage.
 3. La double authentification devient alors obligatoire pour le compte propriétaire : préparez l'application d'authentification de votre téléphone.
 
-**Régler l'adresse par les variables** (facultatif) : si l'une des deux est remplie, elles l'emportent et le bandeau ne s'affiche jamais. Un serveur déjà réglé ainsi n'a rien à changer. Elles se règlent dans le conteneur ([Synology](installation-synology.md#changer-le-port-le-réseau-ou-une-variable), [Portainer](installation-linux-portainer.md#changer-le-port-ou-une-variable)), qu'on redémarre ensuite.
+**Régler l'adresse par les variables** (facultatif) : elles l'emportent sur ce que vous confirmez dans l'application, et rendent aussi la double authentification obligatoire pour le propriétaire (sauf avec `STEMMA_REQUIRE_2FA=false`). Avec `STEMMA_TRUST_PROXY`, le bandeau ne s'affiche jamais. Avec `STEMMA_PUBLIC_URL` seule, il s'affiche une fois à cette adresse : répondez oui, pour que Stemma84 reconnaisse le proxy. Elles se règlent dans le conteneur ([Synology](installation-synology.md#changer-le-port-le-réseau-ou-une-variable), [Portainer](installation-linux-portainer.md#changer-le-port-ou-une-variable)), qu'on redémarre ensuite.
 
 - `STEMMA_TRUST_PROXY` : l'adresse du proxy vue du conteneur. Avec le proxy de DSM et le réseau `bridge`, c'est la passerelle de ce réseau, qu'on lit dans Container Manager → **Réseau** (par exemple `172.17.0.1`). Avec un proxy lui-même en conteneur (Nginx Proxy Manager…), mettez la plage de son réseau (par exemple `172.17.0.0/16`).
 - `STEMMA_PUBLIC_URL` : l'adresse https publique du site, sans `/` à la fin (`https://genealogie.example.org`). Le connecteur Claude en a besoin (voir [ia-mcp.md](ia-mcp.md)).
@@ -74,7 +74,7 @@ Tout est facultatif : ces variables d'environnement se règlent dans le conteneu
 | `STEMMA_BACKUP_TIME` | heure de la sauvegarde quotidienne (fuseau `TZ`) | `03:00` |
 | `STEMMA_BACKUP_KEEP` | sauvegardes gardées : quotidiennes / hebdomadaires / mensuelles | `7/4/12` |
 | `STEMMA_TRUST_PROXY` | adresse du reverse proxy (IP ou plage) dont les en-têtes sont crus | aucune |
-| `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré ou l'adresse confirmée |
+| `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy ou une adresse https est déclaré, ou l'adresse confirmée |
 | `STEMMA_SETUP_CODE` | code d'installation choisi d'avance (8 lettres ou chiffres au moins), pour un hébergeur | tiré au sort |
 | `STEMMA_SESSION_DAYS` | durée de « rester connecté » sans visite | `30` |
 | `STEMMA_PUBLIC_URL` | adresse publique du site (`https://genealogie.example.org`), annoncée au connecteur Claude (voir [ia-mcp.md](ia-mcp.md)) | déduite de chaque requête |
@@ -115,7 +115,7 @@ Pour travailler sans connexion, [installez l'application Windows](installation-w
 
 **Compte éditeur ou lecteur** : le propriétaire donne un nouveau mot de passe provisoire dans **Réglages → Comptes et partage**.
 
-**Propriétaire sans clé de secours** : une commande à taper dans le conteneur. Ajoutez `--disable-2fa` à la fin pour couper aussi la double authentification, si le téléphone est perdu :
+**Propriétaire sans clé de secours** : une commande à taper dans le conteneur. Ajoutez `--disable-2fa` à la fin pour couper aussi la double authentification, si le téléphone est perdu, et `--cut-access` pour retirer les accès de l'IA et les portables reliés, si vous craignez que quelqu'un soit entré :
 
 ```
 su-exec node npm run reset-password -w @stemma84/server -- <identifiant>

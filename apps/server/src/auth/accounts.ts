@@ -502,6 +502,29 @@ export function deleteAllSessions(db: DatabaseSync, userId: string, except?: str
   db.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").run(userId, except ?? "");
 }
 
+/**
+ * Coupe les accès qui ne passent pas par le mot de passe : jetons et connecteurs de l'IA, clés des
+ * portables reliés. Changer le mot de passe seul ne les arrête pas. Rend le nombre d'accès coupés.
+ */
+export function cutOtherAccess(db: DatabaseSync, userId: string): number {
+  const now = new Date().toISOString();
+  db.exec("SAVEPOINT cut_access");
+  try {
+    // Les jetons courts d'un connecteur partent avec lui : ils ne comptent pas à part.
+    db.prepare("DELETE FROM api_tokens WHERE user_id = ? AND grant_id IS NOT NULL").run(userId);
+    const cut = [
+      "UPDATE oauth_grants SET revoked_at = ?, refresh_hash = NULL, code_hash = NULL WHERE user_id = ? AND revoked_at IS NULL",
+      "UPDATE api_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+      "UPDATE sync_devices SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+    ].reduce((n, sql) => n + Number(db.prepare(sql).run(now, userId).changes), 0);
+    db.exec("RELEASE cut_access");
+    return cut;
+  } catch (error) {
+    db.exec("ROLLBACK TO cut_access; RELEASE cut_access");
+    throw error;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Slowing down password guessing
 // ---------------------------------------------------------------------------

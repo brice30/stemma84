@@ -121,6 +121,64 @@ describe("sign-in", () => {
   });
 });
 
+describe("accès qui ne passent pas par le mot de passe", () => {
+  const NEXT = "un tout nouveau secret";
+  /** Un jeton de l'IA, un connecteur et un portable relié ; rend de quoi compter ceux qui marchent encore. */
+  const openAccess = async (b: ReturnType<typeof browser>) => {
+    expect((await b.request("POST", "/api/tokens", { name: "IA", scope: "read" })).status).toBe(200);
+    expect((await b.request("POST", "/api/sync/devices", { name: "Portable" })).status).toBe(200);
+    const user = String(t.store.db.prepare("SELECT id FROM users WHERE role = 'owner'").get()!.id);
+    // Un connecteur, avec son jeton court : il compte pour un seul accès.
+    const at = new Date().toISOString();
+    t.store.db.exec(`INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES ('c', 'Assistant', '[]', '${at}');
+      INSERT INTO oauth_grants (id, client_id, user_id, scope, created_at, refresh_hash) VALUES ('g', 'c', '${user}', 'read', '${at}', 'empreinte');
+      INSERT INTO api_tokens (id, user_id, name, token_hash, scope, created_at, grant_id) VALUES ('court', '${user}', 'Assistant', 'autre', 'read', '${at}', 'g');`);
+    return () =>
+      Number(t.store.db.prepare("SELECT (SELECT count(*) FROM api_tokens WHERE revoked_at IS NULL AND user_id = :u) + (SELECT count(*) FROM oauth_grants WHERE refresh_hash IS NOT NULL AND user_id = :u) + (SELECT count(*) FROM sync_devices WHERE revoked_at IS NULL AND user_id = :u) AS n").get({ u: user })!.n);
+  };
+
+  it("restent ouverts au changement de mot de passe, sauf si on demande de les couper", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const open = await openAccess(b);
+    await b.request("POST", "/api/auth/password", { currentPassword: OWNER.password, newPassword: NEXT });
+    expect(open()).toBe(4);
+    await b.request("POST", "/api/auth/password", { currentPassword: "faux", newPassword: OWNER.password, cutAccess: true });
+    expect(open()).toBe(4);
+    expect((await b.request("POST", "/api/auth/password", { currentPassword: NEXT, newPassword: OWNER.password, cutAccess: true })).status).toBe(200);
+    expect(open()).toBe(0);
+    expect((await b.request("GET", "/api/backups")).status).toBe(200);
+  });
+
+  it("sont coupés aussi avec la clé de secours, si on le demande", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const open = await openAccess(b);
+    const { key } = (await b.request("POST", "/api/auth/reset-key", { password: OWNER.password })).json;
+    const other = browser(t.app);
+    await other.request("POST", "/api/auth/reset", { username: OWNER.username, key: "abcde-abcde-abcde-abcde", password: NEXT, cutAccess: true });
+    expect(open()).toBe(4);
+    expect((await other.request("POST", "/api/auth/reset", { username: OWNER.username, key, password: NEXT, cutAccess: true })).status).toBe(200);
+    expect(open()).toBe(0);
+  });
+
+  it("sont coupés quand le propriétaire donne un nouveau mot de passe à un éditeur", async () => {
+    const b = browser(t.app);
+    await b.request("POST", "/api/auth/setup", OWNER);
+    const made = (await b.request("POST", "/api/accounts", { username: "cousin", displayName: "Cousin", role: "editor", ai: true })).json;
+    const editor = browser(t.app);
+    await editor.request("POST", "/api/auth/login", { username: "cousin", password: made.password });
+    await editor.request("POST", "/api/auth/password", { currentPassword: made.password, newPassword: NEXT });
+    const { token } = (await editor.request("POST", "/api/tokens", { name: "IA du cousin", scope: "read" })).json;
+    const open = await openAccess(b);
+    const asAi = async () => (await t.app.inject({ method: "GET", url: "/api/persons", headers: { authorization: `Bearer ${token}` } })).statusCode;
+    expect(await asAi()).toBe(200);
+    expect((await b.request("POST", `/api/accounts/${made.id}/password`, {})).status).toBe(200);
+    expect(await asAi()).toBe(401);
+    expect(open()).toBe(4); // ceux du propriétaire ne bougent pas
+  });
+});
+
 describe("preferences", () => {
   it("are read by any signed-in user and changed by the owner only", async () => {
     const b = browser(t.app);

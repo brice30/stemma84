@@ -62,8 +62,8 @@ export interface ServerConfig {
   sessionDays: number;
   /**
    * Whether the owner must enable two-factor authentication before using the
-   * application. On by default when a reverse proxy is declared, that is when
-   * the server is reachable from the Internet.
+   * application. On by default when a reverse proxy or a public https address
+   * is declared, that is when the server is reachable from the Internet.
    */
   requireOwner2fa: boolean;
   /**
@@ -181,9 +181,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     requireOwner2fa:
       env.STEMMA_REQUIRE_2FA !== undefined
         ? env.STEMMA_REQUIRE_2FA === "true"
-        : trustProxy !== null,
+        : trustProxy !== null || (publicUrl?.startsWith("https://") ?? false),
     publicUrl,
-    online: new OnlineAddress(dataDir, publicUrl !== null || trustProxy !== null),
+    online: new OnlineAddress(dataDir, trustProxy !== null),
     owner2faFixed: env.STEMMA_REQUIRE_2FA !== undefined,
     setupCode,
     desktop: env.STEMMA_DESKTOP === "1",

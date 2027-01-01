@@ -48,7 +48,7 @@ Whatever was entered since the update is not in the copy. A version that is too 
 2. Open Stemma84 at its new https address, with the owner account. A banner asks whether this is the address of your site: answer **Yes, it is**. Stemma84 remembers the address and the proxy, without a restart.
 3. Two-factor authentication then becomes mandatory for the owner account: have your phone's authenticator app ready.
 
-**Setting the address through the variables** (optional): if either is filled in, they take precedence and the banner never appears. A server already set up this way has nothing to change. They are set in the container ([Synology](installation-synology.md#change-the-port-the-network-or-a-variable), [Portainer](installation-linux-portainer.md#change-the-port-or-a-variable)), which is then restarted.
+**Setting the address through the variables** (optional): they take precedence over what you confirm in the application, and also make two-factor authentication mandatory for the owner (except with `STEMMA_REQUIRE_2FA=false`). With `STEMMA_TRUST_PROXY`, the banner never appears. With `STEMMA_PUBLIC_URL` alone, it appears once at that address: answer yes, so that Stemma84 recognises the proxy. They are set in the container ([Synology](installation-synology.md#change-the-port-the-network-or-a-variable), [Portainer](installation-linux-portainer.md#change-the-port-or-a-variable)), which is then restarted.
 
 - `STEMMA_TRUST_PROXY`: the proxy's address as seen from the container. With the DSM proxy and the `bridge` network, it is the gateway of that network, shown in Container Manager → **Network** (for example `172.17.0.1`). With a proxy that is itself in a container (Nginx Proxy Manager…), give the range of its network (for example `172.17.0.0/16`).
 - `STEMMA_PUBLIC_URL`: the public https address of the site, without a trailing `/` (`https://genealogy.example.org`). The Claude connector needs it (see [ai-mcp.md](ai-mcp.md)).
@@ -74,7 +74,7 @@ Everything is optional: these environment variables are set in the container, an
 | `STEMMA_BACKUP_TIME` | time of the daily backup (`TZ` time zone) | `03:00` |
 | `STEMMA_BACKUP_KEEP` | backups kept: daily / weekly / monthly | `7/4/12` |
 | `STEMMA_TRUST_PROXY` | address of the reverse proxy (IP or range) whose headers are trusted | none |
-| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy is declared or the address confirmed |
+| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy or an https address is declared, or the address confirmed |
 | `STEMMA_SETUP_CODE` | setup code chosen in advance (at least 8 letters or digits), for a hosting service | drawn at random |
 | `STEMMA_SESSION_DAYS` | how long "stay signed in" lasts without a visit | `30` |
 | `STEMMA_PUBLIC_URL` | public address of the site (`https://genealogy.example.org`), given to the Claude connector (see [ai-mcp.md](ai-mcp.md)) | worked out from each request |
@@ -115,7 +115,7 @@ To work without a connection, [install the Windows application](installation-win
 
 **Editor or reader account**: the owner gives a new temporary password in **Settings → Accounts and sharing**.
 
-**Owner without a recovery key**: a command to type in the container. Add `--disable-2fa` at the end to turn off two-factor authentication as well, if the phone is lost:
+**Owner without a recovery key**: a command to type in the container. Add `--disable-2fa` at the end to turn off two-factor authentication as well, if the phone is lost, and `--cut-access` to remove the AI's access and the linked laptops, if you fear that someone got in:
 
 ```
 su-exec node npm run reset-password -w @stemma84/server -- <username>

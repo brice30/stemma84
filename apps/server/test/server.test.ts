@@ -33,6 +33,8 @@ describe("server", () => {
   it("requires 2FA for the owner only when behind a proxy, unless overridden", () => {
     expect(loadConfig({}).requireOwner2fa).toBe(false);
     expect(loadConfig({ STEMMA_TRUST_PROXY: "172.16.0.0/12" }).requireOwner2fa).toBe(true);
+    expect(loadConfig({ STEMMA_PUBLIC_URL: "https://dupont.exemple.org" }).requireOwner2fa).toBe(true);
+    expect(loadConfig({ STEMMA_PUBLIC_URL: "http://nas.exemple.org:8484" }).requireOwner2fa).toBe(false);
     expect(loadConfig({ STEMMA_TRUST_PROXY: "10.0.0.1", STEMMA_REQUIRE_2FA: "false" }).requireOwner2fa).toBe(false);
   });
 

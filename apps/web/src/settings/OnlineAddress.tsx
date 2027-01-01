@@ -11,6 +11,8 @@ import { errorText, t } from "../i18n.ts";
 interface Online {
   /** Réglée par les variables du conteneur : rien à demander. */
   managed: boolean;
+  /** Adresse donnée par STEMMA_PUBLIC_URL : seul le proxy reste à confirmer, et seulement à cette adresse. */
+  fixed: boolean;
   publicUrl: string | null;
   ignored: string | null;
   proxyChanged: boolean;
@@ -24,7 +26,7 @@ export function OnlineAddressPrompt() {
   useEffect(() => {
     if (location.protocol === "https:") api<Online>("GET", "/api/online").then(setOnline, () => {});
   }, []);
-  if (!online || online.managed || online.ignored === here || (online.publicUrl === here && !online.proxyChanged)) return null;
+  if (!online || online.managed || online.ignored === here || (online.publicUrl === here && !online.proxyChanged) || (online.fixed && online.publicUrl !== here)) return null;
 
   const answer = async (body: { url: string } | { ignore: string }) => {
     setBusy(true);
@@ -66,7 +68,7 @@ export function ConfirmedAddress({ onChanged }: { onChanged: () => void }) {
   useEffect(() => {
     api<Online>("GET", "/api/online").then(setOnline, () => {});
   }, []);
-  if (!online?.publicUrl || online.managed) return null;
+  if (!online?.publicUrl || online.managed || online.fixed) return null;
   const forget = async () => {
     if (!confirm(t("online.forgetConfirm"))) return;
     try {
