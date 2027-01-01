@@ -10,7 +10,8 @@
  * jetons, ni réglages de sécurité (voir auth/guard.ts). Il ne modifie rien :
  *   - portée « read » : lecture seule ;
  *   - portée « propose » : lecture, et propositions de modification que
- *     l'utilisateur accepte ou refuse (routes/proposals.ts).
+ *     l'utilisateur accepte ou refuse (routes/proposals.ts). Elle écrit seule dans
+ *     son journal de recherches et change le statut des corrections (routes/research.ts).
  * Le serveur ne garde que l'empreinte SHA-256 du jeton.
  */
 import { randomUUID } from "node:crypto";

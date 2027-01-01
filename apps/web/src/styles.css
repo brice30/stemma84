@@ -363,6 +363,11 @@ button.mini-box:hover { border-color: var(--accent); background: var(--accent-so
 .plain-list .chip { margin-left: 0; }
 .task-todo { background: var(--warn-soft); color: var(--warn); }
 .task-found { background: var(--accent-soft); color: var(--accent-text); }
+/* Ce que l'IA a fait d'une correction, sous son statut. */
+.status-cell { min-width: 190px; }
+.status-note { margin-top: 6px; max-width: 320px; font-size: 0.85rem; color: var(--text-muted); }
+.status-note strong { display: block; font-weight: 600; }
+.status-note .pre { font-size: inherit; margin: 2px 0; }
 .task-in_progress { background: var(--surface-muted); color: var(--text); }
 .task-not_found { background: transparent; color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--border); }
 :where(:root[data-theme="dark"]) {

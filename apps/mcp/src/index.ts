@@ -14,6 +14,9 @@
  *   - propositions (jeton « lecture et propositions ») : `propose_change`
  *     enregistre une modification à valider ; rien ne change dans l'arbre tant
  *     que l'utilisateur ne l'a pas acceptée dans Stemma84 (écran Propositions).
+ *     Deux exceptions, écrites aussitôt : son journal de recherches
+ *     (`log_ai_search`) et le statut des corrections (`close_corrections`,
+ *     `reopen_corrections`), que l'utilisateur peut annuler.
  *
  * Le serveur Stemma84 publie ces outils à l'adresse /api/mcp (voir
  * apps/server/src/routes/mcp.ts et docs/ia-mcp.md).
@@ -42,7 +45,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Les sources (actes) ont une transcription, une cote et une vue : get_source.
 - Consignes détaillées : AVANT d'agir sur l'un de ces sujets, lisez-les avec get_guide (topic), une fois par conversation :
   · images : lire ou transcrire un acte, rattacher, télécharger, ordonner ou partager des images, cote et vue d'après un lien ;
-  · research : proposer des recherches ou des corrections, journal des dépouillements, votre journal de recherches ;
+  · research : proposer des recherches ou des corrections, clore des corrections, journal des dépouillements, votre journal de recherches ;
   · sources : témoins et personnes nommées, dépôts d'archives, lieux, citations erronées, actes en double ;
   · military : registres matricules ; census : saisir un recensement ; press : articles de presse ; notarial : actes notariés et successions.
 - Guide de l'utilisateur : s'il écrit « bonjour stemma84 » (ou « hello stemma84 »), ou demande comment bien se servir de l'IA ou dépenser moins de jetons, appelez get_guide sans topic (lang « en » s'il écrit en anglais) et présentez-lui ce guide.
@@ -50,7 +53,7 @@ const INSTRUCTIONS = `Stemma84 est un logiciel de généalogie (arbre familial f
 - Tenez votre journal de recherches : avant de chercher (en ligne, dans des archives numérisées ou longuement dans l'arbre), lisez list_ai_searches ; ne refaites pas une recherche déjà notée, sauf si du nouveau (news) la rend utile. Après chaque recherche, même sans résultat, notez-la avec log_ai_search.
 - N'inventez rien et ne proposez pas deux fois la même chose (list_proposals). Le journal des dépouillements n'est pas le vôtre : n'y consignez que ce que l'utilisateur a parcouru lui-même. Ne téléchargez rien d'un site qui demande une connexion, des conditions à accepter ou un contrôle anti-robot, ou qui l'interdit.
 - Les notes de la fiche, dont les notes de recherche, sont celles de l'utilisateur : servez-vous-en comme pistes, mais ne les transformez pas en recherches ou en corrections à sa place.
-- Vous ne modifiez jamais l'arbre directement. Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition, et donnez sourceId (l'acte lu) : l'utilisateur voit alors l'acte à côté de la proposition. Quand un mot, un chiffre, un nom ou une date reste douteux à la lecture, dites-le dans doubt (« le nom peut se lire DUPONT ou DUPOND ») au lieu de choisir en silence : la proposition est alors signalée à vérifier sur l'acte.
+- Vous ne modifiez jamais l'arbre directement, à deux exceptions près : votre journal de recherches (log_ai_search) et le statut des corrections (close_corrections, reopen_corrections ; lisez d'abord get_guide research). Avec un jeton qui le permet, propose_change enregistre une proposition que l'utilisateur accepte ou refuse dans Stemma84. Expliquez toujours la raison et la source (cote, vue, acte) de chaque proposition, et donnez sourceId (l'acte lu) : l'utilisateur voit alors l'acte à côté de la proposition. Quand un mot, un chiffre, un nom ou une date reste douteux à la lecture, dites-le dans doubt (« le nom peut se lire DUPONT ou DUPOND ») au lieu de choisir en silence : la proposition est alors signalée à vérifier sur l'acte.
 - Les dates s'écrivent comme dans l'application : « 12 mars 1825 », « vers 1790 », « avant 1802 », « 13 frimaire an II ».`;
 
 /** Texte sans accents ni majuscules, pour chercher. */
@@ -844,12 +847,55 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "list_corrections",
     {
       title: "Corrections à apporter",
-      description: "Les erreurs repérées dans l'arbre et ce qu'il faudrait corriger, avec leur statut.",
-      inputSchema: {},
+      description:
+        "Les erreurs repérées dans l'arbre et ce qu'il faudrait corriger, avec leur statut : todo (à corriger), in_progress (en cours), found (corrigée), not_found (sans suite). note : ce qui a été vérifié ou pourquoi c'est sans suite ; statusBy et statusAt : l'IA qui a donné ce statut, et quand (null : l'utilisateur).",
+      inputSchema: { status: z.enum(["todo", "in_progress", "found", "not_found"]).optional() },
       annotations: readOnly,
     },
-    async () => call("GET", "/api/corrections"),
+    async ({ status }) => call("GET", "/api/corrections", undefined, (list: Record<string, unknown>[]) => (status ? list.filter((c) => c.status === status) : list)),
   );
+  if (options.canPropose) {
+    const written = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+    server.registerTool(
+      "close_corrections",
+      {
+        title: "Clore des corrections",
+        description:
+          "Clôt des corrections, tout de suite, sans accord à attendre ; l'utilisateur peut l'annuler. Seuls le statut, la note et la date de vérification changent : ce qui reste à corriger dans l'arbre passe toujours par propose_change. corrigée : seulement après avoir relu la fiche ou l'acte et constaté que le changement est appliqué. sans suite : seulement si une vérification montre qu'il n'y a rien à changer, ou si l'utilisateur l'a décidé ; jamais parce qu'un acte est introuvable ou que la recherche est longue. Laissez ouverte une correction dont une proposition est en attente, dont une partie reste à faire, ou qui laisse un doute, et dites-le à l'utilisateur. Réponse, ligne par ligne : closed, already_closed (rien n'a changé), not_found, ou invalid (note vide ou de plus de 1000 caractères) ; une ligne refusée ne bloque pas les autres.",
+        inputSchema: {
+          corrections: z
+            .array(
+              z.object({
+                id: z.string().describe("Identifiant donné par list_corrections"),
+                status: z.enum(["corrigée", "sans suite"]),
+                note: z.string().describe("Ce qui a été vérifié, ou pourquoi c'est sans suite, en une phrase : « fiche à 06:00, conforme à l'acte 5 E 1234 »"),
+              }),
+            )
+            .min(1)
+            .max(500),
+        },
+        annotations: written,
+      },
+      async ({ corrections }) =>
+        call("POST", "/api/corrections/close", { corrections: corrections.map((c) => ({ ...c, status: c.status === "corrigée" ? "found" : "not_found" })) }, (r) => r.results),
+    );
+    server.registerTool(
+      "reopen_corrections",
+      {
+        title: "Remettre des corrections à faire",
+        description:
+          "Remet « à faire » des corrections closes par erreur, tout de suite, sans accord à attendre ; l'utilisateur peut l'annuler. La note remplace celle de la clôture. Réponse, ligne par ligne : reopened, already_open (rien n'a changé), not_found, ou invalid (note vide ou de plus de 1000 caractères).",
+        inputSchema: {
+          corrections: z
+            .array(z.object({ id: z.string().describe("Identifiant donné par list_corrections"), note: z.string().describe("Pourquoi elle est à reprendre, en une phrase") }))
+            .min(1)
+            .max(500),
+        },
+        annotations: written,
+      },
+      async ({ corrections }) => call("POST", "/api/corrections/reopen", { corrections }, (r) => r.results),
+    );
+  }
 
   server.registerTool(
     "check_data",

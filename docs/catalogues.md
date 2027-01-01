@@ -29,7 +29,7 @@ Ils sont fournis tout faits, en lecture seule, dans un fichier séparé (`catalo
 | Prénoms | 49 162 prénoms donnés en France depuis 1900, avec le nombre de naissances par sexe | Fichier des prénoms, édition 2026, Insee |
 | Professions | 178 métiers, dont les **métiers anciens** avec leur définition (brassier, ménager, travailleur de terre, magnanier, fileuse de soie…) | liste écrite pour le projet : [apps/server/catalogues/metiers.txt](../apps/server/catalogues/metiers.txt) |
 
-**Sexe d'un prénom** : un prénom porté à 90 % ou plus par un sexe reçoit ce sexe par défaut (Jean, Marie). Les prénoms mixtes (Dominique, Camille) n'en ont pas : le dictionnaire de l'arbre retient alors le choix fait la première fois.
+**Sexe d'un prénom** : le catalogue donne un sexe à un prénom porté à 90 % ou plus par ce sexe (Jean, Marie). Les prénoms mixtes (Dominique, Camille) n'en ont pas. Cette indication sert, dans Réglages → Dictionnaires, à signaler un prénom porté par une personne de l'autre sexe.
 
 **Licences** : les fichiers de l'Insee et de La Poste sont sous **Licence Ouverte / Open Licence 2.0** (Etalab), qui permet la réutilisation et la redistribution, y compris commerciale, à condition de citer la source et sa date. Ces mentions sont reprises ici et dans la table `about` du fichier. La liste des métiers est sous la licence du projet (AGPL).
 
@@ -39,7 +39,7 @@ Ils sont fournis tout faits, en lecture seule, dans un fichier séparé (`catalo
 
 Ces catalogues ne contiennent que des données publiques de référence, aucune donnée sur des personnes.
 
-**Les autres pays** (Algérie comprise) ne sont pas livrés : le propriétaire télécharge ceux qu'il veut dans **Réglages → Pays** (villes, villages et hameaux de GeoNames, licence Creative Commons Attribution 4.0, https://www.geonames.org). Ils vont dans `catalogues-pays.db`, dans le dossier des données, avec la même table `communes` (plus le code du pays et la population, pour proposer d'abord les plus grandes villes). Voir [saisie.md](saisie.md).
+**Les autres pays** (Algérie comprise) ne sont pas livrés : le propriétaire télécharge ceux qu'il veut dans **Réglages → Pays** (villes, villages et hameaux de GeoNames, licence Creative Commons Attribution 4.0, https://www.geonames.org). Ils vont dans `catalogues-pays.db`, dans le dossier des données, avec la même table `communes` (plus le code du pays et la population, pour proposer d'abord les plus grandes villes). Voir [saisie.md](saisie.md#les-pays-réglages--pays).
 
 ## Règles de saisie
 
@@ -50,7 +50,7 @@ Quelle que soit la façon de taper (minuscules, majuscules), la fiche affiche un
 | Nom | tout en majuscules | `le fèvre` → `LE FÈVRE` |
 | Prénoms | initiale en majuscule, y compris après un tiret ; séparés par des espaces ou des virgules | `jean-pierre marie` → `Jean-Pierre Marie` |
 | Prénom usuel | entre guillemets, ou choisi dans la liste des prénoms de la personne | `jean "pierre"` → `Jean "Pierre"` |
-| Surnom | affiché après les prénoms, précédé de « dit » ou « dite » | `Jean dit Lagrange` |
+| Surnom | gardé tel que tapé, avec l'identité de la personne (crayon à côté du nom) ; écrit dans l'export GEDCOM (`NICK`) | `Lagrange` → `Lagrange` |
 | Lieu | majuscule à chaque mot, sauf les petits mots (de, du, des, la, le, les, sur, sous, en, lès…) ; « l' » et « d' » gérés | `l'isle sur la sorgue` → `L'Isle sur la Sorgue` |
 
 ## Saisie d'un lieu

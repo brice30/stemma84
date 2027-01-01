@@ -6,8 +6,8 @@ De l'installation à un arbre utilisable, dans l'ordre.
 
 ## 1. Installer
 
-- **Sur un PC Windows** : [L'application Windows](Application-Windows). C'est le plus simple pour essayer, et tout marche sans Internet, sauf les fonds de carte et l'IA.
-- **Sur un NAS ou un serveur** : [Installer le serveur](Installation). L'arbre est alors accessible depuis un ordinateur, une tablette ou un téléphone.
+- **Sur un PC Windows** : [Installer sur Windows](Installer-sur-Windows). C'est le plus simple pour essayer, et tout marche sans Internet, sauf les fonds de carte et l'IA.
+- **Sur un NAS Synology** : [Installer sur un NAS Synology](Installer-sur-Synology). **Sur un serveur Linux** : [Installer sur Linux avec Portainer](Installer-sur-Linux). L'arbre est alors accessible depuis un ordinateur, une tablette ou un téléphone.
 
 On peut commencer sur le PC et [le relier à un serveur](Synchroniser-un-portable) plus tard. Attention : l'arbre du serveur remplace alors celui du PC.
 
@@ -24,7 +24,7 @@ On peut commencer sur le PC et [le relier à un serveur](Synchroniser-un-portabl
 
 ## 4. Choisir l'individu principal
 
-C'est la personne dont on compte les ancêtres, en général vous. Sur l'**Accueil**, tuile **Ancêtres**, cliquez sur **Choisir l'individu principal**. Les numéros Sosa, les générations et le tableau de bord en dépendent.
+C'est la personne dont on compte les ancêtres, en général vous. Sur l'**Accueil**, tuile **Ancêtres**, cliquez sur **Choisir l'individu principal…**. Les numéros Sosa, les générations et le tableau de bord en dépendent.
 
 ![Les ancêtres de l'individu principal, en éventail](../images/fr/arbre-eventail.webp)
 

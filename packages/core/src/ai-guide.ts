@@ -122,21 +122,21 @@ export const GUIDE_RULES: readonly Text[] = [
     en: "Do not paste an image into the chat to get it into the tree: drop it on the record or into the import folder.",
   },
   {
-    fr: "Notez vos dépouillements dans le journal : l'IA ne fera pas chercher deux fois au même endroit.",
-    en: "Record your searches in the archive log: the AI will not send you to the same place twice.",
+    fr: "Notez vos propres dépouillements dans le journal : l'IA ne fera pas chercher deux fois au même endroit.",
+    en: "Record your own searches in the archive log: the AI will not send you to the same place twice.",
   },
   {
     fr: "Dans la discussion, ne laissez actifs que les connecteurs utiles.",
     en: "In the conversation, keep only the connectors you need switched on.",
   },
   {
-    fr: "Une fois la tâche finie, fermez la discussion (l'archiver ou la supprimer) : propositions, transcriptions et recherches sont gardées dans Stemma84, et l'IA les retrouve dans une nouvelle discussion. Ne la rouvrez pas pour un autre sujet. Avant de fermer, vérifiez que ce qu'elle a trouvé est bien parti en proposition, et notez au journal ce que vous avez cherché sans rien trouver.",
-    en: "Once a task is done, close the conversation (archive or delete it): proposals, transcriptions and research are kept in Stemma84, and the AI finds them again in a new one. Do not reopen it for another subject. Before closing, check that what it found was sent as proposals, and record in the archive log what you searched without finding.",
+    fr: "Une fois la tâche finie, fermez la discussion (l'archiver ou la supprimer) : propositions, transcriptions et recherches sont gardées dans Stemma84, et l'IA les retrouve dans une nouvelle discussion. Ne la rouvrez pas pour un autre sujet. Avant de fermer, vérifiez que ce qu'elle a trouvé est bien parti en proposition, et qu'elle a noté ses recherches, même sans résultat, dans son journal.",
+    en: "Once a task is done, close the conversation (archive or delete it): proposals, transcriptions and research are kept in Stemma84, and the AI finds them again in a new one. Do not reopen it for another subject. Before closing, check that what it found was sent as proposals, and that it noted its searches, even fruitless ones, in its own log.",
   },
 ];
 
 export const GUIDE_MODEL_NOTE: Text = {
-  fr: "Le modèle se choisit par vous, dans l'application Claude : l'IA ne peut pas en changer elle-même. Pour une écriture difficile (registres anciens), prenez le plus puissant. Les noms des modèles changent avec le temps.",
+  fr: "C'est vous qui choisissez le modèle, dans l'application Claude : l'IA ne peut pas en changer elle-même. Pour une écriture difficile (registres anciens), prenez le plus puissant. Les noms des modèles changent avec le temps.",
   en: "You pick the model yourself in the Claude app: the AI cannot switch it. For hard handwriting (old registers), pick the most capable one. Model names change over time.",
 };
 

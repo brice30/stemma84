@@ -10,8 +10,9 @@
 
 | You want to… | Page |
 |---|---|
-| try it on a Windows PC, without a server | [The Windows application](The-Windows-application) |
-| install it on a Synology NAS or a server | [Installing the server](Installing-the-server) |
+| try it on a Windows PC, without a server | [Installing on Windows](Installing-on-Windows) |
+| install it on a Synology NAS | [Installing on a Synology NAS](Installing-on-Synology) |
+| install it on a Linux server or Proxmox | [Installing on Linux with Portainer](Installing-on-Linux) |
 | bring your tree from Heredis, Gramps… | [Getting started](Getting-started) |
 | understand a screen | the list below, one page per screen |
 | get a quick answer | [Common questions](Common-questions) |

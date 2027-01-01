@@ -9,12 +9,12 @@ export const helpEn: Record<keyof typeof helpFr, string> = {
   "help.dashboard.body": `The home page sums up your tree: how many people, ancestors and sources, what is left to do, and charts showing where your family comes from.
 
 ## Reading the dashboard
-- Each **tile** gives a key figure (people, ancestors, sources, places, media, censuses, research, corrections, backup). The **Details** link opens the matching screen.
-- The **charts** (births and deaths per quarter century, ancestors per generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
+- Each **tile** gives a key figure (people, ancestors, events, unions, sources, places, media, censuses, research, corrections, backup). The **Details** link opens the matching screen.
+- The **charts** (births and deaths per quarter century, ancestors by generation, origin of the ancestors…) show their figures on hover; some unfold into a table.
 - Anything with a **dotted underline**, the lines of the rankings and the bars of the chart can be clicked: a first name, a generation, twins… open the **list of the people concerned**, with the reason under each name. A place opens its page in Places. **Back** returns to the dashboard.
-- The **Ancestors** tile counts the ancestors of the **main person** (usually you), who can be changed from that tile.
+- The **Ancestors** tile counts the ancestors of the **main person** (usually you). The **Change the main person…** button lets you choose them.
 - **Most original first names**: the names in the tree least given in France since 1900, according to Insee, with the people who bear them. A typing mistake may slip in: correct it in **Settings → Dictionaries**. **See all given names** opens the full list, with feast days.
-- **Ancestors per generation** gives the **pedigree collapse**: the share of ancestors already counted elsewhere, because two lines meet.
+- **Ancestors by generation** gives the **pedigree collapse**: the share of ancestors already counted elsewhere, because two lines meet.
 - **Related couples**: spouses who share an ancestor, sorted by degree, period or place. **Crossings between branches**: two of your blood relatives who formed a couple without being related to each other, for instance an uncle on the father's side and a cousin on the mother's side.
 - **Multiple births**: twins, triplets…, their share of all deliveries, sexes, periods, branches and survival at one year.
 - **Large families**: the ten couples with the most known children (five at least). Click the number to see the children, or a name to open a parent's record.
@@ -70,7 +70,7 @@ To link the person to their family, open the record and use the **Parents** and 
    **Age in the record**: write it as the record does ("52 years", "3 months", "about 40"). Without it, the age is computed from the birth and shown in italics; an orange triangle flags an age that does not match the dates. Without a birth date, the birth is **estimated** from the age in the record; **Save as the birth** keeps it.
    **Notes**: the bar above the text box sets bold, italic, lists or adds a link (also Ctrl+B, Ctrl+I). HTML notes imported from Heredis are shown formatted.
 6. In every form: **Enter** saves, **Esc** cancels (Ctrl+Enter in a text area).
-7. The **tags** under the name (finished, private, no descendants…) switch on and off with one click.
+7. The **labels** under the name (finished, private, no descendants…) switch on and off with one click. **Add a photo**, at the top of the record, sets a portrait.
 8. On a tablet or phone, **swipe left** on an event, a note or a citation: **Edit** and **Delete** appear, even outside Edit mode. A swipe all the way across deletes at once. After a deletion, **Undo** stays at the bottom of the screen for a few seconds.
 
 ## Military register
@@ -81,9 +81,9 @@ In Edit mode, **Military register** (**Military service** section) opens a form 
 Both notes show apart from the other notes, one field per line. A note already titled "Military service" or "Physical description" is reused: whatever it holds outside the fields is kept. Leave empty what the record does not give; cite the source on the event.
 
 ## Adding family
-1. In edit mode, under **Parents**: add the father, the mother, a brother or sister.
-2. Under **Unions**: add a spouse, then a child under the union.
-3. Choose **New person** (created on the spot) or **Person in the tree** (searched by name).
+1. In edit mode, under **Parents**: **Add the father**, **Add the mother**, **Add a brother or sister**.
+2. Under **Unions**: **Add a spouse**, then **Add a child** under the union.
+3. Choose **New person** (created on the spot) or **Person from the tree** (searched by name).
    For a new child, the **date and place of birth** are typed in the same form; for a married spouse, those of the **marriage**. **Add and add another child** chains a family of siblings.
 4. The crossed-out ⛓ icon removes a link without deleting the person. For a child with the wrong parents, see below.
 5. **Twins, triplets…**: Stemma84 recognises them when the dates of birth are complete and within one day. **Confirm** or **Dismiss** settles it; when a date is missing, **Multiple birth…** lets you tick the siblings born at the same time.
@@ -97,8 +97,8 @@ Both notes show apart from the other notes, one field per line. A note already t
 
 ## Citing a source
 1. On the line of an event without a source, **+ Source**; or, with the event expanded, **+ Cite a source**.
-2. **New source**: the title is suggested ("Birth record - DUPONT Jean"); fill in the archive, the reference, the image number and the link.
-3. Or **Source in the tree** (open first when the tree has sources): sources naming the people are suggested; arrows and Enter choose. One record often proves several facts (a marriage also names the parents).
+2. **New source**: the title is suggested, in French ("Acte de naissance - DUPONT Jean" for a birth record); fill in the archive, the reference, the image number and the link.
+3. Or **Source from the tree** (open first when the tree has sources): sources naming the people are suggested; arrows and Enter choose. One record often proves several facts (a marriage also names the parents).
 4. Set the kind of evidence and the reliability, then save.
 
 The pencil of a citation also edits the **repository, call number, view and record number** of its source, without leaving the record.
@@ -146,9 +146,10 @@ While choosing, a click does not open the record. Once both people are chosen it
 - **×2, ×3**: the person appears several times in the view; hovering lights up all their places. In the whole tree, where everyone is drawn once, the figure counts their places among the main person's ancestors.
 - **Twins** start from the same line and bear the badge “Twins”.
 - These marks can be hidden in **Settings → Display**.
+- **Print**, above the tree, prepares the view shown for printing, with its own help.
 
 ## Moving around
-- **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; the third button shows everything.
+- **Drag** (mouse or finger) moves the tree; the **wheel**, a pinch or the − and + buttons zoom; **See the whole tree**, next to them, shows everything.
 - **One click** on a card opens its record alongside without moving the tree; **Centre**, at the top of the record, puts the person in the middle. The **Auto-centre** button above the tree does it on every click; the choice is remembered on the device.
 - **A double click** opens the record full size, in edit mode. The **cross** on the record, or a click on the **background of the tree**, closes it.
 - **Record width**: drag the small bar between the tree and the record; a double click on it restores the original width. The choice is remembered on the device.
@@ -184,7 +185,7 @@ Choose the **Press** type: the form then asks for the **newspaper**, the **issue
 A Gallica or RetroNews link often gives the page, the date or the newspaper: the form suggests them below the link; **Use it** fills the fields.
 
 ## Source titles
-Titles follow the pattern "Birth record - DUPONT Jean Pierre" and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.
+Titles are in French, like "Acte de naissance - DUPONT Jean Pierre" for a birth record, and update by themselves when a name is corrected. To keep a title of your own, untick **Automatic title** in the source form.
 
 The record's images are renamed along with the title; their original name is kept.
 
@@ -197,7 +198,7 @@ If a source is cited by two events of the same type for different people (two ma
 - Zoom the image with the wheel or two fingers. Drag its edge to give it more or less room.
 - As soon as a name is typed, similar people in the tree are suggested with the reason. Nothing is linked without your click: choose **This is the person**, otherwise a new person will be created.
 - A witness, declarant, godfather or godmother without a person record is named in the note of the record. If it is the father or someone else on the page, say so in the list next to their role.
-- **Check before saving** shows everything that will be created or changed. When the record and the tree disagree, you choose. Nothing is written before **Save the record**.
+- **Check before saving** shows everything that will be created or changed. When the record and the tree disagree, you choose. Nothing is written before **Save the record** (**Save the household** for a census).
 - A birth is estimated from the age when the tree has none; untick it to leave it empty.
 - The record is cited as the source of every fact. **Undo the whole entry** removes everything at once; later, go to Follow-up → History.
 - Your page is kept on this device until it is saved. The image of a new file has to be chosen again.
@@ -212,6 +213,7 @@ If a source is cited by two events of the same type for different people (two ma
 
 - **The household continues on the next page**: click **Add the next page** above the image. The images are stored together, in order. When the AI announces several pages, they show by themselves if Stemma84 finds them; otherwise it says which one is missing.
 - On a person's record, unfold the Census event, then **Show the household**.
+- **Another household on the same page**: after saving, **Another household on this page** keeps the image. If the census has several images, tick **This household is on this page** on those of the household.
 - To correct a saved household, undo its entry and start again.
 
 ## Checking the households read by the AI
@@ -220,8 +222,8 @@ If a source is cited by two events of the same type for different people (two ma
 3. Answer the questions in orange. The small tree appears only there. On the keyboard, type the number of the answer.
 4. **Matches the image, next** (Ctrl + Enter) saves and opens the next household. **Later** moves on without saving. **Undo** removes the last household saved and reopens it.
 
-- Nothing is created or linked without your click. The folded list of what will be saved gives the details.
-- **Is the image missing?** If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
+- Nothing is created or linked without your click. **What will be saved** gives the details.
+- **Is the image missing?** If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough. You can also **Save without an image, next**.`,
   "help.deed.title": "Notarial deeds and estates",
   "help.deed.body": `A marriage contract, a will, an inventory or a division often says more than civil registration: who inherits, what share, and what the family lived on. Stemma84 keeps this **on the source**, as the deed writes it.
 
@@ -233,7 +235,7 @@ If a source is cited by two events of the same type for different people (two ma
 5. **Link to a record**: the deed then shows on that person's record, under **Notarial deeds and estates**. A name without a record stays written down.
 6. **Assets**: one line per asset, with its value as the deed writes it.
 
-The date of the deed is that of the source (**Document date**).
+The date of the deed is that of the source (**Date of the document**).
 
 ## Values
 - "1 200 livres 10 sous 6 deniers", "350 fr. 50" or "20 000 euros" are understood, and the **total** is worked out for you. Debts are taken off.
@@ -257,7 +259,7 @@ For a reader or a share link, a hidden person leaves an empty line, and the deed
    **Choose from media** takes an image already in the tree instead (the same page as another record, for example): search it by file name, record, person or view, then **Choose**. It stays in its record, and a copy is stored in this one under its name. **Import folder** takes an image you copied into that folder on the server; it leaves the folder once filed. The same buttons exist on an event in Edit mode and in the new event form.
 3. The files are copied, renamed and stored automatically in the media folder.
 
-Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, Esc closes. When there are several images, **swipe** the image (finger or mouse), or use the arrows on it, those of the keyboard or the thumbnails at the bottom; a button in the bar hides these thumbnails. An enlarged image moves instead of changing: use the arrows then.
+Clicking a thumbnail opens the **viewer**: the magnifier or a double click shows actual size, two fingers enlarge, Esc closes. When there are several images, **swipe** the image (finger or mouse), or use the arrows on it, those of the keyboard or the thumbnails at the bottom; a button in the bar hides these thumbnails. An enlarged image moves instead of changing: use the arrows then.
 
 ## Removing an image
 The bin on a thumbnail, in the source or in the expanded event of a person's record (Edit mode), removes the image from this record only, after a confirmation. The record, its citations and its transcription stay; so does the same page stored in another record.
@@ -266,7 +268,7 @@ The bin on a thumbnail, in the source or in the expanded event of a person's rec
 
 ## Transcribing the record
 1. Click **Transcribe**: the image is shown large, the text box next to it.
-2. Zoom with the **wheel**, or with **−** and **+**, move the image by dragging it.
+2. Zoom with the **wheel**, two fingers, or with **−** and **+**, move the image by dragging it.
 3. The **[illegible]**, **[?]**, **[sic]**, **[…]** buttons insert these marks at the cursor.
 4. **Ctrl+S** or **Save** saves.
 5. The viewer opened from the record image, in an event of the person's record, lets you transcribe too. On iPad, the Apple Pencil writes by hand in the text box.
@@ -290,7 +292,7 @@ For a press article, the list is called **People named**. **Link a person named*
   "help.media.body": `All the images of the tree as thumbnails: record images (stored in their source), portraits and images of places.
 
 ## Browsing
-- **All**, **Records**, **Portraits** and **Places** filter; the search looks in names, source titles, places and file names.
+- **All**, **Records**, **Portraits** and **Places** filter; **Unused** joins them when some images are used nowhere. The search looks in names, source titles, places and file names.
 - **Record type** keeps only births, baptisms, marriages… based on the linked record, a kind of place image (land registry map, postcard…), or what is **without a record**. A page holding several records appears under each. **Sort by**: date added, type or name.
 - The list shows four rows of images; the next four come as you scroll. Thumbnails are small copies; the original is never changed and opens in full quality.
 - Under each thumbnail, the title opens the source and the names open the records.
@@ -304,8 +306,8 @@ The bin on a thumbnail asks **Also delete the file on the server?** "No" removes
 Records are filed by type, then by département number: **naissances/30**, **mariages/84**… Abroad, by country: **naissances/Autriche**. With no known place: **naissances/sans-departement**. If images remain to be filed, the owner sees the list at the top of the screen and decides; nothing moves before.
 
 ## Attaching a folder of well-named images
-If you already have a folder of record images named like "AD30_5E1234_0071_birth_DUPONT_Jean.jpg":
-1. Click **Attach a folder**, then choose the folder. Nothing is sent at this point: only the file names are read.
+If you already have a folder of record images named in French, like "AD30_5E1234_0071_naissance_DUPONT_Jean.jpg" for a birth:
+1. Click **Attach a folder**, then **Choose the folder…**. Nothing is sent at this point: only the file names are read.
 2. Stemma84 reads the département, reference, image number, record type and person from each name, and suggests the matching source (or one to create).
 3. Check the table: untick what does not fit, choose when several sources are possible. **Already in the tree?**: the record may already exist; say whether to use it or create a new one, to avoid a duplicate.
 4. Click **Attach the … ticked files**: the files are sent one by one and stored. The order of each record's images is checked at the end.
@@ -319,14 +321,14 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
   "help.places.title": "Places and the map",
   "help.places.body": `Two tabs: **Map** and **Places index**.
 
-**Places index** (as in Heredis): all places in a table, sorted by clicking a column title. The **S** column shows the subdivisions (yellow dot: at least one is on the map). Choose a place (Ctrl or Shift for several), then **Edit**, **Replace with…** (merge duplicates: the events and images move to the other place), **Show on the map**, or **Remove unused places**. A single place chosen shows its **subdivisions** (address, hamlet, locality): the pencil renames or places them, for all their events.
+**Places index** (as in Heredis): all places in a table, sorted by clicking a column title. The **S** column shows the subdivisions (yellow dot: at least one is on the map). Choose a place (Ctrl or Shift for several), then **Edit**, **Replace with…** (merge duplicates: the events and images move to the other place), **Show on the map**, or **Delete unused places**. A single place chosen shows its **subdivisions** (address, hamlet, locality): the pencil renames or places them, for all their events.
 
 **The place sheet**: **Search OpenStreetMap or the IGN** then **Fill in** (only what is missing) or **Replace** (everything); **Keep as typed**; a note; the **variants** (former name, other spelling).
 
 **Map**: on the left, the places of the tree; on the right, the map.
 
 ## Exploring the map
-- **Show**: the whole tree, a person's ancestors or descendants, or a person's **journey** (their places linked in date order).
+- **Show**: the whole tree, a person's ancestors or descendants, or a person's **life path** (their places linked in date order).
 - **Events** and **Years** limit what is shown.
 - **Points** or **Density**: points group together when zooming out; density colours the busiest areas.
 - **Base map**: OpenStreetMap, IGN map, État-major map (1820-1866) or Cassini map (18th century), handy to find a vanished hamlet.
@@ -341,10 +343,10 @@ Land registry map, old map, postcard, photo…: on the place's card, **Add image
 - A place with images is not "unused" and cannot be deleted: remove them first, or replace it with another place, which takes them over.
 
 ## Putting places on the map
-1. **Place the known communes** gives their coordinates at once to the French communes recognised without ambiguity.
-2. For the others (same names, hamlets, abroad): open the place, edit it, then click on the map at the right spot.
+1. **Place known towns** gives their coordinates at once to the French communes recognised without ambiguity.
+2. For the others (same names, hamlets, abroad): open the place, **Edit**, then **Click on the map** at the right spot.
 3. **Add a place**: search the commune in the catalogue (current and former communes), or type it by hand.
-4. A foreign place taken for a French commune (Vienna in Austria put in Isère): edit it, **This place is not in France**, type the country, then click on the map. All its events follow.
+4. A foreign place taken for a French commune (Vienna in Austria put in Isère): **Edit**, **This place is not in France**, type the country, then **Click on the map**. All its events follow.
 
 When entering an event, the **Place** field offers below it the possible places for the name typed: those of the tree, the communes of the catalogue, and "in another country".
 
@@ -355,7 +357,7 @@ Base maps come from the Internet: those services see the area shown, never the n
 
 - **Search**: type a name, a town or an address.
 - **Filter**: choose a town, a year, or both. The number of households is shown beside each town. **Clear the filters** shows everything again.
-- **Sort by** town (households are then gathered under its name), year or name of the head of household. Your choice is kept on this device.
+- **Sort by** town (households are then gathered under its name), year (oldest or most recent first) or name of the head of household. Your choice is kept on this device.
 - Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
 - **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.
 - **Enter a census** starts from an empty page: drop or paste the image.
@@ -404,11 +406,11 @@ The comparison is made on the **name of the town**: write it the same way (accen
 A person who is witness, godfather, godmother or informant in **at least two records** of the same household (a couple and their children), without belonging to it. **A single record** is enough if this person bears the surname of one of the spouses, or one of its variants, with no known link: often a relative to identify. The officiant is left out: the mayor or the priest would show up everywhere.
 
 ## At the same address
-People from different households with the same town and the same **place detail** (hamlet, street, house), in births, deaths, censuses and residences. Marriages, baptisms and public places (town hall, hospital, church…) are left out.
+People from different households with the same town and the same **place subdivision** (hamlet, street, house), in births, deaths, censuses and residences. Marriages, baptisms and public places (town hall, hospital, church…) are left out.
 
 ## What it takes
 - Witnesses must be **linked to the records** (on the source: the people named). A name only written in a transcription is not counted.
-- Addresses must be entered the same way in the place detail.
+- Addresses must be entered the same way, in **Place subdivision**.
 
 **Already linked in the tree** marks a link that you recorded yourself.
 
@@ -452,7 +454,7 @@ A research task is never deleted by itself: only **Delete the research found**, 
   "help.corrections.body": `The errors and doubts already in the tree, to check and then fix.
 
 ## Noting a correction
-- **+ New correction**: the person, what is involved, the problem, the suggested fix and the reference supporting it.
+- **+ New correction**: the person, what is involved, the problem, the proposed correction and the reference supporting it.
 - Or from **Data check** (button at the top): each problem found is noted here in one click, with its explanation.
 
 ## Deaths and births to add
@@ -462,10 +464,16 @@ A research task is never deleted by itself: only **Delete the research found**, 
 
 ## Following up
 1. The status goes from **To fix** to **In progress**, then **Fixed** or **Dropped**; it is changed right in the table, or by dragging the card in the **Board** view.
-2. The **problem** and the **suggested fix** are edited in place: click, type, Enter (Esc cancels).
-3. Fix the record (the person's name opens it), note how you checked, and set the correction to "Fixed".
-4. Sorting, filters, list or board, hidden done items and tick boxes work as in Research.
+2. The **problem** and the **proposed correction** are edited in place: click, type, Enter (Esc cancels).
+3. Fix the record (the person's name opens it), note how you checked (the pencil opens the whole line, with its **Note**), and set the correction to "Fixed".
+4. Sorting, filters, list or board and tick boxes work as in Research. Finished corrections are hidden after 14 days: **Done:** changes this delay, and a link shows the older ones.
 5. **Purge…** deletes the corrections marked “Fixed” or “Dropped”, all of them or the oldest; **Choose in the table** lets you delete only some.
+
+## Closed by the AI
+Claude can close a correction itself, after reading the person's record or the document again: **Fixed by Claude on …** or **Dropped by Claude on …** appears under the status, with what it checked. It touches neither the person's record nor the problem you noted. The name shown is that of its access, which must allow proposals.
+- If a correction was closed by mistake, the AI can reopen it when you ask: **Reopened by … on …** then appears.
+- **Undo**, under the note, puts this correction back as it was.
+- A whole batch is undone at once in **Follow-up → Change history**.
 
 Open corrections count in the orange badge of the record.`,
 
@@ -512,7 +520,7 @@ Open corrections count in the orange badge of the record.`,
 - **Filter on a person**: only their events (their unions included), or those of all their **ancestors** or **descendants**.
 - **Filter on a place**: everything that happened there.
 - The chip shows the filter; its cross goes back to the whole tree.
-- From a person's record or a place's card, **Show on the timeline** opens the timeline already filtered.
+- The **Timeline** button on a person's record, or **Show on the timeline** on a place's card, opens the timeline already filtered.
 
 ## Historical context
 At the bottom of the timeline, the main events of French history set the family in its time: political regimes, wars, epidemics and famines, laws that changed family life or its records, and great inventions (train, photography, telephone, electricity, motor car, cinema, radio, television…). An invention is dated by its patent or first public showing: it often reached homes much later.
@@ -563,11 +571,12 @@ Messages stay on the server: the Windows application does not show them.`,
 - **Undo this change** reverses the revision: what it added is removed, what it deleted is put back, fields get their previous values.
 - If a record has changed since, a clean undo is not possible: **Force the undo** overwrites those newer changes. Do it knowingly.
 - An undo is a revision like any other: undoing it brings the original change back.
+- Undoing a census household proposed by the AI puts it back among the proposals to check.
 
 The history starts with version 0.22: earlier changes, and those of a GEDCOM import, are not in it. Image files are never erased by an undo.`,
 
   "help.proposals.title": "AI proposals",
-  "help.proposals.body": `When an assistant such as Claude is connected to Stemma84, it never changes the tree itself: it **proposes**, and you decide here.
+  "help.proposals.body": `When an assistant such as Claude is connected to Stemma84, it never changes the tree itself: it **proposes**, and you decide here. Only the status of **corrections** changes without going through this screen; you can undo that from the Corrections screen.
 
 ## Deciding
 1. Read the proposal: what it does, **why** (the record, reference, image, reasoning), and the details of the fields.
@@ -582,7 +591,7 @@ The history starts with version 0.22: earlier changes, and those of a GEDCOM imp
 When a proposed image would create a record that may already exist, the card shows the possible records. Choose the one to use, or **create a new record**, then accept.
 
 ## Deleting a duplicate record
-When a record exists twice and one of them is empty, the AI can propose deleting it. You confirm twice: **Accept** shows the two records side by side, then **Yes, delete this duplicate** deletes it. A record that still holds something is never deleted. **Accept selection** leaves these proposals aside. The deletion can be undone in the change history.
+When a record exists twice and one of them is empty, the AI can propose deleting it. You confirm twice: **Accept** shows the two records side by side, then **Yes, delete this duplicate** deletes it. A record that still holds something is never deleted. The deletion can be undone in **Follow-up → Change history**.
 
 ## Several at once
 **In order**: proposals are accepted from top to bottom, in the order the AI thought of them. When one needs another, it says which (“To be decided first”) and cannot be accepted while the other is waiting.
@@ -590,6 +599,8 @@ When a record exists twice and one of them is empty, the AI can propose deleting
 Above the list, buttons show only one kind of proposal: **Censuses** (households to enter, and anything concerning a census), **Images**, **Events**… with their number. **Check all** then takes only those displayed.
 
 Check the proposals you want, or **Check all**, then **Accept selection** or **Reject selection**. They are applied one after the other; those that fail are marked **to review** without stopping the others. You can switch screens meanwhile: the menu shows the progress (“3/10”). Do not close the tab before the end.
+
+**Accept selection** leaves aside what is decided separately, on its card: deleting a duplicate record, a census household, a record that may already be in the tree. To check the households one after another, go to **Censuses**, then **Start**.
 
 ## Purging the history
 **Purge…**, next to the proposals already handled, deletes the accepted or rejected proposals, all of them or the oldest. To delete only some, use the **Delete** button of each one. The tree does not change.
@@ -659,16 +670,16 @@ A deleted source or image can be found again through the history; an erased file
 
 ## Importing a file
 1. In your previous software, export the tree as GEDCOM: a .ged file, or a .gdz or .zip archive with the images.
-2. Here, choose the file. The current tree is backed up first.
-3. The report says what was imported and flags what could not be read.
+2. Here, choose the file. It is first read without changing anything: the report says what it contains and flags what could not be read.
+3. Click **Import**. The import **replaces the whole current tree**: if it already has people, tick **Replace the current tree**. A backup is made just before.
 4. With an archive, the images are filed afterwards: keep the page open to follow the progress. If it closes, the server carries on by itself.
 
-Versions 5.5.1 and 7.0 are read. What Heredis adds (GPS coordinates of place details, tags, research…) is read too.
+Versions 5.5.1 and 7.0 are read. What Heredis adds (GPS coordinates of place subdivisions, labels, research…) is read too.
 
 ## Exporting the tree
 1. Choose the **version**: 5.5.1 for Heredis, an online site or when in doubt; 7.0 if the other software reads it.
 2. Untick what the file must not contain: living people, private data, sources, notes, research, media.
-3. For media, choose **the GEDCOM alone, with the names of the images**, or **an archive** with the GEDCOM and the images (ZIP in 5.5.1, .gdz in 7.0).
+3. For media, choose **the GEDCOM alone, with the names of the images**, or **an archive** with the GEDCOM and the images, those of places included (ZIP in 5.5.1, .gdz in 7.0).
 4. Click **Download**.
 
 For a file meant for someone else, untick at least living people and private data. To keep everything, use backups (Settings → Backups).`,
@@ -725,10 +736,10 @@ The **Full backup** switch decides what happens to the images:
 - **On**: each image has a copy in the backups. A damaged image can be replaced by its copy.
 - **Off** (light backup): images are not copied, and take about half the space. An image erased in Stemma84 is set aside as long as a backup needs it.
 
-With light backup, if the disk fails, or if an image is erased directly in the server's folder, it can only be found in a downloaded full backup.
+With light backup, if the disk fails, or if an image is erased directly in the server's folder, it can only be found in a downloaded full backup. Switching to light backup deletes the copies already made: download a full backup first.
 
 ## Keeping a backup for good
-Click **Lock**: it is never deleted automatically again, and cannot be deleted by mistake. Another click unlocks it.
+Click **Lock**: it is never deleted automatically again, and cannot be deleted by mistake. The button becomes **Locked**; another click unlocks it.
 
 ## Going back
 1. In the list, find the backup you want (date, number of people).
@@ -739,7 +750,7 @@ Click **Lock**: it is never deleted automatically again, and cannot be deleted b
 
 ## Keeping a copy elsewhere
 1. **Download a full backup** gives an archive with the database and all the images, to keep on a USB stick or a disk. It always contains the images, even with light backup.
-2. Give a password to encrypt it (essential on a cloud). Without that password the archive cannot be read: write it down.
+2. If you wish, give a password to encrypt it (at least 12 characters; essential on a cloud), then **Prepare the download**. Without that password the archive cannot be read: write it down.
 3. **Remind me on the home page**: every month, every 3 months or never. On the home page, **Later** puts the reminder off for a week, **Skip this time** until it is next due. Choose "never" if your server is already copied elsewhere in another way.
 
 ## Moving to another server or NAS
@@ -773,13 +784,13 @@ The alert appears at the top of every screen, for the owner only.
 - **reader**: browses without changing anything; you choose what they see.
 2. Stemma84 shows a **temporary password**, displayed only once: pass it on to the person.
 3. They sign in with it, then choose their own password.
-4. If they forget it, a new temporary password can be given from the same list.
+4. If they forget it, **New password** gives another one.
 
 ## Sharing with a link, without an account
-1. Create a link: who it is for ("Cousins on mother's side") and for how long (7 days, 30 days, a year, no limit).
+1. **Create a link**: who it is for ("Cousins on mother's side") and for how long (7 days, 30 days, a year, no limit).
 2. Copy the address shown and send it (email, message).
-3. Opening it, one browses the tree as a reader.
-4. Anyone with the address can open it: **Suspend** or delete the link when it is no longer needed.
+3. Opening it, one browses the tree as a reader, without being able to change anything.
+4. Anyone with the address can open it: **Suspend** or **Delete** the link when it is no longer needed.
 
 To try it yourself, open it in a **private browsing** window. In your usual browser, Stemma84 warns you first: opening the link signs you out. To come back, click **Sign in to my account**, at the top of the screen.
 
@@ -809,7 +820,7 @@ The **May connect their own AI** box, unticked at first, opens the **AI access**
 ## Who is deemed living
 A person is deemed living without any sign of death (no death, no birth over 100 years ago, no marriage or child over 80 years ago). "After 1920" proves nothing, and "between 1920 and 1960" counts as 1960. The **Privacy rules** box lets you change these durations, stop deeming people without any date to be living, and choose the boxes ticked in advance for a new access. These rules also apply to the GEDCOM export and the birthdays.
 
- To hide a deceased person, a source or an event, tick **Private**.`,
+To hide a deceased person, a source or an event, tick **Private**.`,
 
   "help.settings.tokens.title": "Connecting Claude (AI access)",
   "help.settings.tokens.body": `You can ask Claude, Anthropic's assistant, to read your tree and suggest additions ("here is the transcription of the record: suggest the events"). It goes through Stemma84's **MCP server**. Stemma84 needs no subscription or API key. Two ways to connect it:
@@ -818,7 +829,7 @@ A person is deemed living without any sign of death (no death, no birth over 100
 - **A token** (second box): for the Claude app on a computer, even when Stemma84 can only be reached on the home network.
 
 ## The connector, step by step
-1. Put Stemma84 online over https (hosting service, or the NAS reverse proxy), then open it at that address: a banner asks whether it is the site's. Answer **Yes, it is**. The box then shows the connector address, in https.
+1. Put Stemma84 online over https (hosting service, or the NAS reverse proxy), then open it at that address: a banner asks whether it is the site's. Answer **Yes, it is** (two-factor authentication will then be required: keep your phone at hand). The box then shows the connector address, in https.
 2. On **claude.ai**: **Settings → Connectors → Add custom connector**. Name "Stemma84", address copied from the box, then **Add**.
 3. Click **Connect**: the Stemma84 page opens. Sign in with the owner account (or that of an editor allowed to connect their AI), choose **read and propose** or **read only**, then **Allow**.
 4. The connector appears in the **Authorised connectors** list. **Remove** cuts its access at once.
@@ -835,6 +846,9 @@ Then:
 3. Further down, the **Connect Claude** box then shows the configuration text **already filled in** with the address and the token. Pick the tab matching how you use Claude and follow its numbered steps.
 4. The token is shown only once: do the configuration right away. If you lose it, remove it and create another one.
 
+## Getting the most from the AI
+Type **hello stemma84** to Claude, or open **Getting the most from the AI** at the top of this screen: which conversations to open, with which model, requests to copy, and where to start in your tree without spending much.
+
 ## Suggested research and corrections
 Ask “Suggest research and corrections”. Claude starts from the leads Stemma84 spots, checks them in the records, then suggests:
 - **research**: a missing record, or a parent or child named in a record but missing from the tree;
@@ -846,13 +860,10 @@ Your notes, research notes included, stay notes: Claude uses them as leads witho
 Claude opens the record images itself, without you having to display them: those in the tree (media library, source images) and those in the import folder. Ask for example “Transcribe the baptism record of …” or “List the records that have an image but no transcription”. It looks at the whole page, then zooms in part by part to read the handwriting, and proposes the transcription: it is saved only after your approval. Stored images are JPEG or PNG (TIFF and BMP are converted when stored); Claude also reads a TIFF or BMP from the import folder. PDF cannot be read.
 
 ## Security
-- A token never changes anything directly: its proposals wait for your approval in **Follow-up → AI proposals**.
+- A token never changes a record directly: its proposals wait for your approval in **Follow-up → AI proposals**. With “read and propose”, the AI keeps its own search log and changes the status of corrections by itself, which can be undone.
 - It only reaches the tree: not accounts, backups, history or settings.
 - What Claude reads (living people included, and the record images it opens) goes into the conversation, to Anthropic.
-- **Remove** cuts access at once. Create one token per computer, so you can remove just one.
-
-## Getting the most from the AI
-Type **hello stemma84** to Claude, or open **Getting the most from the AI** at the top of this screen: which conversations to open, with which model, requests to copy, and where to start in your tree without spending much.`,
+- **Remove** cuts access at once. Create one token per computer, so you can remove just one.`,
 
   "help.settings.dictionaries.title": "Dictionaries",
   "help.settings.dictionaries.body": `The surnames, given names, occupations and archive repositories of the tree. Choose the list at the top; the search filters what is shown.
@@ -865,13 +876,13 @@ The same surname is written in several ways from one record to the next: DUPONT,
 - **No record is changed**: each keeps the name as the document writes it.
 
 ## Given names
-Each given name used, with the number of people who bear it (men and women) and its other spellings.
+Each given name used, with the number of people who bear it (men and women) and its other spellings (“Baptiste”, also written “baptiste”).
 - The pencil opens the correction: type the right spelling, then **Replace everywhere**. The name changes in every name where it appears, without touching the other given names (“Jean Batiste” becomes “Jean Baptiste”).
 - Towards a name already used, the two become one (a typo, a duplicate).
 - A female name borne by a man (or the reverse), according to the given names catalogue, is flagged in orange: often it is the person's sex that needs correcting.
 
 ## Occupations
-Each occupation used, in **Occupation** events and the occupation of the record, with the definition of old trades. The pencil corrects it everywhere in the same way. One occupation per line: "Carpenter, Farmer" counts as two.
+Each occupation used, in **Occupation** events and the occupation of the record, with the definition of old trades (brassier, ménager…). The pencil corrects it everywhere in the same way. One occupation per line: "Carpenter, Farmer" counts as two.
 
 ## Repositories
 Each repository with its type, department and number of sources.
@@ -896,8 +907,8 @@ Each device has its own countries: they are neither backed up nor synchronised. 
 
 - **Language**: French or English. Only the interface changes; names, places, sources and notes stay as they were entered.
 - **Light or dark mode**: **Automatic** follows the device's setting; **Light** or **Dark** always keeps the same one.
-- **Source markers**: the signs marking, in the source list, a transcribed source (T) and a source with images (M). Letters, emojis (📝 🖼️) or signs of your choice.
-- **Date symbols**: the signs before dates in the tree: genealogical symbols (* birth, ⚭ union, † death), letters, emojis, or your own.
+- **Markers in the source list**: the signs marking, in the source list, a transcribed source (T) and a source with images (M). Letters, emojis (📝 🖼️) or signs of your choice.
+- **Tree symbols**: the signs before dates in the tree: genealogical symbols (* birth, ⚭ union, † death), letters (N, M, D), emojis, or your own.
 - **Kinship marks**: shows or hides the badges and lines of related couples, crossings and multiple births.`,
 
   "help.settings.security.title": "Account security",
@@ -916,7 +927,7 @@ On top of the password, a 6-digit code given by an app on your phone. Essential 
 1. Install an authenticator app on the phone (Google Authenticator, Microsoft Authenticator, or your password manager's).
 2. Click **Turn on two-factor authentication**, then scan the QR code with that app.
 3. Type the 6-digit code it shows, then **Confirm**.
-4. **Write down the recovery codes** and keep them safe: they are used if you lose the phone.
+4. **Write down the backup codes** and keep them safe: they are used if you lose the phone.
 
 From then on, Stemma84 asks for the current code at each sign-in.`,
 
@@ -948,7 +959,7 @@ In the Windows app, **Check for updates** tells whether a more recent version ex
 
 Stemma84 is free and open source. To take part:
 - **Report a problem, suggest an idea** opens the requests page on GitHub. Put no real data there (names, records, GEDCOM file).
-- **Donate on Ko-fi** opens the project's donation page. Nothing is ever asked for using Stemma84.`,
+- **Donate on Ko-fi**, or **Support** at the top of the screen, opens the project's donation page. Nothing is ever asked for using Stemma84.`,
   "help.settings.sync.title": "Synchronising a laptop (offline work)",
   "help.settings.sync.body": `The **Windows app** keeps a full copy of the tree and the images on a laptop, to work without a connection (at the archives), then send everything back to the server.
 
@@ -973,7 +984,7 @@ Synchronising is **optional**: without a server, the Windows app works on its ow
 
 If the server's tree is replaced (restore, GEDCOM import), the laptop offers to **copy the tree again**.`,
 
-  "help.settings.devices.title": "Connected devices",
+  "help.settings.devices.title": "Signed-in devices",
   "help.settings.devices.body": `The devices and browsers signed in to your account, with their last activity.
 
 - You do not recognise a device, or lost a phone: **Sign out** closes its session remotely.

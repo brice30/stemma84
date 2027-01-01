@@ -27,6 +27,9 @@ Pour le mode d'emploi : [saisie.md](saisie.md#exporter-en-gedcom).
 - « Cet événement n'a pas eu lieu » (`NO`), le **cadrage** d'une photo (`CROP`), les traductions (`TRAN`) et les identifiants extérieurs (`EXID`) ne s'affichent pas dans Stemma84. Ils sont gardés et réécrits à l'export.
 - Les blocs d'un type inconnu, propres à un autre logiciel, sont signalés et ignorés.
 - Les images JPEG, PNG et WebP servent de portrait ; les actes acceptent aussi PDF, TIFF et BMP. Les sons et les vidéos ne sont pas repris.
+- À l'export, les **conclusions**, le détail des **actes notariés** et les **foyers de recensement** où une personne n'a pas de fiche deviennent des notes. À la relecture, ils restent des notes.
+- La **preuve** négative ou inconnue d'une citation n'est pas écrite : elle revient « inconnue ».
+- Ne sont **pas exportés** : les corrections, les recherches terminées, le journal des dépouillements, les faits d'histoire locale, les variantes des noms, les récits enregistrés et les annotations dessinées sur les images. Pour tout garder, faites une sauvegarde.
 
 ## Comment c'est fait
 
@@ -42,7 +45,7 @@ Les autres logiciels ignorent ces balises ; Stemma84 les relit.
 
 ### _STEMMA
 
-Ce que GEDCOM ne prévoit pas : étiquettes de la fiche, fiche terminée, numéro Sosa ; type, vue, numéro d'acte, page, colonne et genre d'une source ; type d'un événement que GEDCOM n'a pas (service militaire, écrit comme un événement libre). En 7.0, les balises qu'il contient commencent aussi par un soulignement (`_KIND`).
+Ce que GEDCOM ne prévoit pas : étiquettes de la fiche, fiche terminée, numéro Sosa ; type, vue, numéro d'acte, nature et classement d'une source, page, colonne et genre d'un article de presse ; marque d'une recherche à faire (`TASK`), pour la distinguer d'une note ; type d'un événement que GEDCOM n'a pas (service militaire, écrit comme un événement libre). En 7.0, les balises qu'il contient commencent aussi par un soulignement (`_KIND`).
 
 ### _LOC
 
@@ -50,7 +53,7 @@ Fiche d'un lieu qui a des images (cadastre, carte postale…) : son nom, son adr
 
 ### _RECH
 
-Recherche à faire ou en cours, et notes de recherche (comme Heredis).
+Notes de recherche (comme Heredis), et recherches à faire ou en cours, marquées `_STEMMA TASK`.
 
 ### _FNA
 

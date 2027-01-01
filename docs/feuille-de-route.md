@@ -11,9 +11,9 @@
 - [x] Catalogues de référence livrés à l'installation (communes, prénoms, pays, métiers)
 - [x] Publication sur GitHub (code sous licence AGPL, image Docker publiée à chaque version)
 
-## Phase 2 : le cœur (modules indépendants, menés en parallèle)
+## Phase 2 : le cœur *(terminée)*
 
-À faire **en premier**, avant tout accès depuis Internet (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md)) :
+Fait **en premier**, avant tout accès depuis Internet (voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md)) :
 
 - [x] **Sauvegardes** : quotidienne automatique, avant chaque opération risquée, à la demande, archive téléchargeable chiffrable, restauration, alerte en cas d'échec.
 - [x] **Comptes et connexion** : compte propriétaire au premier lancement, mots de passe protégés, double authentification avec codes de secours, sessions, protection contre les essais de mots de passe, en-têtes de sécurité, journal d'activité.
@@ -46,10 +46,10 @@ Puis :
 - [x] **Titres des sources standardisés** (« Acte de naissance - DUPONT Jean Pierre »), tenus à jour automatiquement, ancien titre conservé, titre libre possible.
 - [x] **Images des actes** rattachées aux sources, rangées et nommées automatiquement (voir [nommage-des-medias.md](nommage-des-medias.md)), visionneuse avec la transcription à côté.
 - [x] **Recherches et corrections** : tableaux triables et filtrables, statut modifiable dans le tableau, création automatique des recherches pour les actes non sourcés.
-- [x] **Arbre navigable** en cartes : ancêtres sur 1 à 15 générations (cartes de plus en plus petites, tout à l'écran), ouverture et retour sur l'individu principal, affichage en **éventail** (lignées en couleur, numéro Sosa, 180° à 360°), frères et sœurs, conjoints et enfants, mariage sous chaque couple ; clic pour centrer, double-clic pour ouvrir la fiche ; glisser et zoomer à la souris comme au doigt ; cases « + » pour ajouter les parents inconnus.
+- [x] **Arbre navigable** en cartes : ancêtres sur 1 à 15 générations (cartes de plus en plus petites, tout à l'écran), ouverture et retour sur l'individu principal, affichage en **éventail** (lignées en couleur, numéro Sosa, 180° à 360°), frères et sœurs, conjoints et enfants, mariage sous chaque couple ; clic pour voir la fiche à côté, double-clic pour l'ouvrir en grand, centrage automatique au choix ; glisser et zoomer à la souris comme au doigt ; cases « + » pour ajouter les parents inconnus.
 - [x] **Tableau de bord** : tuiles de synthèse, naissances et décès par période, ascendants et actes sourcés par génération, âge à la première union, noms, prénoms, professions, communes, recherches par département, anniversaires et éphéméride ; choix de l'individu principal.
 - [x] **Médiathèque** : toutes les images (actes et portraits) en vignettes, filtre, recherche, visionneuse ; images jointes dès la saisie d'un acte.
-- [x] **Arbre, suite** : tous les conjoints de la personne et les autres unions des ancêtres, sigles réglables (émojis acceptés), fiche ouverte à côté de l'arbre au clic, modification plein écran au double-clic.
+- [x] **Arbre, suite** : tous les conjoints de la personne et les autres unions des ancêtres, sigles réglables (émojis acceptés), fiche ouverte à côté de l'arbre au clic, modification en plein écran au double-clic.
 - [x] **Navigation** : menus Suivi et Outils, boutons Précédent et Suivant ; étiquettes en un clic (dont Mort pour la France), cadre des recherches dans la fiche, pastille « fiche terminée » dans la liste.
 - [x] **Médias, suite** : rattachement d'un dossier existant à partir des noms de fichiers (département, cote, vue, type d'acte, nom et prénoms) ; proposition vérifiée avant tout envoi, source créée au besoin.
 - [x] **Vues de l'arbre** : sablier, descendants sur 10 générations, lien de parenté nommé entre deux personnes (degré civil, schéma de l'ancêtre commun, lien par alliance), frise chronologique.
@@ -88,4 +88,19 @@ Puis :
 - [x] **Récits enregistrés** : retouches gardées, plusieurs récits, passages à revoir quand l'arbre a changé. Voir [saisie.md](saisie.md#garder-un-récit-et-le-reprendre).
 - [x] **Actes notariés et successions** détaillés : personnes, parts, biens et valeurs, à la main ou proposés par l'IA. Voir [saisie.md](saisie.md#les-actes-notariés-et-les-successions).
 - [x] **Messages de la famille** : « Je sais quelque chose » depuis un lien de partage, gardé ou refusé par le propriétaire. Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md#partage-avec-la-famille).
+- [x] **Journal des dépouillements et feuille de route** : ce qui a été cherché, où et pour quelles années ; les recherches regroupées par dépôt pour préparer une visite. Voir [saisie.md](saisie.md#la-feuille-de-route).
+- [x] **Conclusions des cas difficiles et entourage** : preuves pour et contre, degré de certitude ; personnes qui reviennent dans les actes d'une famille. Voir [saisie.md](saisie.md#les-conclusions-des-cas-difficiles).
+- [x] **Affichage complet de l'arbre** : tous les individus à la fois, et le chemin qui relie deux personnes. Voir [saisie.md](saisie.md#laffichage-complet).
+- [x] **Ménage** : naissances et décès en double à réunir, et autres restes à nettoyer. Voir [saisie.md](saisie.md#le-ménage).
+- [x] **Guide de l'IA** : consignes lues par sujet, au moment utile, pour dépenser moins de jetons. Voir [ia-mcp.md](ia-mcp.md).
+- [x] **Journal des recherches de l'IA** : elle note ce qu'elle a cherché, et ne recommence que s'il y a du nouveau.
+- [x] **Recensements, suite** : menu à part, foyers sur plusieurs pages, arbre du foyer, vérification à la chaîne, tuile et tableau par année sur l'accueil. Voir [saisie.md](saisie.md#vérifier-les-foyers-lus-par-lia).
+- [x] **Visionneuse, suite** : passer d'une image à l'autre en glissant ou par les flèches, vignettes des pages.
+- [x] **Récit enrichi et grandes inventions** : recensements, actes notariés, presse et témoins racontés ; inventions dans la chronologie.
+- [x] **Mode clair ou sombre** au choix, par appareil.
+- [x] **Espace disque et sauvegardes** : jauge et alertes, sauvegardes verrouillées, sauvegarde complète ou légère, rappel de téléchargement. Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
+- [x] **Installation plus sûre et plus simple** : code d'installation, adresse https confirmée d'un clic. Voir [installation.md](installation.md).
+- [x] **Documents d'une personne** : tous ses actes avec image, à la suite. Voir [saisie.md](saisie.md#voir-tous-les-documents-dune-personne).
+- [x] **Images d'un lieu** : cadastre, carte ancienne, carte postale… Voir [saisie.md](saisie.md#les-images-dun-lieu).
+- [x] **Corrections closes par l'IA** après vérification, sans toucher à la fiche, et annulables. Voir [ia-mcp.md](ia-mcp.md#les-recherches-et-corrections-que-claude-propose).
 - [ ] Articles de presse en PDF (numéro entier) : ouvrir la bonne page et en tirer l'article.

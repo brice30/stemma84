@@ -2,7 +2,7 @@
 #  - the left-hand port (8484) if it is already used on your machine;
 #  - the left-hand path of the volume, where the database and media will live.
 # Put your reverse proxy (HTTPS, domain name) in front of this port.
-# Details: docs/installation.md
+# Details: docs/installation-linux-portainer.md
 services:
   stemma84:
     # Image built and published by GitHub at each new version.

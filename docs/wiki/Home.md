@@ -8,8 +8,9 @@
 
 | Vous voulez… | Page |
 |---|---|
-| essayer sur un PC Windows, sans serveur | [L'application Windows](Application-Windows) |
-| installer sur un NAS Synology ou un serveur | [Installer le serveur](Installation) |
+| essayer sur un PC Windows, sans serveur | [Installer sur Windows](Installer-sur-Windows) |
+| installer sur un NAS Synology | [Installer sur un NAS Synology](Installer-sur-Synology) |
+| installer sur un serveur Linux ou Proxmox | [Installer sur Linux avec Portainer](Installer-sur-Linux) |
 | reprendre votre arbre de Heredis, Geneatique, Gramps… | [Premiers pas](Premiers-pas) |
 | comprendre un écran | le menu de cette page, un sujet par écran |
 | une réponse rapide | [Questions fréquentes](Questions-fréquentes) |

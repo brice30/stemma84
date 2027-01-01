@@ -84,8 +84,9 @@ Free, open-source software that runs at home: every record is sourced, transcrib
 
 | On | How |
 |---|---|
-| **A Windows PC** | Download `Stemma84-Setup-….exe` from the [releases page](https://github.com/brice30/stemma84/releases/latest). Works without the Internet, on its own or linked to your server. [Details](docs/en/windows-app.md) |
-| **A Synology NAS, Proxmox, a server** | Docker, with the repository's [docker-compose.yml](docker-compose.yml). [Step by step](docs/en/installation.md) |
+| **A Windows PC** | Download `Stemma84-Setup-….exe` from the [releases page](https://github.com/brice30/stemma84/releases/latest). Works without the Internet, on its own or linked to your server. [Step by step](docs/en/installation-windows.md) |
+| **A Synology NAS** | All with the mouse, in Container Manager. [Step by step](docs/en/installation-synology.md) |
+| **A Linux server, Proxmox, a rented server** | With Portainer, or the repository's [docker-compose.yml](docker-compose.yml). [Step by step](docs/en/installation-linux-portainer.md) |
 
 Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and follow [Getting started](https://github.com/brice30/stemma84/wiki/Getting-started).
 
@@ -95,7 +96,7 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 <summary><strong>The full list of features</strong></summary>
 
 - **GEDCOM import and export**, 5.5.1 and 7.0 ([details](docs/en/gedcom.md)), keeping the tags specific to Heredis and other programs, with or without the images.
-- **Person's record** showing at a glance whether birth or baptism, marriage and death are entered and sourced.
+- **Person's record** showing at a glance whether birth or baptism, marriage and death are entered and sourced; the **Documents** button opens all their records with an image, one after the other.
 - **Merging duplicates**, detail by detail, with two confirmations; it can be undone from the history.
 - **Browsable tree**: ancestors, descendants, hourglass, fan, compact tree, whole tree, named relationships, highlighted path between two people; relatives can be added from the chart. It can be **printed** from A4 to A0, on one sheet or by branch.
 - **Related couples and twins**: common ancestors, civil and canonical degrees, consanguinity, pedigree collapse, crossings between branches, multiple births.
@@ -105,22 +106,23 @@ Already have a tree in Heredis, Geneatique or Gramps? Export it as GEDCOM and fo
 - **Sources of every kind** (civil registration, parish registers, military, notarial, censuses, press…) with call number, view, permalink, images and transcription. The call number and view are suggested from the permalink.
 - **People named in a record** (witnesses, godparents, informants…) linked to their own page, with suggestions from the transcription.
 - **Media renamed and filed automatically** after what they show ([details](docs/en/media-naming.md)).
-- **Places and map**: places index, French towns catalogue and countries to download, OpenStreetMap and IGN, old maps.
+- **Places and map**: places index, French towns catalogue and countries to download, OpenStreetMap and IGN, old maps; each place keeps its images (old land registry map, postcard, photo).
 - **French Republican calendar**, age written in the record, estimated birth, formatted notes.
 - **Entry from the record**: a single page beside the image, duplicates avoided, a list to approve before saving, undone as a whole.
-- **Censuses by household**: one line per person, arrivals and departures since the previous census, no family link without your agreement; a menu gathers them and shows those still to be entered.
+- **Censuses by household**: one line per person, arrivals and departures since the previous census, no family link without your agreement; a menu gathers them and shows those still to be entered. Households read by the AI are checked one after the other, answering only the real questions.
+- **Newspaper articles** and **military registers**: dedicated forms; people named in an article are linked to it, and Claude can read both and propose what they teach.
 - **Notarial deeds and estates**: notary, heirs and their share, assets and their value in livres or francs, children the deed does not name.
 - **Conclusions on hard cases** (evidence for and against, degree of certainty, carried into the story) and **associates**: recurring witnesses and neighbours, as leads.
 - **Archive log** and **visit plan**: what has already been read at the archives, and the research to do sorted by repository, town and register, to print or take along on a tablet.
-- **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board.
-- **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change after a before / after preview ([details](docs/en/ai-mcp.md)).
+- **Dashboard** and statistics, adjustable **consistency checks**, **research** and **corrections** as a table or a board. Claude can check the corrections and close the settled ones; this can be undone.
+- **MCP server** to work on the tree with an AI (Claude): it reads the tree and the record images, and proposes; you accept or reject each change to the tree after a before / after preview. By itself, Claude only writes its search log, closes corrections and drops images into the import folder ([details](docs/en/ai-mcp.md)).
 - **Getting the most from the AI**: “hello stemma84” gives a guide to find more while spending fewer tokens (conversations, models, requests to copy, where to start).
 - **Family story**: part of the tree told in sentences (censuses, notarial deeds and press included), with its sources, photos and indexes, to print or save as a PDF; your changes are kept, and you are told when the tree has changed since.
 - **Several trees** on the same server or PC, completely separate: people, images, accounts, shares and backups.
 - **Access limited to one branch**: a relative completes or views their part of the tree, the rest is invisible to them and off limits.
 - **"I know something"**: relatives write to you from a share link; you keep or refuse.
 - **Read-only sharing** with the family: living people and private data are hidden unless you decide otherwise.
-- Automatic **backups**, accounts, two-factor authentication.
+- Automatic **backups**, full or light (images not copied), which can be locked, with a warning when the disk fills up; accounts, two-factor authentication.
 - **Windows application**, usable on a PC without the Internet, on its own or linked to your server, with a copy that takes over when there is no connection.
 - **Interface in French and English**, with help on each screen.
 
@@ -132,8 +134,8 @@ For everyday use, the [**wiki**](https://github.com/brice30/stemma84/wiki/Englis
 
 | Document | Content |
 |---|---|
-| [installation.md](docs/en/installation.md) | Installing and configuring the server |
-| [windows-app.md](docs/en/windows-app.md) | Installing and using the Windows application |
+| [installation.md](docs/en/installation.md) | Choosing where to install, then what applies to every server: access from outside, settings, lost password. Step by step: [Windows](docs/en/installation-windows.md), [Synology](docs/en/installation-synology.md), [Linux with Portainer](docs/en/installation-linux-portainer.md) |
+| [windows-app.md](docs/en/windows-app.md) | Using the Windows application, on its own or linked to a server |
 | [data-entry.md](docs/en/data-entry.md) | The complete guide: people, events, sources and images, research, places |
 | [ai-mcp.md](docs/en/ai-mcp.md) | Working with Claude: connecting it, what it reads, its proposals |
 | [backups-and-security.md](docs/en/backups-and-security.md) | Backups, accounts, sharing, protecting the server |

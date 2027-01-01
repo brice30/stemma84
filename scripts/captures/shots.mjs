@@ -64,7 +64,7 @@ export const SHOTS = [
   { name: "feuille-de-route", group: FOLLOW, view: at("nav.roadmap") },
   { name: "journal", group: FOLLOW, view: at("nav.searchLog") },
   { name: "journal-ia", group: FOLLOW, view: at("nav.searchLog"), act: ({ page, sleep }) => press(page, "[role=tab]:nth-child(2)").then(() => sleep(500)) },
-  { name: "corrections", group: FOLLOW, view: at("nav.corrections") },
+  { name: "corrections", size: [1280, 960], group: FOLLOW, view: at("nav.corrections") },
   { name: "propositions", group: FOLLOW, view: at("nav.proposals"), size: [1280, 900] },
   { name: "messages", group: FOLLOW, view: at("nav.contributions") },
   { name: "historique", group: FOLLOW, view: at("nav.revisions") },

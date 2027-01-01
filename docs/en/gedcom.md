@@ -27,6 +27,9 @@ For instructions: [data-entry.md](data-entry.md#exporting-as-gedcom).
 - "This event did not happen" (`NO`), the **cropping** of a photo (`CROP`), translations (`TRAN`) and external identifiers (`EXID`) are not shown in Stemma84. They are kept and written back on export.
 - Blocks of an unknown type, specific to another program, are reported and ignored.
 - JPEG, PNG and WebP images can be portraits; records also accept PDF, TIFF and BMP. Sound and video are not taken over.
+- On export, **conclusions**, the details of **notarial deeds** and **census households** where a person has no record become notes. When read back, they stay notes.
+- Negative or unknown **evidence** of a citation is not written: it comes back as "unknown".
+- **Not exported**: corrections, finished research, the archive log, local history events, surname variants, saved stories and the annotations drawn on images. To keep everything, make a backup.
 
 ## How it is done
 
@@ -42,7 +45,7 @@ Other programs ignore these tags; Stemma84 reads them back.
 
 ### _STEMMA
 
-What GEDCOM does not provide for: tags of the record, record finished, Sosa number; type, view, record number, page, column and kind of a source; type of an event GEDCOM does not have (military service, written as a free event). In 7.0, the tags it contains also start with an underscore (`_KIND`).
+What GEDCOM does not provide for: labels of the record, record finished, Sosa number; type, view, record number, nature and classification of a source, page, column and kind of a newspaper article; mark of research to do (`TASK`), to tell it from a note; type of an event GEDCOM does not have (military service, written as a free event). In 7.0, the tags it contains also start with an underscore (`_KIND`).
 
 ### _LOC
 
@@ -50,7 +53,7 @@ Record of a place that has images (land registry map, postcard…): its name, it
 
 ### _RECH
 
-Research to do or in progress, and research notes (as in Heredis).
+Research notes (as in Heredis), and research to do or in progress, marked `_STEMMA TASK`.
 
 ### _FNA
 
@@ -66,7 +69,7 @@ Parentage GEDCOM does not provide for: unknown or legitimised (as in Heredis).
 
 ### _ETI
 
-Free tag of a person or an event (as in Heredis).
+Free label of a person or an event (as in Heredis).
 
 ### _SUBMAP
 

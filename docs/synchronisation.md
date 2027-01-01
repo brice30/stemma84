@@ -21,13 +21,15 @@ Le même formulaire existe en mode **Seul sur ce PC**, dans Réglages → Synchr
 3. Dans l'**application Windows**, on ouvre Réglages → Synchronisation → **Relier avec une clé**, on colle l'adresse du serveur et la clé, puis on clique sur **Relier et copier l'arbre**.
 4. Le portable fait d'abord une sauvegarde de son propre arbre. Il le remplace ensuite par celui du serveur, puis télécharge toutes les images en vérifiant l'empreinte de chacune.
 
-La clé ne permet que la synchronisation : elle ouvre la copie de l'arbre, l'échange des modifications et le téléchargement des images. Elle ne donne accès ni aux comptes, ni aux sauvegardes, ni aux réglages. Le serveur la refuse sur toute autre adresse (`sync_key_only`). Elle agit au nom du compte qui l'a créée, qui doit avoir le droit de modifier l'arbre. **Retirer** le portable dans la liste annule la clé aussitôt.
+La clé ne permet que la synchronisation : elle ouvre la copie de l'arbre, l'échange des modifications et des images. Elle ne donne accès ni aux comptes, ni aux sauvegardes, ni aux réglages. Le serveur la refuse sur toute adresse qui ne sert pas à l'échange (`sync_key_only`). Seul le propriétaire peut créer une clé, et elle agit en son nom. **Retirer** le portable dans la liste annule la clé aussitôt.
 
 **Plusieurs arbres** : chacun se relie à part, avec sa clé. L'adresse à coller est celle affichée avec la clé, par exemple `https://genealogie.example.org/arbres/cousins`. Sur le portable, créez d'abord un arbre vide dans **Réglages → Arbres**, ouvrez-le, puis reliez-le : l'arbre ouvert est celui qui est remplacé.
 
 ## Synchroniser
 
-Le bouton **Synchroniser** se trouve dans Réglages → Synchronisation et dans la barre de gauche de l'application, avec le nombre de modifications à envoyer. Il fait, dans l'ordre :
+En mode **relié**, l'échange se fait tout seul : au plus une fois par minute quand l'application travaille sur le serveur, puis une dernière fois quand on la quitte. Si le serveur ne répond plus, l'application propose de continuer sur la copie de ce PC ; quand il répond de nouveau, elle propose d'envoyer les modifications et de reprendre sur le serveur.
+
+Le bouton **Synchroniser**, dans Réglages → Synchronisation, lance l'échange à la main. Le même nom, dans la barre de gauche de l'application, ouvre cet écran et montre le nombre de modifications à envoyer. Un échange fait, dans l'ordre :
 
 1. **Envoi.** Le portable envoie ses modifications depuis le dernier échange (`POST /api/sync/push`), lues dans son journal `change_log`. Chaque champ modifié part avec sa version.
 2. **Images du portable.** Le serveur répond avec la liste des images qui lui manquent, même celles d'un échange précédent coupé en route. Le portable les envoie (`POST /api/sync/media/:id`), et le serveur vérifie l'empreinte de chacune.
@@ -64,12 +66,12 @@ Certaines opérations remplacent l'arbre entier sans passer par le journal :
 - l'**import d'un fichier GEDCOM** ;
 - du côté du portable, une restauration faite dans l'application.
 
-Chacune change l'**époque** de l'arbre, un identifiant rangé dans `sync_meta`. Si l'époque du serveur a changé, le serveur refuse l'échange (`409 epoch_changed`). Le portable propose alors **Recopier l'arbre du serveur**. Les modifications pas encore envoyées seraient perdues ; une sauvegarde du portable est donc faite avant.
+Chacune change l'**époque** de l'arbre, un identifiant rangé dans `sync_meta`. Si l'époque du serveur a changé, le serveur refuse l'échange (`409 epoch_changed`). Le portable propose alors **Recopier l'arbre du serveur**. En mode relié, il le recopie de lui-même s'il n'a aucune modification à envoyer ; sinon, il vous demande. Les modifications pas encore envoyées seraient perdues ; une sauvegarde du portable est donc faite avant.
 
 ## Ce qui est synchronisé
 
-- **Synchronisé :** personnes, noms, couples et enfants, événements et participants, lieux, dépôts, sources, citations, notes, images et leurs liens, recherches, corrections, dictionnaires, variantes des noms, faits d'histoire locale, récits enregistrés, actes notariés détaillés, balises GEDCOM conservées. Les préférences de l'arbre suivent aussi, du serveur vers le portable.
-- **Non synchronisé :** les comptes, les jetons d'accès, les liens de partage, les messages de la famille, les sauvegardes et le journal d'activité. Chaque appareil garde les siens. Sur le portable, on se connecte avec le compte local créé au premier lancement ou, en mode relié, avec celui du serveur.
+- **Synchronisé :** personnes, noms, couples et enfants, événements et participants, lieux, dépôts, sources, citations, notes, images et leurs liens, recherches, corrections, dictionnaires, variantes des noms, faits d'histoire locale, récits enregistrés, actes notariés détaillés, recensements saisis par foyer, conclusions, jumeaux et triplés, journal des dépouillements, balises GEDCOM conservées. Les préférences de l'arbre suivent aussi, du serveur vers le portable.
+- **Non synchronisé :** les comptes, les jetons d'accès, les liens de partage, les messages de la famille, les propositions de l'IA et le journal de ses recherches, les sauvegardes, l'historique des modifications et le journal d'activité. Chaque appareil garde les siens. Sur le portable, on se connecte avec le compte local créé au premier lancement ou, en mode relié, avec celui du serveur.
 
 ## Tables
 
@@ -89,9 +91,11 @@ Toutes ces adresses commencent par `/api/sync` sur le serveur. L'application Win
 | `GET /snapshot` | Copie complète de l'arbre (première copie, recopie). |
 | `GET /changes?since=&epoch=` | Modifications du serveur depuis une position. |
 | `POST /push` | Modifications du portable ; réponse : conflits, images manquantes. |
-| `GET` / `POST /media/:id` | Une image, en base64, avec son empreinte. |
+| `POST /media/:id` | Une image du portable, en base64, avec son empreinte (30 Mo au plus). |
 | `GET` / `POST /devices`, `DELETE /devices/:id` | Portables (propriétaire, pas avec une clé). |
-| `GET /conflicts`, `POST /conflicts/:id/restore` ou `/keep` | Conflits. |
+| `GET /conflicts`, `POST /conflicts/:id/restore` ou `/keep` | Conflits (propriétaire et éditeurs, pas avec une clé). |
+
+La clé ouvre aussi deux adresses hors de `/api/sync` : `GET /api/media/:id/file`, pour télécharger une image, et `GET /api/auth/status`.
 
 Le code est dans `apps/server/src/sync/` :
 - `hub.ts` : le côté serveur ;

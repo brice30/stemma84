@@ -6,8 +6,8 @@ From installation to a usable tree, in order.
 
 ## 1. Install
 
-- **On a Windows PC**: [The Windows application](The-Windows-application). It is the easiest way to try, and everything works without the Internet, except the base maps and the AI.
-- **On a NAS or a server**: [Installing the server](Installing-the-server). The tree can then be reached from a computer, a tablet or a phone.
+- **On a Windows PC**: [Installing on Windows](Installing-on-Windows). It is the easiest way to try, and everything works without the Internet, except the base maps and the AI.
+- **On a Synology NAS**: [Installing on a Synology NAS](Installing-on-Synology). **On a Linux server**: [Installing on Linux with Portainer](Installing-on-Linux). The tree can then be reached from a computer, a tablet or a phone.
 
 You can start on the PC and [link it to a server](Syncing-a-laptop) later. Careful: the server's tree then replaces the PC's.
 
@@ -24,7 +24,7 @@ When first opened, Stemma84 asks for a username and a password. There is no defa
 
 ## 4. Choose the main person
 
-This is the person whose ancestors are counted, usually you. On the **Home** screen, in the **Ancestors** tile, choose the main person. The Sosa (Ahnentafel) numbers, the generations and the dashboard depend on it.
+This is the person whose ancestors are counted, usually you. On the **Home** screen, in the **Ancestors** tile, click **Choose the main person…**. The Sosa (Ahnentafel) numbers, the generations and the dashboard depend on it.
 
 ![The main person's ancestors, as a fan](../images/en/arbre-eventail.webp)
 

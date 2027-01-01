@@ -18,6 +18,12 @@ export const RULES = {
   · recherche (create_research) : ce que l'utilisateur doit chercher aux archives à partir de l'existant : un acte manquant (naissance, mariage, décès…), un enfant ou un parent nommé dans un acte transcrit mais absent de l'arbre ;
   · correction (create_correction) : une source sans image de l'acte, un lien manquant (source rattachée à personne, acte qui nomme une personne de l'arbre sans lui être lié), une faute de saisie (nom, date, lieu différents de l'acte), une incohérence de check_data.
   Regardez d'abord list_research, list_corrections et list_proposals pour ne rien proposer deux fois.
+- Clore une correction (close_corrections, sans accord à attendre ; list_corrections avec status todo donne celles à traiter) :
+  · corrigée : seulement après avoir relu la fiche ou l'acte et constaté que le changement est appliqué ;
+  · sans suite : seulement si une vérification montre qu'il n'y a rien à changer (la fiche était juste, la correction fait double emploi), ou si l'utilisateur l'a décidé. Jamais parce qu'un acte est introuvable ou que la recherche est longue ;
+  · laissez-la ouverte si une proposition liée est en attente (list_proposals, status pending), s'il reste une partie à faire ou s'il y a un doute, et dites-le à l'utilisateur ;
+  · la note dit ce que vous avez vérifié, avec la cote ou la fiche. Clore ne corrige rien : un changement dans l'arbre passe par propose_change ;
+  · close par erreur : reopen_corrections, avec la raison. Si l'outil manque (jeton en lecture seule), dites-le une fois à l'utilisateur.
 - Votre journal de recherches, pour ne pas refaire les mêmes :
   · avant : list_ai_searches avec personId (get_person en donne déjà un aperçu, aiSearches). Même acte, même endroit, mêmes mots et news.total à 0 : ne recommencez pas ; dites à l'utilisateur quand vous l'aviez fait et ce que cela avait donné ;
   · du nouveau (news) : recommencez seulement si cela change la recherche (une date resserrée, une autre commune, une orthographe, un conjoint ou un parent connu), en commençant par ce qui a changé, et dites pourquoi dans whyAgain ;

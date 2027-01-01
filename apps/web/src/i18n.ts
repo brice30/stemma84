@@ -174,7 +174,7 @@ const fr = {
   "entourage.inActsOf": "dans {count} actes du foyer de",
   "entourage.linked": "Déjà liés dans l'arbre",
   "entourage.caution": "Des pistes à vérifier dans les actes : revenir souvent ou habiter au même endroit ne prouve aucune parenté.",
-  "entourage.empty": "Rien ne revient pour l'instant. Les témoins doivent être reliés aux actes, et les adresses saisies dans le détail du lieu.",
+  "entourage.empty": "Rien ne revient pour l'instant. Les témoins doivent être reliés aux actes, et les adresses saisies dans la subdivision du lieu.",
   "entourage.onRecord": "Entourage récurrent ({count})",
   "duplicate.left.conclusions": "{count} conclusion(s) qui le citent",
   "error.question_required": "Écrivez la question.",
@@ -1120,14 +1120,14 @@ const fr = {
   "research.search": "Chercher (nom, commune, registre, notes…)",
   "research.generate": "Actualiser",
   "research.generateHint": "Relit la liste et propose de créer une recherche pour chaque acte qui n'a encore ni source ni recherche",
-  "research.how": "Une recherche, c'est un acte à trouver aux archives : la naissance, le mariage ou le décès d'une personne, avec où chercher (commune, registre, lien) et un statut (à faire, en cours, trouvé, introuvable). On les crée à la main (+ Nouvelle recherche), ou d'un coup avec Actualiser : Stemma84 propose alors une recherche « à faire » pour chaque acte de l'arbre qui n'a ni source ni recherche. Les recherches ne sont jamais supprimées toutes seules : quand vous trouvez l'acte, citez la source sur l'événement et passez la recherche à « trouvé ». Elles apparaissent aussi dans le cadre orange de la fiche de la personne et dans sa pastille.",
+  "research.how": "Une recherche, c'est un acte à trouver aux archives : la naissance, le mariage ou le décès d'une personne, avec où chercher (commune, registre, lien) et un statut (à faire, en cours, trouvé, introuvable). On les crée à la main (+ Nouvelle recherche), ou d'un coup avec Actualiser : Stemma84 propose alors une recherche « à faire » pour chaque acte de l'arbre qui n'a ni source ni recherche. Les recherches ne sont jamais supprimées toutes seules : quand vous trouvez l'acte, citez la source sur l'événement et la recherche passe seule à « Trouvé » (vous pouvez aussi changer le statut à la main). Elles apparaissent aussi dans le cadre orange de la fiche de la personne et dans sa pastille.",
   "common.howItWorks": "Comment ça marche ?",
   "corrections.checksHint": "Recherche automatiquement les doublons et incohérences de l'arbre",
-  "corrections.how": "Une correction, c'est une erreur ou un doute que vous notez pour y revenir : une date contradictoire entre deux actes, un lien de parenté à vérifier, une orthographe à confirmer. Vous la créez à la main (+ Nouvelle correction), ou depuis le Contrôle des données (menu Outils) : Stemma84 y relit tout l'arbre à chaque ouverture et explique chaque incohérence ; le bouton « Noter dans les corrections » la copie ici. Une fois corrigée, passez-la à « trouvé ». Les corrections ouvertes comptent dans la pastille de la fiche.",
+  "corrections.how": "Une correction, c'est une erreur ou un doute que vous notez pour y revenir : une date contradictoire entre deux actes, un lien de parenté à vérifier, une orthographe à confirmer. Vous la créez à la main (+ Nouvelle correction), ou depuis le Contrôle des données (menu Outils) : Stemma84 y relit tout l'arbre à chaque ouverture et explique chaque incohérence ; le bouton « Noter dans les corrections » la copie ici. Une fois corrigée, passez-la à « Corrigée ». Les corrections ouvertes comptent dans la pastille de la fiche.",
   "research.generateConfirm": "Créer {count} recherche(s) « à faire », une pour chaque acte (naissance, baptême, mariage, décès…) qui n'a ni source ni recherche, et dont les recherches ne sont pas marquées terminées ?",
   "research.generateNone": "Tous les actes ont déjà une source ou une recherche : rien à créer.",
   "research.generated": "{count} recherche(s) créée(s).",
-  "research.empty": "Aucune recherche pour l'instant. « Nouvelle recherche » en ajoute une ; « Créer les recherches des actes sans source » les prépare toutes d'un coup.",
+  "research.empty": "Aucune recherche pour l'instant. « Nouvelle recherche » en ajoute une ; « Actualiser » prépare celles des actes sans source, toutes d'un coup.",
   "research.noneShown": "Aucune ligne ne correspond aux filtres.",
   "research.allEvents": "Tous les actes",
   "research.allDepartments": "Tous les départements",
@@ -1146,6 +1146,9 @@ const fr = {
   "history.kind.proposal": "Proposition de l'IA",
   "history.kind.undo": "Annulation",
   "history.kind.sync": "Synchronisation",
+  "history.kind.ai": "IA",
+  "history.close_corrections": "{count} correction(s) close(s) : {names}",
+  "history.reopen_corrections": "{count} correction(s) remise(s) à faire : {names}",
   "history.unknownUser": "inconnu",
   "history.records": "{count} fiche(s)",
   "history.andMore": "et {count} autre(s)",
@@ -1339,6 +1342,14 @@ const fr = {
   "corrections.status.in_progress": "En cours",
   "corrections.status.found": "Corrigée",
   "corrections.status.not_found": "Sans suite",
+  "corrections.note": "Note",
+  "corrections.noteHint": "ce qui a été vérifié, ou pourquoi c'est sans suite",
+  "corrections.by.found": "Corrigée par {who} le {date}",
+  "corrections.by.not_found": "Sans suite, par {who} le {date}",
+  "corrections.by.todo": "Remise à faire par {who} le {date}",
+  "corrections.byAi": "l'IA",
+  "corrections.undoAi": "Annuler",
+  "corrections.undoAiHint": "Rendre à cette correction le statut, la note et la vérification d'avant",
   "error.problem_required": "Décrivez le problème.",
   "edit.save": "Enregistrer",
   "edit.cancel": "Annuler",
@@ -3325,7 +3336,7 @@ const fr = {
   "aiGuide.model": "modèle {model}",
   "aiGuide.count": "{what} : {count}",
   "tokens.title": "Jetons d'accès : application Claude sur ordinateur",
-  "tokens.hint": "Un jeton permet à un assistant comme Claude de travailler sur votre arbre en votre nom, sans votre mot de passe, par le serveur MCP de Stemma84. Il ne modifie jamais rien directement et n'atteint que l'arbre (ni les comptes, ni les sauvegardes, ni les réglages de sécurité). Créez un jeton par appareil ou par usage, et retirez-le quand il ne sert plus.",
+  "tokens.hint": "Un jeton permet à un assistant comme Claude de travailler sur votre arbre en votre nom, sans votre mot de passe, par le serveur MCP de Stemma84. Il ne modifie jamais une fiche directement : avec « lecture et propositions », il propose ; il ne fait seul que tenir son journal de recherches et changer le statut des corrections, ce qui s'annule. Il n'atteint que l'arbre (ni les comptes, ni les sauvegardes, ni les réglages de sécurité). Créez un jeton par appareil ou par usage, et retirez-le quand il ne sert plus.",
   "tokens.name": "Nom du jeton",
   "tokens.nameExample": "Claude sur le PC du bureau",
   "tokens.created": "Créé le",
@@ -3341,7 +3352,7 @@ const fr = {
   "oauth.siteBefore": "Après votre réponse, vous serez renvoyé vers",
   "oauth.siteAfter": "N'acceptez que si vous venez de lancer la connexion depuis ce site.",
   "oauth.scope": "Ce que l'assistant pourra faire",
-  "oauth.privacy": "Ce que l'assistant lit, personnes vivantes comprises, est envoyé à son éditeur. Il n'atteint ni les comptes, ni les sauvegardes, ni les réglages, et ne modifie jamais rien directement. Vous pourrez retirer cet accès à tout moment dans Réglages → Accès de l'IA.",
+  "oauth.privacy": "Ce que l'assistant lit, personnes vivantes comprises, est envoyé à son éditeur. Il n'atteint ni les comptes, ni les sauvegardes, ni les réglages, et ne modifie jamais une fiche directement ; il peut seulement changer le statut des corrections, ce qui s'annule. Vous pourrez retirer cet accès à tout moment dans Réglages → Accès de l'IA.",
   "oauth.allow": "Autoriser",
   "oauth.deny": "Refuser",
   "oauth.leaving": "Retour vers {host}…",
@@ -3800,6 +3811,12 @@ export function errorText(error: unknown): string {
 }
 
 /** "17/12/2026 à 03:00" ; "17/12/2026 at 03:00" */
+/** Un jour « 2027-01-31 », écrit en toutes lettres ; un autre texte reste tel quel. */
+export function dayText(text: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  return day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])).toLocaleDateString(localeTag(), { day: "numeric", month: "long", year: "numeric" }) : text;
+}
+
 export function formatDateTime(iso: string | null): string {
   if (!iso) return t("common.never");
   const d = new Date(iso);

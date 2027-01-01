@@ -21,13 +21,15 @@ The same form exists in **On this PC only** mode, in Settings → Synchronisatio
 3. In the **Windows application**, open Settings → Synchronisation → **Link with a key**, paste the server's address and the key, then click **Link and copy the tree**.
 4. The laptop first backs up its own tree. It then replaces it with the server's, and downloads all the images, checking the fingerprint of each one.
 
-The key only allows synchronisation: it gives access to the copy of the tree, the exchange of changes and the download of images. It gives access neither to accounts, nor to backups, nor to settings. The server refuses it at any other address (`sync_key_only`). It acts on behalf of the account that created it, which must be allowed to edit the tree. **Remove**, next to the laptop in the list, cancels the key at once.
+The key only allows synchronisation: it gives access to the copy of the tree, and the exchange of changes and images. It gives access neither to accounts, nor to backups, nor to settings. The server refuses it at any address not used for the exchange (`sync_key_only`). Only the owner can create a key, and it acts on their behalf. **Remove**, next to the laptop in the list, cancels the key at once.
 
 **Several trees**: each is linked separately, with its own key. The address to paste is the one shown with the key, for example `https://genealogy.example.org/arbres/cousins`. On the laptop, first create an empty tree in **Settings → Trees**, open it, then link it: the open tree is the one that is replaced.
 
 ## Synchronising
 
-The **Synchronise** button is in Settings → Synchronisation and in the application's left bar, with the number of changes to send. It does, in order:
+In **linked** mode, the exchange happens by itself: at most once a minute while the application works on the server, then one last time when you quit. If the server stops answering, the application offers to continue on this PC's copy; when it answers again, it offers to send the changes and go back to working on the server.
+
+The **Synchronise** button, in Settings → Synchronisation, starts the exchange by hand. The same name, in the application's left bar, opens this screen and shows the number of changes to send. An exchange does, in order:
 
 1. **Sending.** The laptop sends its changes since the last exchange (`POST /api/sync/push`), read from its `change_log`. Each changed field goes with its version.
 2. **Images from the laptop.** The server replies with the list of images it is missing, including those of an earlier exchange that was cut off. The laptop sends them (`POST /api/sync/media/:id`), and the server checks the fingerprint of each one.
@@ -64,12 +66,12 @@ Some operations replace the whole tree without going through the log:
 - **importing a GEDCOM file**;
 - on the laptop's side, a restore made in the application.
 
-Each one changes the tree's **epoch**, an identifier stored in `sync_meta`. If the server's epoch has changed, the server refuses the exchange (`409 epoch_changed`). The laptop then offers to **Copy the server's tree again**. Changes not sent yet would be lost, so the laptop is backed up first.
+Each one changes the tree's **epoch**, an identifier stored in `sync_meta`. If the server's epoch has changed, the server refuses the exchange (`409 epoch_changed`). The laptop then offers to **Copy the server's tree again**. In linked mode, it copies it by itself if it has no changes to send; otherwise, it asks you. Changes not sent yet would be lost, so the laptop is backed up first.
 
 ## What is synchronised
 
-- **Synchronised:** people, names, couples and children, events and participants, places, repositories, sources, citations, notes, images and their links, research, corrections, dictionaries, surname variants, local history events, saved stories, detailed notarial deeds, preserved GEDCOM tags. The tree's preferences follow too, from the server to the laptop.
-- **Not synchronised:** accounts, access tokens, share links, family messages, backups and the activity log. Each device keeps its own. On the laptop, you sign in with the local account created at first launch or, in linked mode, with the server's.
+- **Synchronised:** people, names, couples and children, events and participants, places, repositories, sources, citations, notes, images and their links, research, corrections, dictionaries, surname variants, local history events, saved stories, detailed notarial deeds, censuses entered by household, conclusions, twins and triplets, the archive log, preserved GEDCOM tags. The tree's preferences follow too, from the server to the laptop.
+- **Not synchronised:** accounts, access tokens, share links, family messages, the AI's proposals and its search log, backups, the change history and the activity log. Each device keeps its own. On the laptop, you sign in with the local account created at first launch or, in linked mode, with the server's.
 
 ## Tables
 
@@ -89,9 +91,11 @@ All these addresses start with `/api/sync` on the server. The Windows applicatio
 | `GET /snapshot` | Full copy of the tree (first copy, new copy). |
 | `GET /changes?since=&epoch=` | Changes on the server since a position. |
 | `POST /push` | Changes from the laptop; reply: conflicts, missing images. |
-| `GET` / `POST /media/:id` | One image, in base64, with its fingerprint. |
+| `POST /media/:id` | One image from the laptop, in base64, with its fingerprint (30 MB at most). |
 | `GET` / `POST /devices`, `DELETE /devices/:id` | Laptops (owner, not with a key). |
-| `GET /conflicts`, `POST /conflicts/:id/restore` or `/keep` | Conflicts. |
+| `GET /conflicts`, `POST /conflicts/:id/restore` or `/keep` | Conflicts (owner and editors, not with a key). |
+
+The key also opens two addresses outside `/api/sync`: `GET /api/media/:id/file`, to download an image, and `GET /api/auth/status`.
 
 The code is in `apps/server/src/sync/`:
 - `hub.ts`: the server side;

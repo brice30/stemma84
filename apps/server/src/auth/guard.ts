@@ -58,7 +58,9 @@ const TOKEN_WRITES: Record<"read" | "propose", Set<string>> = {
   read: new Set(["POST /api/mcp"]),
   propose: new Set(["POST /api/mcp", "POST /api/proposals", "POST /api/media/import/upload",
     // Son propre journal, hors de l'arbre (routes/ai-searches.ts).
-    "POST /api/ai-searches"]),
+    "POST /api/ai-searches",
+    // Le statut des corrections, annulable (routes/research.ts).
+    "POST /api/corrections/close", "POST /api/corrections/reopen"]),
 };
 
 /**
@@ -241,7 +243,8 @@ export function registerGuard(
       return reply.code(403).send({ error: "sync_key_only" });
     }
     // Un jeton ne modifie rien : il parle au serveur MCP, et une portée « propose »
-    // peut en plus enregistrer des propositions, que l'utilisateur valide ensuite.
+    // peut en plus enregistrer des propositions, que l'utilisateur valide ensuite,
+    // tenir son journal de recherches et clore des corrections (TOKEN_WRITES).
     if (
       request.tokenScope &&
       unsafe &&

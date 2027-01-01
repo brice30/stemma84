@@ -8,11 +8,11 @@
 
 **Do I need a server?** No: [the Windows application](The-Windows-application) works on its own, without the Internet.
 
-**Can the Windows application use my server?** Yes: during installation, choose **Linked to my server**. The sign-in is the same as in the browser, and a copy takes over without the Internet. See [The Windows application](The-Windows-application).
+**Can the Windows application use my server?** Yes: during installation, choose **Linked to my Stemma84 server**. The sign-in is the same as in the browser, and a copy takes over without the Internet. See [The Windows application](The-Windows-application).
 
 **Windows shows "Windows protected your PC".** The installer is not signed. Check that it does come from the [releases page](https://github.com/brice30/stemma84/releases), then **More info** and **Run anyway**.
 
-**How do I update?** On a NAS or a server: [Updating](Installing-the-server#updating). On Windows: the application lets you know; run the installer of the new version, your data stays in place.
+**How do I update?** Your data stays in place in every case: [on a Synology](Installing-on-Synology#updating), [on Linux](Installing-on-Linux#updating), [on Windows](Installing-on-Windows#updating), where the application lets you know.
 
 **I lost my password.** See [Lost password](Installing-the-server#lost-password). The Windows application alone on a PC does not ask for one.
 
@@ -30,7 +30,7 @@
 
 **Can I have several trees?** Yes, completely separate: **Settings → Trees**. See [Several trees](Several-trees).
 
-**Is the AI mandatory?** No. Nothing goes to Anthropic until you connect Claude yourself. After that, Claude proposes and you decide. See [What goes to Anthropic](Working-with-Claude#what-goes-to-anthropic).
+**Is the AI mandatory?** No. Nothing goes to Anthropic until you connect Claude yourself. After that, Claude proposes and you decide: it never changes the tree without your agreement. See [What goes to Anthropic](Working-with-Claude#what-goes-to-anthropic).
 
 ## In the tree
 

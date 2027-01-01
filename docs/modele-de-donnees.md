@@ -18,8 +18,8 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 
 | Table | Contenu |
 |---|---|
-| `persons`, `person_names` | les individus et leurs noms (naissance, usage, surnom « dit ») |
-| `dictionary_entries` | dictionnaires de l'arbre : noms, prénoms (avec sexe par défaut), professions, titres ; variantes rattachées à une forme principale |
+| `persons`, `person_names` | les individus et leurs noms (naissance, usage, surnom « dit ») ; étiquettes, portrait, fiche terminée, fiche privée. Les professions sont des événements `OCCU` |
+| `dictionary_entries` | table prévue pour les dictionnaires, pas encore employée : ceux de Réglages → Dictionnaires sont calculés d'après les fiches, et les variantes des noms sont dans `surname_links` |
 | `notes` | les notes d'une personne ou d'un couple, plusieurs par fiche : générale ou de recherche |
 | `families`, `family_children` | les couples et leurs enfants, avec la nature du lien (naturel, adopté, légitimé…) |
 | `multiple_births` | les naissances multiples confirmées, écartées ou indiquées à la main ; celles que les dates montrent sont calculées, pas enregistrées |
@@ -27,9 +27,9 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 | `event_participants` | témoins, parrain, marraine, déclarant, officiant d'un événement, avec leur signature (balise GEDCOM ASSO) |
 | `places` | communes et paroisses : code postal, département, région, code INSEE, coordonnées, commune actuelle pour une commune disparue ; `keep_case` (respecter la saisie), `notes` et `notes_private` (migration 021), `merged_into_id` (variante d'un autre lieu : ancien nom, autre orthographe). Les subdivisions (adresse, hameau) ne sont pas une table : ce sont les `place_detail` des événements du lieu, avec `place_detail_latitude` et `place_detail_longitude` |
 | `repositories` | dépôts : archives départementales, municipales, nationales, SHD, presse… |
-| `sources` | les documents : type, dépôt, cote, vue, numéro d'acte, permalien, transcription, certitude de 0 à 3, nature (original, copie, relevé…), auteur, classement, privée |
-| `citations` | ce que chaque source prouve, avec une fiabilité de 0 à 3 (comme la balise GEDCOM QUAY) et le type de preuve (directe ou indirecte) |
-| `media`, `media_links` | les fichiers, leur empreinte, les annotations dessinées sur l'image d'un acte (JSON, le fichier restant intact), et les personnes ou événements qu'ils montrent |
+| `sources` | les documents : type, dépôt, cote, vue, numéro d'acte, permalien, transcription, certitude de 0 à 3, nature (original, copie, relevé…), auteur, classement, privée ; page, colonne et genre d'un article de presse (migration 018) ; titre tenu à jour (`title_auto`) et titre d'origine (`title_original`) |
+| `citations` | ce que chaque source prouve, avec une fiabilité de 0 à 3 (comme la balise GEDCOM QUAY) et le type de preuve (directe, indirecte, négative ou inconnue) |
+| `media`, `media_links` | les fichiers, leur empreinte, les annotations dessinées sur l'image d'un acte (JSON, le fichier restant intact), et les personnes, événements ou lieux qu'ils montrent ; pour l'image d'un lieu : lieu-dit, genre (texte libre), titre, date, provenance, privée (migration 040) |
 | `conclusions` | les conclusions des cas difficiles : question, preuves pour et contre (JSON, avec leurs sources), conclusion, degré (migration 027) |
 | `census_households` | les foyers recensés : source, date, adresse, note, et le même foyer au recensement précédent quand l'utilisateur l'a choisi (migration 028) |
 | `census_lines` | les lignes d'un foyer telles qu'elles sont écrites : nom, âge ou année de naissance, métier, lien avec le chef ; `person_id` vide pour un nom sans fiche, `event_id` = l'événement `CENS` de la fiche. Le lien est un texte, jamais une filiation (migration 028) |
@@ -43,15 +43,18 @@ Un même acte de mariage peut ainsi prouver le mariage, les âges des époux et 
 | `contributions` | les messages de la famille (« Je sais quelque chose ») : accès d'origine, fiche, texte, nom, contact, décision ; sans clé étrangère, jamais synchronisée (migration 037, avec `users.can_contribute`) ; `created_id` : la note ou la recherche qui en vient (migration 038) |
 | `stories` | les récits de famille enregistrés : titre, personne de départ (`person_id`, sans clé étrangère), réglages, texte et empreintes des fiches au moment du récit (JSON compressé) (migration 035) |
 | `research_tasks` | les recherches à faire ; `repository_id` : le dépôt où chercher (migration 026) ; `is_private` : cachée aux lecteurs (migration 038) |
-| `corrections` | les anomalies et erreurs à corriger |
-| `change_log` | le journal des modifications, pour la synchronisation |
+| `corrections` | les anomalies et erreurs à corriger, leur statut et la note qui l'explique (migration 041) |
+| `change_log` | le journal des modifications, pour la synchronisation et l'historique |
+| `revisions` | l'historique des modifications : une ligne par enregistrement, avec son origine et son auteur (migration 017) ; voir [historique.md](historique.md) |
 | `gedcom_extras` | les balises GEDCOM d'autres logiciels, conservées pour l'export |
+
+D'autres tables servent au serveur lui-même et ne sont jamais synchronisées : comptes et sessions, jetons et connexions de l'IA, journal d'activité, préférences, propositions de l'IA, points ignorés du contrôle des données, état de la synchronisation. Les préférences suivent à part, du serveur vers le portable.
 
 ## Fiche complète
 
-Dans la liste des individus, une jauge de trois barres (naissance ou baptême, mariage, décès) montre l'avancement de chaque fiche : barre quasi nulle si rien n'est saisi, à mi-hauteur si l'événement est saisi, pleine s'il est saisi et sourcé.
+Dans la liste des individus, une jauge de trois barres (naissance ou baptême, mariage, décès) montre l'avancement de chaque fiche : barre quasi nulle si rien n'est saisi, à mi-hauteur si l'événement est saisi, pleine s'il est complet (voir [preferences.md](preferences.md), « Quand un événement est-il complet ? »). Une barre pleine ne demande donc pas seulement une source.
 
-Certaines fiches sont terminées sans que les trois barres soient pleines : un enfant mort quelques jours après sa naissance n'a pas de mariage à chercher. L'utilisateur peut alors marquer la fiche comme **complète** (`persons.is_complete`) ; la jauge est remplacée par une coche.
+Certaines fiches sont terminées sans que les trois barres soient pleines : un enfant mort quelques jours après sa naissance n'a pas de mariage à chercher. L'utilisateur peut alors cocher **Fiche terminée** (`persons.is_complete`) ; la jauge est remplacée par une coche.
 
 ## Dates
 
@@ -59,9 +62,7 @@ Une date de généalogie n'est pas une date informatique : elle peut être appro
 
 ## Recherches à faire
 
-Les colonnes reprennent celles du tableur de suivi utilisé avant Stemma84 :
-
-priorité, personne, événement, date attendue, commune, département, où chercher, registre, vue estimée, fiabilité du registre, repère, lien, éléments à comparer sur l'acte, origine de l'information, statut (à faire, en cours, trouvé, introuvable), cote trouvée, notes.
+Les colonnes : priorité, personne, événement, date attendue, commune, département, où chercher, registre, vue estimée, fiabilité du registre, repère, lien, éléments à comparer sur l'acte, origine de l'information, statut (à faire, en cours, trouvé, introuvable), cote trouvée, notes.
 
 Génération et numéro Sosa ne sont pas stockés : ils sont calculés à partir de la personne.
 
@@ -69,8 +70,10 @@ Quand une recherche aboutit, la source créée y est rattachée (`result_source_
 
 ## Corrections
 
-Une correction décrit un problème (« date de décès différente entre deux actes »), la correction proposée, la référence qui l'appuie, la façon dont elle a été vérifiée (sur l'acte, dans le GEDCOM, dans la presse) et son état.
+Une correction décrit un problème (« date de décès différente entre deux actes »), la correction proposée, la référence qui l'appuie, la façon dont elle a été vérifiée (sur l'acte, dans le GEDCOM, dans la presse) et son statut : à corriger (`todo`), en cours (`in_progress`), corrigée (`found`) ou sans suite (`not_found`).
+
+`note` dit ce qui a été vérifié, ou pourquoi c'est sans suite. Quand l'IA clôt une correction, `checked_on` prend la date du jour. Quand l'IA a donné le statut, `status_by` garde le nom de son jeton et `status_at` le moment ; un changement de statut à la main les vide (depuis la version 0.59.0).
 
 ## Colonnes communes à toutes les tables
 
-`id` (UUID), `created_at`, `updated_at`, `version` (horloge logique) et `deleted_at` (suppression par marquage). Voir [architecture.md](architecture.md), « Synchronisation ».
+Toutes les tables de l'arbre, celles qui se synchronisent, ont : `id` (UUID), `created_at`, `updated_at`, `version` (horloge logique) et `deleted_at` (suppression par marquage). Les journaux et les tables propres au serveur ne les ont pas toutes. Voir [architecture.md](architecture.md), « Synchronisation ».

@@ -1,29 +1,33 @@
 # Interface
 
-> **Style retenu (décembre 2026) : « clair et moderne »** — cartes blanches sur fond gris clair, une seule couleur d'accent (vert d'eau), icônes au trait (Tabler, licence MIT), cartes avec Leaflet et ses greffons markercluster et heat (licences BSD et MIT), mode sombre automatique. Les couleurs sont toutes des variables en tête de [apps/web/src/styles.css](../apps/web/src/styles.css). Les trois autres styles proposés étaient « registre ancien », « tableau de bord sombre » et « arbre vivant ».
+> **Style retenu (décembre 2026) : « clair et moderne »** — cartes blanches sur fond gris clair, une seule couleur d'accent (vert d'eau), icônes au trait (Tabler, licence MIT), cartes avec Leaflet et ses greffons markercluster et heat (licences BSD et MIT), mode automatique, clair ou sombre. Les couleurs sont toutes des variables en tête de [apps/web/src/styles.css](../apps/web/src/styles.css). Les trois autres styles proposés étaient « registre ancien », « tableau de bord sombre » et « arbre vivant ».
 
-Décisions sur l'interface, validées sur maquettes. Ce document sert de référence pour coder les écrans.
+Décisions sur l'interface, validées sur maquettes en décembre 2026. Ce document sert de référence pour coder les écrans. Il dit ce qui a été décidé au départ : certains éléments n'ont pas été réalisés, ou l'ont été autrement (signalés plus bas). Pour les écrans tels qu'ils sont, voir [saisie.md](saisie.md).
+
+## Le menu
+
+À gauche, sur tous les écrans : Accueil, Individus, Arbre, Chronologie, Sources, Recensements, Médias, Lieux, puis les menus **Suivi** (Recherches, Entourage, Feuille de route, Dépouillements, Corrections, Propositions de l'IA, Messages de la famille, Historique des modifications) et **Outils** (Contrôle des données, Ménage, Import / export GEDCOM, Récit de famille, Prénoms, Calendrier républicain), et enfin Réglages. Il remplace les onglets prévus au-dessus de la liste des individus. Il se réduit à ses icônes.
 
 ## Écran principal (option A, inspirée de Heredis)
 
 - **À gauche : la liste des individus**, avec une recherche qui filtre au fil de la frappe. Chaque ligne porte :
   - un repère de sexe ;
   - le nom, les prénoms et les années ;
-  - une **jauge de trois barres** : naissance ou baptême (violet), mariage (jaune), décès (gris foncé). La **hauteur** de chaque barre donne l'état : quasi nulle si rien n'est saisi, à mi-hauteur si l'événement est saisi, pleine s'il est saisi et sourcé ;
-  - une **coche** à la place de la jauge quand l'utilisateur a marqué la fiche comme complète (uniquement à la main, jamais automatiquement).
+  - une **jauge de trois barres** : naissance ou baptême (violet), mariage (jaune), décès (gris foncé). La **hauteur** de chaque barre donne l'état : quasi nulle si rien n'est saisi, à mi-hauteur si l'événement est saisi, pleine s'il est complet (date exacte, lieu, source, recherches terminées ; voir [preferences.md](preferences.md)) ;
+  - une **coche** à la place de la jauge quand l'utilisateur a coché **Fiche terminée** (uniquement à la main, jamais automatiquement).
   - La liste se met à jour **immédiatement** quand une fiche change (défaut de Heredis à ne pas reproduire).
 - **Au centre : la fiche** de la personne sélectionnée (voir ci-dessous).
 - **À droite : la palette de navigation** (voir ci-dessous).
-- **Passage à l'arbre** en un clic (bouton « Arbre ») ou une touche (A).
-- **En bas : une barre d'état** avec les totaux (individus, unions, lieux, sources, dépôts, médias) et la personne de référence.
-
-La liste de gauche a des onglets : Individus, Lieux, Sources, Dépôts, Médias, Recherches.
+- **Passage à l'arbre** en un clic (bouton **Arbre complet**) ou une touche (A) : l'affichage complet s'ouvre, centré sur la personne.
+- **En bas : une barre d'état** avec les totaux et la personne de référence. Pas réalisée : ces chiffres sont sur l'accueil.
 
 ## La fiche (inspirée de la saisie Heredis)
 
+Ce qui suit est le projet de départ. La fiche réalisée se lit sur deux colonnes : événements, sources et notes à gauche, famille à droite. Chaque événement se déplie sur place ; les onglets et les deux volets n'ont pas été repris.
+
 De haut en bas :
 
-1. **Identité** : photo, NOM, prénoms, sexe, surnom (« dit… »), profession, titre ou qualité, signature (sait signer : oui, non, inconnu), case « fiche complète ».
+1. **Identité** : photo, NOM, prénoms, sexe, surnom (« dit… »), profession, titre ou qualité, signature (sait signer : oui, non, inconnu), case **Fiche terminée**.
 2. **Onglets de la personne** : Parents (avec la filiation : naturelle, adoptée, légitimée…), Unions, Autres noms, Notes, Sources individuelles, Personnes liées.
 3. **Événements**, en deux volets côte à côte :
    - à gauche, la **liste des événements** (type, date, âge à cette date) ;
@@ -39,6 +43,8 @@ De haut en bas :
 Ce qu'on améliore par rapport à Heredis : une police plus lisible, moins de cases vides affichées, et la fiche qui reste utilisable sur iPad (les deux volets d'événements passent l'un sous l'autre sur un écran étroit).
 
 ## La palette de navigation (à droite)
+
+Pas réalisée sous cette forme. À la place : les proches cliquables sur la fiche, l'encart **Famille proche** (le mini-arbre ci-dessous), et les boutons Précédent et Suivant en haut de l'écran.
 
 - **Boutons de déplacement** : père, mère, conjoint, enfant, et remonter ou descendre la lignée Sosa.
 - **Onglets** : Favoris, Historique (personnes consultées récemment), Relations (grands-parents, parents, beaux-parents, conjoints, oncles et tantes, frères et sœurs, neveux et nièces, cousins, petits-enfants, autres liens), Dates.
@@ -57,7 +63,7 @@ Les noms, prénoms, professions et lieux sont mis en forme automatiquement et pr
 
 ## Étiquettes de la personne (comme Heredis)
 
-À côté de la case « fiche complète », des étiquettes à cocher : **père introuvable**, **mère introuvable**, **sans descendance**, **sans union**, **individu secondaire** (peut être exclu des impressions et des exports), **marqué** (sélection temporaire). « Sans union » indique aussi à la jauge qu'aucun mariage n'est attendu. La fiche a aussi un **suffixe** (Senior, Junior) et un **numéro personnel**.
+À côté de **Fiche terminée**, des étiquettes à cocher : **Père introuvable**, **Mère introuvable**, **Sans descendance**, **Sans union**, **Personne secondaire**, **Marquée** (sélection temporaire), **Mort pour la France**. « Sans union » indique aussi à la jauge qu'aucun mariage n'est attendu. Le **suffixe** (Senior, Junior) et le **numéro personnel** prévus ne se saisissent pas encore sur la fiche.
 
 ## Notes
 
@@ -86,7 +92,12 @@ Les liens dans les notes sont cliquables. Une note peut être privée.
 - Un **tableau triable** : titre, type, dépôt, cote, vue, nature, et des petites colonnes-indicateurs : note (N), transcription (T), média (M), privée (P).
 - À droite, l'**aperçu** de la source choisie : ses champs et la miniature de son image.
 - En bas, ses **utilisations** : « Utilisée 2 fois », avec pour chacune le type (événement, personne, union), le propriétaire, la date, le lieu, le commentaire et la **preuve** (directe : l'acte dit le fait ; indirecte : le fait est déduit, comme une naissance tirée d'un âge au décès).
-- Actions : créer, modifier, dupliquer (pratique pour plusieurs actes du même registre), fusionner deux sources en double, supprimer (seulement si elle n'est plus utilisée, ou après confirmation).
+- Actions : créer, modifier, supprimer (après confirmation). Dupliquer une source et fusionner deux sources étaient prévus et ne sont pas faits.
+
+## Écran Corrections
+
+- Statuts : **À corriger**, **En cours**, **Corrigée**, **Sans suite**. Les deux derniers ne comptent plus dans les corrections à faire.
+- Quand l'IA a donné le statut, la ligne le dit : « Corrigée par … le … » ou « Sans suite, par … le … », avec la note qui l'explique et un bouton **Annuler**.
 
 ## Tableau de bord et statistiques (inspiré de Heredis)
 
@@ -104,9 +115,9 @@ Les anniversaires et toute tuile qui touche aux personnes vivantes ne sont montr
 
 Navigation : **un clic** ouvre la fiche à côté sans déplacer l'arbre (bouton **Centrage auto** pour qu'il centre aussi), **un double-clic ouvre** sa fiche. Zoom et déplacement libres, à la souris comme au doigt (iPad). **Personne précédente** revient à celle qui était au centre avant, sans quitter l'arbre.
 
-Deux affichages, au choix :
+Huit vues, au choix : **Ascendants**, **Sablier**, **Descendants**, **Compact**, **Éventail**, **Parenté**, **Frise** et **Affichage complet** (voir [saisie.md](saisie.md#les-vues-de-larbre)). Deux d'entre elles ont été dessinées dès le départ :
 
-### Cartes (inspiré de Heredis)
+### Ascendants, en cartes (inspiré de Heredis)
 
 - Une carte par personne : photo, ou silhouette selon le sexe ; NOM puis prénoms ; dates de naissance (N) et de décès (D).
 - La **date du mariage** dans un bandeau sous le couple.
@@ -122,7 +133,7 @@ Deux affichages, au choix :
 - Le **lien de parenté avec la personne de référence** (« 4 × arrière-grand-père », « oncle », « épouse du père ») ; la personne de référence est marquée d'une étoile.
 - La date et le lieu du mariage sur le trait qui relie le couple.
 
-Les deux affichages suivent le thème clair ou sombre du système.
+Toutes les vues suivent le mode clair ou sombre.
 
 ## Plusieurs arbres
 

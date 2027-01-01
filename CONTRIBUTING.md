@@ -23,9 +23,12 @@ Chaque fichier commence par un commentaire qui dit à quoi il sert. Chaque fonct
 ```
 packages/core   modèle de données et logique pure (nommage des médias, GEDCOM…), sans dépendance
 apps/server     API HTTP, base SQLite, stockage des médias ; sert aussi l'application web
-apps/web        interface (React), utilisée dans le navigateur, sur iPad et dans l'application Windows
+apps/web        interface (React), utilisée dans le navigateur, sur tablette et dans l'application Windows
+apps/mcp        outils MCP pour l'IA, publiés par le serveur
+desktop/        application Windows (Electron), à part des espaces de travail npm
 docker/         image Docker
-docs/           documentation
+docs/           documentation (docs/en/ : en anglais)
+scripts/        wiki, site de présentation, captures d'écran
 tests/fixtures  données de test fictives
 ```
 
@@ -66,6 +69,17 @@ npm run dev:web      lance l'interface sur http://127.0.0.1:5173
 ```
 
 Node.js 24 ou plus récent est nécessaire. Il exécute directement les fichiers TypeScript du serveur, sans étape de compilation.
+
+## Publier une version
+
+À chaque envoi sur `main`, l'onglet **Actions** de GitHub vérifie le code, puis publie l'image Docker et l'installateur Windows quand tout est vert (15 à 30 minutes). Chaque version a sa section `## x.y.z` dans `docs/notes-de-version.md` et `docs/en/release-notes.md`.
+
+L'image part chez GitHub (`ghcr.io`) et, si c'est réglé, sur **Docker Hub**, celle que la documentation recommande. À faire une seule fois par le propriétaire du dépôt :
+
+1. Sur hub.docker.com, créer un jeton d'accès (**Account settings → Personal access tokens**, droits *Read & Write*).
+2. Dans le dépôt GitHub, **Settings → Secrets and variables → Actions → New repository secret** : `DOCKERHUB_USERNAME` (le nom du compte) et `DOCKERHUB_TOKEN` (le jeton).
+
+Fabriquer l'installateur Windows à la main : voir [docs/application-windows.md](docs/application-windows.md#fabriquer-linstallateur).
 
 ## Avant de proposer une modification
 

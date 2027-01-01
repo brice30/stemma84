@@ -6,7 +6,14 @@ Ce qui change d'une version à l'autre, du point de vue de l'utilisateur. La plu
 
 Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, dans l'onglet **Releases** du dépôt GitHub : la vérification automatique la lit au moment de publier (`.github/workflows/verification.yml`, tâche « Application Windows »). Avant de changer de numéro de version, ajoutez donc ici sa section.
 
-Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
+Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
+
+## 0.59.0
+
+- **Claude clôt lui-même les corrections réglées** : demandez-lui de vérifier les corrections à faire. Il relit la fiche ou l'acte, puis passe chacune à **Corrigée** ou **Sans suite**, avec une note qui dit ce qu'il a vérifié. Il ne touche jamais à la fiche : un changement dans l'arbre reste une proposition à accepter. Il faut un jeton « lecture et propositions ». Voir [l'IA](ia-mcp.md#les-recherches-et-corrections-que-claude-propose).
+- **Écran Corrections** : « Corrigée par Claude le … » ou « Sans suite, par Claude le … » s'affiche sous le statut, avec la note et un bouton **Annuler**. Un lot entier s'annule depuis l'historique. Une note peut aussi s'écrire à la main.
+- **Historique** : le statut des recherches et des corrections s'y lit en toutes lettres.
+- **Documentation** : toute relue et mise à jour. L'installation a maintenant une page par machine : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md), qui demande désormais un jeton à l'installation.
 
 ## 0.58.0
 
@@ -25,7 +32,7 @@ Pour installer ou mettre à jour : [installation.md](installation.md) (serveur D
 
 ## 0.56.1
 
-- **Installation sur Ubuntu** : la [documentation](installation.md#pas-à-pas-sur-ubuntu) a un pas à pas, à la souris avec Portainer ou en ligne de commande. L'application elle-même ne change pas.
+- **Installation sur Ubuntu** : la [documentation](installation-linux-portainer.md) a un pas à pas, à la souris avec Portainer ou en ligne de commande. L'application elle-même ne change pas.
 
 ## 0.56.0
 

@@ -367,6 +367,8 @@ export async function complete(call, chrome, base) {
     [madeleine, "Nom écrit CHABERT ou CHABAUD selon les actes.", "Relire la signature de 1862.", "in_progress"],
     [id(20), "Décès noté à Montfictif, sans acte.", "Chercher dans les successions.", "todo"],
     [louise, "Lieu de naissance à confirmer.", "Acte de mariage de 1919.", "found"],
+    [louise, "Heure de naissance : 18:00 au lieu de 06:00.", "Corriger d'après l'acte.", "todo"],
+    [id(18), "Lieu de baptême : Montfictif ou Roquefeinte ?", "Relire la mention marginale.", "todo"],
   ]) await call("POST", "/api/corrections", { personId, problem, proposedFix, status, reference: "4 E 51/86" });
   for (const [commune, acts, yearFrom, yearTo, result, searchedFor, reg, searchedOn] of [
     ["Villeneuve-Exemple", ["birth"], 1823, 1832, "found", "Naissance de Jean Baptiste Dupont", "4 E 72/98", "2026-12-12"],
@@ -378,6 +380,11 @@ export async function complete(call, chrome, base) {
 
   // Claude, branché avec un jeton : des propositions qui attendent.
   const { token } = await call("POST", "/api/tokens", { name: "Claude", scope: "propose" });
+  // Deux corrections qu'il a closes lui-même.
+  const fixes = await call("GET", "/api/corrections");
+  const closing = [["Heure de naissance", "found", "Fiche à 06:00, conforme à l'acte 4 E 51/86."], ["Lieu de baptême", "not_found", "La mention marginale dit bien Montfictif, la fiche était juste."]];
+  const closed = await fetch(`${base}/api/corrections/close`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ corrections: closing.map(([start, status, note]) => ({ id: fixes.find((c) => c.problem.startsWith(start)).id, status, note })) }) });
+  if (!closed.ok) throw new Error(`corrections closes : ${await closed.text()}`);
   // Le journal de ses recherches ; la première n'est plus à jour, l'arbre a changé depuis.
   const logged = async (body) => {
     const r = await fetch(`${base}/api/ai-searches`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) });

@@ -1,7 +1,7 @@
 /**
  * Application Windows de Stemma84 : une fenêtre (Electron) sur le même serveur
  * que celui du NAS, lancé ici sur les données de ce PC.
- * Voir docs/application-windows.md.
+ * Voir docs/application-windows.md et docs/installation-windows.md.
  *
  * Deux façons de travailler, choisies à l'installation (linked.cjs) :
  * - seul : l'arbre est sur ce PC ;

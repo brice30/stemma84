@@ -44,7 +44,7 @@ export interface RowChange {
 }
 
 /** Colonnes techniques, jamais montrées. */
-const HIDDEN = new Set(["id", "created_at", "updated_at", "version", "deleted_at", "date_sort", "document_date_sort", "sha256", "size_bytes", "title_original", "folded", "annotations", "member_ids", "story_settings", "story_content"]);
+const HIDDEN = new Set(["id", "created_at", "updated_at", "version", "deleted_at", "date_sort", "document_date_sort", "sha256", "size_bytes", "title_original", "folded", "annotations", "member_ids", "story_settings", "story_content", "status_by", "status_at"]);
 /** Tables de cuisine interne (dictionnaire des prénoms et métiers…), jamais montrées. */
 const HIDDEN_TABLES = new Set(["dictionary_entries", "gedcom_extras"]);
 /** Colonnes qui désignent une autre ligne, et la table de cette ligne. */

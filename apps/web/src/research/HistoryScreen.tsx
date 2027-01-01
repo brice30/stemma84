@@ -83,12 +83,17 @@ function RevisionDetail({ id, canEdit, onOpenPerson, onUndone }: { id: string; c
   );
 }
 
+/** Ce que l'IA a fait seule (statut des corrections) : le résumé est alors un code, traduit ici. */
+const AI_ACTIONS = new Set(["close_corrections", "reopen_corrections"]);
+const byAi = (r: Revision) => r.summary !== null && AI_ACTIONS.has(r.summary);
+
 /** Ce qui désigne une révision dans la liste : le résumé de l'IA, ou les fiches touchées. */
 function title(r: Revision): string {
-  if (r.summary) return r.summary;
-  const names = r.subjects.map((s) => refText(s)).filter(Boolean);
-  const more = r.count - names.length;
-  return names.join(" · ") + (more > 0 ? ` ${t("history.andMore", { count: more })}` : "");
+  if (r.summary && !byAi(r)) return r.summary;
+  const listed = r.subjects.map((s) => refText(s)).filter(Boolean);
+  const more = r.count - listed.length;
+  const names = listed.join(" · ") + (more > 0 ? ` ${t("history.andMore", { count: more })}` : "");
+  return byAi(r) ? t(`history.${r.summary}` as TextKey, { count: r.count, names }) : names;
 }
 
 export function HistoryList({
@@ -152,7 +157,7 @@ export function HistoryList({
             <button type="button" className="revision-head" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
               {open === r.id ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
               <span className="revision-date">{formatDateTime(r.createdAt)}</span>
-              <span className={`revision-kind kind-${r.kind}`}>{t(`history.kind.${r.kind}` as TextKey)}</span>
+              <span className={`revision-kind kind-${byAi(r) ? "proposal" : r.kind}`}>{byAi(r) ? t("history.kind.ai") : t(`history.kind.${r.kind}` as TextKey)}</span>
               <span className="revision-title">{title(r)}</span>
               <span className="hint">
                 {r.username ?? t("history.unknownUser")} · {t("history.records", { count: r.count })}

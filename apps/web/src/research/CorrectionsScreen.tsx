@@ -11,9 +11,9 @@
  * correction proposée modifiables sur place, d'un clic.
  */
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { IconPencil, IconPlus, IconSearch, IconShieldCheck , IconTrash } from "@tabler/icons-react";
+import { IconArrowBackUp, IconPencil, IconPlus, IconSearch, IconShieldCheck, IconTrash } from "@tabler/icons-react";
 import { api, isLimitedToBranch } from "../api.ts";
-import { errorText, t } from "../i18n.ts";
+import { dayText, errorText, localeTag, t, type TextKey } from "../i18n.ts";
 import { Buttons, Field, useSave } from "../people/editing.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { BulkBar } from "./BulkBar.tsx";
@@ -36,6 +36,10 @@ interface Correction {
   proposedFix: string | null;
   reference: string | null;
   checkedOn: string | null;
+  note: string | null;
+  /** L'IA (nom de son jeton) qui a donné le statut, et quand ; null : une personne. */
+  statusBy: string | null;
+  statusAt: string | null;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -64,7 +68,7 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   const matching = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     return (list ?? []).filter(
-      (c) => statuses.includes(c.status) && words.every((w) => fold([c.people.map((p) => p.name).join(" "), c.subject, c.problem, c.proposedFix, c.reference, c.checkedOn].join(" ")).includes(w)),
+      (c) => statuses.includes(c.status) && words.every((w) => fold([c.people.map((p) => p.name).join(" "), c.subject, c.problem, c.proposedFix, c.reference, c.checkedOn, c.note, c.statusBy].join(" ")).includes(w)),
     );
   }, [list, query, statuses]);
   const oldCount = matching.filter((c) => isOldDone(c, prefs.hideDays)).length;
@@ -81,11 +85,21 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   const setStatus = async (c: Correction, status: string) => {
     try {
       await api("PATCH", `/api/corrections/${c.id}`, { status });
-      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, status, updatedAt: new Date().toISOString() } : x)) ?? null);
+      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, status, statusBy: null, statusAt: null, updatedAt: new Date().toISOString() } : x)) ?? null);
     } catch (e) {
       setError(errorText(e));
     }
   };
+  /** Défait ce que l'IA a changé à cette correction. */
+  const undoAi = async (c: Correction) => {
+    try {
+      await api("POST", `/api/corrections/${c.id}/undo`, {});
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const statusNote = (c: Correction) => <StatusNote correction={c} onUndo={canEdit ? () => void undoAi(c) : undefined} />;
   /** Le problème ou la correction proposée, modifié sur place. */
   const saveText = async (c: Correction, field: "problem" | "proposedFix", value: string) => {
     try {
@@ -103,12 +117,18 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
     { key: "problem", label: t("corrections.problem"), sort: (c) => c.problem, render: (c) => <InlineText value={c.problem} canEdit={canEdit} onSave={(v) => saveText(c, "problem", v)} />, className: "wide-cell" },
     { key: "fix", label: t("corrections.proposedFix"), sort: (c) => c.proposedFix, render: (c) => <InlineText value={c.proposedFix ?? ""} canEdit={canEdit} onSave={(v) => saveText(c, "proposedFix", v)} />, className: "wide-cell" },
     { key: "reference", label: t("corrections.reference"), sort: (c) => c.reference, render: (c) => c.reference ?? "" },
-    { key: "checked", label: t("corrections.checkedOn"), sort: (c) => c.checkedOn, render: (c) => c.checkedOn ?? "" },
+    { key: "checked", label: t("corrections.checkedOn"), sort: (c) => c.checkedOn, render: (c) => dayText(c.checkedOn ?? "") },
     {
       key: "status",
       label: t("research.status"),
       sort: (c) => STATUSES.indexOf(c.status as "todo"),
-      render: (c) => <StatusPicker status={c.status} canEdit={canEdit} label={statusLabel} onChange={(s) => void setStatus(c, s)} />,
+      render: (c) => (
+        <>
+          <StatusPicker status={c.status} canEdit={canEdit} label={statusLabel} onChange={(s) => void setStatus(c, s)} />
+          {statusNote(c)}
+        </>
+      ),
+      className: "status-cell",
     },
     {
       key: "tools",
@@ -216,6 +236,7 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
               {(c.subject || c.eventType) && <p className="hint">{[c.subject, c.eventType && [eventLabel(c.eventType), c.eventDate].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</p>}
               <InlineText value={c.problem} canEdit={canEdit} onSave={(v) => saveText(c, "problem", v)} />
               {c.proposedFix && <p className="hint pre">→ {c.proposedFix}</p>}
+              {statusNote(c)}
             </>
           )}
         />
@@ -244,6 +265,29 @@ export function CorrectionsScreen({ canEdit, onOpenPerson, onOpenChecks }: { can
   );
 }
 
+/** Sous le statut : « Corrigée par Claude le … », la note, et de quoi l'annuler. */
+function StatusNote({ correction: c, onUndo }: { correction: Correction; onUndo?: () => void }) {
+  if (!c.note && !c.statusAt) return null;
+  return (
+    <div className="status-note">
+      {c.statusAt && (
+        <strong>
+          {t(`corrections.by.${c.status}` as TextKey, {
+            who: c.statusBy ?? t("corrections.byAi"),
+            date: new Date(c.statusAt).toLocaleDateString(localeTag(), { day: "numeric", month: "long", year: "numeric" }),
+          })}
+        </strong>
+      )}
+      {c.note && <p className="pre">{c.note}</p>}
+      {c.statusAt && onUndo && (
+        <button type="button" className="link" onClick={onUndo} title={t("corrections.undoAiHint")}>
+          <IconArrowBackUp size={14} /> {t("corrections.undoAi")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function CorrectionForm({ correction, onDone, onCancel }: { correction: Correction | null; onDone: () => void; onCancel: () => void }) {
   const [person, setPerson] = useState<PersonListItem | null>(null);
   const [d, setD] = useState({
@@ -252,6 +296,7 @@ function CorrectionForm({ correction, onDone, onCancel }: { correction: Correcti
     proposedFix: correction?.proposedFix ?? "",
     reference: correction?.reference ?? "",
     checkedOn: correction?.checkedOn ?? "",
+    note: correction?.note ?? "",
     status: correction?.status ?? "todo",
   });
   const set = (patch: Partial<typeof d>) => setD({ ...d, ...patch });
@@ -288,6 +333,9 @@ function CorrectionForm({ correction, onDone, onCancel }: { correction: Correcti
         </Field>
         <Field label={t("corrections.checkedOn")}>
           <input value={d.checkedOn} onChange={(e) => set({ checkedOn: e.target.value })} placeholder={t("corrections.checkedOnHint")} />
+        </Field>
+        <Field label={t("corrections.note")} wide>
+          <textarea rows={2} maxLength={1000} value={d.note} onChange={(e) => set({ note: e.target.value })} placeholder={t("corrections.noteHint")} />
         </Field>
         <Field label={t("research.status")}>
           <select value={d.status} onChange={(e) => set({ status: e.target.value })}>

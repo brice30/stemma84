@@ -64,6 +64,7 @@ export const BRANCH_WRITES = new Set([
   "PATCH /api/corrections/:id",
   "DELETE /api/corrections/:id",
   "POST /api/corrections/bulk",
+  "POST /api/corrections/:id/undo",
   "POST /api/corrections/missing",
 ]);
 
@@ -81,6 +82,9 @@ const BRANCH_OTHER = new Set([
   "POST /api/proposals/purge",
   "DELETE /api/proposals/:id",
   "POST /api/ai-searches",
+  // Contrôlées aussi par edit(), comme une modification.
+  "POST /api/corrections/close",
+  "POST /api/corrections/reopen",
   "DELETE /api/ai-searches/:id",
 ]);
 

@@ -11,7 +11,7 @@ Stemma84 distinguishes two things.
 The surnames, given names, occupations and archive repositories entered make up the tree's dictionaries. **Settings → Dictionaries** (owner and editors) gathers them:
 
 - **Surnames**: the ways of writing the same name (DUPONT, DUPOND). Surnames that look alike are suggested: **Same surname** or **Different surnames**. The **+** adds a variant, even one missing from the tree; the cross removes one. Search, duplicates, associates and record entry take them into account; no record is rewritten. Variants stay after a GEDCOM import and are not written to the export.
-- **Given names**: each given name used, with the number of people who bear it (men and women) and its other spellings. **Replace everywhere** corrects a given name in every name where it appears ("Jean Batiste" → "Jean Baptiste"), without touching the other given names; the quotation marks of the usual name are kept. Towards a name already used, the two become one. A name the catalogue gives as female, borne by a man (or the reverse), is flagged: often it is the person's sex that is wrong.
+- **Given names**: each given name used, with the number of people who bear it (men and women apart) and its other spellings. **Replace everywhere** corrects a given name in every name where it appears ("Jean Batiste" → "Jean Baptiste"), without touching the other given names; the quotation marks of the usual name are kept. Towards a name already used, the two become one. A name the catalogue gives as female, borne by a man (or the reverse), is flagged: often it is the person's sex that is wrong.
 - **Occupations**: each occupation used, in Occupation events and the record's occupation, with the definition of old trades (catalogue below); corrected everywhere in the same way.
 - **Archive repositories**: each repository with its number of sources; you can edit it (name, type, department, website, email address), **merge** it with another (its sources move there, then it is deleted), or delete it when it has no source left. A repository created under a name already used (accents and capitals aside, same department) reuses the existing one: no duplicates.
 
@@ -27,9 +27,9 @@ They come ready-made, read-only, in a separate file (`catalogues.db`, about 10 M
 | Postcodes and coordinates | the postcode ("La Cluse (05250)") and position of each commune, for the map | Base officielle des codes postaux, La Poste |
 | Countries | 468 countries and territories since 1943, with their dates | Code officiel géographique 2026, Insee |
 | Given names | 49,162 given names registered in France since 1900, with the number of births by sex | Fichier des prénoms, 2026 edition, Insee |
-| Occupations | 178 trades, including **old trades** with their definition (in French) | list written for the project: [apps/server/catalogues/metiers.txt](../../apps/server/catalogues/metiers.txt) |
+| Occupations | 178 trades, including **old trades** with their definition, in French (brassier, ménager, travailleur de terre, magnanier, fileuse de soie…) | list written for the project: [apps/server/catalogues/metiers.txt](../../apps/server/catalogues/metiers.txt) |
 
-**Sex of a given name**: a name borne 90% or more by one sex gets that sex by default (Jean, Marie). Mixed names (Dominique, Camille) have none.
+**Sex of a given name**: the catalogue gives a sex to a name borne 90% or more by that sex (Jean, Marie). Mixed names (Dominique, Camille) have none. In Settings → Dictionaries, this is used to flag a name borne by a person of the other sex.
 
 **Licences**: the files of Insee and La Poste are under **Licence Ouverte / Open Licence 2.0** (Etalab), which allows reuse and redistribution, including commercial, provided the source and its date are cited. These mentions are repeated here and in the file's `about` table. The list of trades is under the project's licence (AGPL).
 
@@ -50,7 +50,7 @@ However you type (lower case, capitals), the record shows a consistent form.
 | Surname | all in capitals | `le fèvre` → `LE FÈVRE` |
 | Given names | initial capital, including after a hyphen; separated by spaces or commas | `jean-pierre marie` → `Jean-Pierre Marie` |
 | Usual given name | in quotation marks, or chosen from the person's given names | `jean "pierre"` → `Jean "Pierre"` |
-| Nickname | shown after the given names, preceded by "dit" or "dite" (known as) | `Jean dit Lagrange` |
+| Nickname | kept as typed, with the person's identity (pencil next to the name); written in the GEDCOM export (`NICK`) | `Lagrange` → `Lagrange` |
 | Place | a capital on each word, except small words (de, du, des, la, le, les, sur, sous, en, lès…); "l'" and "d'" handled | `l'isle sur la sorgue` → `L'Isle sur la Sorgue` |
 
 ## Entering a place

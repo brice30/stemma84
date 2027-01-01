@@ -12,8 +12,8 @@ export const helpFr = {
   "help.dashboard.body": `L'accueil résume votre arbre : combien de personnes, d'ancêtres, de sources, ce qui reste à faire, et des graphiques pour voir d'où vient votre famille.
 
 ## Lire le tableau de bord
-- Chaque **tuile** donne un chiffre clé (individus, ancêtres, sources, lieux, médias, recensements, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
-- Les **tableaux** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
+- Chaque **tuile** donne un chiffre clé (individus, ancêtres, événements, unions, sources, lieux, médias, recensements, recherches, corrections, sauvegarde). Le lien **Détail** ouvre l'écran correspondant.
+- Les **graphiques** (naissances et décès par quart de siècle, ascendants par génération, origine des ancêtres…) montrent les chiffres au survol ; certains se déplient en tableau.
 - Ce qui est **souligné en pointillés**, les lignes des classements et les barres du graphique se cliquent : un prénom, une génération, des jumeaux… ouvrent la **liste des personnes concernées**, avec sous chaque nom ce qui l'a fait retenir. Une commune ouvre sa fiche dans Lieux. **Précédent** revient au tableau de bord.
 - La tuile **Ancêtres** compte les ancêtres de l'**individu principal** (vous, en général). Le bouton **Changer d'individu principal…** permet de le choisir.
 - **Prénoms les plus originaux** : ceux de l'arbre que la France a le moins donnés depuis 1900, d'après l'Insee, avec les personnes qui les portent. Une faute de frappe peut s'y glisser : corrigez-la dans **Réglages → Dictionnaires**. **Voir tous les prénoms** ouvre la liste complète, avec les fêtes.
@@ -75,7 +75,7 @@ Pour relier la personne à sa famille, ouvrez sa fiche et utilisez les rubriques
    **Âge dans l'acte** : on l'écrit comme dans l'acte (« 52 ans », « 3 mois », « environ 40 ans »). Sans lui, l'âge est calculé d'après la naissance et montré en italique ; un triangle orange signale un âge qui ne concorde pas avec les dates. Sans date de naissance, celle-ci est **estimée** d'après l'âge de l'acte ; **Enregistrer comme naissance** la garde.
    **Notes** : la barre au-dessus de la zone de saisie met en gras, en italique, en liste ou ajoute un lien (aussi Ctrl+B, Ctrl+I). Les notes importées de Heredis en HTML s'affichent mises en forme.
 6. Dans tous les formulaires : **Entrée** enregistre, **Échap** annule (Ctrl+Entrée dans une zone de texte).
-7. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic.
+7. Les **étiquettes** sous le nom (fiche terminée, privée, sans descendance…) s'allument et s'éteignent d'un clic. **Ajouter une photo**, en haut de la fiche, met un portrait.
 8. Sur tablette ou téléphone, **faites glisser vers la gauche** un événement, une note ou une citation : **Modifier** et **Supprimer** apparaissent, même hors du mode Modifier. Un glissement jusqu'au bord supprime directement. Après une suppression, **Annuler** reste proposé quelques secondes en bas de l'écran.
 
 ## Registre matricule
@@ -152,9 +152,10 @@ Pendant le choix, un clic n'ouvre pas la fiche. Une fois les deux personnes choi
 - **×2, ×3** : la personne figure plusieurs fois dans la vue ; au survol, toutes ses places s'éclairent. Dans l'affichage complet, où chacun n'est dessiné qu'une fois, le chiffre compte ses places dans l'ascendance de l'individu principal.
 - Les **jumeaux** partent d'un même trait et portent le badge « Jumeaux ».
 - On masque ces repères dans **Réglages → Affichage**.
+- **Imprimer**, au-dessus de l'arbre, prépare la vue affichée pour l'impression, avec sa propre aide.
 
 ## Se déplacer
-- **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; le troisième bouton montre tout.
+- **Glisser** (souris ou doigt) déplace l'arbre ; la **molette**, le pincement ou les boutons − et + zooment ; **Voir tout l'arbre**, à côté, montre tout.
 - **Un clic** sur une carte ouvre sa fiche à côté, sans déplacer l'arbre ; **Centrer**, en haut de la fiche, met la personne au milieu. Le bouton **Centrage auto**, au-dessus de l'arbre, le fait à chaque clic ; le choix est retenu sur l'appareil.
 - **Un double-clic** ouvre la fiche en grand, en mode Modifier. La **croix** de la fiche, ou un clic sur le **fond de l'arbre**, la referme.
 - **Largeur de la fiche** : faites glisser la petite barre entre l'arbre et la fiche ; un double-clic dessus rend la largeur d'origine. Le choix est retenu sur l'appareil.
@@ -205,7 +206,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 - L'image s'agrandit à la molette ou à deux doigts. Tirez son bord pour lui donner plus ou moins de place.
 - Dès qu'un nom est tapé, les personnes ressemblantes de l'arbre sont proposées avec la raison. Rien n'est relié sans votre clic : choisissez **C'est cette personne**, sinon une nouvelle fiche sera créée.
 - Un témoin, un déclarant, un parrain ou une marraine sans fiche est cité par son nom dans la note de l'acte. S'il s'agit du père ou d'une autre personne de la page, dites-le dans la liste à côté de son rôle.
-- **Vérifier avant d'enregistrer** montre tout ce qui sera créé ou modifié. Quand l'acte et l'arbre se contredisent, c'est vous qui choisissez. Rien n'est écrit avant **Enregistrer l'acte**.
+- **Vérifier avant d'enregistrer** montre tout ce qui sera créé ou modifié. Quand l'acte et l'arbre se contredisent, c'est vous qui choisissez. Rien n'est écrit avant **Enregistrer l'acte** (**Enregistrer le foyer** pour un recensement).
 - Une naissance est estimée d'après l'âge quand l'arbre n'en a pas ; décochez-la pour la laisser vide.
 - L'acte est cité comme source sur chaque fait. **Annuler toute la saisie** retire tout d'un coup ; plus tard, passez par Suivi → Historique.
 - Votre page est gardée sur cet appareil tant qu'elle n'est pas enregistrée. L'image d'un nouveau fichier, elle, est à choisir à nouveau.
@@ -220,6 +221,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 
 - **Le foyer continue sur la page suivante** : cliquez sur **Ajouter la page suivante** au-dessus de l'image. Les images sont rangées ensemble, dans l'ordre. Quand l'IA annonce plusieurs pages, elles s'affichent d'elles-mêmes si Stemma84 les trouve ; sinon, il dit laquelle manque.
 - Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.
+- **Un autre foyer sur la même page** : après l'enregistrement, **Autre foyer de cette page** garde l'image. Si le recensement a plusieurs images, cochez **Ce foyer est sur cette page** sur celles du foyer.
 - Pour corriger un foyer enregistré, annulez sa saisie puis recommencez.
 
 ## Vérifier les foyers lus par l'IA
@@ -229,7 +231,7 @@ Si une source est citée par deux événements du même type pour des personnes 
 4. **Conforme à l'image, suivant** (Ctrl + Entrée) enregistre et ouvre le foyer suivant. **Plus tard** passe sans enregistrer. **Annuler** retire le dernier foyer enregistré et le rouvre.
 
 - Rien n'est créé ni relié sans votre clic. **Ce qui sera enregistré** en donne le détail.
-- **L'image manque ?** Si vous l'avez déjà mise dans le dossier d'import, Stemma84 la reconnaît à son nom de fichier : **C'est ce fichier** l'affiche. Sinon, **Dossier d'import** montre tous ses fichiers. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,
+- **L'image manque ?** Si vous l'avez déjà mise dans le dossier d'import, Stemma84 la reconnaît à son nom de fichier : **C'est ce fichier** l'affiche. Sinon, **Dossier d'import** montre tous ses fichiers. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit. Vous pouvez aussi **Enregistrer sans image, suivant**.`,
   "help.deed.title": "Les actes notariés et les successions",
   "help.deed.body": `Un contrat de mariage, un testament, un inventaire ou un partage dit souvent plus que l'état civil : qui hérite, de quelle part, et de quoi vivait la famille. Stemma84 garde ces informations **sur la source**, telles que l'acte les écrit.
 
@@ -265,7 +267,7 @@ Pour un lecteur ou un lien de partage, une personne masquée laisse une ligne vi
    **Choisir dans les médias** prend plutôt une image déjà dans l'arbre (la même page qu'un autre acte, par exemple) : recherchez-la par nom de fichier, acte, personne ou vue, puis **Choisir**. Elle reste dans son acte, et une copie est rangée dans celui-ci sous son nom. **Dossier d'import** prend une image que vous avez copiée dans ce dossier du serveur ; elle le quitte une fois rangée. Les mêmes boutons existent sur un événement en mode Modifier et dans le formulaire d'un nouvel événement.
 3. Les fichiers sont copiés, renommés et rangés automatiquement dans le dossier des médias.
 
-Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, Échap ferme. S'il y a plusieurs images, **faites glisser** l'image (doigt ou souris), ou utilisez les flèches posées dessus, celles du clavier ou les vignettes du bas ; un bouton de la barre masque ces vignettes. Une image agrandie se déplace au lieu de changer : passez alors par les flèches.
+Un clic sur une vignette ouvre la **visionneuse** : la loupe ou un double-clic passe en taille réelle, deux doigts agrandissent, Échap ferme. S'il y a plusieurs images, **faites glisser** l'image (doigt ou souris), ou utilisez les flèches posées dessus, celles du clavier ou les vignettes du bas ; un bouton de la barre masque ces vignettes. Une image agrandie se déplace au lieu de changer : passez alors par les flèches.
 
 ## Retirer une image
 La corbeille d'une vignette, dans la source ou dans l'événement déplié de la fiche d'une personne (mode Modifier), retire l'image de cet acte seulement, après confirmation. L'acte, ses citations et sa transcription restent ; la même page rangée dans un autre acte aussi.
@@ -274,7 +276,7 @@ La corbeille d'une vignette, dans la source ou dans l'événement déplié de la
 
 ## Transcrire l'acte
 1. Cliquez sur **Transcrire** : l'image s'affiche en grand, la zone de texte à côté.
-2. Zoomez à la **molette**, ou avec **−** et **+**, déplacez l'image en la faisant glisser.
+2. Zoomez à la **molette**, à deux doigts, ou avec **−** et **+**, déplacez l'image en la faisant glisser.
 3. Les boutons **[illisible]**, **[?]**, **[sic]**, **[…]** insèrent ces signes à l'endroit du curseur.
 4. **Ctrl+S** ou **Enregistrer** enregistre.
 5. La visionneuse ouverte depuis l'image de l'acte, dans un événement de la fiche, permet aussi de transcrire. Sur iPad, l'Apple Pencil écrit à la main dans la zone de texte.
@@ -299,7 +301,7 @@ Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier u
   "help.media.body": `Toutes les images de l'arbre en vignettes : les images d'actes (rangées dans leur source), les portraits et les images des lieux.
 
 ## Parcourir
-- Les boutons **Tout**, **Actes**, **Portraits** et **Lieux** filtrent ; la recherche porte sur les noms, le titre de la source, le lieu et le nom du fichier.
+- Les boutons **Tout**, **Actes**, **Portraits** et **Lieux** filtrent ; **Inutilisés** s'y ajoute s'il y a des images qui ne servent nulle part. La recherche porte sur les noms, le titre de la source, le lieu et le nom du fichier.
 - **Type d'acte** ne garde que les naissances, les baptêmes, les mariages… d'après l'acte lié, un genre d'image de lieu (cadastre, carte postale…), ou ce qui est **sans acte**. Une page qui porte plusieurs actes apparaît sous chacun. **Trier par** : date d'ajout, type ou nom.
 - La liste montre quatre lignes d'images ; les quatre suivantes viennent quand on descend. Les vignettes sont de petites copies ; l'original n'est jamais modifié et s'ouvre en pleine qualité.
 - Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
@@ -366,7 +368,7 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 
 - **Chercher** : tapez un nom, une commune ou une adresse.
 - **Filtrer** : choisissez une commune, une année, ou les deux. Le nombre de foyers est écrit à côté de chaque commune. **Effacer les filtres** remontre tout.
-- **Trier par** commune (les foyers sont alors réunis sous son nom), année ou nom du chef de foyer. Votre choix est gardé sur cet appareil.
+- **Trier par** commune (les foyers sont alors réunis sous son nom), année (la plus ancienne ou la plus récente d'abord) ou nom du chef de foyer. Votre choix est gardé sur cet appareil.
 - Cliquez sur un foyer pour voir ses membres, et ce qui a changé depuis le recensement précédent quand vous l'avez choisi. Un nom souligné ouvre la fiche.
 - **Foyers à saisir** : le recensement est rangé dans les sources, mais pas encore le foyer. **Saisir le foyer** ouvre la page à remplir à côté de l'image.
 - **Saisir un recensement** part d'une page vide : déposez ou collez l'image.
@@ -415,11 +417,11 @@ La comparaison se fait sur le **nom de la commune** : écrivez-le de la même fa
 Une personne témoin, parrain, marraine ou déclarant dans **au moins deux actes** d'un même foyer (un couple et ses enfants), sans en faire partie. **Un seul acte** suffit si cette personne porte le nom d'un des conjoints, ou une de ses variantes, sans lien connu : c'est souvent un parent à retrouver. L'officiant est écarté : le maire ou le curé reviendraient partout.
 
 ## À la même adresse
-Des personnes de foyers différents avec la même commune et le même **détail de lieu** (hameau, rue, maison), dans les naissances, décès, recensements et résidences. Les mariages, les baptêmes et les lieux publics (mairie, hôpital, église…) sont écartés.
+Des personnes de foyers différents avec la même commune et la même **subdivision du lieu** (hameau, rue, maison), dans les naissances, décès, recensements et résidences. Les mariages, les baptêmes et les lieux publics (mairie, hôpital, église…) sont écartés.
 
 ## Ce qu'il faut pour que cela marche
 - Les témoins doivent être **reliés aux actes** (sur la source : les personnes nommées). Un nom seulement écrit dans une transcription n'est pas compté.
-- Les adresses doivent être saisies de la même façon dans le détail du lieu.
+- Les adresses doivent être saisies de la même façon, dans **Subdivision du lieu**.
 
 **Déjà liés dans l'arbre** signale un lien que vous avez vous-même établi.
 
@@ -475,9 +477,15 @@ Une recherche n'est jamais supprimée toute seule : seuls **Supprimer les recher
 ## Suivre
 1. Le statut va de **À corriger** à **En cours**, puis **Corrigée** ou **Sans suite** ; il se change directement dans le tableau, ou en glissant la carte dans la vue **Tableau**.
 2. Le **problème** et la **correction proposée** se modifient sur place : un clic, la saisie, Entrée (Échap annule).
-3. Corrigez la fiche (le nom de la personne l'ouvre), puis notez comment vous avez vérifié et passez la correction à « Corrigée ».
-4. Tri, filtres, liste ou tableau, terminées masquées et cases à cocher fonctionnent comme dans les recherches.
+3. Corrigez la fiche (le nom de la personne l'ouvre), puis notez comment vous avez vérifié (le crayon ouvre la ligne entière, avec sa **Note**) et passez la correction à « Corrigée ».
+4. Tri, filtres, liste ou tableau et cases à cocher fonctionnent comme dans les recherches. Les corrections terminées sont masquées après 14 jours : **Terminées :** change ce délai, et un lien montre les plus anciennes.
 5. **Purger…** supprime les corrections « Corrigée » ou « Sans suite », toutes ou les plus anciennes ; **Choisir dans le tableau** permet de n'en supprimer que certaines.
+
+## Closes par l'IA
+Claude peut clore une correction lui-même, après avoir relu la fiche ou l'acte : **Corrigée par Claude le …** ou **Sans suite, par Claude le …** s'affiche sous le statut, avec ce qu'il a vérifié. Il ne touche ni à la fiche, ni au problème noté. Le nom affiché est celui de son accès, qui doit permettre les propositions.
+- Close par erreur, une correction peut être remise à faire par l'IA, si vous le lui demandez : **Remise à faire par … le …** s'affiche alors.
+- **Annuler**, sous la note, rend à cette correction son état d'avant.
+- Tout un lot s'annule d'un coup dans **Suivi → Historique des modifications**.
 
 Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 
@@ -525,7 +533,7 @@ Les corrections ouvertes comptent dans la pastille orange de la fiche.`,
 - **Filtrer sur une personne** : ses seuls événements (ceux de ses unions compris), ou ceux de tous ses **ancêtres** ou de tous ses **descendants**.
 - **Filtrer sur un lieu** : tout ce qui s'y est passé.
 - La pastille montre le filtre ; sa croix revient à tout l'arbre.
-- Depuis la fiche d'une personne ou la carte d'un lieu, **Afficher sur la chronologie** ouvre la frise déjà filtrée.
+- Le bouton **Chronologie** de la fiche d'une personne, ou **Afficher sur la chronologie** sur la fiche d'un lieu, ouvre la frise déjà filtrée.
 
 ## Le contexte historique
 En bas de la chronologie, les grands faits de l'histoire de France situent la famille dans son époque : régimes politiques, guerres, épidémies et disettes, lois qui ont changé la vie des familles ou leurs actes, et grandes inventions (train, photographie, téléphone, électricité, automobile, cinéma, radio, télévision…). Une invention est datée de son brevet ou de sa première publique : elle n'arrive souvent dans les foyers que bien plus tard.
@@ -576,11 +584,12 @@ Les messages restent sur le serveur : l'application Windows ne les montre pas.`,
 - **Annuler cette modification** défait la révision : ce qu'elle a ajouté est retiré, ce qu'elle a supprimé est remis, les champs reprennent leur valeur d'avant.
 - Si une fiche a été modifiée depuis, l'annulation propre n'est pas possible : **Forcer l'annulation** écrase ces changements plus récents. À faire en connaissance de cause.
 - Une annulation est une révision comme une autre : l'annuler rétablit la modification de départ.
+- Annuler un foyer de recensement proposé par l'IA le remet parmi les propositions à vérifier.
 
 L'historique commence avec la version 0.22 : les changements d'avant, et ceux d'un import GEDCOM, n'y figurent pas. Les fichiers des images ne sont jamais effacés par une annulation.`,
 
   "help.proposals.title": "Les propositions de l'IA",
-  "help.proposals.body": `Quand un assistant comme Claude est branché sur Stemma84, il ne modifie jamais l'arbre lui-même : il **propose**, et vous décidez ici.
+  "help.proposals.body": `Quand un assistant comme Claude est branché sur Stemma84, il ne modifie jamais l'arbre lui-même : il **propose**, et vous décidez ici. Seul le statut des **corrections** change sans passer par ici ; cela s'annule depuis l'écran Corrections.
 
 ## Décider
 1. Lisez la proposition : ce qu'elle fait, **pourquoi** (l'acte, la cote, la vue, le raisonnement), et le détail des champs.
@@ -595,7 +604,7 @@ L'historique commence avec la version 0.22 : les changements d'avant, et ceux d'
 Quand une image proposée créerait un acte qui existe peut-être déjà, la carte montre les actes possibles. Choisissez celui à utiliser, ou **créer un nouvel acte**, puis acceptez.
 
 ## Supprimer un acte en double
-Quand un acte existe deux fois et que l'un est vide, l'IA peut proposer de le supprimer. Il faut confirmer deux fois : **Accepter** montre les deux actes côte à côte, puis **Oui, supprimer ce doublon** le supprime. Un acte qui contient encore quelque chose n'est jamais supprimé. **Accepter la sélection** laisse ces propositions de côté. La suppression s'annule dans **Suivi → Historique des modifications**.
+Quand un acte existe deux fois et que l'un est vide, l'IA peut proposer de le supprimer. Il faut confirmer deux fois : **Accepter** montre les deux actes côte à côte, puis **Oui, supprimer ce doublon** le supprime. Un acte qui contient encore quelque chose n'est jamais supprimé. La suppression s'annule dans **Suivi → Historique des modifications**.
 
 ## Plusieurs à la fois
 **Dans l'ordre** : les propositions s'acceptent de haut en bas, dans l'ordre où l'IA les a pensées. Quand l'une en demande une autre, elle dit laquelle (« À décider avant ») et ne s'accepte pas tant que l'autre attend.
@@ -603,6 +612,8 @@ Quand un acte existe deux fois et que l'un est vide, l'IA peut proposer de le su
 Au-dessus de la liste, des boutons ne montrent qu'un genre de propositions : **Recensements** (foyers à saisir, et tout ce qui touche un recensement), **Images**, **Événements**… avec leur nombre. **Tout cocher** ne prend alors que celles qui sont affichées.
 
 Cochez les propositions voulues, ou **Tout cocher**, puis **Accepter la sélection** ou **Refuser la sélection**. Elles sont appliquées l'une après l'autre ; celles qui échouent passent **à revoir** sans arrêter les autres. Vous pouvez changer d'écran pendant ce temps : le menu montre l'avancement (« 3/10 »). Ne fermez pas l'onglet avant la fin.
+
+**Accepter la sélection** laisse de côté ce qui se décide à part, sur sa carte : la suppression d'un acte en double, un foyer de recensement, un acte peut-être déjà dans l'arbre. Pour vérifier les foyers à la suite, allez dans **Recensements**, puis **Commencer**.
 
 ## Purger l'historique
 **Purger…**, à côté des propositions déjà traitées, supprime les propositions acceptées ou refusées, toutes ou les plus anciennes. Pour n'en supprimer que certaines, utilisez le bouton **Supprimer** de chacune. L'arbre ne change pas.
@@ -674,16 +685,16 @@ Une source ou une image supprimée se retrouve par l'historique ; un fichier eff
 
 ## Importer un fichier
 1. Dans votre ancien logiciel, exportez l'arbre en GEDCOM : un fichier .ged, ou une archive .gdz ou .zip avec les images.
-2. Ici, choisissez le fichier. Une sauvegarde de l'arbre actuel est faite d'abord.
-3. Le compte rendu dit ce qui a été importé et signale ce qui n'a pas pu être lu.
+2. Ici, choisissez le fichier. Il est d'abord lu sans rien changer : le compte rendu dit ce qu'il contient et signale ce qui n'a pas pu être lu.
+3. Cliquez sur **Importer**. L'import **remplace tout l'arbre actuel** : s'il contient déjà des personnes, cochez **Remplacer l'arbre actuel**. Une sauvegarde est faite juste avant.
 4. Avec une archive, les images sont rangées ensuite : gardez la page ouverte pour suivre l'avancement. Si elle se ferme, le serveur continue seul.
 
-Les versions 5.5.1 et 7.0 sont lues. Ce que Heredis ajoute (coordonnées GPS des précisions de lieu, étiquettes, recherches…) est aussi repris.
+Les versions 5.5.1 et 7.0 sont lues. Ce que Heredis ajoute (coordonnées GPS des subdivisions de lieu, étiquettes, recherches…) est aussi repris.
 
 ## Exporter l'arbre
 1. Choisissez la **version** : 5.5.1 pour Heredis, un site en ligne ou dans le doute ; 7.0 si l'autre logiciel la lit.
 2. Décochez ce que le fichier ne doit pas contenir : personnes vivantes, données privées, sources, notes, recherches, médias.
-3. Pour les médias, choisissez **le GEDCOM seul, avec le nom des images**, ou **une archive** avec le GEDCOM et les images (ZIP en 5.5.1, .gdz en 7.0).
+3. Pour les médias, choisissez **le GEDCOM seul, avec le nom des images**, ou **une archive** avec le GEDCOM et les images, celles des lieux comprises (ZIP en 5.5.1, .gdz en 7.0).
 4. Cliquez sur **Télécharger**.
 
 Pour un fichier destiné à quelqu'un d'autre, décochez au moins les personnes vivantes et les données privées. Pour tout garder, utilisez les sauvegardes (Réglages → Sauvegardes).`,
@@ -742,10 +753,10 @@ L'interrupteur **Sauvegarde complète** choisit ce qui est fait des images :
 - **Activé** : chaque image a une copie dans les sauvegardes. Une image abîmée peut être remplacée par sa copie.
 - **Désactivé** (sauvegarde légère) : les images ne sont pas recopiées, et prennent environ moitié moins de place. Une image effacée dans Stemma84 est mise de côté tant qu'une sauvegarde en a besoin.
 
-En sauvegarde légère, si le disque tombe en panne, ou si une image est effacée directement dans le dossier du serveur, elle ne se retrouve que dans une sauvegarde complète téléchargée.
+En sauvegarde légère, si le disque tombe en panne, ou si une image est effacée directement dans le dossier du serveur, elle ne se retrouve que dans une sauvegarde complète téléchargée. Passer en sauvegarde légère efface les copies déjà faites : téléchargez d'abord une sauvegarde complète.
 
 ## Garder une sauvegarde pour de bon
-Cliquez sur **Verrouiller** : elle n'est plus jamais effacée automatiquement, et ne peut pas être supprimée par erreur. Un nouveau clic la déverrouille.
+Cliquez sur **Verrouiller** : elle n'est plus jamais effacée automatiquement, et ne peut pas être supprimée par erreur. Le bouton devient **Verrouillée** ; un nouveau clic la déverrouille.
 
 ## Revenir en arrière
 1. Dans la liste, repérez la sauvegarde voulue (date, nombre de personnes).
@@ -756,7 +767,7 @@ Cliquez sur **Verrouiller** : elle n'est plus jamais effacée automatiquement, e
 
 ## Garder une copie ailleurs
 1. **Télécharger une sauvegarde complète** donne une archive avec la base et toutes les images, à garder sur une clé USB ou un disque. Elle contient toujours les images, même en sauvegarde légère.
-2. Donnez un mot de passe pour la chiffrer (indispensable sur un cloud). Sans ce mot de passe, l'archive est illisible : notez-le.
+2. Au besoin, donnez un mot de passe pour la chiffrer (12 caractères au moins ; indispensable sur un cloud), puis **Préparer le téléchargement**. Sans ce mot de passe, l'archive est illisible : notez-le.
 3. **Me le rappeler sur l'accueil** : tous les mois, tous les 3 mois ou jamais. Sur l'accueil, **Plus tard** repousse le rappel d'une semaine, **Passer cette fois** jusqu'à l'échéance suivante. Choisissez « jamais » si votre serveur est déjà copié ailleurs autrement.
 
 ## Changer de serveur ou de NAS
@@ -828,7 +839,7 @@ La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'
 ## Qui est tenu pour vivant
 Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni naissance il y a plus de 100 ans, ni mariage ou enfant il y a plus de 80 ans). « Après 1920 » ne prouve rien, et « entre 1920 et 1960 » compte comme 1960. Le cadre **Règles de confidentialité** permet de changer ces durées, de ne plus tenir pour vivantes les personnes sans aucune date, et de choisir les cases cochées d'avance pour un nouvel accès. Ces règles valent aussi pour l'export GEDCOM et les anniversaires.
 
- Pour masquer une personne décédée, une source ou un événement, cochez **Privé**.`,
+Pour masquer une personne décédée, une source ou un événement, cochez **Privé**.`,
 
   // ---------------------------------------------------------------------------
   "help.settings.tokens.title": "Brancher Claude (accès de l'IA)",
@@ -838,7 +849,7 @@ Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni
 - **Un jeton** (second cadre) : pour l'application Claude sur un ordinateur, même si Stemma84 n'est joignable que sur le réseau de la maison.
 
 ## Le connecteur, étape par étape
-1. Mettez Stemma84 en ligne en https (hébergeur, ou reverse proxy du NAS), puis ouvrez-le à cette adresse : un bandeau demande si c'est bien celle du site. Répondez **Oui, c'est elle**. Le cadre affiche alors l'adresse du connecteur, en https.
+1. Mettez Stemma84 en ligne en https (hébergeur, ou reverse proxy du NAS), puis ouvrez-le à cette adresse : un bandeau demande si c'est bien celle du site. Répondez **Oui, c'est elle** (la double authentification vous sera ensuite demandée : gardez votre téléphone à portée). Le cadre affiche alors l'adresse du connecteur, en https.
 2. Sur **claude.ai** : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**. Nom « Stemma84 », adresse copiée depuis le cadre, puis **Ajouter**.
 3. Cliquez sur **Connecter** : la page de Stemma84 s'ouvre. Connectez-vous avec le compte du propriétaire (ou celui d'un éditeur à qui il a permis de brancher son IA), choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**.
 4. Le connecteur apparaît dans la liste **Connecteurs autorisés**. **Retirer** lui coupe l'accès aussitôt.
@@ -869,7 +880,7 @@ Vos notes, notes de recherche comprises, restent des notes : Claude s'en sert co
 Claude ouvre lui-même les images des actes, sans que vous ayez à les afficher : celles de l'arbre (médiathèque, images des sources) et celles du dossier d'import. Demandez par exemple « Transcris l'acte de baptême de … » ou « Liste les actes qui ont une image mais pas de transcription ». Il regarde la page entière, puis l'agrandit partie par partie pour lire l'écriture, et propose la transcription : elle n'est enregistrée qu'après votre accord. Les images rangées sont en JPEG ou en PNG (les TIFF et BMP sont convertis au classement) ; Claude lit aussi un TIFF ou un BMP du dossier d'import. Le PDF ne se lit pas.
 
 ## Sécurité
-- Un jeton ne modifie jamais rien directement : ses propositions attendent votre accord dans **Suivi → Propositions de l'IA**.
+- Un jeton ne modifie jamais une fiche directement : ses propositions attendent votre accord dans **Suivi → Propositions de l'IA**. Avec « lecture et propositions », l'IA tient seule son journal de recherches et change le statut des corrections, ce qui s'annule.
 - Il n'atteint que l'arbre : ni les comptes, ni les sauvegardes, ni l'historique, ni les réglages.
 - Ce que Claude lit (personnes vivantes comprises, et les images des actes qu'il ouvre) part dans la conversation, chez Anthropic.
 - **Retirer** coupe l'accès aussitôt. Créez un jeton par ordinateur, pour pouvoir en retirer un seul.`,
@@ -917,8 +928,8 @@ Chaque appareil a ses pays : ils ne sont ni sauvegardés ni synchronisés. Un li
 
 - **Langue** : français ou anglais. Seule l'interface change ; les noms, lieux, sources et notes restent tels qu'ils ont été saisis.
 - **Mode clair ou sombre** : **Automatique** suit le réglage de l'appareil ; **Clair** ou **Sombre** garde toujours le même.
-- **Repères des sources** : les signes qui marquent, dans la liste des sources, une source transcrite (T) et une source avec images (M). Lettres, émojis (📝 🖼️) ou les signes de votre choix.
-- **Sigles des dates** : les signes devant les dates dans l'arbre : sigles généalogiques (* naissance, ⚭ union, † décès), lettres (N, M, D), émojis, ou les vôtres.
+- **Repères de la liste des sources** : les signes qui marquent, dans la liste des sources, une source transcrite (T) et une source avec images (M). Lettres, émojis (📝 🖼️) ou les signes de votre choix.
+- **Sigles de l'arbre** : les signes devant les dates dans l'arbre : sigles généalogiques (* naissance, ⚭ union, † décès), lettres (N, M, D), émojis, ou les vôtres.
 - **Repères de parenté** : montre ou masque les badges et les traits des couples apparentés, des croisements et des naissances multiples.`,
 
   // ---------------------------------------------------------------------------
@@ -971,7 +982,7 @@ Dans l'application Windows, **Rechercher une mise à jour** dit si une version p
 
 Stemma84 est libre et gratuit. Pour participer :
 - **Signaler un problème, proposer une idée** ouvre la page des demandes sur GitHub. N'y mettez aucune donnée réelle (noms, actes, fichier GEDCOM).
-- **Faire un don sur Ko-fi** ouvre la page de don du projet. Rien n'est jamais demandé pour utiliser Stemma84.`,
+- **Faire un don sur Ko-fi**, ou **Soutenir** en haut de l'écran, ouvre la page de don du projet. Rien n'est jamais demandé pour utiliser Stemma84.`,
   "help.settings.sync.title": "Synchroniser un portable (travail hors ligne)",
   "help.settings.sync.body": `L'**application Windows** garde sur un portable une copie complète de l'arbre et des images, pour travailler sans connexion (en salle d'archives), puis tout renvoyer au serveur.
 

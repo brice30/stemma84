@@ -32,6 +32,12 @@
  *   POST   /api/corrections           nouvelle correction {problem, personId | familyId | eventId, ...} -> {id}
  *   PATCH  /api/corrections/:id
  *   DELETE /api/corrections/:id
+ *   POST   /api/corrections/close     {corrections: [{id, status: found | not_found, note}]} l'IA clôt des
+ *                                     corrections, sans proposition à accepter (outil MCP close_corrections)
+ *                                     -> {results: [{id, result}], revisionId}    (jeton « propositions »)
+ *   POST   /api/corrections/reopen    {corrections: [{id, note}]} l'IA les remet à faire ; même réponse
+ *   POST   /api/corrections/:id/undo  défait ce que l'IA a changé à cette correction (tout le lot
+ *                                     s'annule depuis l'historique)                          (éditeurs)
  *   POST   /api/corrections/bulk      {ids, status?, delete?}
  *   POST   /api/corrections/purge     {statuses?, olderThanDays?, dryRun?} supprime les corrections
  *                                     terminées (corrigées, sans suite)
@@ -43,12 +49,12 @@
  * acte reçoit une source citée, et se rouvre quand la source est retirée
  * (research/auto.ts). Aucune recherche n'est supprimée par ces règles.
  */
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
 import { dateSortKey, DOCUMENT_WORDS, linkSuggestion, longDate } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import type { BackupService } from "../backup/service.ts";
-import { requireRole } from "../auth/guard.ts";
+import { requireRole, treeSeenBy } from "../auth/guard.ts";
 import { reconcile } from "../research/auto.ts";
 import { addVitalEvent, missingVitals } from "../persons/vital-events.ts";
 import { currentRevisionId, deleteRow, exists, insertRow, updateRow, type Values } from "../tree/write.ts";
@@ -144,6 +150,9 @@ function taskValues(body: Body, db?: DatabaseSync): Values {
   return v;
 }
 
+/** Longueur de la note d'une correction. */
+const NOTE_MAX = 1000;
+
 function correctionValues(body: Body): Values {
   const v: Values = {};
   if (has(body, "problem")) {
@@ -156,6 +165,7 @@ function correctionValues(body: Body): Values {
     ["proposedFix", "proposed_fix", 4000],
     ["reference", "reference", 1000],
     ["checkedOn", "checked_on", 300],
+    ["note", "note", NOTE_MAX],
   ] as const) {
     if (has(body, key)) v[column] = text(body[key], max);
   }
@@ -287,7 +297,7 @@ function deleteAll(db: DatabaseSync, table: "research_tasks" | "corrections", id
  * choisie, en une seule transaction. Chaque ligne passe par updateRow / deleteRow,
  * donc garde son historique et son entrée au journal comme une modification à la main.
  */
-function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body, values: (body: Body) => Values): { count: number; revisionId?: string | null } {
+function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: Body, values: (body: Body) => Values, update: typeof updateRow = updateRow): { count: number; revisionId?: string | null } {
   const ids = body.ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > BULK_MAX || !ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 100)) {
     throw new Invalid("invalid");
@@ -298,7 +308,7 @@ function bulk(db: DatabaseSync, table: "research_tasks" | "corrections", body: B
   const v = values(rest);
   if (Object.keys(v).length === 0) throw new Invalid("invalid");
   let count = 0;
-  for (const id of unique) if (updateRow(db, table, id, v)) count++;
+  for (const id of unique) if (update(db, table, id, v)) count++;
   return { count };
 }
 
@@ -463,10 +473,71 @@ export const researchRoutes =
     );
   };
 
+/** Une personne change le statut : il n'est plus celui que l'IA avait donné. */
+const updateCorrection: typeof updateRow = (db, table, id, v) => {
+  const now = db.prepare("SELECT status FROM corrections WHERE id = ? AND deleted_at IS NULL").get(id) as Row | undefined;
+  return updateRow(db, table, id, now && v.status !== undefined && v.status !== now.status ? { ...v, status_by: null, status_at: null } : v);
+};
+
+/** Au plus autant de corrections closes ou remises à faire par appel de l'IA. */
+const AI_STATUS_MAX = 500;
+/** Nom des révisions de l'IA dans l'historique : l'écran les traduit (HistoryScreen.tsx). */
+const AI_REVISION = { close: "close_corrections", reopen: "reopen_corrections" } as const;
+
+/**
+ * L'IA clôt des corrections ou les remet à faire. Chaque ligne est traitée à part :
+ *   closed / reopened, already_closed / already_open (rien ne change), not_found, ou invalid
+ *   (note vide ou trop longue, statut inconnu). Seuls le statut, la note et la date de
+ * vérification changent. Le tout forme une seule révision, au nom du jeton.
+ */
+function aiStatus(store: Store, request: FastifyRequest, reply: FastifyReply, move: keyof typeof AI_REVISION) {
+  if (request.tokenScope !== "propose") return reply.code(403).send({ error: "forbidden" });
+  const lines = (request.body as Body | undefined)?.corrections;
+  if (!Array.isArray(lines) || lines.length === 0 || lines.length > AI_STATUS_MAX) return reply.code(400).send({ error: "invalid" });
+  // Compte limité à une branche : une correction d'ailleurs est introuvable, sans bloquer les autres.
+  const seen = treeSeenBy(request, store);
+  const visible = new Set((seen.prepare("SELECT id FROM corrections WHERE deleted_at IS NULL").all() as Row[]).map((r) => String(r.id)));
+  request.body = {};
+  const token = store.realDb.prepare("SELECT name FROM api_tokens WHERE id = ?").get(request.tokenId ?? "") as { name: string } | undefined;
+  const by = token?.name ?? "IA";
+  const now = new Date();
+  // Le jour d'ici, pas celui de Greenwich : « 2027-01-31 ».
+  const today = now.toLocaleDateString("sv-SE");
+  return edit(
+    store,
+    request,
+    reply,
+    (db) => {
+      const read = db.prepare("SELECT status, status_at FROM corrections WHERE id = ? AND deleted_at IS NULL");
+      const results = lines.map((line: unknown) => {
+        const { id, status: wanted, note: sent } = (line && typeof line === "object" ? line : {}) as Body;
+        const answer = (result: string) => ({ id: typeof id === "string" ? id : null, result });
+        const note = typeof sent === "string" ? sent.trim() : "";
+        if (typeof id !== "string" || !note || note.length > NOTE_MAX || (move === "close" && !DONE_STATUSES.includes(wanted as string))) return answer("invalid");
+        const row = visible.has(id) ? (read.get(id) as Row | undefined) : undefined;
+        if (!row) return answer("not_found");
+        const closed = DONE_STATUSES.includes(String(row.status));
+        const signed = { note, status_by: by, status_at: now.toISOString() };
+        if (move === "close") {
+          if (closed) return answer("already_closed");
+          updateRow(db, "corrections", id, { ...signed, status: wanted as string, checked_on: today });
+          return answer("closed");
+        }
+        if (!closed) return answer("already_open");
+        // La vérification notée par l'IA ne vaut plus ; celle écrite par l'utilisateur reste.
+        updateRow(db, "corrections", id, { ...signed, status: "todo", ...(row.status_at ? { checked_on: null } : {}) });
+        return answer("reopened");
+      });
+      return { results, revisionId: currentRevisionId() };
+    },
+    { username: by, summary: AI_REVISION[move] },
+  );
+}
+
 export const correctionRoutes =
   (store: Store): FastifyPluginAsync =>
   async (app) => {
-    app.get("/", async () => {
+    app.get("/", async (request) => {
       const db = store.db;
       return (
         db
@@ -492,6 +563,10 @@ export const correctionRoutes =
           proposedFix: str(c.proposed_fix),
           reference: str(c.reference),
           checkedOn: str(c.checked_on),
+          note: str(c.note),
+          // Le nom du jeton ne regarde pas les lecteurs.
+          statusBy: request.user!.role === "reader" ? null : str(c.status_by),
+          statusAt: str(c.status_at),
           status: String(c.status),
           createdAt: String(c.created_at),
           updatedAt: String(c.updated_at),
@@ -542,11 +617,35 @@ export const correctionRoutes =
       }),
     );
     app.patch<WithId>("/:id", async (request, reply) =>
-      edit(store, request, reply, (db, body) => updateRow(db, "corrections", request.params.id, correctionValues(body)) && { ok: true }),
+      edit(store, request, reply, (db, body) => updateCorrection(db, "corrections", request.params.id, correctionValues(body)) && { ok: true }),
     );
     app.delete<WithId>("/:id", async (request, reply) => edit(store, request, reply, (db) => deleteRow(db, "corrections", request.params.id) && { ok: true }));
     app.post("/purge", async (request, reply) => edit(store, request, reply, (db, body) => purge(db, "corrections", body)));
     app.post("/bulk", async (request, reply) =>
-      edit(store, request, reply, (db, body) => bulk(db, "corrections", body, (b) => correctionValues(only(b, ["status"])))),
+      edit(store, request, reply, (db, body) => bulk(db, "corrections", body, (b) => correctionValues(only(b, ["status"])), updateCorrection)),
+    );
+    app.post("/close", async (request, reply) => aiStatus(store, request, reply, "close"));
+    app.post("/reopen", async (request, reply) => aiStatus(store, request, reply, "reopen"));
+    app.post<WithId>("/:id/undo", async (request, reply) =>
+      edit(
+        store,
+        request,
+        reply,
+        (db) => {
+          const { id } = request.params;
+          const row = db.prepare("SELECT status_at FROM corrections WHERE id = ? AND deleted_at IS NULL").get(id) as Row | undefined;
+          if (!row) return false;
+          // Le premier changement qui porte cette signature : celui de l'IA, pas une annulation qui l'aurait remise.
+          const change = row.status_at
+            ? (db
+                .prepare("SELECT previous FROM change_log WHERE table_name = 'corrections' AND row_id = ? AND json_extract(payload, '$.status_at') = ? ORDER BY seq LIMIT 1")
+                .get(id, String(row.status_at)) as { previous: string | null } | undefined)
+            : undefined;
+          if (!change?.previous) throw new Invalid("undo_unavailable");
+          updateRow(db, "corrections", id, JSON.parse(change.previous) as Values);
+          return { ok: true };
+        },
+        { kind: "undo" },
+      ),
     );
   };

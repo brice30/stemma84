@@ -69,7 +69,7 @@ const HELP = [
     ["settings.display", "L'affichage", "Display"],
     ["settings.security", "La-sécurité-du-compte", "Account-security"],
     ["settings.sync", "Synchroniser-un-portable", "Syncing-a-laptop"],
-    ["settings.devices", "Les-appareils-connectés", "Connected-devices"],
+    ["settings.devices", "Les-appareils-connectés", "Signed-in-devices"],
     ["settings.activity", "Le-journal-d'activité", "Activity-log"],
     ["settings.about", "À-propos", "About"],
   ]],
@@ -122,11 +122,17 @@ const SHOTS = {
 };
 /** Document de docs/ → page. Les autres (architecture…) restent des liens vers le dépôt. */
 const DOCS = [
-  ["installation.md", "Installation", "Installer le serveur"],
+  ["installation.md", "Installation", "Installation : par où commencer"],
+  ["installation-windows.md", "Installer-sur-Windows", "Installer sur Windows"],
+  ["installation-synology.md", "Installer-sur-Synology", "Installer sur un NAS Synology"],
+  ["installation-linux-portainer.md", "Installer-sur-Linux", "Installer sur Linux avec Portainer"],
   ["application-windows.md", "Application-Windows", "L'application Windows"],
 ];
 const DOCS_EN = [
-  ["en/installation.md", "Installing-the-server", "Installing the server"],
+  ["en/installation.md", "Installing-the-server", "Installation: where to start"],
+  ["en/installation-windows.md", "Installing-on-Windows", "Installing on Windows"],
+  ["en/installation-synology.md", "Installing-on-Synology", "Installing on a Synology NAS"],
+  ["en/installation-linux-portainer.md", "Installing-on-Linux", "Installing on Linux with Portainer"],
   ["en/windows-app.md", "The-Windows-application", "The Windows application"],
 ];
 const REFERENCE = [

@@ -8,7 +8,7 @@ Les propriétaires et les éditeurs modifient l'arbre ; les lecteurs consultent 
 
 Écran **Individus** → **+ Nouvelle personne** (au-dessus de la liste). Prénoms, nom, sexe, puis **Créer la fiche** : la fiche s'ouvre, prête à être complétée. Comme tout le monde est né, une **naissance** vide y est déjà : il reste à saisir la date et le lieu. Il en va de même pour un parent, un conjoint ou un enfant créé depuis une fiche.
 
-Les noms sont mis en forme automatiquement : nom en majuscules, prénoms avec une majuscule initiale (« jean pierre dupont » devient « Jean Pierre DUPONT »). Les mots à garder tels quels (particules, noms composés…) se règlent dans les préférences, rubrique **Exceptions** (voir [preferences.md](preferences.md)).
+Les noms sont mis en forme automatiquement : nom en majuscules, prénoms avec une majuscule initiale (« jean pierre dupont » devient « Jean Pierre DUPONT »). Les mots à garder tels quels (particules, noms composés…) sont listés sous « Exceptions de majuscules » dans [preferences.md](preferences.md#exceptions-de-majuscules).
 
 ## Lire une fiche
 
@@ -64,6 +64,8 @@ Le formulaire d'un événement montre d'abord l'essentiel : le type, la date (re
 
 Au clavier, dans tous les formulaires de la fiche : **Entrée** enregistre, **Échap** annule (une confirmation est demandée si quelque chose a été tapé), **Ctrl+Entrée** enregistre depuis une zone de texte. À la fermeture, le curseur revient sur la commande qui avait ouvert le formulaire. Le bouton **Supprimer** est mis à part, sous les autres.
 
+**Supprimer la personne** : le bouton rouge **Supprimer**, en haut de la fiche à côté de **Terminer**. Ses événements, ses notes et ses liens avec les familles sont retirés aussi. Une confirmation est demandée ; en cas d'erreur, on annule dans **Suivi → Historique des modifications**.
+
 ### Ajouter des événements
 
 En tête des événements, des boutons proposent **ce qui manque** : **+ Naissance**, **+ Baptême**, **+ Décès**, **+ Inhumation** (un ondoiement vaut baptême, une crémation vaut inhumation), puis **+ Profession** et **+ Autre événement…** ; sous une union, **+ Mariage** tant qu'il n'est pas saisi. Le formulaire s'ouvre avec le type déjà choisi et le curseur dans la date. **Enregistrer et ajouter** (Maj+Entrée) enregistre et ouvre aussitôt un nouveau formulaire, pour saisir plusieurs événements à la suite.
@@ -96,7 +98,7 @@ Beaucoup d'actes donnent l'âge de la personne : « décédé âgé de 52 ans »
 - **Pas d'estimation** pour un âge « moins de » ou « plus de », un âge non compris, ou un acte daté trop vaguement.
 - **L'enregistrer.** En mode Modifier, **Enregistrer comme naissance** crée l'événement Naissance avec une date « calculée » (`CAL 1837` en GEDCOM, ou `ABT` si l'âge était « environ »). L'estimation disparaît dès qu'une naissance ou un baptême est daté.
 
-**GEDCOM.** Les âges sont lus et écrits avec la balise `AGE`, sous l'événement, ou sous `HUSB` et `WIFE` pour un mariage. GEDCOM ne connaît pas « environ » : « environ 40 ans » s'exporte en `40y`. Les âges qu'un import précédent avait rangés dans **Détails** (« Âge : 40y ») ont été déplacés dans ce champ lors de la mise à jour.
+**GEDCOM.** Les âges sont lus et écrits avec la balise `AGE`, sous l'événement, ou sous `HUSB` et `WIFE` pour un mariage. GEDCOM ne connaît pas « environ » : « environ 40 ans » s'exporte en `40y`.
 
 ### Les professions
 
@@ -127,7 +129,9 @@ Ce que la barre ajoute reste lisible dans le texte, et on peut aussi le taper so
 
 Une ligne vide sépare deux paragraphes ; un simple retour à la ligne est gardé. Cette mise en forme vaut pour les notes d'une personne ou d'un couple, les notes d'un événement, d'une source et d'une recherche.
 
-**Notes importées en HTML.** Heredis écrit ses notes en HTML : jusqu'ici, on voyait les balises (`<div><ul><li style=…>`). Elles s'affichent maintenant mises en forme, avec leurs listes, leur gras et leurs liens. À la première modification, la note est enregistrée sous la forme ci-dessus. Le HTML n'est jamais affiché tel quel : ni script, ni style, ni lien autre que `http` ou `https`. À l'export GEDCOM, une note part telle qu'elle est enregistrée (avec ses `**`, `-`, `[…](…)`), lisible dans n'importe quel logiciel.
+**Notes importées en HTML.** Heredis écrit ses notes en HTML. Elles s'affichent mises en forme, avec leurs listes, leur gras et leurs liens. À la première modification, la note est enregistrée sous la forme ci-dessus. Le HTML n'est jamais affiché tel quel : ni script, ni style, ni lien autre que `http` ou `https`. À l'export GEDCOM, une note part telle qu'elle est enregistrée (avec ses `**`, `-`, `[…](…)`), lisible dans n'importe quel logiciel.
+
+Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union.
 
 ### Le registre matricule
 
@@ -168,13 +172,11 @@ Sous **Sources de la personne** et sous les sources d'un couple, chaque source m
 
 ### Joindre l'image d'un acte en le saisissant
 
-Les images de l'acte font partie de l'événement. Déplié, un événement montre les vignettes des images de ses sources (un clic ouvre la visionneuse, un PDF ou un TIFF s'ouvre dans un nouvel onglet), et une petite icône sur la ligne signale qu'il y en a. En mode Modifier, **Ajouter l'image de l'acte**, ou un fichier déposé sur l'événement déplié, range l'image dans la source citée (on choisit laquelle si l'événement en cite plusieurs). S'il n'en cite aucune, Stemma84 crée la source de l'acte (« Acte de naissance - DUPONT Jean », nature proposée selon l'acte, date reprise de l'événement), la cite sur l'événement et y range les fichiers, nommés comme décrit plus bas.
+Les images de l'acte font partie de l'événement. Déplié, un événement montre les vignettes des images de ses sources (un clic ouvre la visionneuse, un PDF s'ouvre dans un nouvel onglet), et une petite icône sur la ligne signale qu'il y en a. En mode Modifier, **Ajouter l'image de l'acte**, ou un fichier déposé sur l'événement déplié, range l'image dans la source citée (on choisit laquelle si l'événement en cite plusieurs). S'il n'en cite aucune, Stemma84 crée la source de l'acte (« Acte de naissance - DUPONT Jean », nature proposée selon l'acte, date reprise de l'événement), la cite sur l'événement et y range les fichiers, nommés comme décrit plus bas.
 
 Le formulaire d'un nouvel événement a aussi un champ **Images de l'acte**, qui fait de même à l'enregistrement. **Choisir dans les médias**, à côté (et sur l'événement en mode Modifier), prend une image déjà dans l'arbre au lieu d'en envoyer une : voir plus bas. On complète ensuite la source (dépôt, cote, vue) depuis le crayon de la citation. Si un fichier est refusé (trop gros, format inconnu), l'événement reste enregistré et un message dit lequel.
 
-Le bouton **+ Ajouter une note** se trouve sous chaque rubrique et sous chaque union, comme **+ Ajouter une source** pour une union : quand le couple n'a qu'un événement (mariage, PACS…), la source est citée pour cet événement ; sinon, pour le couple.
-
-Le bouton rouge **Supprimer**, en haut de la fiche à côté de **Terminer**, supprime la personne. Supprimer une fiche retire aussi ses événements, ses notes et ses liens avec les familles. Une confirmation est demandée ; en cas d'erreur, on annule dans **Suivi → Historique des modifications**.
+Sous une union, **+ Ajouter une source** cite un acte pour le couple : s'il n'a qu'un événement (mariage, PACS…), la source est citée pour cet événement ; sinon, pour le couple.
 
 ### Fusionner deux personnes (doublon)
 
@@ -205,13 +207,13 @@ Sur la fiche, les rubriques **Parents** et **Unions** proposent :
 
 Chaque fois, on choisit entre **Nouvelle personne** (prénoms, nom, sexe ; le nom de famille est proposé) et **Personne de l'arbre** (recherche par nom, sans tenir compte des accents). Pour un enfant, un frère ou une sœur, on précise la **filiation** : naturelle, adoption, placement, légitimation. Le sexe se choisit d'un clic (Homme, Femme, Inconnu) ; pour un conjoint, le sexe opposé à celui de la personne est proposé.
 
-Une nouvelle personne s'ajoute avec son premier événement : pour un **enfant**, un frère ou une sœur, la **date et le lieu de naissance** ; pour un **conjoint** marié, la **date et le lieu du mariage**. Ils sont enregistrés juste après le lien ; laissés vides, rien n'est créé. Si l'événement est refusé (date illisible côté serveur, par exemple), la personne reste ajoutée et un message le dit. **Ajouter et ajouter un autre enfant** (Maj+Entrée) enregistre et rouvre aussitôt le formulaire, pour saisir une fratrie à la suite.
+Pour une nouvelle personne, le formulaire demande aussi la **date et le lieu de naissance**, puis **de décès** ; pour un **conjoint** marié, en plus, la **date et le lieu du mariage**. Tout est facultatif. Si un événement est refusé (date illisible, par exemple), la personne reste ajoutée et un message le dit. Depuis une fiche, **Ajouter et ajouter un autre enfant** (**Ajouter et en ajouter un autre** pour un frère ou une sœur ; Maj+Entrée) enregistre et rouvre aussitôt le formulaire, pour saisir une fratrie à la suite.
 
 Le type d'union se change directement dans la liste en tête de chaque union.
 
 L'icône ⛓ barrée à côté d'un parent, d'un conjoint, d'un enfant ou d'un frère **retire le lien** (après confirmation) ; la fiche de la personne n'est pas supprimée. Une union qui ne contient plus personne disparaît ; une union qui garde une seule personne est conservée si elle a encore des événements ou des notes (un mariage dont on a retiré le conjoint garde sa date et son lieu).
 
-#### Un enfant rattaché aux mauvais parents
+### Un enfant rattaché aux mauvais parents
 
 1. Ouvrez la fiche de l'**enfant**, puis **Modifier**.
 2. Sous **Parents**, cliquez sur **Détacher de ces parents**, puis confirmez.
@@ -242,7 +244,7 @@ Seuls les liens du sang connus dans l'arbre comptent : ni l'adoption, ni un mêm
 
 Un **croisement** est l'inverse : deux personnes toutes deux parentes de l'**individu principal**, mais pas entre elles. Exemple : l'oncle paternel de Jean DUPONT épouse une cousine germaine de sa grand-mère maternelle. L'union porte le badge **« Croisement »** ; un clic dit le lien de chacun.
 
-La liste des individus se filtre sur les **conjoints apparentés** et les personnes **issues d'un couple apparenté** (liste **Montrer**).
+Dans la liste des individus, **Montrer** ne garde que les **conjoints apparentés**, les personnes **issues d'un couple apparenté** ou les **naissances multiples**.
 
 **N'afficher qu'une génération** : sous **Montrer**, la liste **Génération** ne garde que les ancêtres directs de l'individu principal à cette génération (1 : lui-même, 2 : ses parents, 5 : ses 16 arrière-arrière-grands-parents), dans l'ordre des numéros Sosa, avec le nombre de places trouvées. Un numéro qui manque dans la suite est un ancêtre à chercher. **Tous les ancêtres** les donne tous.
 
@@ -289,9 +291,9 @@ Une source citée compte pour la jauge : selon les préférences, un événement
 
 ### L'écran Sources
 
-Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans cote, citées ou non, privées ou non. **Type d'acte** ne montre que les naissances, les baptêmes, les mariages, les décès… ; on peut en choisir plusieurs, par exemple naissances et baptêmes. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
+Toutes les sources de l'arbre, avec une recherche sur le titre, la cote et le dépôt, et le nombre de citations de chacune. Le bouton **Filtres**, sous la recherche, filtre le catalogue. Chaque critère se choisit « avec » ou « sans » : **transcrites** ou **sans transcription**, **avec images** ou **sans image**, avec ou sans notes, avec ou sans cote, citées ou non, privées ou non. **Date d'ajout** sépare les sources **ajoutées ces 30 jours** des **plus anciennes**. **Type d'acte** ne montre que les naissances, les baptêmes, les mariages, les décès… ; on peut en choisir plusieurs, par exemple naissances et baptêmes. Plusieurs filtres se combinent, et une source doit les remplir tous : **Avec images** et **Sans transcription** donnent les actes qui restent à transcrire. À côté de chaque choix, le nombre de sources qu'on obtiendrait. Un second clic retire un filtre, **Tout afficher** les retire tous ; les filtres choisis restent affichés en pastilles quand le panneau est fermé, et sont gardés en revenant d'une fiche. Sur chaque ligne, **T** signale une source transcrite et **M** une source qui a des images. Ces deux repères se changent dans **Réglages → Affichage** : lettres, émojis (📝 🖼️) ou les signes de son choix, émojis compris ; le choix vaut pour l'appareil. La fiche d'une source montre ses détails, sa transcription, ses notes, et **Citée par** : chaque événement ou personne qui la cite, avec un lien vers la fiche. Le crayon ouvre tous les champs (certitude de la source, nature : original, copie, relevé ; auteur, classement personnel, transcription, source privée). **+ Nouvelle source** crée une source sans la citer tout de suite. Supprimer une source retire aussi toutes ses citations.
 
-- **Aussi dans le texte des actes** : la recherche porte aussi sur les transcriptions et les notes des sources. Un extrait s'affiche sous chaque source trouvée, et les mots sont surlignés jusque dans la transcription.
+- **Aussi dans le texte des actes**, case à cocher : la recherche porte aussi sur les transcriptions et les notes des sources. Décochez-la pour chercher seulement dans le titre, la cote et le dépôt. Un extrait s'affiche sous chaque source trouvée, et les mots sont surlignés jusque dans la transcription.
   - Tous les mots tapés doivent s'y trouver ; « entre guillemets », ils doivent se suivre. « labour » trouve laboureur et labourage.
   - Un nom de famille trouve aussi ses **variantes** (Réglages → Dictionnaires → Noms de famille).
   - **Orthographes proches** accepte en plus ce qui se prononce ou s'écrit presque pareil : DUPONT, DUPOND, DUPON.
@@ -328,6 +330,7 @@ Dans l'export GEDCOM, la page, la colonne et le genre partent dans le bloc `_STE
 Un contrat de mariage, un testament, un inventaire ou un partage dit souvent plus que l'état civil : qui hérite, de quelle part, et de quoi vivait la famille. Stemma84 garde ces informations **sur la source**, telles que l'acte les écrit.
 
 #### Détailler un acte
+
 1. Ouvrez l'acte dans **Sources**. Son type doit être **Acte notarié**.
 2. Cliquez sur **Détailler l'acte**, puis choisissez le **genre d'acte** : contrat de mariage, testament, donation, inventaire après décès, partage, déclaration de succession, vente, bail, obligation ou rente, quittance, tutelle.
 3. Notez le **notaire**, sa résidence, et le **contrôle ou l'enregistrement** : il aide à retrouver l'acte dans les tables.
@@ -338,6 +341,7 @@ Un contrat de mariage, un testament, un inventaire ou un partage dit souvent plu
 La date de l'acte est celle de la source (**Date du document**).
 
 #### Les valeurs
+
 - « 1 200 livres 10 sous 6 deniers », « 350 fr. 50 » ou « 20 000 euros » sont compris, et le **total** se calcule seul. Les dettes sont retirées.
 - Livres, francs et euros ne sont jamais mélangés ni convertis.
 - Une valeur que Stemma84 ne sait pas lire (« 3 écus ») reste écrite, et l'écran dit qu'elle n'est pas comptée.
@@ -379,9 +383,9 @@ Dans la fiche d'une source, **Ajouter des images** joint la photo ou le scan de 
 
 **Une image du dossier d'import.** **Dossier d'import**, à côté (sur une source, sur un événement en mode Modifier et dans le formulaire d'un nouvel événement), montre les images copiées dans ce dossier du serveur, avec une recherche. Celles que leur nom désigne pour cet acte sont en tête, avec la raison. **Choisir** range l'image dans l'acte, puis la retire du dossier. Un compte limité à une branche n'y a pas accès.
 
-**TIFF et BMP convertis en JPEG.** Stemma84 vérifie le format de chaque image au moment de la ranger. Un TIFF ou un BMP est converti en JPEG, en pleine résolution et en qualité 90 : la différence ne se voit pas, et le fichier est 5 à 10 fois plus léger. Il s'affiche alors partout (vignette, visionneuse, transcription, annotations) et Claude peut le lire. Un TIFF de plusieurs pages devient une image par page, dans l'ordre. L'original n'est pas gardé : la copie de qualité reste aux archives, à l'adresse du permalien. Les TIFF et BMP rangés avant la version 0.20 sont convertis une fois, au démarrage du serveur. Un fichier illisible (abîmé, ou variante rare du format) est refusé avec un message, ou laissé tel quel s'il était déjà rangé. Cela vaut pour tous les chemins : ajout depuis une fiche, rattachement d'un dossier, dossier d'import, propositions de Claude. Le PDF reste un PDF.
+**TIFF et BMP convertis en JPEG.** Stemma84 vérifie le format de chaque image au moment de la ranger. Un TIFF ou un BMP est converti en JPEG, en pleine résolution et en qualité 90 : la différence ne se voit pas, et le fichier est 5 à 10 fois plus léger. Il s'affiche alors partout (vignette, visionneuse, transcription, annotations) et Claude peut le lire. Un TIFF de plusieurs pages devient une image par page, dans l'ordre. L'original n'est pas gardé : la copie de qualité reste aux archives, à l'adresse du permalien. Un fichier illisible (abîmé, ou variante rare du format) est refusé avec un message. Cela vaut pour tous les chemins : ajout depuis une fiche, rattachement d'un dossier, dossier d'import, propositions de Claude. Le PDF reste un PDF.
 
-Le nom suit la source : si son titre est recalculé (une personne renommée, une citation corrigée) ou si sa cote ou sa vue changent, ses images sont renommées aussitôt, et au démarrage du serveur pour rattraper les anciens noms. Le nom d'origine ne change pas. Une image n'est pas renommée quand sa source est citée par des événements sans rapport, ni quand le même fichier sert à une autre source.
+Le nom suit la source : si son titre est recalculé (une personne renommée, une citation corrigée) ou si sa cote ou sa vue changent, ses images sont renommées aussitôt. Le nom d'origine ne change pas. Une image n'est pas renommée quand sa source est citée par des événements sans rapport, ni quand le même fichier sert à une autre source.
 
 Un clic sur une vignette ouvre la **visionneuse** : l'image en grand, la transcription à côté (en dessous sur un téléphone). La loupe, ou un double-clic sur l'image, passe en taille réelle pour lire les détails, en faisant défiler l'image ; Échap ferme. Les PDF s'ouvrent dans un nouvel onglet.
 
@@ -593,8 +597,8 @@ L'écran **Arbre** s'ouvre sur l'**individu principal** (le Sosa 1, voir plus ba
 - On **déplace** l'arbre en le faisant glisser, à la souris ou au doigt, et on **zoome** à la molette, en pinçant ou avec les boutons − et + ; le troisième bouton montre tout l'arbre.
 - Plus on monte, plus les cartes sont petites : pleines jusqu'aux arrière-grands-parents, puis avec les seules années (générations 5 et 6), puis avec le nom seul. La personne centrale est toujours placée au milieu de l'écran, avec autour d'elle le plus de famille possible à une taille lisible ; le troisième bouton de zoom montre tout l'arbre, même sur 10 générations ou plus. On zoome pour lire, et le survol d'une carte affiche le nom et les années.
 - Une petite flèche en haut d'une carte signale que ses parents sont connus : **Centrer** sur elle fait monter l'arbre.
-- Pour le propriétaire et les éditeurs, les parents inconnus apparaissent en **cases « + » en pointillés** (sur deux générations) : un clic ouvre le formulaire pour créer la personne ou choisir quelqu'un de l'arbre. Les boutons « Ajouter un enfant » et « Ajouter un conjoint » sont au-dessus de l'arbre.
-- Quand la personne a eu plusieurs unions, toutes sont dessinées ; la liste au-dessus de l'arbre choisit celle où « Ajouter un enfant » ajoute.
+- **Compléter l'arbre** (propriétaire et éditeurs) : cliquez sur **Modifier l'arbre**, en haut, ou appuyez sur la **touche E**. Le bouton devient **Mode édition** ; un second clic le quitte. Il est éteint au départ, pour éviter les clics malheureux, et le choix est retenu sur l'appareil. Dans ce mode, les parents inconnus apparaissent en **cases « + » en pointillés** (sur deux générations) : un clic ouvre le formulaire pour créer la personne ou choisir quelqu'un de l'arbre. Les boutons **Ajouter un enfant** et **Ajouter un conjoint** s'affichent au-dessus de l'arbre.
+- Quand la personne a eu plusieurs unions, toutes sont dessinées ; en mode édition, la liste **Union** au-dessus de l'arbre choisit le couple qui reçoit l'enfant.
 - La **largeur de la fiche** se règle à la main : faites glisser la petite barre entre l'arbre et la fiche, à la souris ou au doigt (ou avec les flèches gauche et droite du clavier quand la barre est sélectionnée). Assez large, la fiche passe sur deux colonnes. Un double-clic sur la barre rend la largeur d'origine. Le choix est retenu sur l'appareil. Sur un écran étroit, la fiche reste sous l'arbre et prend toute la largeur.
 - **Personne précédente**, sous le nom de la personne centrale, revient à celle qui était au centre avant, autant de fois qu'il le faut ; la flèche à côté repart dans l'autre sens. Ces boutons apparaissent dès qu'on a changé de personne. Le parcours est retrouvé quand on revient d'une fiche ouverte en plein écran. Les flèches tout en haut de l'écran, elles, passent d'un écran à l'autre.
 - Après avoir navigué, le bouton **Individu principal** recentre l'arbre sur lui.
@@ -602,7 +606,7 @@ L'écran **Arbre** s'ouvre sur l'**individu principal** (le Sosa 1, voir plus ba
 
 ### Ajouter un proche depuis une carte
 
-Chaque carte de l'arbre porte un petit **« + »** rond dans son coin (au survol de la souris ; toujours visible sur la personne au centre, sur la carte choisie et sur un écran tactile). Il ouvre un menu : **Père** et **Mère** (seulement s'ils manquent), **Conjoint**, **Enfant**, **Frère ou sœur**. Le formulaire s'ouvre au-dessus de l'arbre : nouvelle personne ou personne déjà dans l'arbre, comme avec les boutons « Ajouter un enfant » et « Ajouter un conjoint ».
+En **mode édition**, chaque carte des vues Ascendants, Sablier et Descendants porte un petit **« + »** rond dans son coin (au survol de la souris ; toujours visible sur la personne au centre, sur la carte choisie et sur un écran tactile). Il ouvre un menu : **Père** et **Mère** (seulement s'ils manquent), **Conjoint**, **Enfant**, **Frère ou sœur**. Le formulaire s'ouvre au-dessus de l'arbre : nouvelle personne ou personne déjà dans l'arbre, comme avec les boutons « Ajouter un enfant » et « Ajouter un conjoint ».
 
 ### Les vues de l'arbre
 
@@ -614,8 +618,10 @@ La barre de vues, en haut de l'arbre, change la façon de voir la famille de la 
 - **Éventail** : voir ci-dessous.
 - **Parenté** : le lien entre la personne au centre et une autre, l'individu principal au départ (« changer » pour en choisir une autre). La phrase dit le lien (« DUPONT Antoine est le grand-père de DUPONT Jean Pierre ») et le **degré civil**, c'est-à-dire le nombre de générations de chacun jusqu'à l'ancêtre commun, additionnées. Le schéma montre l'ancêtre commun (ou le couple) en haut et chaque lignée qui en descend. Les liens nommés vont jusqu'aux cousins issus de germain, aux oncles et neveux « à la mode de Bretagne », avec « demi- » quand on ne descend que d'un des deux parents. Sans ancêtre commun connu, la vue montre le chemin par les unions (lien par alliance). **Voir dans l'arbre complet** montre le même chemin dans l'affichage complet.
 - **Frise** : la vie de la personne dans l'ordre, avec son âge à chaque événement ; s'y ajoutent, pendant sa vie, la naissance de ses frères, sœurs et enfants, le décès de ses parents, de son conjoint et de ses enfants, et les événements de ses unions. Une couleur par proche ; un nom ouvre la fiche à côté. Le **contexte historique** de sa vie s'y glisse à sa date, et se masque d'un choix (voir ci-dessous).
+- **Compact** et **Affichage complet** : voir plus bas.
 
 ### Le contexte historique
+
 En bas de la chronologie, les grands faits de l'histoire de France situent la famille dans son époque : régimes politiques, guerres, épidémies et disettes, lois qui ont changé la vie des familles ou leurs actes, et grandes inventions (train, photographie, téléphone, électricité, automobile, cinéma, radio, télévision…). Une invention est datée de son brevet ou de sa première publique : elle n'arrive souvent dans les foyers que bien plus tard.
 - **Contexte historique** règle l'affichage : **L'essentiel**, **Tout**, ou **Masqué**. Le choix vaut aussi pour la **Frise** de l'arbre, et cet appareil le retient.
 - Un **clic sur un fait** l'éclaire sur toute la hauteur et ouvre son détail, avec sa **référence** (loi, traité ou ouvrage). Quand la place manque, un message dit combien de faits apparaîtront en zoomant.
@@ -634,7 +640,7 @@ Le bouton **Éventail**, en haut de l'arbre, remplace les cartes par un éventai
 - Les quatre lignées (grand-père et grand-mère paternels, grand-père et grand-mère maternels) ont chacune leur couleur.
 - Sur les quatre premiers anneaux, le nom, les prénoms et les années suivent l'arc ; au-delà, le texte part du centre et rapetisse avec la place disponible. Le survol d'une case donne son **numéro Sosa**, le nom et les années.
 - L'**ouverture** se règle : 180° (demi-cercle), 240° ou 360° (cercle complet). Le choix Cartes / Éventail et l'ouverture sont retenus.
-- Mêmes gestes que pour les cartes : clic pour voir la fiche à côté, double-clic pour l'ouvrir en grand, glisser et zoomer. Les cases en pointillés sont les parents inconnus : un clic pour les ajouter.
+- Mêmes gestes que pour les cartes : clic pour voir la fiche à côté, double-clic pour l'ouvrir en grand, glisser et zoomer. En mode édition, les cases en pointillés sont les parents inconnus : un clic pour les ajouter.
 
 ### Imprimer l'arbre
 
@@ -728,13 +734,13 @@ Deux écrans servent au suivi, comme un tableur, mais reliés à l'arbre ; ils s
 - Une **recherche**, c'est un acte à trouver aux archives (où chercher, et où on en est).
 - Une **correction**, c'est une erreur ou un doute déjà dans l'arbre, à vérifier puis à corriger.
 
-Ni l'une ni l'autre ne disparaît toute seule : quand c'est fait, on passe son statut à « Trouvé » ou « Corrigée ».
+Ni l'une ni l'autre n'est supprimée toute seule : quand c'est fait, son statut passe à « Trouvé » ou « Corrigée ».
 
-Les deux écrans se présentent au choix en **liste** (le tableau, triable) ou en **tableau par statut**, une colonne par statut, où l'on glisse une carte pour changer son statut (comme le tableau des tâches de Gramps Web). Par défaut, l'ordre suit le travail : statut, les terminées en dernier, puis priorité. Les terminées se masquent seules 14 jours après leur dernière modification ; le délai se règle (ou jamais), et **Afficher les N plus anciennes** les fait revenir. Ces choix sont retenus par le navigateur. Dans Corrections, le problème et la correction proposée se modifient sur place, d'un clic.
+Les deux écrans se présentent au choix en **liste** (le tableau, triable) ou en **tableau par statut**, une colonne par statut, où l'on glisse une carte pour changer son statut. Par défaut, l'ordre suit le travail : statut, les terminées en dernier, puis priorité. Ces choix sont retenus par le navigateur.
 
 ### Les recherches à faire
 
-L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente à 5 « un jour »), numéro Sosa, personne, acte, date attendue, commune, département, registre et vue estimée, statut. Le formulaire ajoute la fiabilité du registre, un repère, un lien vers les archives en ligne, ce qu'il faudra comparer sur l'acte, la cote trouvée et des notes.
+L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente à 5 « un jour »), numéro Sosa, personne, acte, date attendue, commune, département, registre et vue estimée, statut. Le formulaire ajoute le dépôt d'archives (sans choix, les Archives départementales du département), la fiabilité du registre, un repère, un lien vers les archives en ligne, ce qu'il faudra comparer sur l'acte, la cote trouvée et des notes. **Recherche privée, cachée aux lecteurs** la retire de ce que voit la famille.
 
 ![Les recherches à faire](images/fr/recherches.webp)
 
@@ -745,10 +751,6 @@ L'écran **Recherches** liste ce qu'il reste à trouver : priorité (1 urgente �
 - **Plusieurs lignes d'un coup** : cocher les lignes voulues (la case du titre coche toutes les lignes affichées, par exemple après un filtre par département). Une barre apparaît sous le tableau pour leur donner le même **statut** ou la même **priorité**, ou pour les **supprimer**. Seules les lignes cochées *et affichées* sont modifiées : une ligne cachée par un filtre n'est pas touchée.
 - **Supprimer les recherches trouvées** (propriétaire et éditeurs) supprime d'un coup toutes les recherches « Trouvé », après confirmation avec leur nombre. Les « Introuvable » sont gardées : leurs notes disent où l'on a déjà cherché. Pour en supprimer, cochez-les.
 - **Ce que la suppression d'une recherche ne touche pas** : l'événement, la source et les citations restent. **Actualiser** ne recrée pas la recherche d'un acte qui a une source. **Annuler la suppression** s'affiche aussitôt ; plus tard, elle s'annule depuis l'**Historique des modifications**.
-- **Purger les anciennes corrections** : le bouton **Purger…**, en haut du tableau des corrections (propriétaire et éditeurs), supprime d'un coup les lignes « Corrigée » et « Sans suite ».
-  - On choisit les statuts, puis l'ancienneté : toutes, ou seulement celles qui n'ont pas changé depuis plus de 30, 90, 180 ou 365 jours.
-  - Le nombre de lignes concernées s'affiche avant de confirmer. Une ligne à faire ou en cours n'est jamais supprimée.
-  - **Pour n'en supprimer que certaines**, **Choisir dans le tableau** affiche les lignes terminées et les coche : on décoche celles à garder, puis **Supprimer** dans la barre sous le tableau. On peut aussi cocher soi-même, une à une, les lignes à supprimer.
 - **Actualiser** relit la liste et prépare d'un coup une recherche « à faire » pour chaque acte (naissance, baptême, mariage, décès, inhumation, recensement, matricule, testament…) qui n'a **aucune source**, **aucune recherche** du même acte pour la même personne ou le même couple, et dont les recherches ne sont pas marquées **terminées**. La date, la commune et le département de l'événement sont repris. Le nombre est annoncé avant de créer ; relancer plus tard ne crée que ce qui manque.
 
 #### Quand l'acte est trouvé
@@ -774,9 +776,13 @@ Les recherches notées dans Heredis **restent des notes** : à l'import, elles d
 
 ### Les corrections
 
-L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres, modification et cases à cocher (statut ou suppression de plusieurs corrections d'un coup) fonctionnent comme pour les recherches. Le bouton **Contrôle des données** ouvre la recherche automatique des incohérences (voir plus bas) ; de là, chaque problème trouvé se note ici d'un clic.
+L'écran **Corrections** note les erreurs et anomalies à vérifier : personne, ce qui est concerné, problème, correction proposée, référence qui l'appuie, façon dont elle a été vérifiée, note, statut (À corriger, En cours, Corrigée, Sans suite). Tri, filtres, modification et cases à cocher (statut ou suppression de plusieurs corrections d'un coup) fonctionnent comme pour les recherches. Le bouton **Contrôle des données** ouvre la recherche automatique des incohérences (voir plus bas) ; de là, chaque problème trouvé se note ici d'un clic.
+
+Le problème et la correction proposée se modifient sur place, d'un clic. Les corrections terminées se masquent 14 jours après leur dernière modification ; la liste **Terminées** change ce délai (toujours masquées, 7, 14, 30 ou 90 jours, toujours affichées), et **Afficher les N plus anciennes** les fait revenir.
 
 ![Les corrections](images/fr/corrections.webp)
+
+Quand Claude clôt une correction, le statut est suivi de **Corrigée par Claude le …** ou **Sans suite, par Claude le …**, avec sa note ; s'il l'a rouverte, de **Remise à faire par Claude le …**. **Annuler** rend à la correction son état d'avant ; un lot entier s'annule depuis l'historique. Changer le statut à la main retire cette mention. Voir [l'IA](ia-mcp.md#les-recherches-et-corrections-que-claude-propose).
 
 En haut de l'écran, Stemma84 propose les événements qui manquent forcément :
 
@@ -784,6 +790,12 @@ En haut de l'écran, Stemma84 propose les événements qui manquent forcément :
 - **Naissances à ajouter** : la fiche n'a ni naissance ni baptême (fiches importées ou créées avant la version 0.30.1).
 
 **Ajouter** crée l'événement sans date, à compléter ; **Tout ajouter** le fait pour toute la liste, et s'annule d'un coup dans l'**Historique**. **Écarter** ne propose plus rien pour cette personne ; un lien permet de revoir les propositions écartées.
+
+**Purger les anciennes corrections** : le bouton **Purger…**, en haut du tableau (propriétaire et éditeurs de tout l'arbre), supprime d'un coup les lignes « Corrigée » et « Sans suite ».
+
+- On choisit les statuts, puis l'ancienneté : toutes, ou seulement celles qui n'ont pas changé depuis plus de 30, 90, 180 ou 365 jours.
+- Le nombre de lignes concernées s'affiche avant de confirmer. Une ligne à faire ou en cours n'est jamais supprimée.
+- **Pour n'en supprimer que certaines**, **Choisir dans le tableau** affiche les lignes terminées et les coche : on décoche celles à garder, puis **Supprimer** dans la barre sous le tableau.
 
 Les recherches et corrections ouvertes comptent dans la **pastille** de la fiche de la personne. Le lecteur voit les deux tableaux sans pouvoir les modifier.
 
@@ -810,6 +822,8 @@ Chaque recherche est comparée au journal des dépouillements (même commune, m�
 
 **Suivi → Dépouillements** garde la trace de ce qui a été parcouru, avec ou sans résultat : commune, département, types d'actes, années, résultat (**Trouvé**, **Rien trouvé**, **À reprendre**), ce que l'on cherchait, cote et vues, lien, date, remarques. Les filtres répondent à « ai-je déjà regardé ? » : commune ou nom, type d'acte, année couverte, résultat.
 
+**Par moi** montre vos dépouillements, **Par l'IA** les recherches que votre assistant a notées lui-même : pour qui, où, avec quels mots, et le résultat. Il les relit pour ne pas chercher deux fois la même chose. **Du nouveau depuis** dit ce que l'arbre a appris ensuite sur la personne. La corbeille efface une ligne : l'IA peut alors refaire cette recherche.
+
 ![Le journal des dépouillements](images/fr/journal.webp)
 
 Le journal n'est rattaché à aucune personne : il ne passe pas dans l'export GEDCOM, un import qui remplace l'arbre le garde, et seuls le propriétaire et les éditeurs de tout l'arbre le voient.
@@ -818,13 +832,22 @@ Le journal n'est rattaché à aucune personne : il ne passe pas dans l'export GE
 
 Quand un assistant comme Claude est branché sur Stemma84 (voir [ia-mcp.md](ia-mcp.md)), les modifications qu'il propose arrivent dans **Suivi → Propositions de l'IA**, avec le nombre en attente à côté du menu. Chacune dit ce qu'elle fait et pourquoi (l'acte, la cote, la vue) : **Accepter** l'applique comme une saisie à la main, **Refuser** l'écarte. Rien ne change dans l'arbre avant votre accord.
 
+Des boutons filtrent par genre (recensements, personnes et liens, événements, images…). Quand une proposition dépend d'une autre, elle dit laquelle décider avant. **Purger…** retire de l'historique celles déjà acceptées ou refusées ; l'arbre ne change pas.
+
 ## Les menus et la navigation
 
-Dans le menu de gauche, les écrans de tous les jours restent visibles ; un clic sur **Suivi** ou **Outils** déplie ou replie les autres : **Suivi** (Recherches, Corrections, Propositions de l'IA, Historique des modifications) et **Outils** (Contrôle des données, Ménage, Import / export GEDCOM, Prénoms, Calendrier républicain). Les noms y sont abrégés, le nom complet paraît au survol. Replié, **Suivi** garde le nombre de propositions en attente. **Réduire**, tout en bas, ne laisse que les icônes, pour donner plus de place à l'arbre ; la double flèche le rouvre. L'appareil retient ces choix. Sur téléphone, le menu est une ligne qui défile. Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
+Dans le menu de gauche, les écrans de tous les jours restent visibles : Accueil, Individus, Arbre, Chronologie, Sources, Recensements, Médias et Lieux. Un clic sur **Suivi** ou **Outils** déplie ou replie les autres :
+
+- **Suivi** : Recherches, Entourage, Feuille de route, Dépouillements, Corrections, Propositions de l'IA, Messages de la famille (propriétaire seulement), Historique des modifications ;
+- **Outils** : Contrôle des données, Ménage, Import / export GEDCOM, Récit de famille, Prénoms, Calendrier républicain.
+
+Certains noms y sont abrégés, le nom complet paraît au survol. Un lecteur ne voit pas les écrans réservés à la saisie. Replié, **Suivi** garde le nombre de propositions en attente et de messages à lire.
+
+**Réduire**, tout en bas, ne laisse que les icônes, pour donner plus de place à l'arbre ; la double flèche le rouvre. L'appareil retient ces choix. Sur téléphone, le menu est une ligne qui défile. Les flèches **Précédent** et **Suivant**, à gauche du nom de l'application, reviennent à l'écran ou à la fiche d'avant, comme dans un navigateur ; Alt+← et Alt+→, ainsi que les boutons de côté de la souris, font de même.
 
 ## La médiathèque
 
-L'écran **Médias** montre toutes les images de l'arbre en vignettes : les images d'actes, rangées dans leur source, les portraits et les [images des lieux](#les-images-dun-lieu). Les boutons **Tout**, **Actes**, **Portraits** et **Lieux** filtrent, avec leur nombre ; la recherche porte sur les noms des personnes, le titre de la source, le lieu et le nom du fichier. Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches. Un clic sur l'image l'agrandit : les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme ; les PDF s'ouvrent dans un nouvel onglet.
+L'écran **Médias** montre toutes les images de l'arbre en vignettes : les images d'actes, rangées dans leur source, les portraits et les [images des lieux](#les-images-dun-lieu). Les boutons **Tout**, **Actes**, **Portraits**, **Lieux** et **Inutilisés** filtrent, avec leur nombre (les deux derniers n'apparaissent que s'il y en a) ; la recherche porte sur les noms des personnes, le titre de la source, le lieu et le nom du fichier. Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches. Un clic sur l'image l'agrandit : les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme ; les PDF s'ouvrent dans un nouvel onglet.
 
 ![La médiathèque](images/fr/medias.webp)
 
@@ -855,14 +878,14 @@ Les « mariage NOM1 NOM2 » sans prénom sont cherchés parmi les mariages dont 
 
 ![Le contrôle des données](images/fr/controle.webp)
 
-Les problèmes sont rangés en quatre onglets :
+Les problèmes sont rangés en onglets (**Tout** les réunit) :
 
 - **Doublons** : deux fiches qui ont le même nom et les mêmes prénoms (accents et majuscules ignorés) et soit la même année de naissance (à un an près), soit la même année de décès, soit les mêmes parents ; deux couples formés des mêmes personnes (**Réunir** n'en fait plus qu'un, avec les enfants, événements, notes et sources des deux) ; un même événement saisi deux fois ; un même **acte** peut-être en double (même dépôt, même cote, même vue), quand l'un n'est cité nulle part ou que les deux prouvent le même événement. Une page porte souvent plusieurs actes : ouvrez-les pour vérifier.
-- **Liens** : personne ou branche **isolée** (sans lien avec l'individu principal) ; parents de même sexe ayant des enfants (souvent un père et une mère inversés ou un sexe mal saisi) ; couple sans aucun partenaire ; enfant inscrit deux fois dans la même famille ; personne déclarée parent d'elle-même ; enfant rattaché à deux familles biologiques.
-- **Dates** : décès avant la naissance, enfant né après la mort de sa mère ou plus de 300 jours après celle de son père, parent trop jeune ou trop âgé à la naissance, naissances trop rapprochées d'une même mère, mariage trop jeune, trop tard, avant la naissance ou après le décès, grand écart d'âge entre époux, âge au décès improbable, événement après la mort (sauf inhumation, testament, homologation…), selon les seuils des préférences de l'arbre (rubrique Cohérence, voir [preferences.md](preferences.md)).
-- **Saisie** : fiche sans nom, sexe inconnu, plusieurs naissances, décès ou inhumations sur une même personne, plusieurs mariages pour un même couple, date illisible (mal importée), événement vide (ni date, ni lieu, ni note, ni source).
+- **Liens de famille** : personne ou branche **isolée** (sans lien avec l'individu principal) ; parents de même sexe ayant des enfants (souvent un père et une mère inversés ou un sexe mal saisi) ; couple sans aucun partenaire ; enfant inscrit deux fois dans la même famille ; personne déclarée parent d'elle-même ; enfant rattaché à deux familles biologiques.
+- **Dates incohérentes** : décès avant la naissance, enfant né après la mort de sa mère ou plus de 300 jours après celle de son père, parent trop jeune ou trop âgé à la naissance, naissances trop rapprochées d'une même mère, mariage trop jeune, trop tard, avant la naissance ou après le décès, grand écart d'âge entre époux, âge au décès improbable, événement après la mort (sauf inhumation, testament, homologation…), selon les seuils des préférences de l'arbre (voir [preferences.md](preferences.md#cohérence)).
+- **Rubriques** : fiche sans nom, sexe inconnu, plusieurs naissances, décès ou inhumations sur une même personne, plusieurs mariages pour un même couple, date illisible (mal importée), événement vide (ni date, ni lieu, ni note, ni source).
 
-Les points sont marqués **erreur** (impossible), **à vérifier** (improbable) ou **remarque** (à savoir) ; les remarques sont cachées tant qu'on ne coche pas « Montrer aussi les simples remarques ». Pour chaque point :
+Les points sont marqués **Erreur certaine** (impossible), **À vérifier** (improbable) ou **Remarque** (à savoir) ; les remarques sont cachées tant qu'on ne coche pas « Montrer aussi les simples remarques ». Pour chaque point :
 
 - les noms ouvrent les fiches ;
 - **Noter dans les corrections** crée une correction avec le problème et son explication, pour s'en occuper plus tard ;
@@ -917,7 +940,7 @@ Le champ **Lieu** propose les lieux déjà présents dans l'arbre. Tant que le n
 - **Chercher sur OpenStreetMap ou à l'IGN…** : on corrige au besoin le texte cherché, on clique sur **OpenStreetMap** (le monde entier) ou **IGN** (adresses et lieux-dits de France), puis on choisit une réponse ; le lieu est créé avec son code postal, son département, sa région, son pays et ses coordonnées ;
 - **« Vienne dans un autre pays… »** : on tape le pays (Autriche), et le lieu est créé hors de France, sans coordonnées (à placer ensuite sur la carte, écran Lieux).
 
-Sans choix dans la liste, un nom qui n'est pas dans l'arbre crée un nouveau lieu en France, comme avant. Le même nom tapé deux fois donne le même lieu.
+Sans choix dans la liste, un nom qui n'est pas dans l'arbre crée un nouveau lieu en France. Le même nom tapé deux fois donne le même lieu.
 
 **La subdivision du lieu** (sous **Plus de détails**) est l'adresse précise, le hameau ou le lieu-dit de l'événement, à l'intérieur de la commune, comme dans Heredis. Le champ propose les subdivisions déjà employées pour ce lieu ; en choisir une reprend ses coordonnées GPS. Une subdivision tapée à l'identique (casse et espaces mis à part) qui est déjà placée ailleurs dans l'arbre reçoit ses coordonnées à l'enregistrement.
 
@@ -949,7 +972,7 @@ Les communes de France sont livrées avec Stemma84. Pour un autre pays, le propr
 
 ### L'écran Lieux et la carte
 
-Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre d'événements de chacun) et à droite la carte, à la manière de la vue « Géographie » de Gramps.
+Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre d'événements de chacun) et à droite la carte.
 
 ![La carte des lieux](images/fr/lieux.webp)
 
@@ -984,7 +1007,7 @@ Un ancien cadastre, une carte d'époque, une carte postale, une photo de l'égli
 
 ## Ce qui est enregistré à chaque modification
 
-Chaque modification reçoit une date et un numéro de version, et est inscrite au journal des modifications (table `change_log`). C'est ce journal que lira la synchronisation hors ligne (voir [architecture.md](architecture.md)). Les suppressions sont des marquages, pour pouvoir être transmises aux autres appareils.
+Chaque modification reçoit une date et un numéro de version, et est inscrite au journal des modifications (table `change_log`). C'est ce journal que lit la synchronisation hors ligne (voir [architecture.md](architecture.md)). Les suppressions sont des marquages, pour pouvoir être transmises aux autres appareils.
 
 ## Ce qui vient de Heredis
 
@@ -1009,14 +1032,14 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 
 ## Exporter en GEDCOM
 
-**Version de GEDCOM** : **5.5.1** est lue par tous les logiciels ; à garder pour Heredis ou un site en ligne. **7.0** est la norme récente ; avec les images, elle donne un seul fichier `.gdz`. Les différences sont dans [gedcom.md](gedcom.md).
-
-**Ce que contient le fichier** se choisit par des cases, toutes cochées au départ : personnes vivantes, données privées, sources, notes, recherches, médias. Sans les personnes vivantes, leurs unions et les sources qui ne parlent que d'elles sont écartées aussi. Pour les médias : **le GEDCOM seul, avec le nom des images**, ou **une archive ZIP** avec le GEDCOM et les images dans un dossier `media` ; une image dont le fichier manque est nommée dans `images-manquantes.txt`.
-
 **Outils → Import / export GEDCOM**, cadre « Exporter l'arbre » : le bouton **Télécharger le fichier GEDCOM** donne un fichier `stemma84-AAAA-MM-JJ.ged` (UTF-8) avec tout l'arbre : individus et leurs noms, couples et enfants (avec la filiation), événements avec date, lieu, cause, âge et notes, lieux avec coordonnées, sources, dépôts et cotes, citations avec fiabilité et preuve directe ou indirecte, recherches encore ouvertes, notes de recherche (en `_RECH`, comme Heredis) et état de recherche des événements.
 
+**Version de GEDCOM** : **5.5.1** est lue par tous les logiciels ; à garder pour Heredis ou un site en ligne. **7.0** est la norme récente ; avec les images, elle donne un seul fichier `.gdz`. Les différences sont dans [gedcom.md](gedcom.md).
+
+**Ce que contient le fichier** se choisit par des cases, toutes cochées au départ : personnes vivantes, données privées, sources, notes, recherches, médias. Sans les personnes vivantes, leurs unions et les sources qui ne parlent que d'elles sont écartées aussi. Pour les médias : **le GEDCOM seul, avec le nom des images**, ou **une archive** (ZIP, ou `.gdz` en version 7.0) avec le GEDCOM et les images, celles des lieux comprises, dans un dossier `media` ; une image dont le fichier manque est nommée dans `images-manquantes.txt`.
+
 - **Pour partager le fichier**, décochez au moins les personnes vivantes et les données privées (individus, événements, sources et notes marqués privés).
-- **Pour tout garder**, utilisez les sauvegardes (Réglages, Sauvegardes).
+- **Pour tout garder**, utilisez les sauvegardes (**Réglages → Sauvegardes**).
 - **Ce que GEDCOM ne prévoit pas** (étiquettes de la fiche, fiche terminée, numéro Sosa, type d'acte et vue d'une source) est écrit dans une balise propre à Stemma84 : les autres logiciels l'ignorent, et Stemma84 la relit si vous réimportez le fichier.
 - Seul le propriétaire peut exporter ; chaque export est noté dans le journal.
 
@@ -1027,12 +1050,14 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 ![Le récit de famille](images/fr/recit.webp)
 
 ### Écrire un récit
+
 1. Choisissez la **personne de départ** (l'individu principal est proposé).
 2. Choisissez **quoi raconter** : ses ancêtres, un seul côté (père ou mère), ses descendants, **ses parents, ses frères et sœurs et leurs enfants**, ou cette personne seulement. Pour des ancêtres ou des descendants, choisissez aussi le nombre de **générations**. La fratrie réunit les enfants des deux mêmes parents : les demi-frères et demi-sœurs sont seulement nommés avec leur parent.
 3. Cochez ce que vous voulez y trouver : photos, images des actes, repères historiques, notes, questions ouvertes, index.
 4. Cliquez sur **Écrire le récit**.
 
 ### Lire le récit
+
 - **Un chapitre par génération**, avec les numéros habituels : Sosa pour des ancêtres, d'Aboville pour des descendants (1.2 est le deuxième enfant connu de 1).
 - **Les petits chiffres** renvoient aux sources, réunies à la fin. Le signe **°** suit ce qui n'a pas encore de source : à vérifier.
 - **Les actes aussi sont racontés** : le foyer de chaque recensement (qui vivait là, avec son âge), les actes notariés détaillés (rôle, part, biens et valeurs), les articles de presse, l'heure d'une naissance ou d'un décès, les jumeaux, les témoins sans fiche. Un foyer ou un acte commun à plusieurs personnes n'est détaillé qu'une fois. Le texte d'un article n'est repris que si vous cochez les notes.
@@ -1041,11 +1066,13 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 - **Questions ouvertes** : ce qui manque encore, et les recherches prévues.
 
 ### Imprimer, retoucher, copier
+
 - **Imprimer ou enregistrer en PDF** ouvre la fenêtre d'impression : choisissez votre imprimante, ou « Enregistrer au format PDF » (« Microsoft Print to PDF » dans l'application Windows). Sur iPad, touchez Partager dans l'aperçu.
 - **Retoucher le texte** permet d'écrire dans le récit. L'arbre ne change pas.
 - **Copier** met tout le texte dans le presse-papiers, à coller dans Word par exemple.
 
 ### Garder un récit et le reprendre
+
 - **Enregistrer** garde le récit avec vos retouches, sous le nom que vous choisissez. Il apparaît en haut de l'écran, dans **Récits enregistrés** : cliquez sur son nom pour le rouvrir. Vous pouvez en garder plusieurs, et **Enregistrer une copie** pour une autre version.
 - **Si l'arbre a changé depuis**, l'écran nomme chaque personne concernée et montre le nouveau texte. Vous choisissez : le **prendre**, ou **garder le vôtre**. Un passage que vous avez retouché est signalé, et n'est jamais remplacé sans votre accord.
 - **Sources** : les numéros déjà donnés ne bougent pas ; une source nouvelle prend le numéro suivant. L'introduction, les questions ouvertes, les images d'actes et les index restent ceux du premier jour : pour les refaire, écrivez un nouveau récit.
@@ -1053,6 +1080,7 @@ Les témoins, parrains et marraines qui ont leur fiche dans l'arbre s'affichent 
 - **Qui les voit** : le propriétaire et les éditeurs de tout l'arbre. Ni les lecteurs, ni les liens de partage, ni l'IA. Un récit supprimé se retrouve par l'historique des modifications.
 
 ### Vie privée
+
 Les personnes vivantes et ce qui est marqué privé sont **absents** au départ. Cochez les cases pour les ajouter, avec l'accord des personnes vivantes. Les témoins d'un acte récent et les personnes sans fiche d'un recensement récent sont tus de même. Les notes et les articles de presse peuvent nommer quelqu'un : relisez avant de donner le récit.
 
 Le récit est écrit par votre serveur, sans IA ni Internet. Il s'arrête à 400 personnes et 80 images d'actes ; les actes en PDF sont cités, sans leur image.
@@ -1068,9 +1096,9 @@ Le récit est écrit par votre serveur, sans IA ni Internet. Il s'arrête à 400
   - **lecteur** : consulte l'arbre sans rien modifier ; vous choisissez ce qu'il voit.
 
   Stemma84 affiche un **mot de passe provisoire** : transmettez-le à la personne (il n'est montré qu'une fois). Elle le change à sa première connexion. Si elle l'oublie, le bouton **Nouveau mot de passe** en donne un autre.
-- **Créer un lien** : indiquez pour qui (« Cousins de la branche maternelle »), et pour combien de temps (7 jours, 30 jours, un an, ou jusqu'à ce que vous le retiriez). Copiez l'adresse affichée et envoyez-la : en l'ouvrant, on consulte l'arbre comme un lecteur, sans compte ni mot de passe. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
+- **Créer un lien** : indiquez pour qui (« Cousins de la branche maternelle »), et pour combien de temps (7, 30 ou 365 jours, ou jusqu'à ce que vous le retiriez). Copiez l'adresse affichée et envoyez-la : en l'ouvrant, on consulte l'arbre comme un lecteur, sans compte ni mot de passe. Toute personne qui a l'adresse peut l'ouvrir : **Suspendre** ou **Supprimer** le lien quand il ne sert plus.
 - **Choisir ce qui est montré** : au départ, un lecteur ou un lien ne montre que les personnes décédées, sans ce qui est marqué privé ; vous n'y apparaissez donc pas vous-même. Trois cases, à la création ou plus tard avec le bouton **Ce qui est montré**, ajoutent **les personnes vivantes**, **les fiches marquées privées**, et **les actes et notes privés** (événements, sources, images et notes). Pour tout partager sauf les actes et notes privés, cochez les deux premières. Un lien déjà envoyé suit le nouveau choix dès que la page est rechargée. Demandez leur accord aux personnes vivantes avant de les montrer.
-- **Limiter un accès à une branche** : Un compte ou un lien peut n'ouvrir qu'une partie de l'arbre : choisissez **Une branche seulement** à la création, ou plus tard avec le bouton **Branche**. Indiquez la personne de départ, puis ce qu'on prend autour d'elle :
+- **Limiter un accès à une branche** : un compte ou un lien peut n'ouvrir qu'une partie de l'arbre : choisissez **Une branche seulement** à la création, ou plus tard avec le bouton **Branche**. Indiquez la personne de départ, puis ce qu'on prend autour d'elle :
   - **tout son côté** : ses ancêtres et tous leurs descendants (oncles, cousins…), avec les conjoints ;
   - **ses ancêtres** : avec les frères et sœurs de chacun ;
   - **ses descendants** : avec les conjoints.
@@ -1078,7 +1106,8 @@ Le récit est écrit par votre serveur, sans IA ni Internet. Il s'arrête à 400
   Le reste est invisible et interdit. Un éditeur limité modifie les fiches, les événements, les sources et les images de sa branche, et y ajoute des parents, conjoints et enfants, qui entrent d'eux-mêmes dans la branche. Il n'a pas l'import GEDCOM, l'historique, les fusions, ni les réglages communs (lieux, dictionnaires). Vous retrouvez et annulez ses modifications dans **Suivi → Historique des modifications**.
 
   À savoir : un acte commun à deux branches se lit en entier (image et transcription), avec les noms qu'il contient ; son titre et ses noms de fichiers ne nomment que les personnes montrées. Si la personne de départ est supprimée de l'arbre, ou si vous remplacez tout l'arbre par un import GEDCOM, l'accès ne montre plus rien : choisissez de nouveau une personne. Un éditeur limité travaille dans le navigateur : l'application Windows reliée au serveur recopie tout l'arbre, elle lui est donc fermée.
-- **Laisser un éditeur brancher son IA** : La case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.
+- **Laisser un éditeur brancher son IA** : la case **Peut brancher son IA**, décochée au départ, ouvre à un éditeur l'onglet **Accès de l'IA** de ses réglages. Son assistant a les mêmes limites que son compte, et ses propositions portent son nom dans votre liste. Décochez la case : l'accès s'arrête aussitôt.
+- **Recevoir ce que la famille sait** : cochez **Peut m'écrire ce qu'il sait** (décoché au départ) sur un lien ou un compte lecteur. Un bouton **Je sais quelque chose** s'affiche alors sur l'accueil et sur chaque fiche. Les messages vous arrivent dans **Suivi → Messages de la famille** : **Garder en note**, **À vérifier : créer une recherche**, **Déjà traité** ou **Refuser**. Rien n'entre dans l'arbre sans vous.
 - **Qui est tenu pour vivant** : tant qu'elles sont masquées, les personnes vivantes n'apparaissent nulle part (liste, arbre, tableau de bord, carte, sources). Est tenue pour vivante une personne sans aucun indice de décès : ni décès ou inhumation, ni naissance d'il y a 100 ans ou plus, ni mariage ou enfant né il y a 80 ans ou plus. Une date imprécise compte par le plus tard qu'elle permet : « entre 1920 et 1960 » vaut 1960, et « après 1920 » ne prouve rien. Une source que rien ne cite est masquée aussi. **Pour montrer une personne âgée dont la mort n'est pas notée** sans montrer les vivants, ajoutez-lui un décès, même sans date.
 - **Règles de confidentialité** (troisième cadre) : changez la durée après la naissance (100 ans au départ, de 75 à 130), celle après un mariage ou un enfant (80 ans au départ, de 50 à 130), et le cas des **personnes sans aucune date** (tenues pour vivantes au départ). Le nombre de personnes tenues pour vivantes s'affiche une fois les règles enregistrées. Vous y choisissez aussi les cases cochées d'avance pour un nouvel accès ; les accès déjà créés gardent leur choix. Ces règles valent aussi pour l'export GEDCOM sans personnes vivantes et les anniversaires du tableau de bord.
 - Pour masquer une personne décédée, un événement ou une source, cochez **Privé** (étiquette de la fiche, case de l'événement ou de la source). Les images d'une source privée sont cachées avec elle.

@@ -8,11 +8,11 @@
 
 **Faut-il un serveur ?** Non : [l'application Windows](Application-Windows) fonctionne seule, sans Internet.
 
-**L'application Windows peut-elle utiliser mon serveur ?** Oui : à l'installation, choisissez **Relié à mon serveur**. La connexion est la même que dans le navigateur, et une copie prend le relais sans Internet. Voir [L'application Windows](Application-Windows).
+**L'application Windows peut-elle utiliser mon serveur ?** Oui : à l'installation, choisissez **Relié à mon serveur Stemma84**. La connexion est la même que dans le navigateur, et une copie prend le relais sans Internet. Voir [L'application Windows](Application-Windows).
 
 **Windows affiche « Windows a protégé votre ordinateur ».** L'installateur n'est pas signé. Vérifiez qu'il vient bien de la [page des versions](https://github.com/brice30/stemma84/releases), puis **Informations complémentaires** et **Exécuter quand même**.
 
-**Comment mettre à jour ?** Sur un NAS ou un serveur : [Mettre à jour](Installation#mettre-à-jour). Sur Windows : l'application vous prévient ; lancez l'installateur de la nouvelle version, vos données restent en place.
+**Comment mettre à jour ?** Vos données restent en place dans tous les cas : [sur Synology](Installer-sur-Synology#mettre-à-jour), [sur Linux](Installer-sur-Linux#mettre-à-jour), [sur Windows](Installer-sur-Windows#mettre-à-jour), où l'application vous prévient.
 
 **J'ai perdu mon mot de passe.** Voir [Mot de passe perdu](Installation#mot-de-passe-perdu). L'application Windows seule sur un PC n'en demande pas.
 
@@ -28,7 +28,7 @@
 
 **Puis-je avoir plusieurs arbres ?** Oui, complètement séparés : **Réglages → Arbres**. Voir [Plusieurs arbres](Plusieurs-arbres).
 
-**L'IA est-elle obligatoire ?** Non. Rien ne part chez Anthropic tant que vous n'avez pas branché Claude vous-même. Ensuite, Claude propose et vous décidez. Voir [Ce qui part chez Anthropic](Travailler-avec-Claude#ce-qui-part-chez-anthropic).
+**L'IA est-elle obligatoire ?** Non. Rien ne part chez Anthropic tant que vous n'avez pas branché Claude vous-même. Ensuite, Claude propose et vous décidez : il ne change jamais l'arbre sans votre accord. Voir [Ce qui part chez Anthropic](Travailler-avec-Claude#ce-qui-part-chez-anthropic).
 
 ## Dans l'arbre
 

@@ -4,7 +4,14 @@
 
 What changes from one version to the next, from the user's point of view. The most recent is at the top. This page starts with version 0.29.2; earlier versions are described [in French](../notes-de-version.md).
 
-To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
+To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
+
+## 0.59.0
+
+- **Claude closes settled corrections itself**: ask it to check the corrections to do. It reads the person's record or the document again, then sets each one to **Fixed** or **Dropped**, with a note saying what it checked. It never touches the record: a change in the tree remains a proposal to accept. It needs a "read and propose" token. See [the AI](ai-mcp.md#research-and-corrections-proposed-by-claude).
+- **Corrections screen**: "Fixed by Claude on …" or "Dropped by Claude on …" appears under the status, with the note and an **Undo** button. A whole batch is undone from the history. You can also write a note by hand.
+- **History**: the status of research and corrections is now written out in words.
+- **Documentation**: read through and brought up to date. Installation now has one page per machine: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md), which now asks for a token when installed.
 
 ## 0.58.0
 
@@ -23,7 +30,7 @@ To install or update: [installation.md](installation.md) (Docker server) and [wi
 
 ## 0.56.1
 
-- **Installing on Ubuntu**: the [documentation](installation.md#step-by-step-on-ubuntu) now has a step-by-step guide, with the mouse using Portainer or on the command line. The app itself does not change.
+- **Installing on Ubuntu**: the [documentation](installation-linux-portainer.md) now has a step-by-step guide, with the mouse using Portainer or on the command line. The app itself does not change.
 
 ## 0.56.0
 

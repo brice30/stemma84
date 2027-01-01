@@ -4,7 +4,7 @@
  * de l'historique (HistoryScreen) l'affichent de la même façon. Le serveur
  * envoie les colonnes de la base ; elles reçoivent ici leur libellé.
  */
-import { ageText, dateText, hasText, t, type TextKey } from "../i18n.ts";
+import { ageText, dateText, dayText, hasText, t, type TextKey } from "../i18n.ts";
 import { eventName } from "../people/PersonRecord.tsx";
 
 export interface Ref {
@@ -63,6 +63,9 @@ const CODES: Record<string, (v: string) => string | null> = {
   "research_tasks.event_type": (v) => eventName(v, null),
   "search_log.acts": (v) => v.split(",").map((a) => maybe(`searchLog.act.${a}`) ?? a).join(", "),
   "search_log.result": (v) => maybe(`searchLog.result.${v}`),
+  "research_tasks.status": (v) => maybe(`record.task.${v}`),
+  "corrections.status": (v) => maybe(`corrections.status.${v}`),
+  "corrections.checked_on": (v) => dayText(v),
   "conclusions.topic": (v) => maybe(`conclusion.topic.${v}`),
   "conclusions.certainty": (v) => maybe(`conclusion.certainty.${v}`),
   "conclusions.evidence": (v) => (JSON.parse(v) as { text: string }[]).map((e) => e.text).join(" ; "),

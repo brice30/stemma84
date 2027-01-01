@@ -4,7 +4,7 @@
 
 Stemma84 contains no artificial intelligence and asks for no API key. It publishes an **MCP server** (Model Context Protocol, the open protocol that connects an assistant to tools). An assistant such as Claude connects to it to:
 
-- read the tree: search for a person, read their record, ancestors and descendants, a relationship, related couples and crossings between branches (`list_related_couples`), twins and triplets (`list_multiple_births`), a timeline, sources and their transcriptions, places, research to do, conclusions on hard cases, recurring witnesses and neighbours (`get_entourage`), corrections, the data check, the dashboard;
+- read the tree: search for a person, read their record, ancestors and descendants, a relationship, related couples and crossings between branches (`list_related_couples`), twins and triplets (`list_multiple_births`), a timeline, sources and their transcriptions, places, research to do, the archive log, conclusions on hard cases, recurring witnesses and neighbours (`get_entourage`), corrections, the data check, the dashboard;
 - **propose** changes: an event found in a record, a transcription, research to do, a correction… Nothing changes in the tree until you accept the proposal in Stemma84.
 
 ## 1. Create a token
@@ -16,7 +16,7 @@ Stemma84 contains no artificial intelligence and asks for no API key. It publish
 
 The token (it starts with `stemma84_`) is shown only once: copy it right away. Create one token per device or use, and remove it when it is no longer needed: it stops working at once. The list shows when each token was last used.
 
-In every case, a token **never changes anything directly** and reaches **only the tree**: neither accounts, nor backups, nor other tokens, nor the full export, nor the history, nor the linked laptops, nor the settings.
+In every case, a token **never changes a record directly**. With "read and propose", the assistant writes only three things by itself: its search log; the status, note and check date of corrections, which you can undo; images dropped in the import folder, outside the tree. A token reaches **only the tree**: neither accounts, nor backups, nor other tokens, nor the full export, nor the history, nor the linked laptops, nor the settings.
 
 The connector described below needs no token.
 
@@ -34,8 +34,8 @@ Two ways:
 Preparing Stemma84, once:
 
 1. Put Stemma84 online over https, with a hosting service or behind a reverse proxy (the NAS one, for example): see [installation.md](installation.md#access-from-outside).
-2. Open it at that address with the owner account, and answer **Yes, it is** to the banner asking whether this is the site's address. This is the address Stemma84 gives to connectors. (If the container's `STEMMA_PUBLIC_URL` variable is filled in, it is used instead, and nothing is asked.)
-3. In **Settings → AI access**, the connector box shows the address to give Claude: `https://genealogy.example.org/api/mcp`. It must start with https.
+2. Open it at that address with the owner account, and answer **Yes, it is** to the banner asking whether this is the site's address. This is the address Stemma84 gives to connectors. (Nothing is asked if the container's `STEMMA_PUBLIC_URL` variable is filled in, in which case it is used, or if `STEMMA_TRUST_PROXY` is.)
+3. In **Settings → AI access**, the **Claude connector** box shows the address to give Claude: `https://genealogy.example.org/api/mcp`. It must start with https.
 
 Adding the connector in Claude:
 
@@ -161,8 +161,9 @@ A notice often appears a few days after the event: without another date, Claude 
 - **Searching the records**: ask "which records mention a miller?": `list_sources` with `text` searches transcriptions and notes and returns short extracts, without opening each record. Confirmed surname variants count too.
 - **The archive log**: Claude reads it (`list_search_log`) so as not to send you back to a register already gone through. Tell it "I went through the Saint-Fictif marriages from 1793 to 1802, nothing found": it proposes the entry (`create_search_log`) or completes an existing one (`update_search_log`), which you accept like the rest.
 - **The log of its own searches**: Claude logs every search it makes (`log_ai_search`) and reads this log (`list_ai_searches`) before starting another. It does not repeat one, unless the tree has learned something new since about the person or close relatives; it then says what has changed. The log is written without your approval, because it is outside the tree: you see it in **Follow-up → Archive log → By the AI**, where you can remove a line. It needs a "read and propose" token. The log is not copied to the Windows app connected to a server.
+- **Closing corrections**: ask "check the corrections to do and close those that are settled". Claude reads the person's record or the document again, then closes them (`close_corrections`, at most 500 at a time): **Fixed** if the change really is in the tree, **Dropped** if there is nothing to change or if you decided so. Each time it gives a note saying what it checked. It leaves open a correction with a proposal waiting, with something left to do, or with a doubt. `reopen_corrections` reopens a correction closed by mistake. This happens without your approval, because only the status, the note and the check date change. The **Corrections** screen shows who closed the correction and when ("Fixed by… on…", "Dropped by… on…"), with the note. Everything can be undone: one correction at a time with **Undo**, in that screen, or the whole batch in the **Change history**. It needs a "read and propose" token.
 - **Notarial deeds**: ask "detail Jean's probate inventory from its transcription". Claude sends the whole deed as one proposal (`enter_deed`): notary, people, shares and assets. The preview shows every line before you accept. It never replaces a deed you have already detailed, and an unknown heir remains a lead.
-- **Censuses**: `find_missing_censuses` tells Claude which censuses a person should appear in and is missing from, `list_censuses` what is already entered and the images still waiting, `get_census` reads a household. Ask it for example "Read the 1896 census and propose the Fictif household": it sends the whole household as one proposal (`enter_census`). **Open and check** opens the [entry page](data-entry.md#entering-a-census-by-household) filled in beside the image, its doubts in orange. If the household continues on another page, Claude says so (`pages`) and gives the view, file or address of each: Stemma84 shows and stores them all. You choose the records, tick the family links and save, or reject. This proposal is never accepted in one click or in a batch. These tools hide living or private people, and names without a record in recent censuses, even with the owner's token.
+- **Censuses**: `find_missing_censuses` tells Claude which censuses a person should appear in and is missing from, `list_censuses` what is already entered and the images still waiting, `get_census` reads a household. Ask it for example "Read the 1896 census and propose the Fictif household": it sends the whole household as one proposal (`enter_census`). **Open and check** opens the [entry page](data-entry.md#entering-a-census-by-household) filled in beside the image. To check several households in a row, open the **Censuses** menu and click **Start**: the sure lines are already ticked, you only answer the questions in orange, then **Matches the image, next** saves and moves on to the next household ([data-entry.md](data-entry.md#checking-the-households-read-by-the-ai)). **Later** moves on without saving. If the household continues on another page, Claude says so (`pages`, 4 pages at most) and gives the view, file or address of each: Stemma84 shows and stores them all. No family link is created without your click. This proposal is never accepted in one click or in a batch. These tools hide living or private people, and names without a record in recent censuses, even with the owner's token.
 
 The **find_leads** tool gives Claude the leads that Stemma84 spots by itself. Claude checks them in the records, then proposes:
 
@@ -241,7 +242,7 @@ Each operation accepts only its own fields, listed in the description of **propo
 
 Type **hello stemma84** to Claude: it gives a guide (one conversation per task, which model, requests to copy, habits that save tokens) and the first three conversations to open, based on what is waiting in your tree. The same guide can be read, at no cost, in **Settings → AI access → Getting the most from the AI**. On first use, Claude mentions it in one line.
 
-The instructions Stemma84 gives Claude are now short; the details (images, research, sources, military, censuses, press) are read only when needed.
+The instructions Stemma84 gives Claude are short; the details (images, research, sources, military, censuses, press, notarial deeds) are read only when needed.
 
 ## 4. Accept or reject proposals
 
@@ -258,7 +259,7 @@ The instructions Stemma84 gives Claude are now short; the details (images, resea
 - **Accept** applies the change with your account, exactly like typing it yourself: same checks (an unreadable date is refused), versioned and logged.
 - If Stemma84 refuses the entry, the proposal is marked **to review** with the reason: you can try again (after correcting the record) or reject it.
 - **Reject** sets it aside; it stays visible among the proposals already handled. The assistant sees what became of its proposals and avoids making them again.
-- **In order**: proposals are accepted from top to bottom, in the order the AI thought of them. When one needs another, it says which (“To be decided first”) and cannot be accepted while the other is waiting.
+- **In order**: proposals are accepted from top to bottom, in the order the AI thought of them. The AI can thus propose a new person and their events together. When one needs another, it says which (“To be decided first”) and cannot be accepted while the other is waiting.
 - **Filter**: above the list, buttons show only one kind of proposal: **Censuses** (households to enter, and anything concerning a census), **Images**, **Events**… with their number. **Check all** then takes only those displayed.
 - **Several at once**: tick proposals (or **Check all**), then **Accept selection** or **Reject selection**. They are applied one after the other; those Stemma84 refuses are marked "to review" without stopping the others.
   - **The batch goes on if you change screens**: the menu shows its progress ("3/10") next to AI proposals, and the screen picks up where it is when you come back.
@@ -266,7 +267,11 @@ The instructions Stemma84 gives Claude are now short; the details (images, resea
   - The same proposal is never applied twice, even when accepted at the same time from two tabs: the second request is refused until the first is finished.
 - **Purging the history**: **Purge…**, next to the proposals already handled, deletes accepted or rejected proposals, all of them or only those decided more than 30, 90, 180 or 365 days ago. The number concerned is shown before you confirm. To delete only some, each handled proposal has its own **Delete** button. Nothing changes in the tree: what they changed stays, with its trace in the activity log. Proposals waiting or to review cannot be deleted: reject them. The assistant no longer sees deleted proposals and might make again one that was rejected then purged.
 
-The owner and the editors can accept or reject. Proposals delete almost nothing: only everyday entry operations are possible (create or change a person, an event, a note, a source, a citation, research, a correction, add a parent, a spouse or a child, attach an image from the import folder). Only five deletions are possible:
+The owner and the editors can accept or reject. An editor limited to a branch sees and decides only the proposals of their own AI. That AI cannot use the import folder or download an image, create a person or a source alone (without linking it to the branch), enter a census or a notarial deed, write in the archive log, or change a place or a repository.
+
+Only everyday entry operations are possible: create or change a person, an event, a note, a source, a place, a repository, research or an archive log entry; create a correction; cite a source; add a parent, a spouse or a child; link a person named in a record; enter a census or a notarial deed; file the images of records.
+
+Proposals delete almost nothing. Only five deletions are possible:
 
 - a **wrong citation** (`delete_citation`): the event and the source stay; this is what is needed to correct a source cited by unrelated events, which the data check reports;
 - the **link of a person named in a record** (`remove_participant`): the person and the record stay;
@@ -287,7 +292,7 @@ The same record is sometimes in the sources twice, one of the two having stayed 
 
 ## What goes to Anthropic
 
-What Claude reads in your tree (records, sources, transcriptions, the record images it opens) is part of the conversation and is therefore sent to Anthropic, like everything you type in Claude. The token acts on behalf of the person who created it, with their limits (one branch, if any). The owner's token sees everything: it also sees **living people** and private data (only the census tools hide them). Where that does not suit you, do not connect Claude, or ask it to work only on an old branch.
+What Claude reads in your tree (records, sources, transcriptions, the record images it opens) is part of the conversation and is therefore sent to Anthropic, like everything you type in Claude. The token acts on behalf of the person who created it, with their limits (one branch, if any). The owner's token also sees **living people** and private data. Two exceptions: private conclusions are hidden from it, and the census tools hide living or private people. Where that does not suit you, do not connect Claude, or ask it to work only on an old branch.
 
 ## For developers
 
@@ -296,5 +301,5 @@ What Claude reads in your tree (records, sources, transcriptions, the record ima
 - The import folder (`<data>/import`) is read by `GET /api/media/import` and stored by `POST /api/media/import/attach`, the `attach_media` operation ([routes/media-import.ts](../../apps/server/src/routes/media-import.ts)). `POST /api/media/import/fetch` (`fetch_media`) first downloads the image ([media/remote-image.ts](../../apps/server/src/media/remote-image.ts)): public addresses only, checked on connection and at each redirect.
 - Images for the AI: `GET /api/media` (list_media) and `GET /api/media/:id/preview` or `GET /api/media/import/preview?path=` (view_image). The preview is JSON with the image in base64. Parameters: `max`, `region=left,top,width,height`, `rotate`, `enhance=1`. Reducing and cropping are done with sharp ([media/sharp-ops.ts](../../apps/server/src/media/sharp-ops.ts)), shipped compiled for Docker (Intel and ARM) and for the Windows application; failing that, in pure JavaScript ([media/image-ops.ts](../../apps/server/src/media/image-ops.ts)). They run in separate processes, limited in number according to the machine, with a disk cache ([media/image-jobs.ts](../../apps/server/src/media/image-jobs.ts)). Other possible replies: 503 `server_busy` (try again), 503 `image_failed` or `image_timeout`, 422 `image_too_large_for_server`.
 - Image order: `GET /api/media/order-check` (check_image_order tool), `POST /api/sources/:id/images/order` (reorder_images) and `POST /api/media/:id/place` (move_image), in [routes/media.ts](../../apps/server/src/routes/media.ts).
-- A token can only read, plus `POST /api/mcp`; a "propose" token can also call `POST /api/proposals` ([auth/guard.ts](../../apps/server/src/auth/guard.ts)).
-- A proposal is an API call put on hold (`proposals` table, migrations 011 and 013; fields allowed per operation: `OPERATION_FIELDS` of the MCP package). The server checks that the method and the path match exactly one of the planned operations (`OPERATIONS` of the MCP package), then acceptance replays the call with the session of the person accepting ([routes/proposals.ts](../../apps/server/src/routes/proposals.ts)).
+- A token can read only the tree's addresses (`TOKEN_ALLOWED` list) and call `POST /api/mcp`. A "propose" token can also call `POST /api/proposals`, `/api/media/import/upload`, `/api/ai-searches`, `/api/corrections/close` and `/api/corrections/reopen` ([auth/guard.ts](../../apps/server/src/auth/guard.ts)).
+- A proposal is an API call put on hold (`proposals` table, migrations 011, 013 and 019; fields allowed per operation: `OPERATION_FIELDS` of the MCP package). The server checks that the method and the path match exactly one of the planned operations (`OPERATIONS` of the MCP package), then acceptance replays the call with the session of the person accepting ([routes/proposals.ts](../../apps/server/src/routes/proposals.ts)).

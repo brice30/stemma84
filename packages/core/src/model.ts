@@ -421,5 +421,10 @@ export interface Correction extends SyncMeta {
   reference?: string;
   /** How the problem was checked: on the record, in the GEDCOM, in the press... */
   checkedOn?: string;
+  /** Ce qui a été vérifié, ou pourquoi la correction est sans suite. */
+  note?: string;
+  /** L'IA (nom de son jeton) qui a donné le statut, et quand ; absent : une personne. */
+  statusBy?: string;
+  statusAt?: string;
   status: TaskStatus;
 }
