@@ -5,7 +5,8 @@
  *
  * L'image choisie reste dans son acte : une copie est rangée dans la source
  * visée, sous le nom de cet acte (POST /api/sources/:id/images/reuse), comme
- * pour une page qui porte plusieurs actes.
+ * pour une page qui porte plusieurs actes. Pour un lieu (forPlace), toutes les
+ * images sont proposées, et rien n'est copié.
  */
 import { useEffect, useMemo, useState } from "react";
 import { IconCheck, IconFile, IconSearch, IconX } from "@tabler/icons-react";
@@ -17,24 +18,28 @@ import { useRowsOnScroll } from "./useRowsOnScroll.ts";
 
 interface MediaItem {
   id: string;
-  kind: "act" | "portrait";
+  kind: "act" | "portrait" | "place";
   fileName: string;
   mimeType: string;
   source: { id: string; title: string; view: string | null } | null;
   people: { surname: string; given: string }[];
+  places: { id: string; name: string; kind: string | null; title: string | null }[];
 }
 
 
 export function MediaPicker({
   excludeSourceId,
+  forPlace,
   busy,
   onPick,
   onCancel,
 }: {
   /** Les images déjà dans cette source ne sont pas proposées. */
   excludeSourceId?: string;
+  /** Choisir pour ce lieu : toute image de l'arbre qu'il n'a pas déjà. */
+  forPlace?: string;
   busy: boolean;
-  onPick: (mediaId: string) => void;
+  onPick: (mediaId: string, fileName: string) => void;
   onCancel: () => void;
 }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
@@ -42,15 +47,15 @@ export function MediaPicker({
   const [query, setQuery] = useState("");
   useEffect(() => {
     api<MediaItem[]>("GET", "/api/media")
-      .then((list) => setItems(list.filter((m) => m.kind === "act" && m.source?.id !== excludeSourceId)))
+      .then((list) => setItems(list.filter((m) => (forPlace ? !m.places.some((p) => p.id === forPlace) : m.kind === "act" && m.source?.id !== excludeSourceId))))
       .catch((e: unknown) => setError(errorText(e)));
-  }, [excludeSourceId]);
+  }, [excludeSourceId, forPlace]);
 
   const shown = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     if (!items || words.length === 0) return items ?? [];
     return items.filter((m) => {
-      const text = fold([m.fileName, m.source?.title ?? "", m.source?.view ?? "", ...m.people.map((p) => `${p.given} ${p.surname}`)].join(" "));
+      const text = fold([m.fileName, m.source?.title ?? "", m.source?.view ?? "", ...m.people.map((p) => `${p.given} ${p.surname}`), ...m.places.map((p) => `${p.name} ${p.kind ?? ""} ${p.title ?? ""}`)].join(" "));
       return words.every((w) => text.includes(w));
     });
   }, [items, query]);
@@ -64,7 +69,7 @@ export function MediaPicker({
           <IconX size={16} />
         </button>
       </div>
-      <p className="hint">{t("picker.hint")}</p>
+      <p className="hint">{t(forPlace ? "picker.hintPlace" : "picker.hint")}</p>
       <label className="media-picker-search">
         <IconSearch size={16} />
         <input
@@ -80,15 +85,15 @@ export function MediaPicker({
       </label>
       {error && <p className="error">{error}</p>}
       {!items && !error && <p className="hint">{t("picker.loading")}</p>}
-      {items && shown.length === 0 && <p className="hint">{t(items.length === 0 ? "picker.empty" : "picker.noMatch")}</p>}
+      {items && shown.length === 0 && <p className="hint">{t(items.length === 0 ? (forPlace ? "picker.emptyPlace" : "picker.empty") : "picker.noMatch")}</p>}
       {shown.length > 0 && (
         <ul className="media-picker-grid" ref={list.grid}>
           {shown.slice(0, list.limit).map((m) => (
             <li key={m.id}>
-              <button type="button" className="media-picker-item" disabled={busy} onClick={() => onPick(m.id)} title={t("picker.choose")}>
+              <button type="button" className="media-picker-item" disabled={busy} onClick={() => onPick(m.id, m.fileName)} title={t("picker.choose")}>
                 <span className="source-thumb">{opensAsFile(m.mimeType) ? <IconFile size={36} /> : <img src={thumbUrl(m.id)} alt="" loading="lazy" />}</span>
                 <span className="media-picker-caption">
-                  {m.source?.title ?? m.fileName}
+                  {m.source?.title ?? (m.kind === "portrait" ? m.people.map((p) => `${p.given} ${p.surname}`).join(", ") : m.places[0] && [m.places[0].name, m.places[0].title].filter(Boolean).join(", ")) ?? m.fileName}
                   {m.source?.view && <span className="hint"> · {t("sourceImages.viewShort", { view: m.source.view })}</span>}
                 </span>
                 <span className="media-picker-choose">

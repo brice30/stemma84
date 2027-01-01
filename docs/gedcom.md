@@ -44,6 +44,10 @@ Les autres logiciels ignorent ces balises ; Stemma84 les relit.
 
 Ce que GEDCOM ne prévoit pas : étiquettes de la fiche, fiche terminée, numéro Sosa ; type, vue, numéro d'acte, page, colonne et genre d'une source ; type d'un événement que GEDCOM n'a pas (service militaire, écrit comme un événement libre). En 7.0, les balises qu'il contient commencent aussi par un soulignement (`_KIND`).
 
+### _LOC
+
+Fiche d'un lieu qui a des images (cadastre, carte postale…) : son nom, son adresse complète et ses images. D'autres logiciels emploient cette extension de la norme. Le genre, la date, la provenance, le lieu-dit et la mention « privée » sont sous `_STEMMA`. À l'import, les images ne sont reprises que si elles viennent avec le fichier (archive `.zip` ou `.gdz`).
+
 ### _RECH
 
 Recherche à faire ou en cours, et notes de recherche (comme Heredis).

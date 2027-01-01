@@ -22,7 +22,7 @@ import { mimeOfExtension } from "./v7-common.ts";
 const TERMS = "https://gedcom.io/terms/v7/";
 /** Page qui décrit les balises propres à Stemma84 et celles de Heredis qu'il écrit. */
 const OWN_TERMS = "https://github.com/brice30/stemma84/blob/main/docs/gedcom.md#";
-const OWN_TAGS = new Set(["_STEMMA", "_RECH", "_FNA", "_UST", "_FIL", "_ETI", "_SUBMAP", "_QUAL", "_EVID", "_CLS", "_ULS", "_PRIM"]);
+const OWN_TAGS = new Set(["_STEMMA", "_RECH", "_FNA", "_UST", "_FIL", "_ETI", "_SUBMAP", "_QUAL", "_EVID", "_CLS", "_ULS", "_PRIM", "_LOC"]);
 
 interface Structure {
   payload: string;
@@ -343,6 +343,8 @@ export function toGedcom7(records: GedcomNode[]): string {
   const converted = records
     .filter((r) => r.tag !== "HEAD" && r.tag !== "TRLR" && structure(`record-${r.tag}`))
     .map((r): Out => ({ ...out(r.tag, "", convertAll(liftText(r).children, `record-${r.tag}`)), xref: r.xref }));
+  // Fiches de lieu (images d'un lieu) : une extension, gardée à part.
+  for (const r of records.filter((r) => r.tag === "_LOC")) converted.push({ ...extension(r, "_LOC"), link: false, xref: r.xref });
   const head = records.find((r) => r.tag === "HEAD");
   const header = convertAll((head?.children ?? []).filter((c) => !["GEDC", "CHAR", "SCHMA", "DEST", "FILE"].includes(c.tag)), "HEAD");
   header.unshift(out("GEDC", "", [out("VERS", "7.0")]));

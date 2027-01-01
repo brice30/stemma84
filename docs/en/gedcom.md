@@ -44,6 +44,10 @@ Other programs ignore these tags; Stemma84 reads them back.
 
 What GEDCOM does not provide for: tags of the record, record finished, Sosa number; type, view, record number, page, column and kind of a source; type of an event GEDCOM does not have (military service, written as a free event). In 7.0, the tags it contains also start with an underscore (`_KIND`).
 
+### _LOC
+
+Record of a place that has images (land registry map, postcard…): its name, its full address and its images. Other programs use this extension of the standard. The kind, date, origin, hamlet and "private" mark are under `_STEMMA`. On import, the images are taken over only if they come with the file (`.zip` or `.gdz` archive).
+
 ### _RECH
 
 Research to do or in progress, and research notes (as in Heredis).

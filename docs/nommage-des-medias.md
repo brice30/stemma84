@@ -41,6 +41,7 @@ La commune n'apparaît pas : le département suffit à retrouver le fonds, la co
 | `notaires/` | actes notariés, testaments, successions |
 | `presse/` | articles de presse (sans sous-dossier de dépôt) |
 | `portraits/` | photos des personnes, nommées `NOM_Prénoms` (sans sous-dossier de dépôt) |
+| `lieux/` | images des lieux (cadastre, carte ancienne, carte postale…), nommées `Commune_Genre_année_Titre` |
 | `autres/` | tout le reste |
 
 Sous chaque dossier, un sous-dossier :
@@ -51,6 +52,8 @@ Sous chaque dossier, un sous-dossier :
 
 Le nom du fichier garde le code du dépôt (`AD30_…`).
 
+Une image de lieu est rangée selon le département ou le pays du lieu. Son fichier est nommé à l'ajout, avec ce qui est connu alors, et ne change plus de nom ensuite.
+
 ## Exemples (fictifs)
 
 ```
@@ -60,6 +63,7 @@ deces/05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg
 militaire/13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
 presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
 portraits/DUPONT_Jean-Pierre.jpg
+lieux/30/Villeneuve-Exemple_Cadastre_1832_Section-B.jpg
 ```
 
 ## Rattacher un dossier déjà nommé

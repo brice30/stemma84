@@ -49,7 +49,7 @@ export const SHOTS = [
   { name: "arbre-compact", view: at("nav.tree"), store: tree("compact"), size: [1440, 900], act: zoom(1), wait: 2200 },
   { name: "arbre-complet", view: at("nav.tree"), store: tree("full"), size: [1440, 900], act: zoom(7), wait: 2800 },
   { name: "chronologie", view: (i) => ({ screen: "nav.chronology", chronoPersonId: i.joseph }), wait: 1800 },
-  { name: "lieux", view: at("nav.places"), size: [1280, 900], wait: 2500, act: ({ page, sleep }) => press(page, ".place-row", "Villeneuve-Exemple").then(() => sleep(3500)) },
+  { name: "lieux", view: at("nav.places"), size: [1280, 900], wait: 2500, act: ({ page, sleep }) => press(page, ".place-row", "Villeneuve-Exemple").then(() => sleep(6000)) },
   { name: "lieux-index", view: at("nav.places"), store: { "stemma84.places.tab": "index" }, wait: 1800 },
   { name: "sources", view: at("nav.sources") },
   { name: "source", view: (i) => ({ screen: "nav.sources", sourceId: i.birthSource }), size: [1280, 1000], wait: 1800 },

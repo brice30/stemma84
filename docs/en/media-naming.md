@@ -41,6 +41,7 @@ The town does not appear: the department is enough to find the collection, the c
 | `notaires/` | notarial records, wills, estates |
 | `presse/` | newspaper articles (no repository subfolder) |
 | `portraits/` | photos of people, named `SURNAME_Given-names` (no repository subfolder) |
+| `lieux/` | images of places (land registry map, old map, postcard…), named `Town_Kind_year_Title` |
 | `autres/` | everything else |
 
 Under each folder, a subfolder:
@@ -51,6 +52,8 @@ Under each folder, a subfolder:
 
 The file name keeps the repository's code (`AD30_…`).
 
+An image of a place is filed by the place's department or country. Its file is named when added, with what is known then, and its name does not change afterwards.
+
 ## Examples (fictional)
 
 ```
@@ -60,6 +63,7 @@ deces/05/AD05_2E1-9_0003_deces_LEFEVRE_Francoise-Helene.jpeg
 militaire/13/AD13_1R456_0089_matricule_DUPONT_Jean.jpg
 presse/1934-07-14_Le-Petit-Exemple_DUPONT.jpg
 portraits/DUPONT_Jean-Pierre.jpg
+lieux/30/Villeneuve-Exemple_Cadastre_1832_Section-B.jpg
 ```
 
 ## Attaching a folder already named

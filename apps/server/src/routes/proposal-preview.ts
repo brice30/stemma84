@@ -124,6 +124,10 @@ export function describe(db: DatabaseSync, table: string, id: string): Ref {
       return { name: str(r.name) };
     case "media":
       return { name: str(r.original_name) || str(r.path) };
+    case "media_links": {
+      const place = r.place_id ? describe(db, "places", str(r.place_id)).name : "";
+      return { name: [short(r.title) || describe(db, "media", str(r.media_id)).name, place].filter(Boolean).join(", ") };
+    }
     case "research_tasks":
       return {
         name: r.person_id ? personName(db, r.person_id) : r.family_id ? familyName(db, r.family_id) : "?",

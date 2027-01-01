@@ -814,13 +814,13 @@ Dans le menu de gauche, les écrans de tous les jours restent visibles ; un clic
 
 ## La médiathèque
 
-L'écran **Médias** montre toutes les images de l'arbre en vignettes : les images d'actes, rangées dans leur source, et les portraits. Les boutons **Tout**, **Actes** et **Portraits** filtrent, avec leur nombre ; la recherche porte sur les noms des personnes, le titre de la source et le nom du fichier. Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches. Un clic sur l'image l'agrandit : les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme ; les PDF s'ouvrent dans un nouvel onglet.
+L'écran **Médias** montre toutes les images de l'arbre en vignettes : les images d'actes, rangées dans leur source, les portraits et les [images des lieux](#les-images-dun-lieu). Les boutons **Tout**, **Actes**, **Portraits** et **Lieux** filtrent, avec leur nombre ; la recherche porte sur les noms des personnes, le titre de la source, le lieu et le nom du fichier. Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches. Un clic sur l'image l'agrandit : les flèches (boutons ou clavier) passent d'une image à l'autre, Échap ferme ; les PDF s'ouvrent dans un nouvel onglet.
 
 ![La médiathèque](images/fr/medias.webp)
 
-Une image s'ajoute d'ordinaire là où elle a un sens : dans l'acte (champ « Images de l'acte »), dans la fiche de la source, ou par la photo d'une fiche.
+Une image s'ajoute d'ordinaire là où elle a un sens : dans l'acte (champ « Images de l'acte »), dans la fiche de la source, par la photo d'une fiche, ou sur la fiche d'un lieu.
 
-**Trier et filtrer.** **Type d'acte** ne garde que les naissances, baptêmes, mariages, décès, inhumations… d'après l'acte lié ; une page qui porte plusieurs actes apparaît sous chacun, et **Sans acte** montre le reste (portraits, sources sans événement reconnu). **Trier par** date d'ajout, type d'acte ou nom.
+**Trier et filtrer.** **Type d'acte** ne garde que les naissances, baptêmes, mariages, décès, inhumations… d'après l'acte lié ; une page qui porte plusieurs actes apparaît sous chacun, les genres des images de lieux (cadastre, carte postale…) suivent dans la même liste, et **Sans acte** montre le reste (portraits, sources sans événement reconnu). **Trier par** date d'ajout, type d'acte ou nom.
 
 **Vignettes légères.** La liste montre de petites copies JPEG (400 pixels au plus), faites par le serveur et gardées dans `<données>/cache/vignettes` ; l'image d'origine n'est jamais modifiée et s'ouvre en pleine qualité. Celles des images déjà présentes se préparent peu à peu en arrière-plan, une à la fois. Ce dossier peut être effacé : il se refait. La liste montre quatre lignes d'images ; les quatre suivantes ne sont demandées au serveur que quand on descend.
 
@@ -920,8 +920,8 @@ L'écran **Lieux** a deux onglets : **Carte** (ci-dessous) et **Index des lieux*
 - Un clic sur un titre de colonne trie la liste (un second clic inverse l'ordre) ; la recherche filtre par nom, département, région ou pays.
 - On choisit un lieu d'un clic, plusieurs avec Ctrl ou Maj ; un double-clic ouvre sa fiche.
 - **Ajouter**, **Modifier**, **Supprimer** (seulement un lieu qui ne sert à rien), **Voir sur la carte**.
-- **Remplacer par…** : les événements et recherches des lieux choisis passent à un autre lieu, puis ils sont supprimés. C'est la façon de fusionner des lieux en double (« Vienne » et « Vienne (38) »).
-- **Supprimer les lieux inutilisés** retire d'un coup les lieux qui ne servent à aucun événement ni aucune recherche.
+- **Remplacer par…** : les événements, recherches et images des lieux choisis passent à un autre lieu, puis ils sont supprimés. C'est la façon de fusionner des lieux en double (« Vienne » et « Vienne (38) »).
+- **Supprimer les lieux inutilisés** retire d'un coup les lieux qui ne servent à aucun événement ni aucune recherche et n'ont pas d'image.
 
 **La fiche du lieu** (Ajouter ou Modifier) a, en plus de la ville, du code postal, du département, de la région, du pays et des coordonnées :
 - **Chercher sur OpenStreetMap ou à l'IGN** : pour chaque réponse, **Compléter** remplit seulement les champs vides et les coordonnées, **Remplacer** reprend tout ce que donne la réponse, nom compris ;
@@ -947,16 +947,30 @@ Le menu **Lieux** montre à gauche la liste des lieux de l'arbre (avec le nombre
 - **Événements** : naissances (vert), unions (rose), décès (gris), autres (orange). **Années** : seulement les événements de cette période (les événements sans date sont alors écartés).
 - **Points** ou **Densité** : les points sont regroupés quand on dézoome (le chiffre est le nombre de lieux) ; survoler un point donne le lieu, le nombre d'événements et les personnes. La densité colore les zones où il s'est passé le plus de choses.
 - **Fond de carte** : OpenStreetMap, Plan IGN, carte de l'état-major (1820-1866) ou carte de Cassini (XVIIIe siècle), utiles pour retrouver un hameau disparu.
-- Un clic sur un point ou sur un lieu de la liste ouvre sa fiche : adresse complète, coordonnées, et tout ce qui s'y est passé, avec un lien vers la fiche de chaque personne.
+- Un clic sur un point ou sur un lieu de la liste ouvre sa fiche : adresse complète, coordonnées, [images](#les-images-dun-lieu), et tout ce qui s'y est passé, avec un lien vers la fiche de chaque personne.
 - Une subdivision qui a ses propres coordonnées GPS (lieu-dit, rue) a son propre point.
 
-**Ajouter un lieu** : chercher la commune dans le catalogue (communes actuelles et disparues) remplit le nom, le département, la région et les coordonnées. On peut aussi tout saisir à la main, puis **Cliquer sur la carte** à l'endroit du lieu. **Modifier** corrige un lieu, pour tous ses événements à la fois ; **Supprimer** n'apparaît que pour un lieu qui ne sert à aucun événement.
+**Ajouter un lieu** : chercher la commune dans le catalogue (communes actuelles et disparues) remplit le nom, le département, la région et les coordonnées. On peut aussi tout saisir à la main, puis **Cliquer sur la carte** à l'endroit du lieu. **Modifier** corrige un lieu, pour tous ses événements à la fois ; **Supprimer** n'apparaît que pour un lieu qui ne sert à aucun événement et n'a pas d'image.
 
 **Un lieu étranger rangé en France** (Vienne en Autriche pris pour Vienne en Isère) : **Modifier**, puis **Ce lieu n'est pas en France** retire le code postal, le département, la région et les coordonnées ; tapez le pays, puis **Cliquer sur la carte** à l'endroit du lieu.
 
 **Placer les communes connues** donne leurs coordonnées aux lieux qui n'en ont pas, d'après le catalogue, quand le nom et le département désignent une seule commune, et d'après les pays téléchargés pour un lieu hors de France (même nom, même pays, un seul endroit). Les homonymes sans département et les lieux-dits restent à placer à la main (case « Seulement les lieux sans coordonnées »).
 
 Les fonds de carte viennent d'Internet (OpenStreetMap et Géoplateforme de l'IGN) : sans connexion, la carte reste grise, mais la liste et les fiches fonctionnent. Ces services voient la zone affichée et l'adresse de votre Stemma84 (sans la page), pas les noms de l'arbre : OpenStreetMap refuse les demandes qui ne disent pas de quel site elles viennent. S'il refuse quand même d'envoyer sa carte à un ordinateur, le Plan IGN s'affiche à la place et un message le dit ; le fond choisi reste retenu.
+
+### Les images d'un lieu
+
+Un ancien cadastre, une carte d'époque, une carte postale, une photo de l'église : la fiche d'un lieu (écran **Lieux**, un clic sur le lieu) les garde sous **Images du lieu**, avec une vignette par image. Un clic l'ouvre en grand, avec le zoom et le passage d'une image à l'autre ; un PDF s'ouvre dans un nouvel onglet.
+
+- **Ajouter des images** : un ou plusieurs fichiers (JPEG, PNG, WebP, TIFF, BMP ou PDF, 30 Mo au plus), choisis ou déposés sur la fiche. Rien n'est envoyé avant **Enregistrer**.
+- **Choisir dans les médias** : une image déjà dans l'arbre, par exemple le plan joint à un acte notarié. Elle reste dans son acte et n'est pas copiée.
+- Tout est facultatif : le **genre**, le **titre**, la **date** (« vers 1908 » est compris), le **lieu-dit**, quartier ou rue, et la **provenance** (dépôt et cote, collection, site). Pour plusieurs fichiers ajoutés ensemble, le genre et la provenance se tapent une seule fois.
+- **Le genre est libre** : la liste propose cadastre, carte ancienne, plan, carte postale, photo, gravure, vue aérienne, affiche, article de presse, et ceux que vous avez déjà employés ; vous pouvez en taper un autre. Le genre et l'année sont proposés quand le nom du fichier les dit (`cadastre_1832_section_B.jpg`) ; l'image elle-même n'est pas analysée.
+- Le **crayon** modifie ; la **corbeille** retire l'image du lieu, et **Remettre l'image** annule. Une image qui ne sert à rien d'autre quitte alors l'arbre, mais son fichier reste.
+
+**Qui les voit.** Un lecteur ou un lien de partage voit les images des lieux qu'il voit déjà. Une **image privée** lui est cachée, sauf si vous lui montrez les actes privés ; l'acte d'une personne cachée le reste, même choisi pour un lieu. Un éditeur limité à une branche peut ajouter des images, pas modifier ni retirer celles qui y sont.
+
+**Fusionner ou supprimer un lieu.** **Remplacer par…** fait passer les images à l'autre lieu, sans doublon. Un lieu qui a des images n'est pas compté comme inutilisé et ne se supprime pas tant qu'on ne les a pas retirées.
 
 ## Ce qui est enregistré à chaque modification
 

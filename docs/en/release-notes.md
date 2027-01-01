@@ -6,6 +6,14 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.57.0
+
+- **Images of a place**: a place's record now keeps its archive documents (old land registry map, old map, postcard, photo…). **Add images** takes several at once; **Choose from media** uses an image already in the tree, without copying it. Kind, title, date, hamlet and origin are optional, and the kind is free text. See [data entry](data-entry.md#images-of-a-place).
+- **Media**: a **Places** button shows these images, and their kinds are added to the type choice. Clicking the place's name opens its record.
+- **Sharing**: an image of a place can be private. Readers and share links only see the images of places they already see.
+- **GEDCOM export**: the images of places go into the archive and come back on import.
+- On a phone, the map of places is no longer squashed when a place's record is open.
+
 ## 0.56.1
 
 - **Installing on Ubuntu**: the [documentation](installation.md#step-by-step-on-ubuntu) now has a step-by-step guide, with the mouse using Portainer or on the command line. The app itself does not change.

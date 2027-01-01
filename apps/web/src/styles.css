@@ -1056,6 +1056,23 @@ label.search-field input { border: 0; box-shadow: none; margin: 0; outline: none
   background: #0f766e; color: #fff; font: 600 12px/1 system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 .journey-list { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+/* Images d'un lieu : une ligne par image, vignette à gauche. */
+.place-images { display: flex; flex-direction: column; gap: 8px; }
+.place-images > ul:not(.media-picker-grid) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.place-images > ul > li { display: flex; gap: 10px; align-items: flex-start; }
+.place-images .source-thumb { flex: none; }
+.place-images > ul .source-thumb { width: 64px; height: 64px; padding: 0; }
+.place-image-text { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.place-image-actions { display: flex; flex: none; }
+.place-image-actions .icon-button { margin: 0; }
+.place-images li.editing { display: block; }
+.place-image-form { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.place-image-form input:not([type="checkbox"]) { width: 100%; min-width: 0; box-sizing: border-box; }
+.place-image-form fieldset { border: 1px solid var(--border); border-radius: var(--radius); margin: 0; padding: 8px 10px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.place-image-form legend { font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .place-image-actions .icon-button { min-width: 40px; min-height: 40px; }
+}
 .places-side { width: 340px; max-height: 680px; overflow: auto; }
 .place-detail, .place-form { display: flex; flex-direction: column; gap: 8px; }
 .place-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
@@ -1179,7 +1196,7 @@ td.row-actions > * { margin: 2px 8px 2px 0; }
   .places-side { width: auto; }
 }
 @media (max-width: 700px) {
-  .places-layout { grid-template-columns: 1fr; }
+  .places-layout, .places-layout:has(.places-side) { grid-template-columns: minmax(0, 1fr); }
   .places-list ul { max-height: 220px; }
   .place-map { min-height: 380px; }
   .places-list { order: 2; }

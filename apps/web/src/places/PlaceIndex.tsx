@@ -21,6 +21,7 @@ export interface IndexPlace extends PlaceFields {
   keepCase: boolean;
   events: number;
   research: number;
+  images: number;
   subdivisions: number;
   placedSubdivisions: number;
   variantOf: string | null;
@@ -82,7 +83,7 @@ export function PlaceIndex({ canEdit, onShowOnMap }: { canEdit: boolean; onShowO
 
   const selection = [...chosen].map((id) => byId.get(id)).filter((p): p is IndexPlace => Boolean(p));
   const single = selection.length === 1 ? selection[0]! : null;
-  const unused = (places ?? []).filter((p) => p.events + p.research === 0 && !(places ?? []).some((v) => v.variantOf === p.id));
+  const unused = (places ?? []).filter((p) => p.events + p.research + p.images === 0 && !(places ?? []).some((v) => v.variantOf === p.id));
   const reload = () => setVersion((v) => v + 1);
 
   // Clic : un seul lieu ; Ctrl + clic : ajoute ou retire ; Maj + clic : de l'ancien au nouveau.
@@ -118,7 +119,7 @@ export function PlaceIndex({ canEdit, onShowOnMap }: { canEdit: boolean; onShowO
   };
 
   const remove = () => {
-    const used = selection.filter((p) => p.events + p.research > 0);
+    const used = selection.filter((p) => p.events + p.research + p.images > 0);
     if (used.length > 0) {
       alert(t("placeIndex.deleteUsed", { names: used.map((p) => p.short).join(", ") }));
       return;
@@ -139,7 +140,7 @@ export function PlaceIndex({ canEdit, onShowOnMap }: { canEdit: boolean; onShowO
 
   const replace = (target: IndexPlace) => {
     const from = selection.filter((p) => p.id !== target.id);
-    const uses = from.reduce((n, p) => n + p.events + p.research, 0);
+    const uses = from.reduce((n, p) => n + p.events + p.research + p.images, 0);
     if (!confirm(t("placeIndex.replaceConfirm", { names: from.map((p) => p.short).join(", "), target: target.short, count: uses }))) return;
     setReplacing(false);
     void run(async () => {

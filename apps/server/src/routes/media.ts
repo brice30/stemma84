@@ -53,7 +53,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { buildMediaName, compactCallNumber, departmentCodeInText, departmentCodeOfName, departmentCodeOfPostalCode, fold, imageOrderIssue, insertionIndex, toSafeAscii, viewFromFileName, viewNumbers, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
+import { buildMediaName, compactCallNumber, departmentCodeInText, departmentCodeOfName, departmentCodeOfPostalCode, fold, imageOrderIssue, insertionIndex, placeShortLabel, toSafeAscii, viewFromFileName, viewNumbers, withUniqueSuffix, type EventType, type SourceKind } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { insideFolder } from "../backup/service.ts";
 import { edit, Invalid } from "./edit.ts";
@@ -178,6 +178,14 @@ export function sourceImagePath(db: DatabaseSync, sourceId: string, view: string
   }).relativePath;
 }
 
+/** Sous-dossier d'un lieu : son département, ou son pays hors de France (même règle que pour un acte). */
+export function filingFolder(p: Record<string, unknown>): string {
+  const field = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const country = field(p.country);
+  if (country && fold(country) !== "france") return toSafeAscii(country) || "sans-departement";
+  return toSafeAscii(field(p.department_code) || departmentCodeOfName(field(p.department_name)) || departmentCodeOfPostalCode(field(p.postal_code)) || "") || "sans-departement";
+}
+
 /** Le même fichier déjà à sa place, sans fiche (arbre remplacé par un import) : repris plutôt que copié en « _2 ». */
 function alreadyThere(db: DatabaseSync, mediaDir: string, relative: string, data: Buffer): boolean {
   const file = insideFolder(mediaDir, relative);
@@ -187,7 +195,7 @@ function alreadyThere(db: DatabaseSync, mediaDir: string, relative: string, data
 }
 
 /** Chemin où ranger ce contenu : le nom voulu, sinon « _2 », « _3 »… Le premier libre, ou qui contient déjà ce fichier. */
-function freePath(db: DatabaseSync, mediaDir: string, wanted: string, data: Buffer): string {
+export function freePath(db: DatabaseSync, mediaDir: string, wanted: string, data: Buffer): string {
   return withUniqueSuffix(wanted, (p) => existsSync(insideFolder(mediaDir, p)) && !alreadyThere(db, mediaDir, p, data));
 }
 
@@ -705,21 +713,12 @@ export const sourceImageRoutes =
   async (app) => {
     app.post<WithId>("/:id/images", { bodyLimit: Math.ceil(MAX_SOURCE_IMAGE_BYTES * 1.4) + 4096 }, async (request, reply) => {
       // Conversion d'un TIFF ou d'un BMP d'abord, dans la file d'attente des images (seulement pour qui peut enregistrer).
-      let converted: Awaited<ReturnType<typeof convertFirst>>;
-      if (request.user && (request.user.role === "owner" || request.user.role === "editor")) {
-        const raw = (request.body as { data?: unknown } | undefined)?.data;
-        let data: Buffer | null = null;
-        try {
-          data = decodeUpload(raw, MAX_SOURCE_IMAGE_BYTES);
-        } catch {
-          // L'enregistrement signalera l'erreur.
-        }
-        try {
-          converted = await convertFirst(images, data);
-        } catch (e) {
-          if (e instanceof ServerBusy) return reply.code(503).header("Retry-After", "15").send({ error: "server_busy" });
-          throw e;
-        }
+      let converted: Awaited<ReturnType<typeof convertForEditor>>;
+      try {
+        converted = await convertForEditor(images, request);
+      } catch (e) {
+        if (e instanceof ServerBusy) return reply.code(503).header("Retry-After", "15").send({ error: "server_busy" });
+        throw e;
       }
       return edit(store, request, reply, (db, body) => {
         const sourceId = request.params.id;
@@ -807,12 +806,12 @@ export function cleanAnnotations(v: unknown): AnnotationStroke[] {
   });
 }
 
-/** Un média de la médiathèque : image d'acte (rangée dans une source) ou portrait. */
+/** Un média de la médiathèque : image d'acte (rangée dans une source), portrait ou image d'un lieu. */
 export interface MediaItem {
   /** Types des actes que montre l'image (BIRT, MARR… ou PRESS) ; vide : aucun acte reconnu. */
   types: string[];
   id: string;
-  kind: "act" | "portrait";
+  kind: "act" | "portrait" | "place";
   /** Nom du fichier d'origine (tel qu'envoyé ou importé). */
   fileName: string;
   /** Nom du fichier rangé dans le dossier des médias (docs/nommage-des-medias.md). */
@@ -825,6 +824,8 @@ export interface MediaItem {
   people: { id: string; surname: string; given: string }[];
   /** Les autres actes de la même page (même contenu rangé dans d'autres sources). */
   otherActs: OtherAct[];
+  /** Lieux que l'image montre (écran Lieux), avec le genre, le titre et la date (GEDCOM) qu'elle y a. */
+  places: { id: string; name: string; kind: string | null; title: string | null; date: string | null }[];
 }
 
 /** Tous les médias, du plus récent au plus ancien, avec leur source et leurs personnes. */
@@ -876,6 +877,17 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
     const list = actsOf.get(r.sha256) ?? actsOf.set(r.sha256, []).get(r.sha256)!;
     if (!list.some((a) => a.sourceId === r.id)) list.push({ sourceId: r.id, title: String(r.title) });
   }
+  const placesOf = new Map<string, MediaItem["places"]>();
+  for (const l of db
+    .prepare(
+      `SELECT l.media_id, l.kind, l.title, l.date_gedcom, p.id, p.name, p.postal_code, p.department_code, p.department_name, p.region_name, p.country
+       FROM media_links l JOIN places p ON p.id = l.place_id AND p.deleted_at IS NULL WHERE l.deleted_at IS NULL ORDER BY l.created_at`,
+    )
+    .all() as Record<string, string | null>[]) {
+    const list = placesOf.get(l.media_id!) ?? placesOf.set(l.media_id!, []).get(l.media_id!)!;
+    const name = placeShortLabel({ name: l.name!, postalCode: l.postal_code ?? undefined, departmentCode: l.department_code ?? undefined, departmentName: l.department_name ?? undefined, regionName: l.region_name ?? undefined, country: l.country ?? undefined });
+    list.push({ id: l.id!, name, kind: l.kind ?? null, title: l.title ?? null, date: l.date_gedcom ?? null });
+  }
   const rows = db
     .prepare(
       `SELECT m.id, m.sha256, m.original_name, m.path, m.mime_type, m.size_bytes, m.created_at, COALESCE(m.view, s.view) AS view, s.id AS source_id, s.title, s.kind
@@ -888,13 +900,14 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
     const sourceId = m.source_id ? String(m.source_id) : null;
     const portraits = sourceId ? [] : (portraitOf.all(id) as { id: string }[]).map((r) => person(String(r.id)));
     // Un ancien portrait retiré de sa fiche n'est plus montré.
-    if (!sourceId && portraits.length === 0) return [];
+    const places = placesOf.get(id) ?? [];
+    if (!sourceId && portraits.length === 0 && places.length === 0) return [];
     const otherActs = sourceId ? (actsOf.get(String(m.sha256)) ?? []).filter((a) => a.sourceId !== sourceId) : [];
     const types = sourceId ? [sourceId, ...otherActs.map((a) => a.sourceId)].map(typeOfSource) : [];
     return [{
       id,
       types: [...new Set(types.filter((x): x is string => x !== null))],
-      kind: sourceId ? "act" : "portrait",
+      kind: sourceId ? "act" : portraits.length ? "portrait" : "place",
       fileName: String(m.original_name || path.basename(String(m.path))),
       storedName: path.basename(String(m.path)),
       mimeType: String(m.mime_type),
@@ -903,6 +916,7 @@ export function listMedia(db: DatabaseSync): MediaItem[] {
       source: sourceId ? { id: sourceId, title: String(m.title), kind: String(m.kind), view: m.view ? String(m.view) : null } : null,
       people: sourceId ? peopleOfSource(sourceId) : portraits,
       otherActs,
+      places,
     }];
   });
 }
@@ -971,6 +985,19 @@ export async function convertFirst(images: ImageJobs, data: Buffer | null): Prom
     if (e instanceof ImageJobError) return { error: e.message };
     throw e;
   }
+}
+
+/** convertFirst pour le fichier envoyé dans une requête ({ data }), seulement pour qui peut enregistrer. */
+export async function convertForEditor(images: ImageJobs, request: FastifyRequest): ReturnType<typeof convertFirst> {
+  if (request.user?.role !== "owner" && request.user?.role !== "editor") return undefined;
+  let data: Buffer;
+  try {
+    data = decodeUpload((request.body as { data?: unknown } | undefined)?.data, MAX_SOURCE_IMAGE_BYTES);
+  } catch {
+    // L'enregistrement signalera l'erreur.
+    return undefined;
+  }
+  return convertFirst(images, data);
 }
 
 /** Les pages converties pour storeSourceImage, ou l'erreur du fichier. */

@@ -7,7 +7,7 @@
  *   « Géographie » de Gramps).
  * - Quoi et quand : naissances, unions, décès, autres ; une période en années.
  * - Comment : des points (regroupés quand on dézoome) ou une carte de densité.
- * - Un lieu choisi montre ce qui s'y est passé et les personnes, avec un lien vers leur fiche.
+ * - Un lieu choisi montre ses images (PlaceImages.tsx), ce qui s'y est passé et les personnes, avec un lien vers leur fiche.
  * - Ajouter ou modifier un lieu : depuis le catalogue des communes (coordonnées
  *   comprises), ou à la main, puis un clic sur la carte pour le placer.
  * - Onglet « Index des lieux » : le tableau de tous les lieux, à la façon d'Heredis (PlaceIndex.tsx).
@@ -21,6 +21,7 @@ import { eventName } from "../people/PersonRecord.tsx";
 import type { PersonListItem } from "../people/PeopleScreen.tsx";
 import { PersonPicker } from "../research/PersonPicker.tsx";
 import { PlaceForm, gpsText } from "./PlaceForm.tsx";
+import { PlaceImages, type PlaceImage } from "./PlaceImages.tsx";
 import { PlaceIndex } from "./PlaceIndex.tsx";
 import { BASES, CATEGORY_COLORS, PlaceMap, type Base, type Category, type JourneyStep, type MapPoint } from "./PlaceMap.tsx";
 import { HelpButton } from "../help/HelpButton.tsx";
@@ -53,6 +54,7 @@ interface MapData {
   people: Record<string, string>;
 }
 interface PlaceDetail extends Place {
+  images: PlaceImage[];
   events: { id: string; type: string; label: string | null; category: Category; date: string | null; year: number | null; detail: string | null; people: { id: string; name: string }[] }[];
 }
 interface Journey {
@@ -68,7 +70,7 @@ const BASE_KEY = "stemma84.places.base";
 const TAB_KEY = "stemma84.places.tab";
 
 
-export function PlacesScreen({ initialPlaceId, initialUnplaced, canEdit, onOpenPerson, onOpenChronology }: { initialPlaceId?: string; initialUnplaced?: boolean; canEdit: boolean; onOpenPerson: (id: string) => void; onOpenChronology?: (placeId: string) => void }) {
+export function PlacesScreen({ initialPlaceId, initialUnplaced, canEdit, canAddImages = canEdit, onOpenPerson, onOpenChronology }: { initialPlaceId?: string; initialUnplaced?: boolean; canEdit: boolean; /** Un compte limité à une branche ajoute des images sans pouvoir modifier les lieux. */ canAddImages?: boolean; onOpenPerson: (id: string) => void; onOpenChronology?: (placeId: string) => void }) {
   const [data, setData] = useState<MapData | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -489,13 +491,23 @@ export function PlacesScreen({ initialPlaceId, initialUnplaced, canEdit, onOpenP
                       >
                         <IconPencil size={15} /> {t("places.edit")}
                       </button>
-                      {detail.events.length === 0 && (
+                      {detail.events.length === 0 && detail.images.length === 0 && (
                         <button type="button" className="secondary danger" onClick={() => void remove(detail)}>
                           <IconTrash size={15} /> {t("places.delete")}
                         </button>
                       )}
                     </div>
                   )}
+                  <PlaceImages
+                    key={detail.id}
+                    placeId={detail.id}
+                    placeName={detail.short}
+                    images={detail.images}
+                    details={[...new Set([...detail.events, ...detail.images.map((i) => ({ detail: i.placeDetail }))].flatMap((x) => x.detail ?? []))].sort()}
+                    canAdd={canAddImages}
+                    canEdit={canEdit}
+                    onChanged={() => setVersion((v) => v + 1)}
+                  />
                   <h3>
                     <IconMapPins size={16} /> {t("places.eventsHere", { count: detail.events.length })}
                   </h3>

@@ -816,13 +816,13 @@ In the left menu, the everyday screens stay visible; a click on **Follow-up** or
 
 ## The media library
 
-The **Media** screen shows all the tree's images as thumbnails: record images, stored in their source, and portraits. The **All**, **Records**, **Portraits** and **Unused** buttons filter; the search covers people's names, the source's title and the file name. Below each thumbnail, the title opens the source and the names open the records. Clicking the image enlarges it: the arrows (buttons or keyboard) go from one image to the next, Esc closes; PDFs open in a new tab.
+The **Media** screen shows all the tree's images as thumbnails: record images, stored in their source, portraits and [images of places](#images-of-a-place). The **All**, **Records**, **Portraits**, **Places** and **Unused** buttons filter; the search covers people's names, the source's title, the place and the file name. Below each thumbnail, the title opens the source and the names open the records. Clicking the image enlarges it: the arrows (buttons or keyboard) go from one image to the next, Esc closes; PDFs open in a new tab.
 
 ![The media library](../images/en/medias.webp)
 
-An image is normally added where it makes sense: in the record (**Record images** field), in the source's record, or through a person's photo.
+An image is normally added where it makes sense: in the record (**Record images** field), in the source's record, through a person's photo, or on a place's record.
 
-**Sorting and filtering.** **Record type** keeps only births, baptisms, marriages, deaths, burials… according to the linked record; a page carrying several records appears under each, and **Without a record** shows the rest (portraits, sources without a recognised event). **Sort by** date added, record type or name.
+**Sorting and filtering.** **Record type** keeps only births, baptisms, marriages, deaths, burials… according to the linked record; a page carrying several records appears under each, the kinds of place images (land registry map, postcard…) follow in the same list, and **Without a record** shows the rest (portraits, sources without a recognised event). **Sort by** date added, record type or name.
 
 **Light thumbnails.** The list shows small JPEG copies (400 pixels at most), made by the server and kept in `<data>/cache/vignettes`; the original image is never modified and opens in full quality. This folder can be erased: it is rebuilt. The list shows four rows of images; the next four are requested only when you scroll down.
 
@@ -920,8 +920,8 @@ The **Places** screen has two tabs: **Map** (below) and **Places index**, the li
 - A click on a column title sorts the list (a second click reverses the order); the search filters by name, department, region or country.
 - Choose a place with a click, several with Ctrl or Shift; a double-click opens its record.
 - **Add**, **Edit**, **Delete** (only a place that is not used), **Show on the map**.
-- **Replace with…**: the events and research of the places chosen move to another place, then they are deleted. This is how you merge duplicate places ("Vienne" and "Vienne (38)").
-- **Delete unused places** removes at once the places used by no event or research.
+- **Replace with…**: the events, research and images of the places chosen move to another place, then they are deleted. This is how you merge duplicate places ("Vienne" and "Vienne (38)").
+- **Delete unused places** removes at once the places used by no event or research and with no image.
 
 **The place's record** (Add or Edit) has, besides the town, postcode, department, region, country and coordinates:
 - the search on OpenStreetMap or the IGN: for each answer, **Fill in** completes only the empty fields and the coordinates, **Replace** takes everything the answer gives, name included;
@@ -947,16 +947,30 @@ The **Places** menu shows on the left the list of the tree's places (with the nu
 - **Events**: births (green), unions (pink), deaths (grey), others (orange). **Years**: only the events of that period (undated events are then left out).
 - **Points** or **Density**: points are grouped when you zoom out (the figure is the number of places); hovering over a point gives the place, the number of events and the people. Density colours the areas where most happened.
 - **Base map**: OpenStreetMap, IGN map, État-major map (1820-1866) or Cassini map (18th century), useful for finding a vanished hamlet.
-- A click on a point or on a place in the list opens its record: full address, coordinates, and everything that happened there, with a link to each person's record.
+- A click on a point or on a place in the list opens its record: full address, coordinates, [images](#images-of-a-place), and everything that happened there, with a link to each person's record.
 - A subdivision with its own GPS coordinates (locality, street) has its own point.
 
-**Add a place**: searching for the town in the catalogue (current and vanished ones) fills in the name, department, region and coordinates. You can also enter everything by hand, then **Click on the map** where the place is. **Edit** corrects a place, for all its events at once; **Delete** appears only for a place used by no event.
+**Add a place**: searching for the town in the catalogue (current and vanished ones) fills in the name, department, region and coordinates. You can also enter everything by hand, then **Click on the map** where the place is. **Edit** corrects a place, for all its events at once; **Delete** appears only for a place used by no event and with no image.
 
 **A foreign place filed in France** (Vienne in Austria taken for Vienne in Isère): **Edit**, then **This place is not in France** removes the postcode, department, region and coordinates; type the country, then **Click on the map** where the place is.
 
 **Place known towns** gives coordinates to the places that have none, from the catalogue, when the name and department point to a single town, and from the downloaded countries for a place outside France (same name, same country, a single spot). Namesakes without a department and localities remain to be placed by hand (the box showing only the places without coordinates lists them).
 
 The base maps come from the Internet (OpenStreetMap and the IGN's Géoplateforme): without a connection, the map stays grey, but the list and the records work. These services see the area shown and your Stemma84's address (without the page), not the names in the tree: OpenStreetMap refuses requests that do not say which site they come from. If it still refuses to send its map to a computer, the IGN map is shown instead and a message says so.
+
+### Images of a place
+
+An old land registry map, a period map, a postcard, a photo of the church: a place's record (**Places** screen, click the place) keeps them under **Images of the place**, with one thumbnail per image. A click opens it full size, with zoom and moving from one image to the next; a PDF opens in a new tab.
+
+- **Add images**: one or more files (JPEG, PNG, WebP, TIFF, BMP or PDF, 30 MB at most), chosen or dropped on the record. Nothing is sent before you save.
+- **Choose from media**: an image already in the tree, for example the map attached to a notarial record. It stays in its record and is not copied.
+- Everything is optional: the **kind**, the **title**, the **date** ("about 1908" is understood), the **hamlet**, district or street, and the **origin** (archive and call number, collection, website). For several files added together, the kind and origin are typed only once.
+- **The kind is free text**: the list suggests land registry map, old map, plan, postcard, photo, engraving, aerial view, poster, press article, and those you have already used; you can type another. The kind and year are suggested when the file name gives them (`cadastre_1832_section_B.jpg`); the image itself is not analysed.
+- The **pencil** edits; the **bin** removes the image from the place, and **Put the image back** undoes it. An image used for nothing else then leaves the tree, but its file stays.
+
+**Who sees them.** A reader or a share link sees the images of the places they already see. A **private image** is hidden from them, unless you show them private records; the record of a hidden person stays hidden, even when chosen for a place. An editor limited to a branch can add images, but not edit or remove those already there.
+
+**Merging or deleting a place.** **Replace with…** moves the images to the other place, without duplicates. A place with images is not counted as unused and cannot be deleted until they are removed.
 
 ## What is recorded at each change
 

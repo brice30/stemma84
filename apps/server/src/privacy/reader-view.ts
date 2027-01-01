@@ -17,6 +17,8 @@
  *   - dans les actes notariés détaillés, de même, les personnes cachées ; et tous les biens dès
  *     qu'une personne est cachée ou que l'acte est trop récent ;
  *   - les lieux où ne se passe plus rien de visible (le lieu d'un mariage caché) ;
+ *   - les images de ces lieux, celles marquées privées, et l'acte ou le portrait d'une
+ *     personne cachée qu'on aurait aussi rangé dans un lieu ;
  *   - les dictionnaires de saisie (noms, prénoms, métiers tapés), inutiles en lecture ;
  *   - tout ce qui a été supprimé (gardé d'ordinaire pour l'historique), le journal
  *     des modifications, les comptes, sessions, jetons et le journal d'activité.
@@ -154,6 +156,8 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
 
     DELETE FROM citations WHERE event_id IN (SELECT id FROM he) OR person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
     DELETE FROM event_participants WHERE event_id IN (SELECT id FROM he) OR person_id IN (SELECT id FROM hp);
+    DELETE FROM media_links WHERE place_id IS NOT NULL AND (${privateAct}
+      OR media_id IN (SELECT media_id FROM media_links WHERE person_id IN (SELECT id FROM hp) OR event_id IN (SELECT id FROM he)));
     DELETE FROM media_links WHERE person_id IN (SELECT id FROM hp) OR event_id IN (SELECT id FROM he);
     DELETE FROM notes WHERE ${privateAct} OR person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
     DELETE FROM research_tasks WHERE ${privateAct} OR person_id IN (SELECT id FROM hp) OR family_id IN (SELECT id FROM hf);
@@ -229,6 +233,12 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
       AND NOT EXISTS (SELECT 1 FROM research_tasks r WHERE r.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM census_households h WHERE h.place_id = places.id)
       AND NOT EXISTS (SELECT 1 FROM places p2 WHERE p2.merged_into_id = places.id);
+    -- Les images des lieux retirés partent avec eux, sauf si un acte ou un portrait les montre aussi.
+    CREATE TEMP TABLE lost AS SELECT media_id AS id FROM media_links WHERE place_id NOT IN (SELECT id FROM places);
+    DELETE FROM media_links WHERE place_id NOT IN (SELECT id FROM places);
+    DELETE FROM media WHERE id IN (SELECT id FROM lost) AND source_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM media_links l WHERE l.media_id = media.id)
+      AND NOT EXISTS (SELECT 1 FROM persons p WHERE p.portrait_media_id = media.id);
   `);
   // Variantes d'un nom que plus personne de visible ne porte : elles le trahiraient.
   const shown = new Set((db.prepare("SELECT DISTINCT surname FROM person_names WHERE surname IS NOT NULL").all() as { surname: string }[]).map((n) => nameKey(n.surname)));
@@ -237,7 +247,7 @@ export function sanitize(db: DatabaseSync, now = new Date(), shows: ReaderShows 
   maskSharedSources(db, names);
   if (branch) startFrom(db, branch.personId);
   for (const t of WIPED_TABLES) db.exec(`DELETE FROM ${t}`);
-  db.exec("DROP TABLE hp; DROP TABLE hf; DROP TABLE he; DROP TABLE hs; DROP TABLE hm; DROP TABLE hd; DROP TABLE hdp; DROP TABLE touched;");
+  db.exec("DROP TABLE hp; DROP TABLE hf; DROP TABLE he; DROP TABLE hs; DROP TABLE hm; DROP TABLE hd; DROP TABLE hdp; DROP TABLE touched; DROP TABLE lost;");
 }
 
 /** L'individu principal est hors de la branche : les écrans partent de la personne de la branche. */

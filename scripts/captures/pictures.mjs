@@ -42,6 +42,32 @@ export const newspaper = (name, date, title, text) =>
     "body{background:#e9dfc6;color:#222}",
   );
 
+/** Un plan cadastral : parcelles numérotées, rue, rivière, bâti. */
+export function cadastre(commune, year) {
+  const plots = [];
+  for (let row = 0; row < 4; row++)
+    for (let col = 0; col < 6; col++) {
+      const x = 130 + col * 210 + (row % 2) * 24;
+      const y = 250 + row * 190 + (row > 1 ? 70 : 0);
+      const [w, h] = [196 - ((col * 7 + row * 5) % 30), 172 - ((col * 11 + row * 3) % 26)];
+      plots.push(`<path d="M${x} ${y + (col % 3) * 6}L${x + w} ${y}L${x + w - 8} ${y + h}L${x + 6} ${y + h - 8}Z" fill="${["#dfe3b8", "#f0dcae", "#e6cfa0", "#d5dcc0"][(row + col) % 4]}88" stroke="#4c3a28" stroke-width="2.5"/><text x="${x + w / 2}" y="${y + h / 2}" font-size="34" fill="#4c3a28" text-anchor="middle">${101 + row * 6 + col}</text>`);
+      if ((row + col) % 3 === 0) plots.push(`<rect x="${x + 18}" y="${y + h - 62}" width="58" height="40" fill="#c9675b" stroke="#6b2c24" stroke-width="2"/>`);
+    }
+  return sheet(
+    1500,
+    1200,
+    `<svg viewBox="0 0 1500 1200" width="1500" height="1200" style="position:absolute;inset:0;font-family:${PEN.replaceAll('"', "'")}"><path d="M0 1130Q420 1050 760 1120T1500 1060V1140Q1100 1210 760 1180T0 1190Z" fill="#9dbccb" stroke="#5d8294" stroke-width="2"/><path d="M90 640H1450V692H90Z" fill="#f3e3bd" stroke="#8a6b43" stroke-width="2"/><text x="770" y="680" font-size="38" fill="#4c3a28" text-anchor="middle">Rue de la Fontaine</text>${plots.join("")}<text x="750" y="100" font-size="66" fill="#3a2a1c" text-anchor="middle">Commune de ${commune}</text><text x="750" y="172" font-size="46" fill="#3a2a1c" text-anchor="middle">Section B, dite du Village — ${year}</text></svg>`,
+  );
+}
+
+/** Une carte postale ancienne : la place d'un village, en sépia. */
+export const postcard = (caption) =>
+  sheet(
+    1500,
+    960,
+    `<svg viewBox="0 0 1500 960" width="1500" height="960" style="position:absolute;inset:0"><rect width="1500" height="960" fill="#efe3c8"/><rect x="40" y="40" width="1420" height="800" fill="#d9c7a0"/><path d="M40 560Q300 400 620 500T1460 430V840H40Z" fill="#b39b70"/><path d="M40 660H1460V840H40Z" fill="#cdb98f"/>${[[90, 380, 210], [300, 420, 190], [1010, 400, 200], [1210, 360, 220]].map(([x, y, w]) => `<path d="M${x} ${y}H${x + w}V690H${x}Z" fill="#a58a5f"/><path d="M${x - 14} ${y}L${x + w / 2} ${y - 80}L${x + w + 14} ${y}Z" fill="#6f5636"/>${[0, 1].map((i) => `<rect x="${x + 30 + i * (w - 105)}" y="${y + 50}" width="45" height="68" fill="#4a3822"/>`).join("")}<rect x="${x + w / 2 - 26}" y="600" width="52" height="90" fill="#3d2d1a"/>`).join("")}<path d="M640 300H860V690H640Z" fill="#b89c6e"/><path d="M690 110H810V300H690Z" fill="#a98d60"/><path d="M680 110L750 20L820 110Z" fill="#5f4a2e"/><path d="M715 690V600Q750 555 785 600V690Z" fill="#33261a"/><circle cx="750" cy="200" r="28" fill="#efe3c8"/>${[540, 905].map((x) => `<path d="M${x} 700V560" stroke="#4d3a22" stroke-width="16"/><circle cx="${x}" cy="500" r="82" fill="#7c6a42"/>`).join("")}<text x="750" y="910" font-size="46" fill="#4a3822" text-anchor="middle" font-family="Georgia" font-style="italic">${caption}</text></svg>`,
+  );
+
 /** Portrait en médaillon, dessiné. `p` : { sex, hair, skin, coat, beard, hat, bun, kepi }. */
 export function portrait(p) {
   const woman = p.sex === "F";

@@ -48,6 +48,9 @@ export const BRANCH_WRITES = new Set([
   "PUT /api/media/:id/annotations",
   // Un lieu ou un dépôt d'archives nouveau ; ceux qui existent sont communs à tout l'arbre.
   "POST /api/places",
+  // Les images d'un lieu : en ajouter, pas changer celles qui y sont.
+  "POST /api/places/:id/images",
+  "POST /api/places/:id/images/reuse",
   "POST /api/repositories",
   "POST /api/conclusions",
   "PATCH /api/conclusions/:id",

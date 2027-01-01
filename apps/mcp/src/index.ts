@@ -576,7 +576,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_place_events",
     {
       title: "Ce qui s'est passé en un lieu",
-      description: "Les événements d'un lieu (naissances, mariages, décès…) avec les personnes concernées.",
+      description: "Les événements d'un lieu (naissances, mariages, décès…) avec les personnes concernées, et ses images (images[].mediaId à passer à view_image).",
       inputSchema: { id: z.string() },
       annotations: readOnly,
     },
@@ -746,10 +746,10 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     {
       title: "Images de l'arbre (médiathèque)",
       description:
-        "Les images et documents rangés dans l'arbre : images d'actes (dans leur source) et portraits. Pour chacun : id (à passer à view_image), fileName (nom du fichier d'origine), storedName (nom du fichier rangé, qui dit le dépôt, la cote, la vue, le type d'acte et la personne), mimeType, sizeBytes, source (id, title, view), people (personnes de l'acte), otherActs (autres actes de la même page). Recherche sans accents sur les noms de fichiers, le titre de la source et les noms des personnes ; filtre par sourceId ou par kind. Par pages : offset et limit.",
+        "Les images et documents rangés dans l'arbre : images d'actes (dans leur source), portraits et images de lieux (cadastre, carte ancienne, carte postale…). Pour chacun : id (à passer à view_image), fileName (nom du fichier d'origine), storedName (nom du fichier rangé, qui dit le dépôt, la cote, la vue, le type d'acte et la personne), mimeType, sizeBytes, source (id, title, view), people (personnes de l'acte), otherActs (autres actes de la même page), places (lieux qu'elle montre, avec genre, titre et date). Recherche sans accents sur les noms de fichiers, le titre de la source, les lieux et les noms des personnes ; filtre par sourceId ou par kind. Par pages : offset et limit.",
       inputSchema: {
         query: z.string().max(200).optional().describe("Mots à chercher : nom, cote, type d'acte, nom de fichier…"),
-        kind: z.enum(["act", "portrait"]).optional(),
+        kind: z.enum(["act", "portrait", "place"]).optional(),
         sourceId: z.string().optional().describe("Seulement les images de cette source"),
         untranscribed: z.boolean().optional().describe("Seulement les images d'actes dont la source n'a pas encore de transcription"),
         offset: z.number().int().min(0).optional(),
@@ -760,7 +760,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     async ({ query, kind, sourceId, untranscribed, offset = 0, limit = 50 }) => {
       const { status, data } = await api("GET", "/api/media");
       if (status >= 400) return failure(`Stemma84 a refusé la demande (${status}).`);
-      type Item = { kind: string; fileName: string; storedName?: string; source: { id: string; title: string } | null; people: { surname: string; given: string }[] };
+      type Item = { kind: string; fileName: string; storedName?: string; source: { id: string; title: string } | null; people: { surname: string; given: string }[]; places?: { name: string; kind: string | null; title: string | null }[] };
       let items = data as Item[];
       if (untranscribed) {
         const sources = await api("GET", "/api/sources");
@@ -770,9 +770,9 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
       const words = fold(query ?? "").split(/\s+/).filter(Boolean);
       items = items.filter(
         (m) =>
-          (!kind || m.kind === kind) &&
+          (!kind || m.kind === kind || (kind === "place" && Boolean(m.places?.length))) &&
           (!sourceId || m.source?.id === sourceId) &&
-          words.every((w) => fold(`${m.fileName} ${m.storedName ?? ""} ${m.source?.title ?? ""} ${m.people.map((p) => `${p.given} ${p.surname}`).join(" ")}`).includes(w)),
+          words.every((w) => fold(`${m.fileName} ${m.storedName ?? ""} ${m.source?.title ?? ""} ${m.people.map((p) => `${p.given} ${p.surname}`).join(" ")} ${(m.places ?? []).map((p) => `${p.name} ${p.kind ?? ""} ${p.title ?? ""}`).join(" ")}`).includes(w)),
       );
       return text({ total: items.length, offset, items: items.slice(offset, offset + limit) });
     },

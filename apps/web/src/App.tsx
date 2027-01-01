@@ -266,11 +266,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.searchLog":
         return <SearchLogScreen key={treeVersion} own={canEditAll} onOpenPerson={openPerson} />;
       case "nav.media":
-        return <MediaScreen key={view.filter ?? ""} initialUnused={view.filter === "unused"} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} />;
+        return <MediaScreen key={view.filter ?? ""} initialUnused={view.filter === "unused"} canEdit={canEdit} isOwner={user.role === "owner"} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} onOpenPlace={(placeId) => go({ screen: "nav.places", placeId })} />;
       case "nav.places":
         return (
           <Suspense fallback={<p className="hint">{t("common.loading")}</p>}>
-            <PlacesScreen key={`${treeVersion}-${view.placeId ?? ""}-${view.filter ?? ""}`} initialPlaceId={view.placeId} initialUnplaced={view.filter === "unplaced"} canEdit={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
+            <PlacesScreen key={`${treeVersion}-${view.placeId ?? ""}-${view.filter ?? ""}`} initialPlaceId={view.placeId} initialUnplaced={view.filter === "unplaced"} canEdit={canEditAll} canAddImages={canEdit} onOpenPerson={(id) => openPerson(id)} onOpenChronology={(placeId) => go({ screen: "nav.chronology", chronoPlaceId: placeId })} />
           </Suspense>
         );
       case "nav.proposals":

@@ -1,10 +1,10 @@
 /**
  * Médiathèque : toutes les images de l'arbre au même endroit, en vignettes.
- * Images d'actes (rangées dans leur source) et portraits, avec les personnes
+ * Images d'actes (rangées dans leur source), portraits et images de lieux, avec les personnes
  * concernées ; filtre par genre et par type d'acte, tri, recherche par nom,
  * visionneuse plein écran, suppression. Les vignettes sont de petites copies ;
  * la visionneuse montre l'image d'origine.
- * On ajoute un média depuis l'acte, la source ou la fiche de la personne, ou
+ * On ajoute un média depuis l'acte, la source, la fiche de la personne ou celle du lieu, ou
  * d'un coup en rattachant un dossier d'images déjà classées (FolderImport).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +54,7 @@ function OrderChecks({ checks, canEdit, onOpenSource, onChanged }: { checks: Ord
 
 interface MediaItem {
   id: string;
-  kind: "act" | "portrait";
+  kind: "act" | "portrait" | "place";
   /** Types des actes que l'image montre (BIRT, MARR…, PRESS). */
   types: string[];
   fileName: string;
@@ -65,13 +65,22 @@ interface MediaItem {
   people: { id: string; surname: string; given: string }[];
   /** Les autres actes de la même page (le même fichier rangé dans d'autres sources). */
   otherActs?: { sourceId: string; title: string }[];
+  /** Lieux que l'image montre (fiche du lieu, écran Lieux). */
+  places: { id: string; name: string; kind: string | null; title: string | null }[];
 }
 
-type Filter = "all" | "act" | "portrait" | "unused";
-/** Rattaché à rien : ni acte, ni personne. */
-const isUnused = (m: MediaItem) => !m.source && m.people.length === 0;
-const inFilter = (m: MediaItem, f: Filter) => f === "all" || (f === "unused" ? isUnused(m) : m.kind === f);
-const typesOf = (m: MediaItem) => (m.types.length ? m.types : [NO_ACT]);
+type Filter = "all" | "act" | "portrait" | "place" | "unused";
+/** Rattaché à rien : ni acte, ni personne, ni lieu. */
+const isUnused = (m: MediaItem) => !m.source && m.people.length === 0 && m.places.length === 0;
+const inFilter = (m: MediaItem, f: Filter) => f === "all" || (f === "unused" ? isUnused(m) : f === "place" ? m.places.length > 0 : m.kind === f);
+/** Types des actes, et genres de l'image pour ses lieux. */
+const typesOf = (m: MediaItem) => {
+  const all = [...m.types, ...new Set(m.places.flatMap((p) => (p.kind ? [`place:${p.kind}`] : [])))];
+  return all.length ? all : [NO_ACT];
+};
+const placeCaption = (p: MediaItem["places"][number]) => [p.name, p.title].filter(Boolean).join(", ");
+/** Ce que l'image montre, en un titre : son acte, sinon sa personne, sinon son lieu. */
+const titleOf = (m: MediaItem) => m.source?.title ?? (m.people.map(nameOf).join(", ") || m.places.map(placeCaption).join(", ") || m.fileName);
 type Sort = "added" | "type" | "name";
 const isPdf = (m: MediaItem) => m.mimeType === "application/pdf";
 /** PDF ou TIFF : ouvert dans un nouvel onglet, sans aperçu (la plupart des navigateurs n'affichent pas le TIFF). */
@@ -80,7 +89,7 @@ const FileIcon = ({ m, size }: { m: MediaItem; size: number }) => (isPdf(m) ? <I
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const nameOf = (p: MediaItem["people"][number]) => [p.surname.toUpperCase(), p.given].filter(Boolean).join(" ") || t("people.unknownName");
 
-export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onOpenSource }: { initialUnused?: boolean; canEdit: boolean; isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void }) {
+export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onOpenSource, onOpenPlace }: { initialUnused?: boolean; canEdit: boolean; isOwner: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onOpenPlace: (id: string) => void }) {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>(initialUnused ? "unused" : "all");
@@ -104,19 +113,18 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
   const shown = useMemo(() => {
     const q = fold(query.trim());
     const list = (items ?? []).filter(
-      (m) => inFilter(m, filter) && (!type || typesOf(m).includes(type)) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")}`).includes(q)),
+      (m) => inFilter(m, filter) && (!type || typesOf(m).includes(type)) && (!q || fold(`${m.source?.title ?? ""} ${m.fileName} ${m.people.map(nameOf).join(" ")} ${m.places.map((p) => `${placeCaption(p)} ${p.kind ? typeLabel(`place:${p.kind}`) : ""}`).join(" ")}`).includes(q)),
     );
     if (sort === "added") return list;
-    const name = (m: MediaItem) => m.source?.title ?? (m.people[0] ? nameOf(m.people[0]) : m.fileName);
     const rank = (m: MediaItem) => Math.min(...typesOf(m).map(typeRank));
-    return [...list].sort((a, b) => (sort === "type" ? rank(a) - rank(b) || typesOf(a)[0]!.localeCompare(typesOf(b)[0]!) : 0) || name(a).localeCompare(name(b), localeTag(), { numeric: true }));
+    return [...list].sort((a, b) => (sort === "type" ? rank(a) - rank(b) || typesOf(a)[0]!.localeCompare(typesOf(b)[0]!) : 0) || titleOf(a).localeCompare(titleOf(b), localeTag(), { numeric: true }));
   }, [items, filter, query, type, sort]);
   /** Types présents et leur nombre d'images ; une page de plusieurs actes compte dans chacun. */
   const types = useMemo(() => {
     return countTypes((items ?? []).flatMap(typesOf));
   }, [items]);
   const list = useRowsOnScroll(shown.length);
-  const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0, unused: items?.filter(isUnused).length ?? 0 }), [items]);
+  const counts = useMemo(() => ({ all: items?.length ?? 0, act: items?.filter((m) => m.kind === "act").length ?? 0, portrait: items?.filter((m) => m.kind === "portrait").length ?? 0, place: items?.filter((m) => inFilter(m, "place")).length ?? 0, unused: items?.filter(isUnused).length ?? 0 }), [items]);
 
   const viewer = useRef<HTMLDivElement>(null);
   const [previous, next] = [viewing !== null && viewing > 0, viewing !== null && viewing < shown.length - 1];
@@ -161,7 +169,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
       {checks.length > 0 && <OrderChecks checks={checks} canEdit={canEdit} onOpenSource={onOpenSource} onChanged={() => setVersion((v) => v + 1)} />}
       <div className="media-toolbar">
         <div className="segmented" role="group" aria-label={t("media.filter")}>
-          {(["all", "act", "portrait", "unused"] as const).filter((f) => f !== "unused" || counts.unused > 0 || filter === f).map((f) => (
+          {(["all", "act", "portrait", "place", "unused"] as const).filter((f) => (f !== "unused" && f !== "place") || counts[f] > 0 || filter === f).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => (setFilter(f), list.reset())}>
               {t(`media.filter.${f}`)} <span className="count">{counts[f]}</span>
             </button>
@@ -207,7 +215,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
             <li key={m.id} className="media-tile">
               <button type="button" className="media-thumb" onClick={() => (asFile(m) ? window.open(fileUrl(m.id), "_blank", "noopener") : setViewing(i))} title={t(isPdf(m) ? "media.openPdf" : asFile(m) ? "sourceImages.openFile" : "media.enlarge")}>
                 {asFile(m) ? <FileIcon m={m} size={44} /> : <img src={thumbUrl(m.id)} alt="" loading="lazy" />}
-                <span className={`media-kind kind-${m.kind}`}>{m.types.length ? m.types.map(typeLabel).join(", ") : t(`media.kind.${m.kind}`)}</span>
+                <span className={`media-kind kind-${m.kind}`}>{typesOf(m)[0] === NO_ACT || (m.kind === "portrait" && !m.types.length) ? t(`media.kind.${m.kind}`) : typesOf(m).map(typeLabel).join(", ")}</span>
                 {m.otherActs && m.otherActs.length > 0 && (
                   <span className="media-acts" title={t("media.severalActsHint")}>{t("media.severalActs", { count: m.otherActs.length + 1 })}</span>
                 )}
@@ -224,7 +232,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
                     {m.source.view && <span className="hint"> · {t("media.view", { view: m.source.view })}</span>}
                   </button>
                 ) : (
-                  <span className="hint">{m.fileName}</span>
+                  m.places.length === 0 && <span className="hint">{m.fileName}</span>
                 )}
                 {m.otherActs && m.otherActs.length > 0 && (
                   <span className="page-acts">
@@ -239,6 +247,11 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
                     ))}
                   </span>
                 )}
+                {m.places.map((p) => (
+                  <button key={p.id} type="button" className="link" onClick={() => onOpenPlace(p.id)} title={t("media.openPlace")}>
+                    {placeCaption(p)}
+                  </button>
+                ))}
                 {m.people.length > 0 && (
                   <span className="media-people">
                     {m.people.slice(0, 4).map((p) => (
@@ -279,7 +292,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
           className="media-viewer"
           role="dialog"
           aria-modal="true"
-          aria-label={current.source?.title ?? current.fileName}
+          aria-label={titleOf(current)}
           onClickCapture={swipe.clickCapture}
           onClick={() => setViewing(null)}
           onPointerDown={swipe.down}
@@ -289,7 +302,7 @@ export function MediaScreen({ initialUnused, canEdit, isOwner, onOpenPerson, onO
         >
           <div className="media-viewer-bar" onClick={(e) => e.stopPropagation()}>
             <span className="media-viewer-title">
-              {current.source?.title ?? current.people.map(nameOf).join(", ")} · {viewing + 1}/{shown.length}
+              {titleOf(current)} · {viewing + 1}/{shown.length}
             </span>
             {canEdit && openAct && current.source && current.source.kind !== "press" && (
               <button type="button" className="secondary" onClick={() => openAct(current.source!.id)} title={t("actEntry.openHint")}>

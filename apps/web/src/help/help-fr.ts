@@ -288,11 +288,11 @@ Pour un article de presse, la liste s'appelle **Personnes nommées**. **Relier u
 
   // ---------------------------------------------------------------------------
   "help.media.title": "Les médias",
-  "help.media.body": `Toutes les images de l'arbre en vignettes : les images d'actes (rangées dans leur source) et les portraits.
+  "help.media.body": `Toutes les images de l'arbre en vignettes : les images d'actes (rangées dans leur source), les portraits et les images des lieux.
 
 ## Parcourir
-- Les boutons **Tout**, **Actes** et **Portraits** filtrent ; la recherche porte sur les noms, le titre de la source et le nom du fichier.
-- **Type d'acte** ne garde que les naissances, les baptêmes, les mariages… d'après l'acte lié, ou ce qui est **sans acte**. Une page qui porte plusieurs actes apparaît sous chacun. **Trier par** : date d'ajout, type ou nom.
+- Les boutons **Tout**, **Actes**, **Portraits** et **Lieux** filtrent ; la recherche porte sur les noms, le titre de la source, le lieu et le nom du fichier.
+- **Type d'acte** ne garde que les naissances, les baptêmes, les mariages… d'après l'acte lié, un genre d'image de lieu (cadastre, carte postale…), ou ce qui est **sans acte**. Une page qui porte plusieurs actes apparaît sous chacun. **Trier par** : date d'ajout, type ou nom.
 - La liste montre quatre lignes d'images ; les quatre suivantes viennent quand on descend. Les vignettes sont de petites copies ; l'original n'est jamais modifié et s'ouvre en pleine qualité.
 - Sous chaque vignette, le titre ouvre la source et les noms ouvrent les fiches.
 - Une page qui porte plusieurs actes est marquée **2 actes** (ou plus), avec les autres actes sous la vignette.
@@ -321,7 +321,7 @@ Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_00
   "help.places.title": "Les lieux et la carte",
   "help.places.body": `Deux onglets : **Carte** et **Index des lieux**.
 
-**Index des lieux** (comme dans Heredis) : tous les lieux en tableau, triables d'un clic sur le titre d'une colonne. La colonne **S** montre les subdivisions (point jaune : au moins une est placée). Choisissez un lieu (Ctrl ou Maj pour plusieurs), puis **Modifier**, **Remplacer par…** (fusionner des doublons : les événements passent à l'autre lieu), **Voir sur la carte**, ou **Supprimer les lieux inutilisés**. Un seul lieu choisi montre ses **subdivisions** (adresse, hameau, lieu-dit) : le crayon les renomme ou les place, pour tous leurs événements.
+**Index des lieux** (comme dans Heredis) : tous les lieux en tableau, triables d'un clic sur le titre d'une colonne. La colonne **S** montre les subdivisions (point jaune : au moins une est placée). Choisissez un lieu (Ctrl ou Maj pour plusieurs), puis **Modifier**, **Remplacer par…** (fusionner des doublons : les événements et les images passent à l'autre lieu), **Voir sur la carte**, ou **Supprimer les lieux inutilisés**. Un seul lieu choisi montre ses **subdivisions** (adresse, hameau, lieu-dit) : le crayon les renomme ou les place, pour tous leurs événements.
 
 **La fiche du lieu** : **Chercher sur OpenStreetMap ou à l'IGN** puis **Compléter** (seulement ce qui manque) ou **Remplacer** (tout) ; **Respecter la saisie** ; une note ; les **variantes** (ancien nom, autre orthographe).
 
@@ -332,7 +332,15 @@ Pour qui a déjà un dossier d'actes bien nommés (par exemple « AD30_5E1234_00
 - **Événements** et **Années** limitent ce qui est montré.
 - **Points** ou **Densité** : les points se regroupent quand on dézoome ; la densité colore les zones les plus présentes.
 - **Fond de carte** : OpenStreetMap, plan IGN, carte de l'état-major (1820-1866) ou de Cassini (XVIIIe siècle), pratiques pour retrouver un hameau disparu.
-- Un clic sur un point ou un lieu de la liste ouvre sa fiche : tout ce qui s'y est passé, avec un lien vers chaque personne.
+- Un clic sur un point ou un lieu de la liste ouvre sa fiche : ses images, et tout ce qui s'y est passé, avec un lien vers chaque personne.
+
+## Les images d'un lieu
+Cadastre, carte ancienne, carte postale, photo… : sur la fiche du lieu, **Ajouter des images** (ou déposez les fichiers dessus). **Choisir dans les médias** reprend une image déjà dans l'arbre, sans la copier.
+- Tout est facultatif : **genre** (choisissez dans la liste ou tapez le vôtre), titre, date, lieu-dit et **provenance**. Genre et année sont proposés d'après le nom du fichier.
+- Un clic sur la vignette ouvre l'image en grand ; un PDF s'ouvre dans un nouvel onglet.
+- Le crayon modifie, la corbeille retire l'image du lieu (**Remettre l'image** annule).
+- **Image privée** : les lecteurs et les liens de partage ne la voient pas, sauf si vous leur montrez les actes privés.
+- Un lieu qui a des images n'est pas « inutilisé » et ne se supprime pas : retirez-les d'abord, ou remplacez-le par un autre lieu, qui les reprend.
 
 ## Placer les lieux sur la carte
 1. **Placer les communes connues** donne d'un coup leurs coordonnées aux communes françaises reconnues sans ambiguïté.

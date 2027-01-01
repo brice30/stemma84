@@ -71,13 +71,26 @@ export interface ImportReport {
   missingMedia: number;
 }
 
-/** An image that came with the file, and what it shows: a source, or the portrait of a person. */
+/** What the image of a place says about it (record _LOC of a Stemma84 file). */
+export interface ImportPlaceImage {
+  place_id: string;
+  kind: string | null;
+  title: string | null;
+  /** GEDCOM date. */
+  date: string | null;
+  provenance: string | null;
+  detail: string | null;
+  is_private: 0 | 1;
+}
+
+/** An image that came with the file, and what it shows: a source, the portrait of a person, or a place. */
 export interface ImportMedia {
   /** Path as written in the GEDCOM file. */
   path: string;
   title: string | null;
   source_id: string | null;
   person_id: string | null;
+  place?: ImportPlaceImage;
 }
 
 export interface ImportResult {
@@ -319,6 +332,42 @@ function mediaOf(ctx: Context, node: GedcomNode, owner: { source_id?: string } &
   const left = nodes.filter((n) => !found.includes(n));
   ctx.report.missingMedia += left.length;
   return left;
+}
+
+/**
+ * Images of a place record (_LOC, an extension several programs share). Without the
+ * files there is nothing to keep: places come from the events. Returns false when
+ * the record says nothing Stemma84 can use.
+ */
+function placeRecord(ctx: Context, node: GedcomNode): boolean {
+  const nodes = node.children.filter((c) => c.tag === "OBJE");
+  if (!ctx.hasFile || nodes.length === 0) return false;
+  const found = nodes.filter((n) => ctx.hasFile!(childValue(n, "FILE") ?? ""));
+  ctx.report.missingMedia += nodes.length - found.length;
+  // Without PLAC (other programs), the name alone would make another place of the same town.
+  const id = found.length ? place(ctx, child(node, "PLAC")).id : null;
+  if (!id) return false;
+  for (const n of found) {
+    const own = child(n, "_STEMMA");
+    const title = childValue(n, "TITL") ?? null;
+    const path = childValue(n, "FILE")!;
+    ctx.media.push({
+      path,
+      title,
+      source_id: null,
+      person_id: null,
+      place: {
+        place_id: id,
+        kind: childValue(own, "KIND") || null,
+        title: own ? childValue(own, "CAPT") || null : title,
+        date: childValue(own, "DAY") || null,
+        provenance: childValue(own, "PROV") || null,
+        detail: childValue(own, "SUBD") || null,
+        is_private: childValue(own, "PRIV") ? 1 : 0,
+      },
+    });
+  }
+  return true;
 }
 
 /** Role of an associated person, from GEDCOM 7 (ROLE) or 5.5.1 (RELA, free text). */
@@ -820,6 +869,7 @@ export function importGedcom(text: string, options: { now?: string; node?: strin
   }
   const known = new Set(["HEAD", "TRLR", "INDI", "FAM", "SOUR", "REPO", "NOTE", "SUBM"]);
   for (const r of parsed.records.filter((r) => !known.has(r.tag))) {
+    if (r.tag === "_LOC" && placeRecord(ctx, r)) continue;
     warn(ctx, "unsupported_record", { line: r.line, tag: r.tag }, `Ligne ${r.line} : enregistrement ${r.tag} non pris en charge, ignoré.`);
   }
 

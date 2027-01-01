@@ -5,7 +5,7 @@
  * recensements, recherches, conclusions, propositions de l'IA, comptes.
  * Tirage fixe : le même arbre à chaque fois.
  */
-import { census, draw, newspaper, portrait, register } from "./pictures.mjs";
+import { cadastre, census, draw, newspaper, portrait, postcard, register } from "./pictures.mjs";
 
 let seed = 84;
 const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -396,6 +396,12 @@ export async function complete(call, chrome, base) {
   await propose({ operation: "update_event", method: "PATCH", path: `/api/events/${born.event}`, sourceId: born.source, body: { time: "04:00" }, summary: "Heure de naissance de Joseph Dupont : 4 h du matin", reason: "Lu dans l'acte : « né ce jour à quatre heures du matin »." });
   await propose({ operation: "create_research", method: "POST", path: "/api/research", body: { personId: honore, eventType: "BIRT", expectedDate: "vers 1831", whereToSearch: "Villeneuve-Exemple", priority: 2 }, summary: "Chercher la naissance de Honoré Pons, vers 1831", reason: "Témoin dans cinq actes de la famille : un parent ou un voisin proche.", doubt: "L'âge n'est donné que dans un seul acte." });
   const household = await propose({ operation: "enter_census", method: "POST", path: "/api/census", sourceId: second.id, body: { date: "1906", placeId: (await call("GET", "/api/places")).find((p) => p.name === "Villeneuve-Exemple").id, placeDetail: "rue de la Fontaine", sourceId: second.id, members: rows1906.map(([surname, given, birthYear, relation, occupation], i) => ({ surname, given, birthYear, relation, occupation, sex: [1, 5, 6].includes(i) ? "F" : "M", personId: [joseph, rose, marius, paul, augustin, augustine, madeleine][i] ?? null })) }, summary: "Le foyer de Joseph Dupont en 1906, rue de la Fontaine", reason: "Ménage n° 57 de la page : huit personnes, dont la mère de Joseph.", doubt: "Le prénom de l'ouvrier est peu lisible." });
+
+  // Ce que l'on garde d'un lieu : son cadastre et une carte postale.
+  const [plan, card] = (await draw(chrome, [cadastre("Villeneuve-Exemple", 1832), postcard("VILLENEUVE-EXEMPLE — La Place et l'Église")])).map((b) => b.toString("base64"));
+  const village = (await call("GET", "/api/places")).find((p) => p.name === "Villeneuve-Exemple").id;
+  await call("POST", `/api/places/${village}/images`, { data: plan, fileName: "cadastre_1832_section_B.jpg", kind: "Cadastre", title: "Section B, dite du Village", date: "1832", provenance: "Archives départementales, 3 P 1207", placeDetail: "rue de la Fontaine" });
+  await call("POST", `/api/places/${village}/images`, { data: card, fileName: "carte-postale_place.jpg", kind: "Carte postale", title: "La Place et l'Église", date: "vers 1908", provenance: "Collection familiale" });
 
   // La famille et le partage ; un second arbre.
   await call("POST", "/api/accounts", { username: "tante.isabelle", displayName: "Tante Isabelle", role: "editor", branch: { personId: id(3), kind: "ancestors" } }).catch(() => call("POST", "/api/accounts", { username: "tante.isabelle", displayName: "Tante Isabelle", role: "editor" }));

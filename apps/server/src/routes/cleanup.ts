@@ -109,8 +109,8 @@ export const cleanupRoutes =
         const mediaIds = strings(body.mediaIds).filter((id) => media.has(id));
         const erased: string[] = [];
         for (const id of sourceIds) {
-          // Les images d'un acte supprimé n'ont plus d'acte : elles partent avec lui.
-          erased.push(...removeMedia(db, (db.prepare("SELECT id FROM media WHERE source_id = ? AND deleted_at IS NULL").all(id) as { id: string }[]).map((m) => m.id)));
+          // Les images d'un acte supprimé n'ont plus d'acte : elles partent avec lui, sauf celles qu'un lieu montre aussi.
+          erased.push(...removeMedia(db, (db.prepare("SELECT id FROM media m WHERE source_id = ? AND deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM media_links l WHERE l.media_id = m.id AND l.place_id IS NOT NULL AND l.deleted_at IS NULL)").all(id) as { id: string }[]).map((m) => m.id)));
           deleteSource(db, id);
         }
         const own = removeMedia(db, mediaIds);

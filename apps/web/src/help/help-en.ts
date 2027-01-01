@@ -279,11 +279,11 @@ Witnesses, godparents, informant, relative mentioned: **Link a person named** li
 For a press article, the list is called **People named**. **Link a person named** picks a person of the tree, or creates one (given name, surname, sex), and records their **role** as the article puts it (“the deceased”, “his widow”, “his son-in-law”). The article is added to the sources of their record and shows on their timeline, at the issue date. A person created here still has to be linked to their family from their record.`,
 
   "help.media.title": "Media",
-  "help.media.body": `All the images of the tree as thumbnails: record images (stored in their source) and portraits.
+  "help.media.body": `All the images of the tree as thumbnails: record images (stored in their source), portraits and images of places.
 
 ## Browsing
-- **All**, **Records** and **Portraits** filter; the search looks in names, source titles and file names.
-- **Record type** keeps only births, baptisms, marriages… based on the linked record, or what is **without a record**. A page holding several records appears under each. **Sort by**: date added, type or name.
+- **All**, **Records**, **Portraits** and **Places** filter; the search looks in names, source titles, places and file names.
+- **Record type** keeps only births, baptisms, marriages… based on the linked record, a kind of place image (land registry map, postcard…), or what is **without a record**. A page holding several records appears under each. **Sort by**: date added, type or name.
 - The list shows four rows of images; the next four come as you scroll. Thumbnails are small copies; the original is never changed and opens in full quality.
 - Under each thumbnail, the title opens the source and the names open the records.
 - A page that holds several records is marked **2 records** (or more), with the other records under the thumbnail.
@@ -311,7 +311,7 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
   "help.places.title": "Places and the map",
   "help.places.body": `Two tabs: **Map** and **Places index**.
 
-**Places index** (as in Heredis): all places in a table, sorted by clicking a column title. The **S** column shows the subdivisions (yellow dot: at least one is on the map). Choose a place (Ctrl or Shift for several), then **Edit**, **Replace with…** (merge duplicates: the events move to the other place), **Show on the map**, or **Remove unused places**. A single place chosen shows its **subdivisions** (address, hamlet, locality): the pencil renames or places them, for all their events.
+**Places index** (as in Heredis): all places in a table, sorted by clicking a column title. The **S** column shows the subdivisions (yellow dot: at least one is on the map). Choose a place (Ctrl or Shift for several), then **Edit**, **Replace with…** (merge duplicates: the events and images move to the other place), **Show on the map**, or **Remove unused places**. A single place chosen shows its **subdivisions** (address, hamlet, locality): the pencil renames or places them, for all their events.
 
 **The place sheet**: **Search OpenStreetMap or the IGN** then **Fill in** (only what is missing) or **Replace** (everything); **Keep as typed**; a note; the **variants** (former name, other spelling).
 
@@ -322,7 +322,15 @@ If you already have a folder of record images named like "AD30_5E1234_0071_birth
 - **Events** and **Years** limit what is shown.
 - **Points** or **Density**: points group together when zooming out; density colours the busiest areas.
 - **Base map**: OpenStreetMap, IGN map, État-major map (1820-1866) or Cassini map (18th century), handy to find a vanished hamlet.
-- Clicking a point or a place in the list opens its card: everything that happened there, with a link to each person.
+- Clicking a point or a place in the list opens its card: its images, and everything that happened there, with a link to each person.
+
+## Images of a place
+Land registry map, old map, postcard, photo…: on the place's card, **Add images** (or drop the files on it). **Choose from media** takes an image already in the tree, without copying it.
+- Everything is optional: **kind** (choose from the list or type your own), title, date, hamlet and **origin**. Kind and year are suggested from the file name.
+- Clicking the thumbnail opens the image full size; a PDF opens in a new tab.
+- The pencil edits, the bin removes the image from the place (**Put the image back** undoes it).
+- **Private image**: readers and share links do not see it, unless you show them private records.
+- A place with images is not "unused" and cannot be deleted: remove them first, or replace it with another place, which takes them over.
 
 ## Putting places on the map
 1. **Place the known communes** gives their coordinates at once to the French communes recognised without ambiguity.

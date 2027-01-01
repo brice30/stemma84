@@ -39,6 +39,7 @@ import { ServerBusy, type ImageJobs } from "../media/image-jobs.ts";
 import { randomToken } from "../security/crypto.ts";
 import { Invalid } from "./edit.ts";
 import { convertFirst, documentType, imageType, MAX_SOURCE_IMAGE_BYTES, preconvertedPages, storePortrait, storeSourceImage } from "./media.ts";
+import { importedLinkValues, storePlaceImage } from "../media/place-images.ts";
 import { insideFolder } from "../backup/service.ts";
 import { zipStream, type ZipEntry } from "../media/zip.ts";
 import { livingPersonIds } from "../privacy/living.ts";
@@ -96,7 +97,7 @@ interface PendingMedia {
 /** Tables lues pour l'export (lignes supprimées comprises : exportGedcom les écarte). */
 const EXPORT_TABLES = [
   "places", "repositories", "sources", "persons", "person_names", "families", "family_children",
-  "events", "event_participants", "citations", "notes", "research_tasks", "gedcom_extras", "media", "conclusions", "census_households", "census_lines", "deeds", "deed_people", "deed_assets",
+  "events", "event_participants", "citations", "notes", "research_tasks", "gedcom_extras", "media", "media_links", "conclusions", "census_households", "census_lines", "deeds", "deed_people", "deed_assets",
 ] as const;
 
 export function readTreeForExport(db: DatabaseSync): ExportTables {
@@ -233,6 +234,7 @@ export const gedcomRoutes =
             const converted = m.person_id ? undefined : await convertFirst(images, data);
             transaction(store.db, () => {
               if (m.person_id) storePortrait(store.db, mediaDir, m.person_id, data, type, fileName);
+              else if (m.place) storePlaceImage(store.db, mediaDir, m.place.place_id, data, fileName, importedLinkValues(m.place), preconvertedPages(converted));
               else if (store.db.prepare("SELECT 1 FROM sources WHERE id = ? AND deleted_at IS NULL").get(m.source_id)) {
                 storeSourceImage(store.db, mediaDir, m.source_id!, data, type, fileName, null, preconvertedPages(converted));
               }
@@ -241,7 +243,7 @@ export const gedcomRoutes =
           } catch (error) {
             if (error instanceof ServerBusy) break;
             // La même image deux fois sur un acte n'est pas un oubli ; le reste est signalé.
-            if (error instanceof Invalid && error.code === "already_attached") job.stored++;
+            if (error instanceof Invalid && (error.code === "already_attached" || error.code === "already_in_place")) job.stored++;
             else if (error instanceof Invalid || error instanceof ZipError) job.skipped.push(name);
             else throw error;
           }

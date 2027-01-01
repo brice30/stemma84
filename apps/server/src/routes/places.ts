@@ -9,7 +9,7 @@
  *   GET    /api/places/catalogue?q=…      communes du catalogue (actuelles et anciennes), pour créer un lieu
  *   POST   /api/places                    { name, postalCode, departmentCode, departmentName, regionName, country, gps } -> {id}
  *   PATCH  /api/places/:id                mêmes champs ; { gps: "" } retire le lieu de la carte
- *   DELETE /api/places/:id                seulement s'il ne sert à aucun événement ni recherche
+ *   DELETE /api/places/:id                seulement s'il ne sert à aucun événement ni recherche, et n'a pas d'image
  *   POST   /api/places/complete           placer d'un coup les communes connues du catalogue
  *   GET    /api/places/index              index des lieux (à la façon d'Heredis) : tous les lieux, avec leurs usages et subdivisions
  *   POST   /api/places/:id/replace        { by } « Remplacer par » : les usages du lieu passent à l'autre, puis il est supprimé
@@ -31,6 +31,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fold, longDate, placeFullLabel, placeShortLabel, type Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, insertRow, updateRow, type Values } from "../tree/write.ts";
+import { movePlaceImages, placeImages } from "../media/place-images.ts";
 import { edit, gps, has, Invalid, names, text, type Body } from "./edit.ts";
 
 type Row = Record<string, unknown>;
@@ -260,6 +261,7 @@ export function placeEvents(db: DatabaseSync, placeId: string) {
   return {
     ...placeOut(place),
     variants,
+    images: placeImages(db, placeId),
     events: rows.map((e) => ({
       id: String(e.id),
       type: String(e.type),
@@ -360,6 +362,8 @@ export interface IndexPlace extends MapPlace {
   events: number;
   /** Recherches qui visent ce lieu. */
   research: number;
+  /** Images du lieu (cadastre, carte postale…). */
+  images: number;
   /** Précisions (hameau, rue) employées par ses événements, et combien sont placées sur la carte. */
   subdivisions: number;
   placedSubdivisions: number;
@@ -371,6 +375,9 @@ function placeUses(db: DatabaseSync) {
   return {
     events: count("SELECT place_id AS id, COUNT(*) AS n FROM events WHERE deleted_at IS NULL AND place_id IS NOT NULL GROUP BY place_id"),
     research: count("SELECT place_id AS id, COUNT(*) AS n FROM research_tasks WHERE deleted_at IS NULL AND place_id IS NOT NULL GROUP BY place_id"),
+    images: count(
+      "SELECT l.place_id AS id, COUNT(*) AS n FROM media_links l JOIN media m ON m.id = l.media_id AND m.deleted_at IS NULL WHERE l.deleted_at IS NULL AND l.place_id IS NOT NULL GROUP BY l.place_id",
+    ),
     variants: count("SELECT merged_into_id AS id, COUNT(*) AS n FROM places WHERE deleted_at IS NULL AND merged_into_id IS NOT NULL GROUP BY merged_into_id"),
     subdivisions: count(
       "SELECT place_id AS id, COUNT(DISTINCT lower(trim(place_detail))) AS n FROM events WHERE deleted_at IS NULL AND place_id IS NOT NULL AND trim(coalesce(place_detail, '')) <> '' GROUP BY place_id",
@@ -390,6 +397,7 @@ export function placeIndex(db: DatabaseSync): IndexPlace[] {
         ...placeOut(p),
         events: uses.events.get(id) ?? 0,
         research: uses.research.get(id) ?? 0,
+        images: uses.images.get(id) ?? 0,
         subdivisions: uses.subdivisions.get(id) ?? 0,
         placedSubdivisions: uses.placed.get(id) ?? 0,
       };
@@ -398,7 +406,7 @@ export function placeIndex(db: DatabaseSync): IndexPlace[] {
 }
 
 /**
- * « Remplacer par » d'Heredis : les événements, recherches et variantes du lieu passent
+ * « Remplacer par » d'Heredis : les événements, recherches, images et variantes du lieu passent
  * au lieu choisi, puis le lieu est supprimé (l'historique permet d'annuler).
  */
 export function replacePlace(db: DatabaseSync, id: string, by: string): { moved: number } {
@@ -412,6 +420,7 @@ export function replacePlace(db: DatabaseSync, id: string, by: string): { moved:
       if (table !== "census_households") moved++;
     }
   }
+  moved += movePlaceImages(db, id, by);
   for (const r of db.prepare("SELECT id FROM places WHERE merged_into_id = ? AND deleted_at IS NULL").all(id) as Row[]) {
     updateRow(db, "places", String(r.id), { merged_into_id: String(r.id) === by ? null : by });
   }
@@ -421,14 +430,14 @@ export function replacePlace(db: DatabaseSync, id: string, by: string): { moved:
   return { moved };
 }
 
-/** Supprime les lieux qui ne servent à aucun événement, recherche ni variante. */
+/** Supprime les lieux qui ne servent à aucun événement, recherche, image ni variante. */
 export function removeUnusedPlaces(db: DatabaseSync): { removed: number } {
   const uses = placeUses(db);
   const counted = db.prepare("SELECT 1 FROM census_households WHERE place_id = ? AND deleted_at IS NULL LIMIT 1");
   let removed = 0;
   for (const p of db.prepare("SELECT id FROM places WHERE deleted_at IS NULL").all() as Row[]) {
     const id = String(p.id);
-    if (uses.events.has(id) || uses.research.has(id) || uses.variants.has(id) || counted.get(id)) continue;
+    if (uses.events.has(id) || uses.research.has(id) || uses.images.has(id) || uses.variants.has(id) || counted.get(id)) continue;
     deleteRow(db, "places", id);
     removed++;
   }
@@ -478,6 +487,12 @@ const eventsOfSubdivision = (db: DatabaseSync, placeId: string, from: string) =>
     (r) => subKey(String(r.place_detail)) === subKey(from),
   );
 
+/** Les images rangées à cette subdivision suivent son nom. */
+function renameOnImages(db: DatabaseSync, placeId: string, from: string, to: string): void {
+  for (const l of db.prepare("SELECT id, place_detail FROM media_links WHERE place_id = ? AND place_detail IS NOT NULL AND deleted_at IS NULL").all(placeId) as Row[])
+    if (subKey(String(l.place_detail)) === subKey(from)) updateRow(db, "media_links", String(l.id), { place_detail: to });
+}
+
 export function updateSubdivision(db: DatabaseSync, placeId: string, body: Body): { changed: number } {
   const from = text(body.from, 200);
   if (!from) throw new Invalid();
@@ -491,6 +506,7 @@ export function updateSubdivision(db: DatabaseSync, placeId: string, body: Body)
   const rows = eventsOfSubdivision(db, placeId, from);
   if (rows.length === 0) throw new Invalid("not_found");
   for (const r of rows) updateRow(db, "events", String(r.id), v);
+  if (typeof v.place_detail === "string") renameOnImages(db, placeId, from, v.place_detail);
   return { changed: rows.length };
 }
 
@@ -504,6 +520,7 @@ export function replaceSubdivision(db: DatabaseSync, placeId: string, body: Body
   const rows = eventsOfSubdivision(db, placeId, from);
   for (const r of rows)
     updateRow(db, "events", String(r.id), { place_detail: target.name, place_detail_latitude: target.latitude, place_detail_longitude: target.longitude });
+  renameOnImages(db, placeId, from, target.name);
   return { changed: rows.length };
 }
 
@@ -653,6 +670,7 @@ export const placeMapRoutes =
           db.prepare("SELECT 1 FROM census_households WHERE place_id = ? AND deleted_at IS NULL LIMIT 1").get(id) ??
           db.prepare("SELECT 1 FROM places WHERE merged_into_id = ? AND deleted_at IS NULL LIMIT 1").get(id);
         if (used) throw new Invalid("place_in_use");
+        if (placeImages(db, id).length) throw new Invalid("place_has_images");
         return deleteRow(db, "places", id) && { ok: true };
       }),
     );

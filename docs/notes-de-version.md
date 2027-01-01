@@ -8,6 +8,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.57.0
+
+- **Images d'un lieu** : la fiche d'un lieu garde maintenant ses documents d'archives (ancien cadastre, carte ancienne, carte postale, photo…). **Ajouter des images** en prend plusieurs à la fois ; **Choisir dans les médias** reprend une image déjà dans l'arbre, sans la copier. Genre, titre, date, lieu-dit et provenance sont facultatifs, et le genre est libre. Voir [la saisie](saisie.md#les-images-dun-lieu).
+- **Médias** : un bouton **Lieux** montre ces images, et leurs genres s'ajoutent au choix du type. Un clic sur le nom du lieu ouvre sa fiche.
+- **Partage** : une image de lieu peut être privée. Les lecteurs et les liens de partage ne voient que les images des lieux qu'ils voient déjà.
+- **Export GEDCOM** : les images des lieux partent dans l'archive et reviennent à l'import.
+- Sur téléphone, la carte des lieux n'est plus écrasée quand la fiche d'un lieu est ouverte.
+
 ## 0.56.1
 
 - **Installation sur Ubuntu** : la [documentation](installation.md#pas-à-pas-sur-ubuntu) a un pas à pas, à la souris avec Portainer ou en ligne de commande. L'application elle-même ne change pas.

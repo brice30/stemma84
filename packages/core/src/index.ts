@@ -29,3 +29,4 @@ export * from "./ai-guide.ts";
 export * from "./history.ts";
 export * from "./story-nodes.ts";
 export * from "./deeds.ts";
+export * from "./place-images.ts";

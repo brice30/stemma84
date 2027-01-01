@@ -57,6 +57,7 @@ import { personRoutes } from "./routes/persons.ts";
 import { mergeRoutes } from "./routes/merge.ts";
 import { eventRoutes, noteRoutes, participantRoutes, personEditRoutes, placeRoutes } from "./routes/edit.ts";
 import { placeMapRoutes } from "./routes/places.ts";
+import { placeImageRoutes } from "./media/place-images.ts";
 import { dictionaryRoutes } from "./routes/dictionaries.ts";
 import { familyRoutes, relativeRoutes } from "./routes/family.ts";
 import { citationRoutes, repositoryRoutes, sourceRoutes } from "./routes/sources.ts";
@@ -217,6 +218,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   // Sans sharp, chaque image demande un décodage complet : trop lourd pour tout préparer d'avance.
   if (process.env.NODE_ENV !== "test" && images.capacity.engine === "sharp") thumbnails.fillInBackground(() => store.realDb);
   await app.register(mediaRoutes(store, config.mediaDir, images, thumbnails), { prefix: "/api/media" });
+  await app.register(placeImageRoutes(store, config.mediaDir, images), { prefix: "/api/places" });
   await app.register(cleanupRoutes(store, config.mediaDir), { prefix: "/api/cleanup" });
   await app.register(sourceImageRoutes(store, config.mediaDir, images), { prefix: "/api/sources" });
   await app.register(actEntryRoutes(store, config.mediaDir, config.importDir, images), { prefix: "/api/act-entry" });

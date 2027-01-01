@@ -73,6 +73,23 @@ async function connect() {
 }
 
 describe("synchronisation", () => {
+  it("les images d'un lieu passent dans les deux sens, avec leur fichier", async () => {
+    const place = (await onHub("POST", "/api/places", { name: "Valfictif", departmentCode: "30" })).json.id as string;
+    const first = (await onHub("POST", `/api/places/${place}/images`, { data: PNG, fileName: "cadastre.png", kind: "Cadastre", date: "1832", isPrivate: true })).json;
+    await connect();
+    const images = async (on: typeof onHub) => (await on("GET", `/api/places/${place}/events`)).json.images;
+    expect(await images(onLaptop)).toMatchObject([{ id: first.id, kind: "Cadastre", date: "1832", isPrivate: true }]);
+    expect((await onLaptop("GET", `/api/media/${first.mediaIds[0]}/file`)).status).toBe(200);
+
+    await onLaptop("PATCH", `/api/places/images/${first.id}`, { title: "Section B" });
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 7]).toString("base64");
+    const second = (await onLaptop("POST", `/api/places/${place}/images`, { data: jpeg, fileName: "carte.jpg", kind: "Carte postale" })).json;
+    await onLaptop("POST", "/api/desktop/sync/run", {});
+    expect((await finished()).job.error).toBeNull();
+    expect(await images(onHub)).toMatchObject([{ title: "Section B" }, { id: second.id, kind: "Carte postale" }]);
+    expect((await onHub("GET", `/api/media/${second.mediaIds[0]}/file`)).status).toBe(200);
+  });
+
   it("copie l'arbre et les images, puis échange dans les deux sens avec les conflits", async () => {
     const jean = (await onHub("POST", "/api/persons", { given: "Jean", surname: "Fictif", sex: "M" })).json.id as string;
     const birth = (await onHub("POST", "/api/events", { personId: jean, type: "BIRT", date: "12 mars 1825" })).json.id as string;

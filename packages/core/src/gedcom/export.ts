@@ -21,6 +21,7 @@
  *     et ignorée sans dommage par les autres logiciels ;
  *   - les balises inconnues gardées à l'import (gedcom_extras), remises à leur place ;
  *   - les images (OBJE.FILE, chemin dans le dossier des médias) ;
+ *   - celles d'un lieu dans une fiche de lieu (_LOC, extension de GEDCOM-L) ;
  *   - à la manière de Heredis : coordonnées de la précision du lieu (PLAC._SUBMAP),
  *     étiquettes libres (_ETI), « sans descendance » (_CLS) et « sans union » (_ULS),
  *     e-mail des dépôts (EMAIL).
@@ -52,7 +53,8 @@ export type ExportTables = Partial<
     | "deed_people"
     | "deed_assets"
     | "gedcom_extras"
-    | "media",
+    | "media"
+    | "media_links",
     Row[]
   >
 >;
@@ -581,6 +583,40 @@ export function exportGedcom(tables: ExportTables, options: ExportOptions = {}):
     const blocks = extrasOf("repositories", id);
     putUid(id, blocks);
     putBlocks(blocks, 1);
+  }
+  // --- Images des lieux --------------------------------------------------------
+  // GEDCOM n'a pas de fiche de lieu : _LOC est une extension connue de plusieurs logiciels.
+  // Un fichier sans les vivants ou sans le privé ne montre que les lieux et les images qui y restent.
+  const partial = hide || options.hiddenPersons !== undefined;
+  const usedPlaces = new Set(events.map((e) => s(e.place_id)));
+  const portraitsHidden = new Set(everyone.filter((p) => hiddenSet.has(s(p.id))).map((p) => s(p.portrait_media_id)));
+  const placeImages = group(
+    all("media_links").filter((l) => {
+      const m = mediaById.get(s(l.media_id));
+      if (!m || !places.has(s(l.place_id)) || !visible(l)) return false;
+      return !partial || (visible(m) && usedPlaces.has(s(l.place_id)) && !portraitsHidden.has(s(m.id)) && (!m.source_id || sourceSet.has(s(m.source_id))));
+    }),
+    "place_id",
+  );
+  let placeCount = 0;
+  for (const [placeId, links] of placeImages) {
+    w.add(0, "_LOC", undefined, `L${++placeCount}`);
+    w.add(1, "NAME", s(places.get(placeId)!.name));
+    putPlace(placeId, null, 1);
+    for (const l of links) {
+      const m = mediaById.get(s(l.media_id))!;
+      w.add(1, "OBJE");
+      w.add(2, "FILE", mediaFile(m));
+      w.add(3, "FORM", s(m.path).split(".").pop()?.toLowerCase() ?? "");
+      w.add(2, "TITL", s(l.title) || s(m.original_name));
+      w.add(2, "_STEMMA");
+      if (l.kind) w.add(3, "KIND", s(l.kind));
+      if (l.title) w.add(3, "CAPT", s(l.title));
+      if (l.date_gedcom) w.add(3, "DAY", s(l.date_gedcom));
+      if (l.provenance) w.add(3, "PROV", s(l.provenance));
+      if (l.place_detail) w.add(3, "SUBD", s(l.place_detail));
+      if (yes(l.is_private)) w.add(3, "PRIV", "Y");
+    }
   }
   w.add(0, "TRLR");
 
