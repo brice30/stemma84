@@ -797,7 +797,7 @@ A person is deemed living without any sign of death (no death, no birth over 100
 - **A token** (second box): for the Claude app on a computer, even when Stemma84 can only be reached on the home network.
 
 ## The connector, step by step
-1. Put Stemma84 online over https (the NAS reverse proxy) and set its address in the container's \`STEMMA_PUBLIC_URL\` variable. The box then shows the connector address, in https.
+1. Put Stemma84 online over https (hosting service, or the NAS reverse proxy), then open it at that address: a banner asks whether it is the site's. Answer **Yes, it is**. The box then shows the connector address, in https.
 2. On **claude.ai**: **Settings → Connectors → Add custom connector**. Name "Stemma84", address copied from the box, then **Add**.
 3. Click **Connect**: the Stemma84 page opens. Sign in with the owner account (or that of an editor allowed to connect their AI), choose **read and propose** or **read only**, then **Allow**.
 4. The connector appears in the **Authorised connectors** list. **Remove** cuts its access at once.

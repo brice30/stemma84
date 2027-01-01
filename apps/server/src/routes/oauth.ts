@@ -48,7 +48,7 @@ export function publicBase(
   request: FastifyRequest,
   config: ServerConfig,
 ): string {
-  return `${config.publicUrl ?? `${request.protocol}://${request.host}`}${config.basePath}`;
+  return `${config.publicUrl ?? config.online.publicUrl ?? `${request.protocol}://${request.host}`}${config.basePath}`;
 }
 
 /** Adresse du serveur MCP, telle qu'un connecteur doit la saisir. */

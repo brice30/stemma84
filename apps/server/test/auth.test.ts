@@ -159,9 +159,9 @@ describe("two-factor authentication", () => {
   });
 
   it("blocks the owner until 2FA is on when the server is behind a proxy", async () => {
-    const proxied = await testServer({ STEMMA_TRUST_PROXY: "127.0.0.1" });
+    const proxied = await testServer({ STEMMA_TRUST_PROXY: "127.0.0.1", STEMMA_SETUP_CODE: "essai-1234" });
     const b = browser(proxied.app);
-    const setup = await b.request("POST", "/api/auth/setup", OWNER);
+    const setup = await b.request("POST", "/api/auth/setup", { ...OWNER, code: "ESSAI 1234" });
     expect(setup.json).toMatchObject({ obligation: "enable_two_factor" });
     expect((await b.request("GET", "/api/backups")).json).toEqual({ error: "enable_two_factor" });
     await proxied.close();

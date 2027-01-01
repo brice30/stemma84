@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.55.0
+
+- **Setup code**: on a new server, creating the owner account requires a code shown in the container log and in the `code-installation.txt` file of the data folder. A stranger can no longer take the tree before you. A server that already has its account asks for nothing.
+- **Site address recognised on its own**: opened over https, Stemma84 asks whether this is the address of your site. One click is enough, with no variable to fill in and no restart, and the Claude connector gets the right address. If `STEMMA_PUBLIC_URL` or `STEMMA_TRUST_PROXY` is already filled in, nothing changes.
+- On a phone, the menu no longer leaves a large gap when the tree is empty or the page short.
+
 ## 0.54.0
 
 - **Full or light backup**: in Settings → Backups, a switch lets you stop keeping images twice. With light backup they take about half the space, and an erased image can still be recovered as long as a backup needs it. Nothing changes until you touch it.

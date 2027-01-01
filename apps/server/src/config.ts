@@ -6,6 +6,7 @@
  * The list is documented in docs/installation.md and docs/sauvegarde-et-securite.md.
  */
 import path from "node:path";
+import { OnlineAddress } from "./online.ts";
 
 export interface BackupRetention {
   /** Number of days for which the newest backup of the day is kept. */
@@ -15,6 +16,9 @@ export interface BackupRetention {
   /** Number of months for which the newest backup of the month is kept. */
   monthly: number;
 }
+
+/** Le propriétaire doit-il activer la double authentification ? Oui dès que le serveur est sur Internet. */
+export const ownerNeeds2fa = (config: ServerConfig): boolean => config.requireOwner2fa || (!config.owner2faFixed && config.online.publicUrl !== null);
 
 export interface ServerConfig {
   /** TCP port the server listens on. Default 8484. */
@@ -68,6 +72,12 @@ export interface ServerConfig {
    * (protocole et nom d'hôte, en-têtes du proxy compris).
    */
   publicUrl: string | null;
+  /** Adresse publique et proxy confirmés dans l'application, quand les variables sont vides. Partagé par tous les arbres. */
+  online: OnlineAddress;
+  /** STEMMA_REQUIRE_2FA remplie : la confirmation d'une adresse ne change plus l'obligation. */
+  owner2faFixed: boolean;
+  /** Code d'installation fixé par l'hébergeur (STEMMA_SETUP_CODE) ; null : tiré au sort (auth/setup-code.ts). */
+  setupCode: string | null;
   /** Serveur embarqué dans l'application Windows (STEMMA_DESKTOP=1) : synchronisation avec le serveur de référence. */
   desktop: boolean;
   /**
@@ -97,7 +107,7 @@ function positiveInteger(
 }
 
 /** « https://exemple.org/ » -> « https://exemple.org » ; refuse ce qui n'est pas une adresse web. */
-function publicOrigin(value: string | undefined): string | null {
+export function publicOrigin(value: string | undefined): string | null {
   const text = value?.trim();
   if (!text) return null;
   let url: URL;
@@ -139,6 +149,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     throw new Error(`STEMMA_BACKUP_KEEP must look like 7/4/12`);
   const trustProxy = env.STEMMA_TRUST_PROXY?.trim() || null;
   const publicUrl = publicOrigin(env.STEMMA_PUBLIC_URL);
+  const setupCode = env.STEMMA_SETUP_CODE?.trim() || null;
+  if (setupCode && setupCode.replace(/[^a-z0-9]/gi, "").length < 8) throw new Error("STEMMA_SETUP_CODE must have at least 8 letters or digits");
 
   return {
     port,
@@ -171,6 +183,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
         ? env.STEMMA_REQUIRE_2FA === "true"
         : trustProxy !== null,
     publicUrl,
+    online: new OnlineAddress(dataDir, publicUrl !== null || trustProxy !== null),
+    owner2faFixed: env.STEMMA_REQUIRE_2FA !== undefined,
+    setupCode,
     desktop: env.STEMMA_DESKTOP === "1",
     desktopMode: env.STEMMA_DESKTOP_MODE === "server" ? "server" : "alone",
     desktopToken: env.STEMMA_DESKTOP === "1" ? env.STEMMA_DESKTOP_TOKEN || null : null,

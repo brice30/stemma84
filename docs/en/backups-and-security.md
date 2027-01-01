@@ -4,7 +4,7 @@
 
 A tree represents years of research: it must never be lost. It also holds data about living people, which only those you choose should see.
 
-> Before opening the server to the Internet, declare the reverse proxy (`STEMMA_TRUST_PROXY`): two-factor authentication then becomes mandatory for the owner.
+> Before opening the server to the Internet, open it over https and confirm its address in the banner that appears (or declare the reverse proxy, `STEMMA_TRUST_PROXY`): two-factor authentication then becomes mandatory for the owner.
 
 ## Backups
 
@@ -99,7 +99,8 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 
 ### The server
 
-- **HTTPS**: provided by the reverse proxy (the Synology's, Nginx Proxy Manager, Caddy, Traefik…). The application only trusts the proxy's headers (`X-Forwarded-For`, `X-Forwarded-Proto`) if told to (`STEMMA_TRUST_PROXY`); otherwise an attacker could pass for another address.
+- **HTTPS**: provided by the reverse proxy (the Synology's, Nginx Proxy Manager, Caddy, Traefik…). The application only trusts the proxy's headers (`X-Forwarded-For`, `X-Forwarded-Proto`) if the owner has confirmed the site's address while coming through it, or if told to (`STEMMA_TRUST_PROXY`); otherwise an attacker could pass for another address.
+- **Setup code**: creating the owner account requires a code that only the person who installed the server can read (container log, data folder). Attempts are slowed down like those of a password.
 - **Listening** on `127.0.0.1` by default outside Docker: nothing is exposed unless you decide so.
 - **Security headers**: content policy (CSP), no display inside a frame, HSTS behind HTTPS. The only exceptions are the base map images, loaded from `tile.openstreetmap.org` and `data.geopf.fr` (IGN); these services see the map area shown, never the tree's data.
 - **File uploads**: limited size, type checked on the content and not only on the extension, cleaned names; no path supplied by the browser is used as it is (no way out of the media folder).
@@ -117,4 +118,4 @@ The laptop's local copy is itself backed up on the laptop, and the server keeps 
 | `STEMMA_TRUST_PROXY` | address of the trusted reverse proxy | none |
 | `STEMMA_SESSION_DAYS` | duration of "stay signed in" | `30` |
 | `STEMMA_PUBLIC_URL` | public address (https), for the Claude connector | worked out from the request |
-| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy is declared |
+| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy is declared or the address confirmed |

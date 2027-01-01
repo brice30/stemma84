@@ -13,7 +13,7 @@ On peut commencer sur le PC et [le relier à un serveur](Synchroniser-un-portabl
 
 ## 2. Créer le compte propriétaire
 
-À la première ouverture, Stemma84 demande un identifiant et un mot de passe. Il n'y a aucun mot de passe par défaut. L'application Windows seule sur un PC s'ouvre sans compte ni mot de passe : passez à la suite. Si le serveur doit être ouvert sur Internet, lisez d'abord [Sauvegardes et sécurité](Sauvegardes-et-sécurité).
+À la première ouverture, Stemma84 demande un identifiant et un mot de passe. Il n'y a aucun mot de passe par défaut. Sur un serveur, il demande aussi le **code d'installation**, affiché dans le journal du conteneur et dans le fichier `code-installation.txt` du dossier des données. L'application Windows seule sur un PC s'ouvre sans compte ni mot de passe : passez à la suite. Si le serveur doit être ouvert sur Internet, lisez d'abord [Sauvegardes et sécurité](Sauvegardes-et-sécurité).
 
 ## 3. Faire entrer votre arbre
 

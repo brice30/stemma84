@@ -49,6 +49,7 @@ import { censusRoutes } from "./routes/census.ts";
 import { revisionRoutes } from "./routes/revisions.ts";
 import { timelineRoutes } from "./routes/timeline.ts";
 import { backupRoutes } from "./routes/backups.ts";
+import { onlineRoutes } from "./routes/online.ts";
 import { storageRoutes } from "./routes/storage.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { gedcomRoutes } from "./routes/gedcom.ts";
@@ -155,8 +156,9 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   const app = Fastify({
     logger: process.env.NODE_ENV !== "test",
     // Behind a reverse proxy, the visitor's address and the protocol (https)
-    // come from X-Forwarded-* headers, trusted only from the declared proxy.
-    trustProxy: config.trustProxy ?? false,
+    // come from X-Forwarded-* headers, trusted only from the declared proxy,
+    // or from the one the owner confirmed (online.ts), which may change while running.
+    trustProxy: config.trustProxy ?? ((address: string) => config.online.trusts(address)),
   });
 
   registerSecurityHeaders(app);
@@ -174,6 +176,7 @@ export async function buildApp({ config, store, backups, trees, images: sharedIm
   await app.register(healthRoutes(store), { prefix: "/api" });
   await app.register(authRoutes(store, config), { prefix: "/api/auth" });
   await app.register(accountRoutes(store), { prefix: "/api/accounts" });
+  await app.register(onlineRoutes(store, config), { prefix: "/api/online" });
   await app.register(tokenRoutes(store), { prefix: "/api/tokens" });
   await app.register(mcpRoutes(store, config), { prefix: "/api/mcp" });
   // Connecteurs de Claude (OAuth) : découverte et jetons à la racine, accord dans l'application.

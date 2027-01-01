@@ -11,6 +11,7 @@ import { t, type TextKey } from "./i18n.ts";
 import type { User } from "./api.ts";
 import { AuthGate } from "./auth/AuthGate.tsx";
 import { BackupAlert } from "./settings/BackupSettings.tsx";
+import { OnlineAddressPrompt } from "./settings/OnlineAddress.tsx";
 import { StorageAlert } from "./settings/StorageSettings.tsx";
 import { ResetKeyReminder } from "./settings/ResetKey.tsx";
 import { SettingsScreen, type SettingsTab } from "./settings/SettingsScreen.tsx";
@@ -339,6 +340,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       </header>
       {user.role === "owner" && (
         <div className="alerts">
+          {!localCopy && !isWithoutPassword() && <OnlineAddressPrompt />}
           <BackupAlert onOpen={() => openSettings("backups")} />
           <StorageAlert onOpen={() => openSettings("storage")} />
           {!localCopy && !isWithoutPassword() && <ResetKeyReminder user={user} onOpen={() => openSettings("security")} />}

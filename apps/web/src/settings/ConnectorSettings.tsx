@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { errorText, formatDateTime, t, type TextKey } from "../i18n.ts";
 import { RichText } from "../help/HelpButton.tsx";
+import { ConfirmedAddress } from "./OnlineAddress.tsx";
 import { CopyBlock } from "./McpGuide.tsx";
 
 interface Grant {
@@ -60,6 +61,7 @@ export function ConnectorSettings() {
       <h2>{t("connector.title")}</h2>
       <p className="hint">{t("connector.hint")}</p>
       <CopyBlock text={data.mcpUrl} label={t("connector.urlLabel")} />
+      <ConfirmedAddress onChanged={load} />
       {notHttps && (
         <p className="notice" role="note">
           {t("connector.httpWarning")}

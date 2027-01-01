@@ -132,6 +132,8 @@ label.checkbox { flex-direction: row; align-items: center; gap: 8px; font-weight
 }
 .alert.warn { background: var(--warn-soft); border-bottom-color: var(--warn); }
 .alert.info { background: var(--accent-soft); border-bottom-color: var(--border); }
+.online-prompt { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.online-prompt strong { overflow-wrap: anywhere; }
 .sidebar {
   grid-row: 3;
   width: 216px; box-sizing: border-box;
@@ -533,7 +535,7 @@ button.switch[aria-checked="true"]::before { background: var(--on-accent); trans
 }
 @media (max-width: 760px) {
   /* minmax(0, …) : la barre de navigation défile au lieu d'élargir la page. */
-  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; }
   .topbar { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
   /* Le choix de l'arbre passe sur sa propre ligne : la barre ne déborde pas. */
   .topbar .tree-switcher { order: 1; flex: 1 0 100%; max-width: none; }

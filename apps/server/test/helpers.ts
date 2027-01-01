@@ -33,12 +33,12 @@ export function browser(app: Awaited<ReturnType<typeof testServer>>["app"]) {
   let cookie = "";
   let csrf = "";
   return {
-    async request(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) {
-      const headers: Record<string, string> = {};
+    async request(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown, via: { headers?: Record<string, string>; remoteAddress?: string } = {}) {
+      const headers: Record<string, string> = { ...via.headers };
       if (cookie) headers.cookie = cookie;
       if (csrf && method !== "GET") headers["x-csrf-token"] = csrf;
       if (body !== undefined) headers["content-type"] = "application/json";
-      const response = await app.inject({ method, url, headers, payload: body === undefined ? undefined : JSON.stringify(body) });
+      const response = await app.inject({ method, url, headers, remoteAddress: via.remoteAddress, payload: body === undefined ? undefined : JSON.stringify(body) });
       const setCookie = response.headers["set-cookie"];
       if (typeof setCookie === "string") cookie = setCookie.split(";")[0]!.endsWith("=") ? "" : setCookie.split(";")[0]!;
       const json = response.headers["content-type"]?.toString().includes("json") ? response.json() : null;

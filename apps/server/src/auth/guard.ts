@@ -25,7 +25,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import type { ServerConfig } from "../config.ts";
+import { ownerNeeds2fa, type ServerConfig } from "../config.ts";
 import { requestDatabase, type Store } from "../db/store.ts";
 import { branchMayUse } from "../privacy/branch-edit.ts";
 import { SHOWS_ALL, readerDatabase } from "../privacy/reader-view.ts";
@@ -137,7 +137,7 @@ export function pendingObligation(
   config: ServerConfig,
 ): "change_password" | "enable_two_factor" | null {
   if (user.mustChangePassword) return "change_password";
-  if (config.requireOwner2fa && user.role === "owner" && !user.totpEnabled)
+  if (ownerNeeds2fa(config) && user.role === "owner" && !user.totpEnabled)
     return "enable_two_factor";
   return null;
 }

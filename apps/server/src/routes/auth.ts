@@ -23,7 +23,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
-import type { ServerConfig } from "../config.ts";
+import { ownerNeeds2fa, type ServerConfig } from "../config.ts";
 import type { Store } from "../db/store.ts";
 import { audit } from "../auth/audit.ts";
 import { SERVER_VERSION } from "./health.ts";
@@ -61,6 +61,7 @@ import {
 } from "../auth/accounts.ts";
 import { pendingObligation, requireRole } from "../auth/guard.ts";
 import { getMeta } from "../sync/common.ts";
+import { forgetSetupCode, needsSetupCode, setupCodeMatches } from "../auth/setup-code.ts";
 import { passwordProblem, sameSecret, spendPasswordTime, verifyPassword } from "../security/crypto.ts";
 import { checkTotp, newTotpSecret, otpauthUrl } from "../security/totp.ts";
 
@@ -150,6 +151,7 @@ export const authRoutes =
       const setupRequired = countUsers(store.db) === 0;
       return {
         setupRequired,
+        ...(setupRequired && needsSetupCode(config) ? { setupCodeRequired: true } : {}),
         // Visible avant la connexion : on sait quelle version tourne sans se connecter.
         version: SERVER_VERSION,
         // Base vide mais des sauvegardes existent : le dossier de données n'est sans
@@ -165,12 +167,22 @@ export const authRoutes =
 
     app.post("/setup", async (request, reply) => {
       if (countUsers(store.db) > 0) return reply.code(409).send({ error: "already_set_up" });
+      if (needsSetupCode(config)) {
+        const keys = [`ip:${request.ip}`];
+        const wait = lockedFor(store.db, keys);
+        if (wait > 0) return reply.code(429).header("Retry-After", String(wait)).send({ error: "too_many_attempts", retryAfterSeconds: wait });
+        if (!setupCodeMatches(config, field(request, "code"))) {
+          recordFailure(store.db, keys);
+          return reply.code(403).send({ error: "setup_code_invalid" });
+        }
+      }
       const username = field(request, "username").trim();
       const password = field(request, "password");
       const displayName = field(request, "displayName").trim() || username;
       const problem = usernameProblem(username) ?? passwordProblem(password, username);
       if (problem) return reply.code(400).send({ error: problem });
       const user = await createUser(store.db, { username, displayName, password, role: "owner" });
+      forgetSetupCode(config);
       audit(store.db, { action: "account_created", userId: user.id, username, ip: request.ip, detail: { role: "owner" } });
       return signIn(request, reply, user, false);
     });
@@ -323,7 +335,7 @@ export const authRoutes =
     app.post("/two-factor/disable", async (request, reply) => {
       const user = findUserById(store.db, request.user!.id)!;
       if (!user.totpEnabled || !user.totpSecret) return reply.code(409).send({ error: "not_enabled" });
-      if (config.requireOwner2fa && user.role === "owner") return reply.code(403).send({ error: "two_factor_required" });
+      if (ownerNeeds2fa(config) && user.role === "owner") return reply.code(403).send({ error: "two_factor_required" });
       const passwordOk = await verifyPassword(field(request, "password"), user.passwordHash);
       const codeOk = checkTotp(user.totpSecret, field(request, "code"), Date.now(), user.totpLastStep ?? undefined) !== null;
       if (!passwordOk || !codeOk) return reply.code(400).send({ error: "invalid_credentials" });

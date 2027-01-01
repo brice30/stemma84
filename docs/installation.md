@@ -2,7 +2,7 @@
 
 *[English version](en/installation.md)*
 
-> **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et déclarez votre reverse proxy (`STEMMA_TRUST_PROXY`). Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
+> **Avant d'ouvrir le serveur sur Internet** : créez le compte propriétaire, activez la double authentification et confirmez l'adresse du site (voir [Accès depuis l'extérieur](#accès-depuis-lextérieur)). Voir [sauvegarde-et-securite.md](sauvegarde-et-securite.md).
 
 Stemma84 est publié sous forme d'**image Docker toute prête**, fabriquée par GitHub à chaque nouvelle version : `ghcr.io/brice30/stemma84`, pour les processeurs Intel/AMD et ARM. Le code n'a pas besoin d'être copié : sur Synology, tout se fait dans Container Manager ; ailleurs, il suffit du fichier `docker-compose.yml`.
 
@@ -23,7 +23,7 @@ Sur Synology, Stemma84 est un **conteneur simple**, créé et réglé entièreme
    - **Environnement** : rien à ajouter. Les variables utiles sont déjà remplies par l'image (`TZ` = `Europe/Paris`, à changer si vous êtes dans un autre fuseau) et les sauvegardes vont d'elles-mêmes dans le dossier monté sur `/backups`. Les autres variables possibles sont dans [Réglages](#réglages). *(Image 0.6.0 et avant : ajoutez vous-même `TZ` = `Europe/Paris` et `STEMMA_BACKUP_DIR` = `/backups`.)*
    - **Réseau** : laissez `bridge`.
    - Terminez : le conteneur démarre.
-4. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**.
+4. **Ouvrir l'application** : `http://<adresse-du-NAS>:8484` depuis un ordinateur du réseau local, et créez le **compte propriétaire**. Le **code d'installation** demandé se lit dans l'onglet **Journal** du conteneur, ou avec File Station dans `docker/stemma84/data/code-installation.txt`.
 
 La base et les médias sont dans `docker/stemma84/data`, les sauvegardes dans `docker/stemma84/sauvegardes`. Pour mettre les sauvegardes sur un autre volume, montez un dossier de ce volume sur `/backups`.
 
@@ -105,12 +105,15 @@ Ces conteneurs renommés apparaissaient surtout sur Synology avec un projet : c'
 ## Accès depuis l'extérieur
 
 1. Configurez votre reverse proxy (celui de DSM : Panneau de configuration → Portail de connexion → Avancé → Proxy inversé ; ou Nginx Proxy Manager, Caddy, Traefik…) pour envoyer votre nom de domaine en **HTTPS** vers le port 8484 de la machine. N'ouvrez jamais le port 8484 directement sur Internet.
-2. Remplissez les deux variables que l'image prévoit déjà, vides (image 0.12.1 et après ; avant, ajoutez-les vous-même). Sur Synology : conteneur arrêté → **Action** → **Modifier** → variables d'environnement ; ailleurs, dans `docker-compose.yml`.
-   - `STEMMA_TRUST_PROXY` : l'adresse du proxy vue du conteneur. Avec le proxy de DSM et le réseau `bridge`, c'est la passerelle de ce réseau, qu'on lit dans Container Manager → **Réseau** (par exemple `172.17.0.1`). Avec un proxy lui-même en conteneur (Nginx Proxy Manager…), mettez la plage de son réseau (par exemple `172.17.0.0/16`).
-   - `STEMMA_PUBLIC_URL` : l'adresse https publique du site, sans `/` à la fin (`https://genealogie.example.org`). Le connecteur Claude en a besoin (voir [ia-mcp.md](ia-mcp.md)).
-
-   Redémarrez le conteneur.
+2. Ouvrez Stemma84 à sa nouvelle adresse en https, avec le compte propriétaire. Un bandeau demande si c'est bien l'adresse de votre site : répondez **Oui, c'est elle**. Stemma84 retient l'adresse et le proxy, sans redémarrage.
 3. La double authentification devient alors obligatoire pour le compte propriétaire : préparez l'application d'authentification de votre téléphone.
+
+**Régler l'adresse par les variables** (facultatif) : si l'une des deux est remplie, elles l'emportent et le bandeau ne s'affiche jamais. Un serveur déjà réglé ainsi n'a rien à changer. Sur Synology : conteneur arrêté → **Action** → **Modifier** → variables d'environnement ; ailleurs, dans `docker-compose.yml`.
+
+- `STEMMA_TRUST_PROXY` : l'adresse du proxy vue du conteneur. Avec le proxy de DSM et le réseau `bridge`, c'est la passerelle de ce réseau, qu'on lit dans Container Manager → **Réseau** (par exemple `172.17.0.1`). Avec un proxy lui-même en conteneur (Nginx Proxy Manager…), mettez la plage de son réseau (par exemple `172.17.0.0/16`).
+- `STEMMA_PUBLIC_URL` : l'adresse https publique du site, sans `/` à la fin (`https://genealogie.example.org`). Le connecteur Claude en a besoin (voir [ia-mcp.md](ia-mcp.md)).
+
+Redémarrez le conteneur.
 
 ## Droits des dossiers
 
@@ -131,7 +134,8 @@ Le dossier **`import`** du dossier de données (`docker/stemma84/data/import` su
 | `STEMMA_BACKUP_TIME` | heure de la sauvegarde quotidienne (fuseau `TZ`) | `03:00` |
 | `STEMMA_BACKUP_KEEP` | sauvegardes gardées : quotidiennes / hebdomadaires / mensuelles | `7/4/12` |
 | `STEMMA_TRUST_PROXY` | adresse du reverse proxy (IP ou plage) dont les en-têtes sont crus | aucune |
-| `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré |
+| `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré ou l'adresse confirmée |
+| `STEMMA_SETUP_CODE` | code d'installation choisi d'avance (8 lettres ou chiffres au moins), pour un hébergeur | tiré au sort |
 | `STEMMA_SESSION_DAYS` | durée de « rester connecté » sans visite | `30` |
 | `STEMMA_PUBLIC_URL` | adresse publique du site (`https://genealogie.example.org`), annoncée au connecteur Claude (voir [ia-mcp.md](ia-mcp.md)) | déduite de chaque requête |
 | `STEMMA_IMAGE_MEMORY_MB` | mémoire réservée au traitement des images d'actes (Mo) | calculée : limite du conteneur moins 250 Mo, ou la moitié de la mémoire de la machine |
@@ -156,6 +160,8 @@ Si sharp ne peut pas se charger (machine imprévue), ou avec `STEMMA_IMAGE_ENGIN
 ## Premier lancement
 
 Ouvrez l'adresse du serveur : l'application demande de créer le **compte propriétaire**. Il n'y a aucun mot de passe par défaut.
+
+Elle demande aussi un **code d'installation**, une seule fois : il prouve que c'est bien vous qui avez installé le serveur, et empêche un inconnu de prendre l'arbre avant vous. Il est affiché dans le journal du conteneur (`docker compose logs`) et écrit dans `code-installation.txt`, dans le dossier des données. Le fichier disparaît une fois le compte créé. Un serveur qui n'écoute que sur son propre ordinateur n'en demande pas.
 
 ![L'accueil, une fois l'arbre importé](images/fr/tableau-de-bord.webp)
 

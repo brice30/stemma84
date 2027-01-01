@@ -9,11 +9,14 @@ export function SetupScreen({
   onDone,
   version,
   existingBackups,
+  codeRequired,
 }: {
   onDone: (result: SignedIn) => void;
   version?: string;
   existingBackups: number;
+  codeRequired: boolean;
 }) {
+  const [code, setCode] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -27,7 +30,7 @@ export function SetupScreen({
     setBusy(true);
     setError(null);
     try {
-      onDone(await api<SignedIn>("POST", "/api/auth/setup", { username, displayName, password }));
+      onDone(await api<SignedIn>("POST", "/api/auth/setup", { username, displayName, password, code }));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -45,9 +48,16 @@ export function SetupScreen({
         ) : (
           <p className="hint">{t("auth.setup.alreadyHadTree")}</p>
         )}
+        {codeRequired && (
+          <label>
+            {t("auth.setup.code")}
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="xxxx-xxxx" autoComplete="off" autoCapitalize="none" spellCheck={false} required autoFocus aria-describedby="setup-code-help" />
+          </label>
+        )}
+        {codeRequired && <p className="hint" id="setup-code-help">{t("auth.setup.codeHelp")}</p>}
         <label>
           {t("auth.username")}
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus={!codeRequired} />
         </label>
         <label>
           {t("auth.displayName")}

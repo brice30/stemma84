@@ -128,6 +128,7 @@ export function AuthGate({
         onDone={signedIn}
         version={status.version}
         existingBackups={status.existingBackups ?? 0}
+        codeRequired={status.setupCodeRequired === true}
       />
     );
   if (!status.user)

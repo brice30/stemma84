@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.55.0
+
+- **Code d'installation** : sur un serveur neuf, la création du compte propriétaire demande un code affiché dans le journal du conteneur et dans le fichier `code-installation.txt` du dossier des données. Un inconnu ne peut plus prendre l'arbre avant vous. Un serveur qui a déjà son compte ne demande rien.
+- **Adresse du site reconnue seule** : ouvert en https, Stemma84 demande si c'est bien l'adresse de votre site. Un clic suffit, sans variable à remplir ni redémarrage, et le connecteur Claude reçoit la bonne adresse. Si `STEMMA_PUBLIC_URL` ou `STEMMA_TRUST_PROXY` est déjà remplie, rien ne change.
+- Sur téléphone, le menu ne laisse plus un grand vide quand l'arbre est vide ou la page courte.
+
 ## 0.54.0
 
 - **Sauvegarde complète ou légère** : dans Réglages → Sauvegardes, un interrupteur permet de ne plus garder les images en double. En sauvegarde légère, elles prennent environ moitié moins de place, et une image effacée reste récupérable tant qu'une sauvegarde en a besoin. Rien ne change tant que vous n'y touchez pas.

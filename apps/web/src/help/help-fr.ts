@@ -817,7 +817,7 @@ Est tenue pour vivante une personne sans aucun indice de décès (ni décès, ni
 - **Un jeton** (second cadre) : pour l'application Claude sur un ordinateur, même si Stemma84 n'est joignable que sur le réseau de la maison.
 
 ## Le connecteur, étape par étape
-1. Mettez Stemma84 en ligne en https (reverse proxy du NAS) et indiquez son adresse dans la variable \`STEMMA_PUBLIC_URL\` du conteneur. Le cadre affiche alors l'adresse du connecteur, en https.
+1. Mettez Stemma84 en ligne en https (hébergeur, ou reverse proxy du NAS), puis ouvrez-le à cette adresse : un bandeau demande si c'est bien celle du site. Répondez **Oui, c'est elle**. Le cadre affiche alors l'adresse du connecteur, en https.
 2. Sur **claude.ai** : **Paramètres → Connecteurs → Ajouter un connecteur personnalisé**. Nom « Stemma84 », adresse copiée depuis le cadre, puis **Ajouter**.
 3. Cliquez sur **Connecter** : la page de Stemma84 s'ouvre. Connectez-vous avec le compte du propriétaire (ou celui d'un éditeur à qui il a permis de brancher son IA), choisissez **lecture et propositions** ou **lecture seule**, puis **Autoriser**.
 4. Le connecteur apparaît dans la liste **Connecteurs autorisés**. **Retirer** lui coupe l'accès aussitôt.

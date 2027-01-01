@@ -126,6 +126,8 @@ export interface AuthStatus {
   version?: string;
   /** Sauvegardes trouvées alors que la base est vide (première installation : 0). */
   existingBackups?: number;
+  /** Premier démarrage d'un serveur ouvert au réseau : le code d'installation est demandé. */
+  setupCodeRequired?: boolean;
   /** Application Windows : seule, ou reliée à un serveur. Absent sur un serveur. */
   desktop?: "alone" | "server";
   /** Application Windows qui travaille seule : elle ouvre l'arbre elle-même, sans mot de passe. */

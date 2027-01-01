@@ -4,7 +4,7 @@
 
 Un arbre représente des années de recherches : il ne doit jamais pouvoir être perdu, et il contient des données sur des personnes vivantes, qui ne doivent être vues que par ceux à qui on les montre.
 
-> **État** : sauvegardes et connexion sont en place (version 0.1.0). Avant d'ouvrir le serveur sur Internet, déclarer le reverse proxy (`STEMMA_TRUST_PROXY`) : la double authentification devient alors obligatoire pour le propriétaire. Comptes éditeur et lecteur et liens de partage, avec le retrait des personnes vivantes par le serveur, sont en place depuis la phase 3. La restauration d'une archive depuis l'interface et l'écran des jetons pour l'IA ont suivi. Le serveur MCP qui utilise ces jetons est en place (voir [ia-mcp.md](ia-mcp.md)).
+> **État** : sauvegardes et connexion sont en place (version 0.1.0). Avant d'ouvrir le serveur sur Internet, l'ouvrir en https et confirmer son adresse dans le bandeau qui s'affiche (ou déclarer le reverse proxy, `STEMMA_TRUST_PROXY`) : la double authentification devient alors obligatoire pour le propriétaire. Comptes éditeur et lecteur et liens de partage, avec le retrait des personnes vivantes par le serveur, sont en place depuis la phase 3. La restauration d'une archive depuis l'interface et l'écran des jetons pour l'IA ont suivi. Le serveur MCP qui utilise ces jetons est en place (voir [ia-mcp.md](ia-mcp.md)).
 
 ## Sauvegardes
 
@@ -99,7 +99,8 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 
 ### Le serveur
 
-- **HTTPS** : assuré par le reverse proxy (celui du Synology, Nginx Proxy Manager, Caddy, Traefik…). L'application ne fait confiance aux en-têtes du proxy (`X-Forwarded-For`, `X-Forwarded-Proto`) que si on le lui indique (`STEMMA_TRUST_PROXY`), sinon un attaquant pourrait se faire passer pour une autre adresse.
+- **HTTPS** : assuré par le reverse proxy (celui du Synology, Nginx Proxy Manager, Caddy, Traefik…). L'application ne fait confiance aux en-têtes du proxy (`X-Forwarded-For`, `X-Forwarded-Proto`) que si le propriétaire a confirmé l'adresse du site en passant par lui, ou si on le lui indique (`STEMMA_TRUST_PROXY`), sinon un attaquant pourrait se faire passer pour une autre adresse.
+- **Code d'installation** : la création du compte propriétaire demande un code, lisible seulement par celui qui a installé le serveur (journal du conteneur, dossier des données). Les essais sont ralentis comme ceux d'un mot de passe.
 - **Écoute** sur `127.0.0.1` par défaut hors Docker : rien n'est exposé sans le décider.
 - **En-têtes de sécurité** : politique de contenu (CSP), interdiction d'affichage dans un cadre, HSTS derrière HTTPS. Seules exceptions : les images des fonds de carte, chargées depuis `tile.openstreetmap.org` et `data.geopf.fr` (IGN) ; ces services voient la zone de carte affichée, jamais les données de l'arbre.
 - **Envois de fichiers** : taille limitée, type vérifié sur le contenu et pas seulement sur l'extension, noms nettoyés ; aucun chemin fourni par le navigateur n'est utilisé tel quel (pas de sortie du dossier des médias).
@@ -117,4 +118,4 @@ La copie locale du portable est elle-même sauvegardée sur le portable, et le s
 | `STEMMA_TRUST_PROXY` | adresse du reverse proxy autorisé | aucune |
 | `STEMMA_SESSION_DAYS` | durée de « rester connecté » | `30` |
 | `STEMMA_PUBLIC_URL` | adresse publique (https), pour le connecteur Claude | déduite de la requête |
-| `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré |
+| `STEMMA_REQUIRE_2FA` | double authentification obligatoire pour le propriétaire | `true` si un proxy est déclaré ou l'adresse confirmée |

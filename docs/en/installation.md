@@ -2,7 +2,7 @@
 
 *[Version française](../installation.md)*
 
-> **Before opening the server to the Internet**: create the owner account, turn on two-factor authentication and declare your reverse proxy (`STEMMA_TRUST_PROXY`). See [backups-and-security.md](backups-and-security.md).
+> **Before opening the server to the Internet**: create the owner account, turn on two-factor authentication and confirm the site's address (see [Access from outside](#access-from-outside)). See [backups-and-security.md](backups-and-security.md).
 
 Stemma84 is published as a **ready-made Docker image**, built by GitHub for each new version: `ghcr.io/brice30/stemma84`, for Intel/AMD and ARM processors. There is no need to copy the code: on a Synology, everything is done in Container Manager; elsewhere, the `docker-compose.yml` file is enough.
 
@@ -23,7 +23,7 @@ On a Synology, Stemma84 is a **simple container**, created and set up entirely i
    - **Environment**: `TZ` is `Europe/Paris` in the image; change it if you live in another time zone. Nothing else to add: backups go by themselves to the folder mounted on `/backups`. The other possible variables are in [Settings](#settings).
    - **Network**: leave `bridge`.
    - Finish: the container starts.
-4. **Open the application**: `http://<NAS-address>:8484` from a computer on the local network, and create the **owner account**.
+4. **Open the application**: `http://<NAS-address>:8484` from a computer on the local network, and create the **owner account**. The **setup code** it asks for is in the container's **Log** tab, or, with File Station, in `docker/stemma84/data/code-installation.txt`.
 
 The database and the media are in `docker/stemma84/data`, the backups in `docker/stemma84/sauvegardes`. To put the backups on another volume, mount a folder of that volume on `/backups`.
 
@@ -105,12 +105,15 @@ These renamed containers mostly appeared on Synology with a project, which is wh
 ## Access from outside
 
 1. Set up your reverse proxy (DSM's: Control Panel → Login Portal → Advanced → Reverse Proxy; or Nginx Proxy Manager, Caddy, Traefik…) to send your domain name over **HTTPS** to port 8484 of the machine. Never open port 8484 directly to the Internet.
-2. Fill in the two variables the image already provides, empty (image 0.12.1 and later; before that, add them yourself). On a Synology: container stopped → **Action** → **Edit** → environment variables; elsewhere, in `docker-compose.yml`.
-   - `STEMMA_TRUST_PROXY`: the proxy's address as seen from the container. With the DSM proxy and the `bridge` network, it is the gateway of that network, shown in Container Manager → **Network** (for example `172.17.0.1`). With a proxy that is itself in a container (Nginx Proxy Manager…), give the range of its network (for example `172.17.0.0/16`).
-   - `STEMMA_PUBLIC_URL`: the public https address of the site, without a trailing `/` (`https://genealogy.example.org`). The Claude connector needs it (see [ai-mcp.md](ai-mcp.md)).
-
-   Restart the container.
+2. Open Stemma84 at its new https address, with the owner account. A banner asks whether this is the address of your site: answer **Yes, it is**. Stemma84 remembers the address and the proxy, without a restart.
 3. Two-factor authentication then becomes mandatory for the owner account: have your phone's authenticator app ready.
+
+**Setting the address through the variables** (optional): if either is filled in, they take precedence and the banner never appears. A server already set up this way has nothing to change. On a Synology: container stopped → **Action** → **Edit** → environment variables; elsewhere, in `docker-compose.yml`.
+
+- `STEMMA_TRUST_PROXY`: the proxy's address as seen from the container. With the DSM proxy and the `bridge` network, it is the gateway of that network, shown in Container Manager → **Network** (for example `172.17.0.1`). With a proxy that is itself in a container (Nginx Proxy Manager…), give the range of its network (for example `172.17.0.0/16`).
+- `STEMMA_PUBLIC_URL`: the public https address of the site, without a trailing `/` (`https://genealogy.example.org`). The Claude connector needs it (see [ai-mcp.md](ai-mcp.md)).
+
+Restart the container.
 
 ## Folder permissions
 
@@ -131,7 +134,8 @@ The **`import`** folder of the data folder (`docker/stemma84/data/import` on a S
 | `STEMMA_BACKUP_TIME` | time of the daily backup (`TZ` time zone) | `03:00` |
 | `STEMMA_BACKUP_KEEP` | backups kept: daily / weekly / monthly | `7/4/12` |
 | `STEMMA_TRUST_PROXY` | address of the reverse proxy (IP or range) whose headers are trusted | none |
-| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy is declared |
+| `STEMMA_REQUIRE_2FA` | two-factor authentication mandatory for the owner | `true` if a proxy is declared or the address confirmed |
+| `STEMMA_SETUP_CODE` | setup code chosen in advance (at least 8 letters or digits), for a hosting service | drawn at random |
 | `STEMMA_SESSION_DAYS` | how long "stay signed in" lasts without a visit | `30` |
 | `STEMMA_PUBLIC_URL` | public address of the site (`https://genealogy.example.org`), given to the Claude connector (see [ai-mcp.md](ai-mcp.md)) | worked out from each request |
 | `STEMMA_IMAGE_MEMORY_MB` | memory set aside for processing record images (MB) | computed: container limit minus 250 MB, or half of the machine's memory |
@@ -156,6 +160,8 @@ If sharp cannot load (unexpected machine), or with `STEMMA_IMAGE_ENGINE=js`, Ste
 ## First launch
 
 Open the server's address: the application asks you to create the **owner account**. There is no default password.
+
+It also asks for a **setup code**, only once: it proves that you are the person who installed the server, and stops a stranger from taking the tree before you. It is shown in the container log (`docker compose logs`) and written in `code-installation.txt`, in the data folder. The file disappears once the account is created. A server that only listens on its own computer does not ask for one.
 
 ![The home screen, once the tree is imported](../images/en/tableau-de-bord.webp)
 

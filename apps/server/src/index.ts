@@ -5,16 +5,14 @@
  * no build step.
  */
 import { loadConfig } from "./config.ts";
+import { countUsers } from "./auth/accounts.ts";
+import { SETUP_CODE_FILE, setupCode } from "./auth/setup-code.ts";
 import { TreeHost } from "./trees/host.ts";
 
 const config = loadConfig();
 // Tous les arbres du serveur : le premier, dans le dossier de données, et ceux de arbres/.
 const trees = await TreeHost.start(config);
 const { app } = trees.main;
-
-if (!config.trustProxy && config.host !== "127.0.0.1") {
-  app.log.warn("STEMMA_TRUST_PROXY is not set: if the server is reached through a reverse proxy, set it to the proxy's address.");
-}
 
 // Arrêt propre quand Docker ou l'utilisateur arrête le serveur : on laisse finir
 // une sauvegarde en cours, puis on ferme la base. Quoi qu'il arrive (erreur,
@@ -46,3 +44,10 @@ parentPort?.on("message", (e) => {
 
 await app.listen({ port: config.port, host: config.host });
 trees.started();
+
+// Premier démarrage : le code demandé pour créer le compte, bien visible dans le journal du conteneur.
+const code = countUsers(trees.main.store.realDb) === 0 ? setupCode(config) : null;
+if (code) {
+  const line = "=".repeat(64);
+  console.log(`\n${line}\n  Code d'installation / Setup code :   ${code}\n  (aussi dans / also in ${SETUP_CODE_FILE}, dossier des données / data folder)\n${line}\n`);
+}
