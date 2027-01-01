@@ -8,7 +8,8 @@ export const typeRank = (type: string) => (TYPE_ORDER.includes(type) ? TYPE_ORDE
 export const typeLabel = (type: string): string => {
   if (type === NO_ACT) return t("media.noAct");
   if (type === "PRESS") return t("source.kind.press");
-  const key: string = `event.${type}`;
+  // Un acte que ne dit aucun événement : le genre de sa source (acte notarié, militaire…).
+  const key: string = type.startsWith("kind:") ? `source.kind.${type.slice(5)}` : `event.${type}`;
   return hasText(key) ? t(key) : type;
 };
 /** Types présents dans une liste et leur nombre, dans l'ordre des filtres. */

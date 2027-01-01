@@ -154,6 +154,16 @@ A field of several lines goes on until the next field (or an empty line). A note
 
 In Edit mode, the photo icon below the circle with the initials lets you choose an image (JPEG, PNG or WebP, 10 MB at most) to illustrate the person. It replaces the initials; clicking it opens it large. You can change or remove it: removing the photo does not delete the file, which stays in the media folder, filed in `portraits/` under the person's name (`portraits/DUPONT_Jean-Pierre.jpg`).
 
+### Seeing all of a person's documents
+
+At the top of the person's record, **Documents (5)** opens the viewer on all the images of their records, from the oldest to the most recent; undated ones come last. The number counts the records that have at least one image: a record of two pages counts as one. Without an image, the button does not appear.
+
+It gathers the records of their events and unions, the sources for the person, and the records where they are named: witness, godparent, notarial deed, census entered by household. Each record appears only once, even when cited in several places. Everything follows the links of the tree, not names: two people with the same name are never mixed up. A child's record is not included, unless the person is linked to it.
+
+**Record type**, in the bar, keeps only births, marriages, censuses… The transcription of each record is next to it, and anyone who can edit can correct it there.
+
+Under **Sources for the person** and under a couple's sources, each source also shows the thumbnails of its images. Clicking its title opens the source.
+
 ### Attaching a record's image while entering it
 
 The images of the record are part of the event. Unfolded, an event shows the thumbnails of its sources' images (a click opens the viewer, a PDF opens in a new tab), and a small icon on the line says there are some. In Edit mode, **Add the image of the record**, or a file dropped on the unfolded event, stores the image in the source cited (you choose which one if the event cites several). If it cites none, Stemma84 creates the record's source ("Acte de naissance - DUPONT Jean", date taken from the event), cites it on the event and stores the files in it, named as described below.

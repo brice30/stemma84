@@ -580,6 +580,8 @@ button.switch[aria-checked="true"]::before { background: var(--on-accent); trans
 .viewer-image.zoomed { overflow: auto; align-items: flex-start; justify-content: flex-start; cursor: zoom-out; }
 /* Marges automatiques : centrée si elle est plus petite que la zone, tout entière accessible sinon. */
 .viewer-image.zoomed img { max-width: none; max-height: none; flex: none; margin: auto; }
+.viewer-document { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; color: #fff; text-align: center; overflow-wrap: anywhere; cursor: default; }
+.viewer-document a { color: #fff; }
 .viewer-text { min-height: 0; overflow: auto; padding: 14px 18px; border-left: 1px solid var(--border); background: var(--surface); }
 .viewer-text h2 { margin-top: 0; font-size: 1rem; }
 @media (max-width: 760px) {
@@ -1363,6 +1365,8 @@ tr.row-error td { background: color-mix(in srgb, var(--danger) 10%, transparent)
 .note-swipe { margin-top: 8px; }
 .note-swipe .note { margin-top: 0; }
 .citations li.citation-row { display: block; }
+.citation-row .source-images.small { margin: 4px 0 6px 21px; }
+.citations .source-images li { display: block; }
 .citation-line { display: flex; gap: 6px; align-items: flex-start; }
 .undo-bar {
   position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;

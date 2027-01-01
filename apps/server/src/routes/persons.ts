@@ -4,6 +4,7 @@
  *   GET /      list for the left panel: main name, years, and the state of
  *              birth, marriage and death for the gauge.
  *   GET /:id   full record of one person (see ../persons/record.ts).
+ *   GET /:id/documents   its records with images (see ../persons/documents.ts).
  *
  * The gauge follows the "complete event" criteria of the preferences (see
  * packages/core/src/consistency.ts, eventState).
@@ -14,6 +15,7 @@ import type { Store } from "../db/store.ts";
 import { surnameVariants } from "../persons/surnames.ts";
 import { readPreferences } from "./preferences.ts";
 import { personRecord, type PersonRecord } from "../persons/record.ts";
+import { countDocuments, documentsOfPerson, type PersonDocument } from "../persons/documents.ts";
 import { pendingByPerson } from "../persons/pending.ts";
 
 export interface PersonListItem {
@@ -135,10 +137,17 @@ export const personRoutes =
       });
     });
 
-    app.get<{ Params: { id: string } }>("/:id", async (request, reply): Promise<PersonRecord | void> => {
-      const record = personRecord(store.db, request.params.id, readPreferences(store).completeness);
-      if (!record) return reply.code(404).send({ error: "not_found" });
+    app.get<{ Params: { id: string } }>("/:id", async (request, reply): Promise<(PersonRecord & { documentCount: number }) | void> => {
+      const found = personRecord(store.db, request.params.id, readPreferences(store).completeness);
+      if (!found) return reply.code(404).send({ error: "not_found" });
+      const record = { ...found, documentCount: countDocuments(store.db, found.id) };
       // Un jeton (IA) ne lit pas les conclusions privées.
       return request.tokenScope ? { ...record, conclusions: record.conclusions.filter((c) => !c.isPrivate) } : record;
+    });
+
+    app.get<{ Params: { id: string } }>("/:id/documents", async (request, reply): Promise<PersonDocument[] | void> => {
+      const { id } = request.params;
+      if (!store.db.prepare("SELECT 1 FROM persons WHERE id = ? AND deleted_at IS NULL").get(id)) return reply.code(404).send({ error: "not_found" });
+      return documentsOfPerson(store.db, id);
     });
   };

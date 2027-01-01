@@ -64,6 +64,7 @@ import {
 } from "./editing.tsx";
 import { InlineField } from "./InlineField.tsx";
 import { ActMedia } from "./ActMedia.tsx";
+import { CitedImages, PersonDocuments } from "./Documents.tsx";
 import { SwipeRow, type SwipeActions } from "./SwipeRow.tsx";
 import { useUndoDelete } from "./UndoDelete.tsx";
 import { forgetHoverCards } from "./HoverCard.tsx";
@@ -265,6 +266,8 @@ export interface PersonRecordData {
   research: { id: string; eventType: string | null; expectedDate: string | null; whereToSearch: string | null; url: string | null; status: string; notes: string | null }[];
   conclusions?: Conclusion[];
   deeds?: PersonDeed[];
+  /** Actes avec image liés à la personne (bouton « Documents »). */
+  documentCount?: number;
 }
 
 /** « Naissance », ou le libellé d'un événement « autre » (« Recensement de 1851 »). */
@@ -446,6 +449,8 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
             citations={list.filter((c) => c.id !== hidden)}
             swipe={(c) => swipe(() => open({ kind: "citation", id: c.id, target: key }, `cite-${c.id}`), `/api/citations/${c.id}`, c.id, t("undo.citation"))}
             onOpenSource={onOpenSource}
+            // Un événement montre déjà les images de ses actes (ActMedia).
+            images={"eventId" in target ? undefined : (c) => <CitedImages citation={c} canEdit={canEdit} onChanged={refresh} />}
             renderEdit={(c) =>
               editing?.kind === "citation" && editing.id === c.id ? (
                 <CitationForm target={target} citation={c} suggestedTitle="" suggestedKind="" onOpenSource={onOpenSource} onSaved={saved} onCancel={cancel} />
@@ -812,6 +817,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               <IconSitemap size={16} /> {t("record.tree")}
             </button>
           )}
+          {(record.documentCount ?? 0) > 0 && <PersonDocuments key={record.id} personId={record.id} count={record.documentCount!} canEdit={canEdit} onChanged={refresh} />}
           {onOpenChronology && (
             <button className="secondary mode-button" onClick={() => onOpenChronology(record.id)} title={t("chrono.show")}>
               <IconTimeline size={16} /> {t("nav.chronology")}
@@ -1363,8 +1369,11 @@ function Citations({
   editButton,
   swipe,
   onOpenSource,
+  images,
 }: {
   citations: Citation[];
+  /** Vignettes des images de la source, sous sa ligne. */
+  images?: (c: Citation) => ReactNode;
   /** Glissement vers la gauche (tactile) : Modifier, Supprimer. */
   swipe?: (c: Citation) => SwipeActions | null;
   renderEdit?: (c: Citation) => ReactNode;
@@ -1387,7 +1396,7 @@ function Citations({
             <IconBook2 size={15} className="icon" />
             <span>
               {onOpenSource ? (
-                <button className="link source-link" onClick={() => onOpenSource(c.sourceId)}>
+                <button className="link source-link" onClick={() => onOpenSource(c.sourceId)} title={t("media.openSource")}>
                   {c.title}
                 </button>
               ) : (
@@ -1405,6 +1414,7 @@ function Citations({
               {editButton?.(c)}
             </span>
             </SwipeRow>
+            {images?.(c)}
           </li>
         );
       })}

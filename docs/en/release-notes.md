@@ -6,6 +6,11 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.56.0
+
+- **All of a person's documents**: at the top of their record, the **Documents** button gives the number of their records with an image and opens them one after the other, by date, with their transcription. It gathers their events, unions, sources and the records where they are named, without duplicates and without mixing up people with the same name. A **Record type** choice keeps only one kind.
+- **Sources for the person**: image thumbnails appear under each source, as in an unfolded event. A tooltip on the title says that it opens the source. The same goes for a couple's sources.
+
 ## 0.55.0
 
 - **Setup code**: on a new server, creating the owner account requires a code shown in the container log and in the `code-installation.txt` file of the data folder. A stranger can no longer take the tree before you. A server that already has its account asks for nothing.

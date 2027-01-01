@@ -110,6 +110,11 @@ Le crayon d'une citation modifie aussi le **dépôt, la cote, la vue et le n° d
 
 Les **images de l'acte** font partie de l'événement : déplié, il montre leurs vignettes (un clic ouvre la visionneuse). En mode Modifier, la corbeille d'une vignette retire l'image de l'acte, et **Ajouter l'image de l'acte** (ou un fichier déposé sur l'événement) la range dans la source citée, et crée la source de l'acte s'il n'y en a pas encore. Le champ **Images de l'acte** d'un nouvel événement fait de même à l'enregistrement.
 
+## Voir tous les documents d'une personne
+En haut de la fiche, **Documents (5)** ouvre toutes les images de ses actes, par date : événements, unions, sources de la personne, et actes où elle est nommée (témoin, parrain, acte notarié, recensement). Le nombre est celui des actes ; un acte de deux pages compte pour un. **Type d'acte**, dans la barre, n'en garde qu'une sorte. Les homonymes ne se mélangent pas.
+
+Sous **Sources de la personne**, chaque source montre ses vignettes ; un clic sur son titre ouvre la source.
+
 ## Fusionner un doublon
 En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne saisie deux fois) dans celle-ci. Choisissez le doublon : un tableau met face à face la **personne 1** (cette fiche, qui reste) et la **personne 2** (qui disparaît). Pour **chaque détail qui diffère** (prénoms, nom, sexe, qualité, étiquettes, naissance, baptême, décès, inhumation…), cochez celui qu'on garde ; pour un événement, on peut aussi garder les deux. Rien n'est coché d'avance. **Inverser 1 et 2** garde plutôt l'autre fiche.
 

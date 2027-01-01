@@ -156,6 +156,16 @@ Une rubrique de plusieurs lignes se poursuit jusqu'à la rubrique suivante (ou u
 
 En mode Modifier, l'icône photo sous le rond des initiales permet de choisir une image (JPEG, PNG ou WebP, 10 Mo au maximum) pour illustrer la personne. Elle remplace les initiales ; un clic dessus l'ouvre en grand. On peut la changer ou la retirer : retirer la photo ne supprime pas le fichier, qui reste dans le dossier des médias, rangé dans `portraits/` sous le nom de la personne (`portraits/DUPONT_Jean-Pierre.jpg`).
 
+### Voir tous les documents d'une personne
+
+En haut de la fiche, **Documents (5)** ouvre la visionneuse sur toutes les images des actes de la personne, du plus ancien au plus récent ; les actes sans date viennent à la fin. Le nombre est celui des actes qui ont au moins une image : un acte de deux pages compte pour un. Sans image, le bouton n'apparaît pas.
+
+On y trouve les actes de ses événements et de ses unions, les sources de la personne, et les actes où elle est nommée : témoin, parrain ou marraine, acte notarié, recensement saisi par foyer. Chaque acte n'y est qu'une fois, même cité à plusieurs endroits. Tout suit les liens de la fiche et non les noms : deux homonymes ne se mélangent pas. L'acte d'un enfant n'y est pas, sauf si la personne y est reliée.
+
+**Type d'acte**, dans la barre, ne garde que les naissances, les mariages, les recensements… La transcription de chaque acte est à côté, et qui peut modifier la corrige sur place.
+
+Sous **Sources de la personne** et sous les sources d'un couple, chaque source montre aussi les vignettes de ses images. Un clic sur son titre ouvre la source.
+
 ### Joindre l'image d'un acte en le saisissant
 
 Les images de l'acte font partie de l'événement. Déplié, un événement montre les vignettes des images de ses sources (un clic ouvre la visionneuse, un PDF ou un TIFF s'ouvre dans un nouvel onglet), et une petite icône sur la ligne signale qu'il y en a. En mode Modifier, **Ajouter l'image de l'acte**, ou un fichier déposé sur l'événement déplié, range l'image dans la source citée (on choisit laquelle si l'événement en cite plusieurs). S'il n'en cite aucune, Stemma84 crée la source de l'acte (« Acte de naissance - DUPONT Jean », nature proposée selon l'acte, date reprise de l'événement), la cite sur l'événement et y range les fichiers, nommés comme décrit plus bas.

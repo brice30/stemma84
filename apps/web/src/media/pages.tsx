@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight, IconFile } from "@tabler/icons-react";
 import { t } from "../i18n.ts";
 import { swipeOffset, swipeStep } from "./swipe.ts";
 
@@ -132,8 +132,8 @@ export function PageArrows({ previous, next, onTurn }: { previous: boolean; next
   );
 }
 
-/** Les vignettes sous l'image, celle qu'on regarde encadrée. */
-export function PageStrip({ thumbs, index, onOpen }: { thumbs: string[]; index: number; onOpen: (index: number) => void }) {
+/** Les vignettes sous l'image, celle qu'on regarde encadrée ; null : un fichier sans aperçu (PDF). */
+export function PageStrip({ thumbs, index, onOpen }: { thumbs: (string | null)[]; index: number; onOpen: (index: number) => void }) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = list.current;
@@ -144,7 +144,7 @@ export function PageStrip({ thumbs, index, onOpen }: { thumbs: string[]; index: 
     <div ref={list} className="page-strip" role="group" aria-label={t("pages.strip")}>
       {thumbs.map((url, i) => (
         <button key={i} type="button" aria-current={i === index} onClick={() => onOpen(i)} title={t("sourceImages.position", { n: i + 1, total: thumbs.length })} aria-label={t("sourceImages.position", { n: i + 1, total: thumbs.length })}>
-          <img src={url} alt="" loading="lazy" draggable={false} />
+          {url ? <img src={url} alt="" loading="lazy" draggable={false} /> : <IconFile size={24} color="#fff" />}
         </button>
       ))}
     </div>

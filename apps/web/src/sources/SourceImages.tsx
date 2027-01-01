@@ -362,6 +362,7 @@ export function Viewer({
   editable = false,
   startEditing = false,
   onSaved,
+  filter,
 }: {
   images: SourceImage[];
   index: number;
@@ -373,6 +374,8 @@ export function Viewer({
   editable?: boolean;
   startEditing?: boolean;
   onSaved?: (text: string) => void;
+  /** Choix des images montrées (par type d'acte), dans la barre. */
+  filter?: { value: string; label: string; options: { value: string; label: string }[]; onChange: (value: string) => void };
 }) {
   /** En part de la taille réelle de l'image ; null : l'image entière à l'écran. */
   const [zoom, setZoom] = useState<number | null>(null);
@@ -386,11 +389,13 @@ export function Viewer({
   const box = useRef<HTMLDivElement>(null);
   const picture = useRef<HTMLImageElement>(null);
   const image = images[index];
+  /** L'image si elle s'affiche ici ; un PDF ou un TIFF s'ouvre dans un onglet. */
+  const shownImage = image && !opensAsFile(image.mimeType) ? image : undefined;
   const [annotating, setAnnotating] = useState(false);
   const [showMarks, setShowMarks] = useState(true);
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState<Color>("red");
-  const marks = useAnnotations(image ? image.id : null, editable);
+  const marks = useAnnotations(shownImage ? shownImage.id : null, editable);
   /** Place de l'image affichée dans la boîte qui défile : le calque d'annotations s'y pose. */
   const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   useEffect(() => {
@@ -599,7 +604,26 @@ export function Viewer({
             <IconLibraryPhoto size={18} />
           </button>
         )}
-        {image && (
+        {filter && (
+          <label className="media-choice">
+            {filter.label}
+            <select
+              value={filter.value}
+              onChange={(e) => {
+                if (dirty && !confirm(t("transcribe.unsaved"))) return;
+                setZoom(null);
+                filter.onChange(e.target.value);
+              }}
+            >
+              {filter.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {shownImage && (
           <>
             <button type="button" className="icon-button" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={zoom === null} title={t("sourceImages.zoomOut")} aria-label={t("sourceImages.zoomOut")}>
               <IconZoomOut size={18} />
@@ -610,17 +634,17 @@ export function Viewer({
             <button type="button" className="icon-button" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom !== null && zoom >= MAX_ZOOM} title={t("sourceImages.zoomIn")} aria-label={t("sourceImages.zoomIn")}>
               <IconZoomIn size={18} />
             </button>
-            <a className="viewer-file" href={fileUrl(image.id)} target="_blank" rel="noopener">
+            <a className="viewer-file" href={fileUrl(shownImage.id)} target="_blank" rel="noopener">
               {t("sourceImages.newTab")}
             </a>
           </>
         )}
-        {image && !annotating && marks.strokes.length > 0 && (
+        {shownImage && !annotating && marks.strokes.length > 0 && (
           <button type="button" className="icon-button" onClick={() => setShowMarks((v) => !v)} aria-pressed={!showMarks} title={t(showMarks ? "annotate.hide" : "annotate.show")} aria-label={t(showMarks ? "annotate.hide" : "annotate.show")}>
             {showMarks ? <IconEyeOff size={18} /> : <IconEye size={18} />}
           </button>
         )}
-        {image && editable && (
+        {shownImage && editable && (
           <button type="button" className={annotating ? "primary" : "secondary"} aria-pressed={annotating} onClick={() => setAnnotating((v) => !v)}>
             <IconScribble size={16} /> {t(annotating ? "annotate.done" : "annotate.start")}
           </button>
@@ -647,7 +671,7 @@ export function Viewer({
           <IconX size={18} />
         </button>
       </div>
-      {annotating && (
+      {annotating && shownImage && (
         <AnnotationTools tool={tool} color={color} onTool={setTool} onColor={setColor} onUndo={marks.undo} canUndo={marks.canUndo} status={marks.status} />
       )}
       <div className={`viewer-body ${showText ? "with-text" : ""}${image ? "" : " text-only"}`}>
@@ -667,6 +691,16 @@ export function Viewer({
                   const page = images[index + side];
                   if (!page) return null;
                   const here = side === 0;
+                  if (opensAsFile(page.mimeType))
+                    return (
+                      <div key={index + side} className={`${slideClass(side)} viewer-document`} aria-hidden={!here}>
+                        {isPdf(page) ? <IconFileTypePdf size={64} /> : <IconFile size={64} />}
+                        <span>{page.fileName}</span>
+                        <a href={fileUrl(page.id)} target="_blank" rel="noopener" tabIndex={here ? undefined : -1}>
+                          {t("sourceImages.openFile")}
+                        </a>
+                      </div>
+                    );
                   return (
                     <img
                       key={index + side}
@@ -689,7 +723,7 @@ export function Viewer({
               </div>
               <PageArrows previous={previous} next={next} onTurn={swipe.turn} />
             </div>
-            {strip && images.length > 1 && <PageStrip thumbs={images.map((i) => thumbUrl(i.id))} index={index} onOpen={goTo} />}
+            {strip && images.length > 1 && <PageStrip thumbs={images.map((i) => (opensAsFile(i.mimeType) ? null : thumbUrl(i.id)))} index={index} onOpen={goTo} />}
           </div>
         )}
         {showText && (

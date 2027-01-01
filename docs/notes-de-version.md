@@ -8,6 +8,11 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.56.0
+
+- **Tous les documents d'une personne** : en haut de sa fiche, le bouton **Documents** donne le nombre de ses actes avec image et les ouvre à la suite, par date, avec leur transcription. Il réunit ses événements, ses unions, ses sources et les actes où elle est nommée, sans doublon et sans mélanger les homonymes. Un choix **Type d'acte** n'en garde qu'une sorte.
+- **Sources de la personne** : les vignettes des images s'affichent sous chaque source, comme dans un événement déplié. Une bulle sur le titre indique qu'il ouvre la source. Il en va de même pour les sources d'un couple.
+
 ## 0.55.0
 
 - **Code d'installation** : sur un serveur neuf, la création du compte propriétaire demande un code affiché dans le journal du conteneur et dans le fichier `code-installation.txt` du dossier des données. Un inconnu ne peut plus prendre l'arbre avant vous. Un serveur qui a déjà son compte ne demande rien.

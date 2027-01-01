@@ -105,6 +105,11 @@ The pencil of a citation also edits the **repository, call number, view and reco
 
 The **record images** are part of the event: expanded, it shows their thumbnails (a click opens the viewer). In edit mode, the bin on a thumbnail removes the image from the record, and **Add the image of the record** (or a file dropped on the event) stores it in the cited source, and creates the source of the record if there is none yet. The **Record images** field of a new event does the same when saving.
 
+## Seeing all of a person's documents
+At the top of the record, **Documents (5)** opens all the images of their records, by date: events, unions, sources for the person, and records where they are named (witness, godparent, notarial deed, census). The number counts records; one of two pages counts once. **Record type**, in the bar, keeps only one kind. People with the same name are never mixed up.
+
+Under **Sources for the person**, each source shows its thumbnails; clicking its title opens the source.
+
 ## Merging a duplicate
 In edit mode, **Merge…** merges another record (the same person entered twice) into this one. Choose the duplicate: a table sets **person 1** (this record, which stays) against **person 2** (which disappears). For **each detail that differs** (given names, surname, sex, title, labels, birth, baptism, death, burial…), tick the one to keep; for an event, both can also be kept. Nothing is ticked in advance. **Swap 1 and 2** keeps the other record instead.
 

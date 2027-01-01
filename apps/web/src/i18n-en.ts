@@ -564,6 +564,8 @@ export const en: Record<TextKey, string> = {
   "record.notes": "Notes",
   "record.research": "Research to do",
   "record.sources": "Sources for the person",
+  "record.documents": "Documents ({count})",
+  "record.documentsHint": "See all the images of their records: events, unions, sources, and records where this person is named",
   "record.otherNames": "Other names",
   "record.callNumber": "ref. {value}",
   "record.open": "View online",

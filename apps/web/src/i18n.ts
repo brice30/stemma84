@@ -574,6 +574,8 @@ const fr = {
   "record.notes": "Notes",
   "record.research": "Recherches à faire",
   "record.sources": "Sources de la personne",
+  "record.documents": "Documents ({count})",
+  "record.documentsHint": "Voir toutes les images de ses actes : événements, unions, sources, et actes où cette personne est nommée",
   "record.otherNames": "Autres noms",
   "record.callNumber": "cote {value}",
   "record.open": "Voir en ligne",
