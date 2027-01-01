@@ -504,6 +504,16 @@ Same page and same rules as for [a record](#entering-a-record-beside-its-image):
 
 The **Censuses** menu gathers the households already in the tree (search by name, town or address, filters by town and year, sorting by town, year or name of the head of household; a click unfolds the household) and those still to be entered: their record is filed, but not yet their household.
 
+### Checking the households read by the AI
+
+In the **Censuses** menu, **Start** opens the first household to check, then the next ones follow: town by town, one family after another, from the oldest year to the most recent. Someone confirmed in 1901 is thus often recognised by itself in 1906.
+
+1. **Compare the list with the image.** The safe lines are already ticked ✓, with their record. Stemma84 ticks one only if the name, sex, age and family links in the tree agree, with no possible namesake and no doubt reported by the AI. The pencil lets you correct a line.
+2. **Answer the questions in orange**, one at a time: choose the suggested person, create a record, keep the name only, or search the tree. The create button says what it adds (birth about 1908, child of Joseph and Rose). On the keyboard, type the number of the answer.
+3. The main button (Ctrl + Enter) saves the household and opens the next one. **Later** moves on without saving. **Undo**, at the top of the next household, removes what has just been saved and reopens the household.
+
+The small tree appears only under a question. The household tree stays folded, and disappears when everything is in order. Nothing is created or linked without your click: the folded list of what will be saved gives the details. The rest (town, source, previous household, notes, rejection) is folded at the bottom.
+
 ### Filling in the household
 
 Enter the year (or date), the town and the address, then **one line per person**, in the order of the list: surname, given names, age or year of birth ("35 years" or "1866"), occupation and relation to the head. The first line is the head of household.

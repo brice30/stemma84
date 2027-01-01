@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [installation.md](installation.md) (Docker server) and [windows-app.md](windows-app.md) (Windows application).
 
+## 0.58.0
+
+- **Checking the censuses read by the AI, much faster**: in **Censuses**, **Start** goes through the households one after the other, family by family, from the oldest year to the most recent. The safe lines are already ticked; only the real questions stand out, in orange, one at a time. **Matches the image, next** saves and opens the next household; **Later** sets it aside; **Undo** goes back on the last one saved. See [data entry](data-entry.md#checking-the-households-read-by-the-ai).
+- **Small tree only when in doubt**: it appears only under a question. The household tree stays folded, and disappears when everything is in order.
+- **Nothing is created without your click**: for someone missing from the tree, the button says what it adds (record, estimated birth, parents).
+- **History**: undoing a household proposed by the AI puts it back among the proposals to check.
+
 ## 0.57.0
 
 - **Images of a place**: a place's record now keeps its archive documents (old land registry map, old map, postcard, photo…). **Add images** takes several at once; **Choose from media** uses an image already in the tree, without copying it. Kind, title, date, hamlet and origin are optional, and the kind is free text. See [data entry](data-entry.md#images-of-a-place).

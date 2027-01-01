@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [installation.md](installation.md) (serveur Docker) et [application-windows.md](application-windows.md) (application Windows).
 
+## 0.58.0
+
+- **Vérifier les recensements lus par l'IA, beaucoup plus vite** : dans **Recensements**, **Commencer** enchaîne les foyers, famille par famille, de la plus ancienne année à la plus récente. Les lignes sûres sont déjà cochées ; seules les vraies questions ressortent, en orange, une à la fois. **Conforme à l'image, suivant** enregistre et ouvre le foyer suivant ; **Plus tard** le laisse de côté ; **Annuler** revient sur le dernier enregistré. Voir [la saisie](saisie.md#vérifier-les-foyers-lus-par-lia).
+- **Petit arbre seulement en cas de doute** : il ne paraît que sous une question. L'arbre du foyer reste replié, et disparaît quand tout est en ordre.
+- **Rien n'est créé sans votre clic** : pour une personne absente de l'arbre, le bouton dit ce qu'il ajoute (fiche, naissance estimée, parents).
+- **Historique** : annuler un foyer proposé par l'IA le remet dans les propositions à vérifier.
+
 ## 0.57.0
 
 - **Images d'un lieu** : la fiche d'un lieu garde maintenant ses documents d'archives (ancien cadastre, carte ancienne, carte postale, photo…). **Ajouter des images** en prend plusieurs à la fois ; **Choisir dans les médias** reprend une image déjà dans l'arbre, sans la copier. Genre, titre, date, lieu-dit et provenance sont facultatifs, et le genre est libre. Voir [la saisie](saisie.md#les-images-dun-lieu).

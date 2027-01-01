@@ -9,7 +9,8 @@
  * Un recensement se saisit par foyer, dans la même page : une ligne par membre
  * (HouseholdTable), le foyer du recensement précédent, et des liens de parenté à
  * cocher. Une proposition de l'IA (`proposalId`) arrive ici préremplie : elle n'est
- * acceptée que par l'enregistrement.
+ * acceptée que par l'enregistrement, qui ouvre le foyer suivant (HouseholdCheck,
+ * censusQueue) : seules les lignes qui posent une question attendent une réponse.
  *
  * Ce qui est tapé est gardé sur l'appareil jusqu'à l'enregistrement.
  */
@@ -24,12 +25,17 @@ import { useFileDrop } from "../sources/fileDrop.ts";
 import { MAX_ACT_PAGES, UNSURE_REASONS, viewNumbers } from "@stemma84/core";
 import { REPOSITORY_KINDS, useRepositories } from "../sources/forms.tsx";
 import { CheckPage, type Preview } from "./CheckPage.tsx";
+import { HouseholdCheck } from "./HouseholdCheck.tsx";
+import { HouseholdFacts, warningsToSee } from "./HouseholdFacts.tsx";
+import { isAnswered, withSure } from "./householdCheck.ts";
+import { keepLastSaved, lastSaved, later, nextCensus, readQueue, type QueuedCensus } from "./censusQueue.ts";
 import { ACT_TYPES, emptyForm, emptyPerson, isFilled, isStarted, keepDraft, nextKey, OTHERS, PRINCIPALS, readDraft, toEntry, toHousehold, toHouseholdQuestion, withType, type ActForm, type ActType, type PersonForm, type SourceRef } from "./form.ts";
 import { ImagePane, type PaneImage } from "./ImagePane.tsx";
 import { canAddPage, emptyPage, pagesToSend, pageView, spanOf, viewOfPages, type ActPage } from "./pages.ts";
 import { emptyMember, isMemberFilled, nextMemberKey, proposedMembers, type MemberForm } from "./household.ts";
 import { HouseholdTable } from "./HouseholdTable.tsx";
-import { NO_KIN, type CloseKin } from "./householdTree.ts";
+import { HouseholdTree } from "./HouseholdTree.tsx";
+import { NO_KIN, usedRecords, type CloseKin } from "./householdTree.ts";
 import { PreviousHousehold, type PreviousOption } from "./PreviousHousehold.tsx";
 import { PersonCard, type Candidate } from "./PersonCard.tsx";
 import { ImportPicker } from "../media/ImportPicker.tsx";
@@ -137,6 +143,7 @@ export function ActEntryScreen({
   census = false,
   onDecided,
   onOpenProposals,
+  onOpenCensus,
   onOpenAct,
   onOpenPerson,
   onOpenSource,
@@ -153,6 +160,8 @@ export function ActEntryScreen({
   census?: boolean;
   onDecided: () => void;
   onOpenProposals: () => void;
+  /** Un autre foyer proposé par l'IA, à la place de celui-ci. */
+  onOpenCensus: (next: QueuedCensus) => void;
   onOpenAct: (sourceId?: string, other?: boolean) => void;
   onOpenPerson: (id: string) => void;
   onOpenSource: (id: string) => void;
@@ -188,6 +197,16 @@ export function ActEntryScreen({
   const [suggestions, setSuggestions] = useState<Record<string, Candidate[]>>({});
   /** Recensement : la famille proche des fiches choisies et proposées. */
   const [kin, setKin] = useState<CloseKin>(NO_KIN);
+  /** Un foyer lu par l'IA : lignes courtes, questions, et le suivant après l'enregistrement. */
+  const quick = Boolean(proposalId);
+  const [queue, setQueue] = useState<QueuedCensus[]>([]);
+  const [suggested, setSuggested] = useState(false);
+  /** La saisie que décrit `preview`. */
+  const [previewed, setPreviewed] = useState("");
+  const [seen, setSeen] = useState("");
+  const [doubtSeen, setDoubtSeen] = useState(false);
+  /** Plus aucun foyer à vérifier, ou seulement ceux remis à plus tard. */
+  const [ended, setEnded] = useState(false);
   const places = usePlaces();
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -208,11 +227,30 @@ export function ActEntryScreen({
       setStart(s);
       setProposal(p);
       setForm(draft?.form ?? fresh);
-      const first = firstPages(s, other, p);
+      let first = firstPages(s, other, p);
+      // Une saisie qu'on vient d'annuler : ses réponses et son image, qui a quitté le dossier d'import.
+      const back = lastSaved();
+      if (p && back?.reopened && back.item.id === p.id) {
+        keepLastSaved(null);
+        setForm(back.form);
+        setLinks(back.links);
+        setBirths(back.births);
+        setDoubtSeen(true);
+        if (back.pages.some((x) => x.kind === "new"))
+          first = back.pages.map((x) => {
+            if (!x.file) return x;
+            const url = URL.createObjectURL(x.file);
+            urls.current.push(url);
+            return { ...x, url, importPath: undefined };
+          });
+      } else if (draft) {
+        setLinks(draft.links ?? {});
+        setBirths(draft.births ?? {});
+      }
       setPages(first);
       setIndex(Math.max(0, first.findIndex((x) => x.kept)));
       // Celles qui attendent dans le dossier d'import s'affichent d'elles-mêmes.
-      for (const x of first) if (x.importPath) void readImportFile(x.importPath).then((f) => load(f, x.importPath)).then((got) => current && place(x.key, [got]), () => undefined);
+      for (const x of first) if (x.importPath) void readImportFile(x.importPath).then((f) => load(f, x.importPath)).then((got) => current && place(x.key, [got]), () => current && place(x.key, [{ importPath: undefined }]));
       setResumed(draft?.savedAt ?? null);
       setReady(true);
     };
@@ -240,9 +278,9 @@ export function ActEntryScreen({
   }, []);
   useEffect(() => {
     if (!ready || !touched.current || step === "saved") return;
-    const timer = setTimeout(() => setKept(keepDraft(draftId, isStarted(form, blank(start, proposal)) ? { form, other, savedAt: new Date().toISOString() } : null)), 400);
+    const timer = setTimeout(() => setKept(keepDraft(draftId, isStarted(form, blank(start, proposal)) ? { form, other, savedAt: new Date().toISOString(), links, births } : null)), 400);
     return () => clearTimeout(timer);
-  }, [form, ready, step, draftId, other]);
+  }, [form, links, births, ready, step, draftId, other]);
   const restart = () => {
     if (!confirm(t("actEntry.confirmRestart"))) return;
     keepDraft(draftId, null);
@@ -405,6 +443,14 @@ export function ActEntryScreen({
   });
   // Même registre seulement : le fichier est à regarder, aucun n'est mis en avant.
   const unsureImport = importSuggestions.some((s) => UNSURE_REASONS.includes(s.reason));
+  // Un seul fichier du dossier d'import, de la même cote et de la même vue : il s'affiche de lui-même.
+  const tried = useRef(new Set<string>());
+  const onlyImport = quick && addable && !fetching && page.kind === "missing" && !page.importPath && !unsureImport && importSuggestions.length === 1 ? importSuggestions[0]!.path : null;
+  useEffect(() => {
+    if (!onlyImport || tried.current.has(onlyImport)) return;
+    tried.current.add(onlyImport);
+    void chooseImport(onlyImport);
+  }, [onlyImport]); // eslint-disable-line react-hooks/exhaustive-deps
   const drop = useFileDrop(addable, (files) => void choose(files));
   // Une image copiée du site des archives, ou une capture d'écran, se colle n'importe où dans la page.
   useEffect(() => {
@@ -452,12 +498,20 @@ export function ActEntryScreen({
     if (!ready || step !== "form") return;
     let current = true;
     const timer = setTimeout(() => {
-      api<{ suggestions: Record<string, Candidate[]>; previous?: PreviousOption[]; kin?: CloseKin }>("POST", `${route}/suggest`, JSON.parse(asked)).then(
+      api<{ suggestions: Record<string, Candidate[]>; sure?: Record<string, string>; previous?: PreviousOption[]; kin?: CloseKin }>("POST", `${route}/suggest`, JSON.parse(asked)).then(
         (r) => {
           if (!current) return;
           setSuggestions(r.suggestions);
           setKin(r.kin ?? NO_KIN);
           setPrevious(r.previous ?? []);
+          if (!quick) return;
+          // Ce qui ne fait pas de doute est coché d'avance : les fiches sûres, et le foyer d'avant s'il partage deux fiches.
+          const before = r.previous?.find((o) => (o.sharedRecords ?? 0) >= 2);
+          setForm((f) => {
+            const household = withSure(f.household, r.sure ?? {}, r.suggestions);
+            return household === f.household && (f.previous || !before) ? f : { ...f, household, previous: f.previous || (before?.key ?? "") };
+          });
+          setSuggested(true);
         },
         () => undefined,
       );
@@ -466,7 +520,7 @@ export function ActEntryScreen({
       current = false;
       clearTimeout(timer);
     };
-  }, [asked, ready, step, route]);
+  }, [asked, ready, step, route, quick]);
 
   const isPrincipal = (p: PersonForm) => PRINCIPALS[form.type].includes(p.key);
   const label = (key: string) => t(`actEntry.role.${key}` as TextKey);
@@ -474,7 +528,7 @@ export function ActEntryScreen({
 
   // -------------------------------------------- Vérifier, enregistrer, annuler
   const entry = (f = form, c = choices, b = births, l = links) =>
-    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: null, choices: c, births: b, links: l }, read);
+    (f.census ? toHousehold : toEntry)(f, { sourceId: sourceId && !other ? sourceId : null, mediaId: null, choices: c, births: quick ? Object.fromEntries(f.household.map((m) => [m.key, b[m.key] === true])) : b, links: l }, read);
   /** L'aperçu d'un foyer n'a pas de désaccords à trancher : l'arbre y garde toujours ce qu'il sait. */
   const asPreview = (p: Preview): Preview => ({ ...p, choices: p.choices ?? [], undecided: p.undecided ?? 0 });
   const show = (next: Step) => {
@@ -500,6 +554,74 @@ export function ActEntryScreen({
     e.preventDefault();
     void check();
   };
+  // -------------------------------------------- Les foyers de l'IA, l'un après l'autre
+  useEffect(() => {
+    if (quick) readQueue().then(setQueue, () => undefined);
+  }, [quick]);
+  const answeredAll = form.household.every((m, i) => isAnswered(m, i, suggestions[m.key] ?? []));
+  const typed = quick && ready ? JSON.stringify(entry()) : "";
+  const warnings = quick && preview && previewed === typed ? warningsToSee(preview) : "";
+  const upToDate = previewed === typed;
+  /** Toutes les réponses sont là, et la liste de ce qui changera est à jour. */
+  const canSave = quick && suggested && answeredAll && (doubtSeen || !proposal?.doubt) && upToDate && preview !== null && (!warnings || seen === warnings) && !fetching && !pages.some((p) => p.kind === "missing" && p.importPath);
+  // La liste de ce qui changera se calcule d'elle-même dès que tout a sa réponse.
+  useEffect(() => {
+    if (!quick || !suggested || !answeredAll || step !== "form" || upToDate) return;
+    let current = true;
+    const timer = setTimeout(
+      () =>
+        api<Preview>("POST", `${route}/preview`, JSON.parse(typed)).then(
+          (p) => {
+            if (!current) return;
+            setPreview(asPreview(p));
+            setPreviewed(typed);
+            setError("");
+            setChanged(false);
+          },
+          (e) => current && setError(errorText(e)),
+        ),
+      250,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [quick, suggested, answeredAll, step, typed, upToDate, route]);
+  const remaining = queue.filter((q) => q.id !== proposalId && !later.has(q.id)).length;
+  const goNext = async () => {
+    const open = await readQueue().catch(() => queue);
+    const next = nextCensus(queue, open, proposalId!, later);
+    if (next) return onOpenCensus(next);
+    setEnded(true);
+    setBusy(false);
+  };
+  const postpone = () => {
+    later.add(proposalId!);
+    void goNext();
+  };
+  const resumeLater = async () => {
+    later.clear();
+    const [first] = await readQueue().catch(() => queue);
+    if (first) onOpenCensus(first);
+  };
+  /** Annule le foyer qu'on vient d'enregistrer, et le rouvre avec ses réponses. */
+  const undoLast = async () => {
+    const last = lastSaved();
+    if (!last) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("POST", `/api/revisions/${last.revisionId}/undo`, {});
+      forgetPlaces();
+      keepLastSaved({ ...last, reopened: true });
+      onDecided();
+      onChanged();
+      onOpenCensus(last.item);
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
   const save = async () => {
     if (!preview) return;
     setBusy(true);
@@ -520,6 +642,16 @@ export function ActEntryScreen({
       }
       keepDraft(draftId, null);
       forgetPlaces();
+      if (quick) {
+        later.delete(proposalId!);
+        keepLastSaved(
+          result.revisionId
+            ? { item: { id: proposalId!, sourceId: sourceId ?? null, other, year: null, place: null }, label: [form.household[0] && `${form.household[0].given} ${form.household[0].surname}`.trim(), /\d{4}/.exec(form.date)?.[0]].filter(Boolean).join(", "), revisionId: result.revisionId, form, links, births, pages, reopened: false }
+            : null,
+        );
+        onChanged();
+        return void (await goNext());
+      }
       setSaved(result);
       setUndone(false);
       onChanged();
@@ -528,7 +660,8 @@ export function ActEntryScreen({
       if (e instanceof ApiError && e.code === "act_changed" && e.details.preview) {
         setPreview(asPreview(e.details.preview as Preview));
         setChanged(true);
-        show("check");
+        if (quick) setPreviewed(JSON.stringify(entry()));
+        else show("check");
       } else setError(errorText(e));
     }
     setBusy(false);
@@ -556,22 +689,43 @@ export function ActEntryScreen({
   };
   /** Refuser le foyer proposé : rien ne change dans l'arbre. */
   const reject = async () => {
-    if (!proposal) return;
+    if (!proposal || (quick && !confirm(t("census.check.rejectConfirm")))) return;
     setBusy(true);
     setError("");
     try {
       await api("POST", `/api/proposals/${proposal.id}/reject`, {});
       keepDraft(draftId, null);
       onDecided();
-      onOpenProposals();
+      if (quick) await goNext();
+      else onOpenProposals();
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
     }
   };
+  // Ctrl+Entrée enregistre et passe au suivant ; une touche maintenue, non.
+  useEffect(() => {
+    if (!quick) return;
+    const press = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.repeat) return;
+      e.preventDefault();
+      if (canSave && !busy && !ended && images.some((x) => !x.missing)) void save();
+    };
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }); // Sans dépendances : la saisie montrée à cet instant.
   const setSource = (patch: Partial<SourceRef>) => update((f) => ({ ...f, source: { ...f.source, ...patch } }));
 
-  if (!ready) return <div ref={top}>{error ? <p className="error">{error}</p> : <p className="hint">{t("common.loading")}</p>}</div>;
+  if (!ready) return (
+    <div ref={top}>
+      {error ? <p className="error">{error}</p> : <p className="hint">{t("common.loading")}</p>}
+      {error && quick && (
+        <button type="button" className="secondary" onClick={onClose}>
+          <IconX size={16} /> {t("common.close")}
+        </button>
+      )}
+    </div>
+  );
 
   const person = (p: PersonForm) => (
     <PersonCard
@@ -594,9 +748,15 @@ export function ActEntryScreen({
     <div className="act-screen" ref={top}>
       <div className="act-head">
         <h1 id="act-title" tabIndex={-1}>
-          {t("actEntry.title")} <HelpButton topic="actEntry" />
+          {t(quick ? "census.check.title" : "actEntry.title")} <HelpButton topic={quick ? "census" : "actEntry"} />
         </h1>
-        {start && <span className="hint act-source">{t(other ? "actEntry.otherOf" : "actEntry.actOf", { title: start.source.title })}</span>}
+        {quick && (
+          <span className="hint act-source">
+            {[form.place, /\d{4}/.exec(form.date)?.[0], form.placeDetail].filter(Boolean).join(" · ")}
+            {queue.length > 0 && !ended && <strong className="check-left">{t(remaining ? "census.check.left" : "census.check.lastOne", { count: remaining })}</strong>}
+          </span>
+        )}
+        {start && !quick && <span className="hint act-source">{t(other ? "actEntry.otherOf" : "actEntry.actOf", { title: start.source.title })}</span>}
         <button type="button" className="secondary act-close" onClick={onClose}>
           <IconX size={16} /> {t("common.close")}
         </button>
@@ -699,6 +859,32 @@ export function ActEntryScreen({
         <input ref={input} type="file" multiple accept={ACCEPTED_TYPES} hidden onChange={(e) => (void choose([...(e.target.files ?? [])]), (e.target.value = ""))} />
 
         <div className="act-page">
+          {quick && lastSaved() && !lastSaved()!.reopened && (
+            <p className="notice check-saved" role="status">
+              <IconCheck size={16} aria-hidden="true" /> {t("census.check.saved", { name: lastSaved()!.label })}{" "}
+              <button type="button" className="link" disabled={busy} onClick={() => void undoLast()}>
+                {t("census.check.undo")}
+              </button>
+            </p>
+          )}
+          {ended && (
+            <div className="act-saved card" role="status">
+              <h2>
+                <IconCheck size={20} aria-hidden="true" /> {t(later.size ? "census.check.endedLater" : "census.check.ended", { count: later.size })}
+              </h2>
+              <div className="act-actions plain">
+                {later.size > 0 && (
+                  <button type="button" className="primary" onClick={() => void resumeLater()}>
+                    {t("census.check.resume")}
+                  </button>
+                )}
+                <button type="button" className={later.size ? "secondary" : "primary"} onClick={onClose}>
+                  {t("census.check.finish")}
+                </button>
+              </div>
+              {error && <p className="error">{error}</p>}
+            </div>
+          )}
           {step === "saved" && saved && (
             <div className="act-saved card" role="status">
               <h2>
@@ -738,7 +924,7 @@ export function ActEntryScreen({
             </div>
           )}
 
-          {step !== "saved" && lacking && <p className="notice warn">{t(form.census ? "census.pagesMissing" : "actEntry.pagesMissing", { pages: lacking })}</p>}
+          {step !== "saved" && !ended && lacking && <p className="notice warn">{t(form.census ? "census.pagesMissing" : "actEntry.pagesMissing", { pages: lacking })}</p>}
           {step === "check" && preview && (
             <CheckPage
               preview={preview}
@@ -778,7 +964,102 @@ export function ActEntryScreen({
             />
           )}
 
-          {step === "form" && (
+          {quick && !ended && (
+            <div className="check-page">
+              {resumed && (
+                <p className="notice">
+                  {t("actEntry.resumed", { date: formatDateTime(resumed) })}{" "}
+                  <button type="button" className="link" onClick={restart}>
+                    {t("actEntry.restart")}
+                  </button>
+                </p>
+              )}
+              {declaredPages(proposal).length > 1 && <p className="notice">{t("census.onPages", { count: declaredPages(proposal).length })}</p>}
+              {proposal?.doubt && !doubtSeen && (
+                <div className="check-question open">
+                  <p>
+                    <IconAlertTriangle size={15} aria-hidden="true" /> {t("census.doubt", { text: proposal.doubt })}
+                  </p>
+                  <div className="check-answers">
+                    <button type="button" className="secondary" onClick={() => setDoubtSeen(true)}>
+                      {t("census.check.looked")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              <HouseholdCheck
+                members={form.household}
+                suggestions={suggestions}
+                kin={kin}
+                date={form.date}
+                accepted={{ links, births }}
+                ready={suggested}
+                onChange={setMember}
+                onAccept={(key, a) => {
+                  touched.current = true;
+                  setLinks((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([id]) => id.split(".")[0] !== key)), ...a.links }));
+                  setBirths((all) => ({ ...all, [key]: a.births[key] === true }));
+                }}
+                onAdd={() => update((f) => ({ ...f, household: [...f.household, emptyMember(nextMemberKey(f.household))] }))}
+                onRemove={(key) => update((f) => ({ ...f, household: f.household.filter((m) => m.key !== key) }))}
+              />
+              {changed && <p className="notice warn">{t("error.act_changed")}</p>}
+              {answeredAll && preview && upToDate && (
+                <HouseholdFacts
+                  preview={preview}
+                  members={form.household}
+                  busy={busy}
+                  seen={!warnings || seen === warnings}
+                  imageName={toSend?.map((p) => p.fileName).join(", ") || null}
+                  onSeen={() => setSeen(warnings)}
+                  onLink={(id, accepted) => setLinks((l) => ({ ...l, [id]: accepted }))}
+                  onBirth={(key, accepted) => setBirths((b) => ({ ...b, [key]: accepted }))}
+                />
+              )}
+              {!answeredAll && suggested && <HouseholdTree members={form.household} used={usedRecords(form.household, suggestions, new Set())} kin={kin} year={Number(/\d{4}/.exec(form.date)?.[0]) || null} closed />}
+              <details className="check-more">
+                <summary>{t("census.check.more")}</summary>
+                {proposal && (
+                  <p className="hint pre">
+                    <IconRobot size={16} aria-hidden="true" /> {proposal.summary}
+                    {"\n"}
+                    {proposal.reason}
+                  </p>
+                )}
+                <div className="act-fields">
+                  <DateField label={t("census.date")} value={form.date} onChange={(date) => update((f) => ({ ...f, date }))} compact />
+                  <PlaceField label={t("census.commune")} value={form.place} onChange={(place) => update((f) => ({ ...f, place }))} />
+                  <Field label={t("census.address")} wide>
+                    <input value={form.placeDetail} onChange={(e) => update((f) => ({ ...f, placeDetail: e.target.value }))} />
+                  </Field>
+                </div>
+                <PreviousHousehold options={previous} value={form.previous} year={Number(/\d{4}/.exec(form.date)?.[0]) || null} onChange={(key) => update((f) => ({ ...f, previous: key }))} />
+                {!existing && <SourceSection value={form.source} onChange={setSource} />}
+                <Field label={t("census.notes")} wide className="act-notes">
+                  <textarea rows={2} value={form.notes} onChange={(e) => update((f) => ({ ...f, notes: e.target.value }))} />
+                </Field>
+                <button type="button" className="link" disabled={busy} onClick={() => void reject()}>
+                  {t("census.reject")}
+                </button>
+              </details>
+              <div className="act-actions">
+                <button type="button" className={images.some((x) => !x.missing) ? "primary" : "secondary"} disabled={busy || !canSave} onClick={() => void save()} aria-keyshortcuts="Control+Enter" title={t("census.check.shortcut")}>
+                  <IconCheck size={16} /> {busy ? t("edit.saving") : t(images.some((x) => !x.missing) ? "census.check.save" : "census.check.saveNoImage")}
+                </button>
+                <button type="button" className="secondary" disabled={busy} onClick={postpone}>
+                  {t("census.check.later")}
+                </button>
+                {!canSave && !busy && suggested && !error && <span className="hint">{t(answeredAll && (doubtSeen || !proposal?.doubt) && (!warnings || seen === warnings) ? "actEntry.checking" : "census.check.waiting")}</span>}
+                {error && (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {step === "form" && !quick && (
             <form
               onSubmit={submit}
               onKeyDown={(e) => {
@@ -788,34 +1069,6 @@ export function ActEntryScreen({
                 if (e.ctrlKey || e.metaKey) void check();
               }}
             >
-              {proposal && !proposalDone && (
-                <div className="notice household-proposal">
-                  <p>
-                    <IconRobot size={16} aria-hidden="true" /> <strong>{proposal.summary}</strong>
-                  </p>
-                  <p className="pre">{proposal.reason}</p>
-                  {declaredPages(proposal).length > 1 && <p>{t("census.onPages", { count: declaredPages(proposal).length })}</p>}
-                  {proposal.doubt && (
-                    <p className="household-doubt">
-                      <IconAlertTriangle size={15} aria-hidden="true" /> {t("census.doubt", { text: proposal.doubt })}
-                    </p>
-                  )}
-                  <p>
-                    {t("census.proposalHint")}{" "}
-                    {online && (
-                      <>
-                        <a href={online} target="_blank" rel="noopener noreferrer">
-                          {t("actEntry.openOnline")}
-                        </a>
-                        {" · "}
-                      </>
-                    )}
-                    <button type="button" className="link" disabled={busy} onClick={() => void reject()}>
-                      {t("census.reject")}
-                    </button>
-                  </p>
-                </div>
-              )}
               {undone && <p className="notice">{t("actEntry.undone")}</p>}
               {resumed && (
                 <p className="notice">

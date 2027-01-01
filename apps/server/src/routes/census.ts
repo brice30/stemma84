@@ -9,7 +9,8 @@
  *   GET  /proposal/:id      un foyer proposé par l'IA, pour ouvrir la page préremplie ; pages :
  *                           ses images, déjà dans l'arbre, dans le dossier d'import, à
  *                           télécharger ou manquantes (census/pages.ts)
- *   POST /suggest           personnes ressemblantes par ligne, leur famille proche (acts/close-kin.ts), et
+ *   GET  /queue             les foyers proposés à vérifier, famille par famille (census/queue.ts)
+ *   POST /suggest           personnes ressemblantes par ligne, celles qui sont sûres (acts/sure.ts), leur famille proche (acts/close-kin.ts), et
  *                           foyers précédents possibles
  *   POST /preview           ce qui serait créé ou modifié, les liens à cocher, la comparaison
  *   POST /        {…saisie, fingerprint, file? | images?, proposalId?}   enregistre tout, en une révision
@@ -30,15 +31,18 @@ import type { ImageJobs } from "../media/image-jobs.ts";
 import { applyHousehold, householdSummary, readHousehold, readMember, type HouseholdEntry } from "../acts/household.ts";
 import { RepeatedEntries } from "../acts/repeated.ts";
 import { closeKin } from "../acts/close-kin.ts";
+import { sureRecords } from "../acts/sure.ts";
 import { suggestPeople, type Named } from "../acts/matching.ts";
 import { previewHousehold } from "../acts/preview.ts";
 import { compareHouseholds, householdOf, HOUSEHOLD_SORTS, memberName, missingCensuses, previousCandidates, readHouseholds, searchHouseholds, sortHouseholds, type Household, type Member } from "../census/households.ts";
 import { proposedPages, resolvePages } from "../census/pages.ts";
+import { censusQueue } from "../census/queue.ts";
 import { readerDatabase, SHOWS_NOTHING_MORE } from "../privacy/reader-view.ts";
 import { currentRevisionId, exists } from "../tree/write.ts";
 import { Changed, clearImported, PAGES_LIMIT, placeLabel, readPages, refuse, storePages } from "./act-entry.ts";
 import { edit, Invalid, text, type Body } from "./edit.ts";
 import { readPreferences } from "./preferences.ts";
+import { openProposals, orderProposals } from "./proposal-order.ts";
 
 type Row = Record<string, unknown>;
 const MAX_LISTED = 200;
@@ -151,6 +155,14 @@ export const censusRoutes =
       return h ? detail(db, list, h) : reply.code(404).send({ error: "not_found" });
     });
 
+    app.get("/queue", async (request, reply) => {
+      if (request.tokenScope) return reply.code(403).send({ error: "forbidden" });
+      if (!requireRole(request, reply, "owner", "editor")) return reply;
+      if (request.user!.branch) return [];
+      // Celles qui attendent une autre proposition ne s'ouvrent pas encore.
+      return censusQueue(store.realDb, new Set(orderProposals(store.realDb, openProposals(store.realDb, null)).waitsFor.keys()));
+    });
+
     app.get<{ Params: { id: string } }>("/proposal/:id", async (request, reply) => {
       if (request.tokenScope) return reply.code(403).send({ error: "forbidden" });
       if (!requireRole(request, reply, "owner", "editor")) return reply;
@@ -171,6 +183,8 @@ export const censusRoutes =
         const date = parseDateInput(text(body.date, 100) ?? "", order) || null;
         const named: Named[] = [];
         const members: Member[] = [];
+        /** Lignes que l'IA dit mal lire. */
+        const doubtful = new Set<string>();
         (body.members as Body[]).forEach((raw, i) => {
           // On tape encore : un âge ou une année pas finis ne comptent simplement pas.
           const year = Number(raw.birthYear);
@@ -182,6 +196,7 @@ export const censusRoutes =
           }
           named.push({ key: m.key, role: i === 0 ? "head" : householdKind(m.relation), personId: m.personId, surname: m.surname, given: m.given, sex: m.sex, age: m.age, birthDate: m.birthYear ? String(m.birthYear) : null, hintId: text(raw.hintId, 100) });
           members.push({ ...m, eventId: null });
+          if (raw.doubtful === true) doubtful.add(m.key);
         });
         const suggestions = suggestPeople(db, "CENS", date, named);
         const place = (body.place ?? {}) as Body;
@@ -190,7 +205,7 @@ export const censusRoutes =
           ? []
           : previousCandidates(readHouseholds(db), { date: date!, year, placeId: text(place.placeId, 100), placeName: text(place.placeName, 200), placeDetail: text(place.placeDetail, 200), members });
         const kin = closeKin(db, [...named.map((n) => n.personId).filter((id): id is string => id !== null), ...Object.values(suggestions).flatMap((list) => list.map((c) => c.id))]);
-        return { suggestions, previous, kin };
+        return { suggestions, sure: sureRecords(db, date, named, suggestions, doubtful), previous, kin };
       } catch (error) {
         return refuse(reply, error);
       }

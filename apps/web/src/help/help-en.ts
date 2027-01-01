@@ -213,7 +213,15 @@ If a source is cited by two events of the same type for different people (two ma
 - **The household continues on the next page**: click **Add the next page** above the image. The images are stored together, in order. When the AI announces several pages, they show by themselves if Stemma84 finds them; otherwise it says which one is missing.
 - On a person's record, unfold the Census event, then **Show the household**.
 - To correct a saved household, undo its entry and start again.
-- A household read by the AI opens here from **AI proposals**: compare each line with the image. If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
+
+## Checking the households read by the AI
+1. In **Censuses**, click **Start**. The households follow one another, family by family, from the oldest year to the most recent.
+2. Compare the list with the image. The safe lines are already ticked; the pencil corrects one.
+3. Answer the questions in orange. The small tree appears only there. On the keyboard, type the number of the answer.
+4. **Matches the image, next** (Ctrl + Enter) saves and opens the next household. **Later** moves on without saving. **Undo** removes the last household saved and reopens it.
+
+- Nothing is created or linked without your click. The folded list of what will be saved gives the details.
+- **Is the image missing?** If you have already put it in the import folder, Stemma84 recognizes it by its file name: **This is the file** shows it. Otherwise, **Import folder** lists all its files. If the image is not in the tree, **View the page at the archives** opens it; download it and drop it here, or copy it then **Paste**, to keep it alongside. When the link leads to the image itself, **Download the image** is enough.`,
   "help.deed.title": "Notarial deeds and estates",
   "help.deed.body": `A marriage contract, a will, an inventory or a division often says more than civil registration: who inherits, what share, and what the family lived on. Stemma84 keeps this **on the source**, as the deed writes it.
 
@@ -351,7 +359,7 @@ Base maps come from the Internet: those services see the area shown, never the n
 - Click a household to see its members, and what has changed since the previous census when you have chosen it. An underlined name opens the person's record.
 - **Households to enter**: the census is filed in the sources, but not yet the household. **Enter the household** opens the page to fill in beside the image.
 - **Enter a census** starts from an empty page: drop or paste the image.
-- Households read by the AI wait for you to check them in **AI proposals**; a message reminds you here.`,
+- **Start**: the households read by the AI open one after another for you to check. Only the real questions stand out, in orange.`,
   "help.searchLog.title": "The archive log",
   "help.searchLog.body": `What you have already gone through at the archives, with or without a result, so that you do not read the same register twice.
 

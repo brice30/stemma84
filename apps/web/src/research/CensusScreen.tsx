@@ -9,6 +9,7 @@ import { api } from "../api.ts";
 import { dateText, errorText, t } from "../i18n.ts";
 import { HelpButton } from "../help/HelpButton.tsx";
 import { HouseholdView, whereText } from "../acts/HouseholdView.tsx";
+import { later, readQueue, type QueuedCensus } from "../acts/censusQueue.ts";
 
 interface Listed {
   total: number;
@@ -24,7 +25,7 @@ type Sort = (typeof SORTS)[number];
 const SORT_KEY = "stemma84.census.sort";
 const readSort = (): Sort => SORTS.find((s) => s === localStorage.getItem(SORT_KEY)) ?? "commune";
 
-export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenSource, onEnter, onOpenProposals }: { /** Année choisie depuis le tableau de bord. */ initialYear?: string; /** Saisir et relire les propositions : éditeurs de tout l'arbre. */ canEnter: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onEnter: (sourceId?: string) => void; onOpenProposals: () => void }) {
+export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenSource, onEnter, onOpenProposals, onCheck }: { /** Année choisie depuis le tableau de bord. */ initialYear?: string; /** Saisir et relire les propositions : éditeurs de tout l'arbre. */ canEnter: boolean; onOpenPerson: (id: string) => void; onOpenSource: (id: string) => void; onEnter: (sourceId?: string) => void; onOpenProposals: () => void; /** Vérifier les foyers lus par l'IA, à partir de celui-ci. */ onCheck: (first: QueuedCensus) => void }) {
   const [data, setData] = useState<Listed | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -32,7 +33,7 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
   const [placeId, setPlaceId] = useState("");
   const [sort, setSort] = useState(readSort);
   const [open, setOpen] = useState<string | null>(null);
-  const [proposed, setProposed] = useState(0);
+  const [proposed, setProposed] = useState<QueuedCensus[]>([]);
 
   useEffect(() => {
     let current = true;
@@ -54,7 +55,7 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
     };
   }, [query, year, placeId, sort]);
   useEffect(() => {
-    if (canEnter) api<{ operation: string }[]>("GET", "/api/proposals?status=pending").then((l) => setProposed(l.filter((p) => p.operation === "enter_census").length), () => undefined);
+    if (canEnter) readQueue().then(setProposed, () => undefined);
   }, [canEnter]);
 
   if (!data) return error ? <p className="error">{error}</p> : <p className="hint">{t("common.loading")}</p>;
@@ -74,9 +75,12 @@ export function CensusScreen({ initialYear = "", canEnter, onOpenPerson, onOpenS
         )}
       </div>
       {error && <p className="error">{error}</p>}
-      {proposed > 0 && (
-        <p className="notice">
-          <IconRobot size={16} aria-hidden="true" /> {t("censusList.proposed", { count: proposed })}{" "}
+      {proposed.length > 0 && (
+        <p className="notice census-to-check">
+          <IconRobot size={16} aria-hidden="true" /> <span>{t("censusList.proposed", { count: proposed.length })}</span>
+          <button type="button" className="primary" onClick={() => onCheck(proposed.find((q) => !later.has(q.id)) ?? proposed[0]!)}>
+            {t("censusList.check")}
+          </button>
           <button type="button" className="link" onClick={onOpenProposals}>
             {t("censusList.openProposals")}
           </button>

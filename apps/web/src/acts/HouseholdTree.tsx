@@ -30,8 +30,8 @@ function goToLine(key: string) {
   line?.focus({ preventScroll: true });
 }
 
-export function HouseholdTree({ members, used, kin, year }: { members: MemberForm[]; used: Map<string, { id: string; chosen: boolean }>; kin: CloseKin; year: number | null }) {
-  const [open, setOpen] = useState(rememberedOpen);
+export function HouseholdTree({ members, used, kin, year, closed = false }: { members: MemberForm[]; used: Map<string, { id: string; chosen: boolean }>; kin: CloseKin; year: number | null; /** Replié à l'ouverture, quoi que l'appareil ait retenu. */ closed?: boolean }) {
+  const [open, setOpen] = useState(() => !closed && rememberedOpen());
   const tree = householdTree(members, used, kin, year);
   if (!tree) return null;
   const { head, spouses, headParents, spouseParents, children, others } = tree;
@@ -89,6 +89,7 @@ export function HouseholdTree({ members, used, kin, year }: { members: MemberFor
         const now = e.currentTarget.open;
         if (now === open) return;
         setOpen(now);
+        if (closed) return;
         try {
           localStorage.setItem(OPEN_KEY, now ? "1" : "0");
         } catch {

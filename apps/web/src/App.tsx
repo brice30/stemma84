@@ -99,6 +99,11 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
     setView(next);
     setMoves((n) => n + 1);
   }, []);
+  /** À la place de l'écran montré : Précédent revient à celui d'avant. */
+  const goInPlace = useCallback((next: View) => {
+    history.replaceState({ stemma: next, index: position.current.index }, "");
+    setView(next);
+  }, []);
   useEffect(() => {
     if (!history.state?.stemma) history.replaceState({ stemma: view, index: 0 }, "");
     const onPop = (e: PopStateEvent) => {
@@ -219,7 +224,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
       case "nav.sources":
         return <SourcesScreen key={openSourceId ?? ""} initialId={openSourceId} canEdit={canEdit} onOpenPerson={openPerson} />;
       case "nav.census":
-        return <CensusScreen key={`${treeVersion}-${view.filter ?? ""}`} initialYear={view.filter} canEnter={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} onEnter={(sourceId) => go({ screen: "nav.actEntry", sourceId, census: true, entry: Date.now() })} onOpenProposals={() => openScreen("nav.proposals")} />;
+        return <CensusScreen key={`${treeVersion}-${view.filter ?? ""}`} initialYear={view.filter} canEnter={canEditAll} onOpenPerson={(id) => openPerson(id)} onOpenSource={openSource} onEnter={(sourceId) => go({ screen: "nav.actEntry", sourceId, census: true, entry: Date.now() })} onOpenProposals={() => openScreen("nav.proposals")} onCheck={(q) => openCensusProposal(q.id, q.sourceId ?? undefined, q.other)} />;
       case "nav.actEntry":
         if (!canEditAll) return null;
         return (
@@ -231,6 +236,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
             census={view.census}
             onDecided={() => setProposalsDecided((n) => n + 1)}
             onOpenProposals={() => openScreen("nav.proposals")}
+            onOpenCensus={(q) => goInPlace({ screen: "nav.actEntry", sourceId: q.sourceId ?? undefined, otherAct: q.other, proposalId: q.id, entry: Date.now() })}
             onOpenAct={openAct}
             onOpenPerson={(id) => openPerson(id)}
             onOpenSource={openSource}

@@ -74,7 +74,7 @@ const yearOfDate = (gedcom: string | null): number | null => {
 const points: Record<Exclude<NameLikeness, null>, number> = { same: 35, sound: 28, close: 20 };
 
 /** Qui est qui dans l'arbre : lu une fois par demande. */
-function readTree(db: DatabaseSync) {
+export function readTree(db: DatabaseSync) {
   const persons = new Map<string, Known>();
   for (const p of db
     .prepare(

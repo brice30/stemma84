@@ -2129,6 +2129,31 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .household-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
 .household-fields label { font-size: 0.88rem; min-width: 0; }
 .household-fields input, .household-fields select { width: 100%; box-sizing: border-box; min-width: 0; }
+/* Vérifier un foyer lu par l'IA : lignes courtes, une question à la fois. */
+.check-page { display: flex; flex-direction: column; gap: 10px; }
+.check-left { margin-left: 10px; font-weight: 500; color: var(--text); }
+.check-count { font-weight: 500; }
+.check-lines { display: flex; flex-direction: column; margin: 0; }
+.check-lines > li { border-bottom: 1px solid var(--border); }
+.check-line { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 0; }
+.check-text { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.check-ok { flex: none; color: var(--ok); }
+.check-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--warn); color: var(--surface); font-weight: 500; font-size: 0.85rem; }
+.check-question { border: 0; border-left: 4px solid var(--warn); background: var(--warn-soft); color: var(--text); }
+.check-question.closed { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 0; font: inherit; text-align: left; cursor: pointer; }
+.check-question.open { padding: 6px 12px 12px; }
+.check-question.open .act-candidates { margin: 0 0 4px; }
+.check-question p { margin: 4px 0; }
+.check-question p svg { vertical-align: -3px; }
+.check-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.check-answers button { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.check-edit { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 12px; }
+.check-add { align-self: flex-start; }
+.check-more > summary { padding: 6px 0; cursor: pointer; color: var(--text-muted); }
+.check-more[open] { display: flex; flex-direction: column; gap: 10px; }
+.check-more > * + * { margin-top: 10px; }
+.check-saved svg { vertical-align: -3px; }
+.census-to-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .household-doubt { margin: 0; padding: 6px 10px; border-radius: var(--radius); background: color-mix(in srgb, #f59e0b 22%, transparent); color: var(--text); }
 .household-doubt .icon, .household-doubt svg { vertical-align: -3px; }
 .household-proposal p { margin: 0 0 6px; }

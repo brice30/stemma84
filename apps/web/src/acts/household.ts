@@ -22,9 +22,13 @@ export interface MemberForm {
   hintId: string | null;
   /** Ce que l'IA lit mal sur cette ligne. */
   doubt: string;
+  /** Fiche cochée d'avance parce que tout concorde (vrai) ; l'utilisateur l'a retirée ou choisie lui-même (faux). */
+  auto: boolean | null;
+  /** L'utilisateur a répondu pour cette ligne. */
+  checked: boolean;
 }
 
-export const emptyMember = (key: string): MemberForm => ({ key, personId: null, personName: "", given: "", surname: "", sex: "U", age: "", occupation: "", relation: "", record: null, hintId: null, doubt: "" });
+export const emptyMember = (key: string): MemberForm => ({ key, personId: null, personName: "", given: "", surname: "", sex: "U", age: "", occupation: "", relation: "", record: null, hintId: null, doubt: "", auto: null, checked: false });
 export const emptyHousehold = (): MemberForm[] => ["m1", "m2", "m3"].map(emptyMember);
 export const isMemberFilled = (m: MemberForm): boolean => Boolean(m.personId || [m.given, m.surname, m.age, m.occupation, m.relation].some((v) => v.trim()));
 export const isNamed = (m: MemberForm): boolean => Boolean(m.personId || m.given.trim() || m.surname.trim());

@@ -212,6 +212,11 @@ export const revisionRoutes =
           // Annuler une annulation rétablit la révision de départ : elle redevient annulable.
           const target = d.prepare("SELECT undoes FROM revisions WHERE id = ?").get(id) as Row | undefined;
           if (target?.undoes) d.prepare("UPDATE revisions SET undone_by = NULL WHERE id = ?").run(String(target.undoes));
+          // Un foyer proposé par l'IA, dont la saisie est annulée, attend à nouveau ; rétabli, il ne l'attend plus.
+          const answered = d.prepare("UPDATE proposals SET status = ?1, decided_at = CASE ?1 WHEN 'pending' THEN NULL ELSE ?4 END, decided_by = CASE ?1 WHEN 'pending' THEN NULL ELSE ?5 END WHERE operation = 'enter_census' AND status = ?2 AND json_extract(result, '$.revisionId') = ?3");
+          const now = new Date().toISOString();
+          answered.run("pending", "accepted", id, now, request.user!.username);
+          if (target?.undoes) answered.run("accepted", "pending", String(target.undoes), now, request.user!.username);
           return { ok: true, revisionId: String(undo.id) };
         },
         { kind: "undo", undoes: id },

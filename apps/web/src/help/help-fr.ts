@@ -221,7 +221,15 @@ Si une source est citée par deux événements du même type pour des personnes 
 - **Le foyer continue sur la page suivante** : cliquez sur **Ajouter la page suivante** au-dessus de l'image. Les images sont rangées ensemble, dans l'ordre. Quand l'IA annonce plusieurs pages, elles s'affichent d'elles-mêmes si Stemma84 les trouve ; sinon, il dit laquelle manque.
 - Sur la fiche, dépliez l'événement Recensement puis **Voir le foyer**.
 - Pour corriger un foyer enregistré, annulez sa saisie puis recommencez.
-- Un foyer lu par l'IA s'ouvre ici depuis **Propositions de l'IA** : comparez chaque ligne à l'image. Si vous l'avez déjà mise dans le dossier d'import, Stemma84 la reconnaît à son nom de fichier : **C'est ce fichier** l'affiche. Sinon, **Dossier d'import** montre tous ses fichiers. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,
+
+## Vérifier les foyers lus par l'IA
+1. Dans **Recensements**, cliquez sur **Commencer**. Les foyers s'enchaînent, famille par famille, de la plus ancienne année à la plus récente.
+2. Comparez la liste à l'image. Les lignes sûres sont déjà cochées ; le crayon en corrige une.
+3. Répondez aux questions en orange. Le petit arbre ne paraît que là. Au clavier, tapez le chiffre de la réponse.
+4. **Conforme à l'image, suivant** (Ctrl + Entrée) enregistre et ouvre le foyer suivant. **Plus tard** passe sans enregistrer. **Annuler** retire le dernier foyer enregistré et le rouvre.
+
+- Rien n'est créé ni relié sans votre clic. **Ce qui sera enregistré** en donne le détail.
+- **L'image manque ?** Si vous l'avez déjà mise dans le dossier d'import, Stemma84 la reconnaît à son nom de fichier : **C'est ce fichier** l'affiche. Sinon, **Dossier d'import** montre tous ses fichiers. Si l'image n'est pas dans l'arbre, **Voir la page aux archives** l'ouvre ; téléchargez-la et déposez-la ici, ou copiez-la puis **Coller**, pour la garder à côté. Quand le lien mène à l'image elle-même, **Télécharger l'image** suffit.`,
   "help.deed.title": "Les actes notariés et les successions",
   "help.deed.body": `Un contrat de mariage, un testament, un inventaire ou un partage dit souvent plus que l'état civil : qui hérite, de quelle part, et de quoi vivait la famille. Stemma84 garde ces informations **sur la source**, telles que l'acte les écrit.
 
@@ -362,7 +370,7 @@ Les fonds de carte viennent d'Internet : ces services voient la zone affichée, 
 - Cliquez sur un foyer pour voir ses membres, et ce qui a changé depuis le recensement précédent quand vous l'avez choisi. Un nom souligné ouvre la fiche.
 - **Foyers à saisir** : le recensement est rangé dans les sources, mais pas encore le foyer. **Saisir le foyer** ouvre la page à remplir à côté de l'image.
 - **Saisir un recensement** part d'une page vide : déposez ou collez l'image.
-- Les foyers lus par l'IA attendent votre vérification dans **Propositions de l'IA** ; un message le rappelle ici.`,
+- **Commencer** : les foyers lus par l'IA s'ouvrent l'un après l'autre pour que vous les vérifiiez. Seules les vraies questions ressortent, en orange.`,
   "help.searchLog.title": "Le journal des dépouillements",
   "help.searchLog.body": `Ce que vous avez déjà parcouru aux archives, avec ou sans résultat, pour ne pas relire deux fois le même registre.
 

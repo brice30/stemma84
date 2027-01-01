@@ -17,6 +17,8 @@ export interface PreviousOption {
   members: string[];
   shared?: string[];
   sameAddress?: boolean;
+  /** Combien y sont par leur fiche. */
+  sharedRecords?: number;
 }
 export const NO_PREVIOUS = "none";
 

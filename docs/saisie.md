@@ -504,6 +504,16 @@ Même page, mêmes règles que pour [un acte](#saisir-un-acte-à-côté-de-son-i
 
 Le menu **Recensements** réunit les foyers déjà dans l'arbre (recherche par nom, commune ou adresse, filtres par commune et par année, tri par commune, année ou nom du chef de foyer ; un clic déplie le foyer) et ceux qui restent à saisir : leur acte est rangé, pas encore leur foyer.
 
+### Vérifier les foyers lus par l'IA
+
+Dans le menu **Recensements**, **Commencer** ouvre le premier foyer à vérifier, puis les suivants s'enchaînent : commune par commune, une famille après l'autre, de la plus ancienne année à la plus récente. Une personne confirmée en 1901 est ainsi souvent reconnue seule en 1906.
+
+1. **Comparez la liste à l'image.** Les lignes sûres sont déjà cochées ✓, avec leur fiche. Stemma84 n'en coche une que si le nom, le sexe, l'âge et la parenté de l'arbre concordent, sans homonyme possible et sans doute signalé par l'IA. Le crayon permet de corriger une ligne.
+2. **Répondez aux questions en orange**, une à la fois : **C'est cette personne**, **Créer sa fiche**, **Garder le nom seul** ou **Chercher dans l'arbre**. Le bouton de création dit ce qu'il ajoute (« naissance vers 1908, enfant de Joseph et Rose »). Au clavier, tapez le chiffre de la réponse.
+3. **Conforme à l'image, suivant** (Ctrl + Entrée) enregistre le foyer et ouvre le suivant. **Plus tard** passe sans enregistrer. **Annuler**, en haut du foyer suivant, retire ce qui vient d'être enregistré et rouvre le foyer.
+
+Le petit arbre ne paraît que sous une question. L'arbre du foyer reste replié, et disparaît quand tout est en ordre. Rien n'est créé ni relié sans votre clic : **Ce qui sera enregistré** en donne le détail. Le reste (commune, source, foyer précédent, notes, refus) est replié en bas.
+
 ### Remplir le foyer
 
 Indiquez l'année (ou la date), la commune et l'adresse, puis **une ligne par personne**, dans l'ordre de la liste : nom, prénoms, âge ou année de naissance (« 35 ans » ou « 1866 »), métier et lien avec le chef. La première ligne est le chef de ménage.

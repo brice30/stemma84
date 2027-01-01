@@ -171,7 +171,7 @@ export function toHousehold(form: ActForm, context: EntryContext, read: PlaceRea
 export const toHouseholdQuestion = (form: ActForm, read: PlaceReader): Record<string, unknown> => ({
   date: form.date,
   place: place(read, form.place, form.placeDetail),
-  members: filledMembers(form.household).map((m, i) => ({ ...memberBody(m, i), hintId: m.hintId })),
+  members: filledMembers(form.household).map((m, i) => ({ ...memberBody(m, i), hintId: m.hintId, doubtful: m.doubt !== "" })),
 });
 
 /** La saisie à envoyer ; les lignes vides n'y sont pas. */
@@ -217,6 +217,9 @@ export interface Draft {
   /** L'acte de la source, ou un autre acte de la même page. */
   other: boolean;
   savedAt: string;
+  /** Recensement : liens et naissances déjà acceptés. */
+  links?: Record<string, boolean>;
+  births?: Record<string, boolean>;
 }
 const draftKey = (sourceId: string | undefined) => `stemma84.act${TREE_BASE}.${sourceId ?? "new"}`;
 

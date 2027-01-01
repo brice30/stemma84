@@ -168,6 +168,8 @@ export interface Candidate {
   members: string[];
   /** Membres qui sont aussi dans le foyer saisi. */
   shared: string[];
+  /** Combien y sont par leur fiche, et pas seulement par leur nom. */
+  sharedRecords: number;
   sameAddress: boolean;
 }
 
@@ -185,7 +187,7 @@ export function previousCandidates(
     .filter((c) => c.shared.length > 0 || c.sameAddress)
     .sort((a, b) => Number(b.shared.length > 0) - Number(a.shared.length > 0) || b.h.year - a.h.year || b.shared.length - a.shared.length)
     .slice(0, limit)
-    .map(({ h, shared, sameAddress }) => ({ key: h.key, date: h.date, year: h.year, place: h.place, placeDetail: h.placeDetail, members: h.members.map(memberName), shared: shared.map(memberName), sameAddress }));
+    .map(({ h, shared, sameAddress }) => ({ key: h.key, date: h.date, year: h.year, place: h.place, placeDetail: h.placeDetail, members: h.members.map(memberName), shared: shared.map(memberName), sharedRecords: shared.filter((m) => m.personId && now.members.some((x) => x.personId === m.personId)).length, sameAddress }));
 }
 
 /** Ce que l'arbre sait d'une arrivée ou d'un départ. */
