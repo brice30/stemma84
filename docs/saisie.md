@@ -211,7 +211,9 @@ Pour une nouvelle personne, le formulaire demande aussi la **date et le lieu de 
 
 Le type d'union se change directement dans la liste en tête de chaque union.
 
-L'icône ⛓ barrée à côté d'un parent, d'un conjoint, d'un enfant ou d'un frère **retire le lien** (après confirmation) ; la fiche de la personne n'est pas supprimée. Une union qui ne contient plus personne disparaît ; une union qui garde une seule personne est conservée si elle a encore des événements ou des notes (un mariage dont on a retiré le conjoint garde sa date et son lieu).
+L'icône ⛓ barrée à côté d'un parent, d'un conjoint, d'un enfant ou d'un frère **retire le lien** (après confirmation) ; la fiche de la personne n'est pas supprimée. Une union qui ne contient plus personne disparaît ; une union qui garde une seule personne est conservée si quelque chose y est encore rattaché : événement, note, source, recherche ou correction (un mariage dont on a retiré le conjoint garde sa date et son lieu).
+
+**Supprimer une union vide.** En mode Modifier, **Supprimer cette union** apparaît sous une union qui n'a qu'un conjoint, sans enfant ni rien de rattaché. Aucune personne n'est supprimée, et l'historique permet d'annuler. Supprimer une fiche en double retire aussi l'union qu'elle laisserait vide. Celles qui restaient d'avant sont dans **Outils → Contrôle des données**, onglet Liens de famille.
 
 ### Un enfant rattaché aux mauvais parents
 

@@ -6,6 +6,8 @@
  *         one {newPerson: {given, surname, sex}}. Creates the couple when
  *         needed. -> {personId, familyId}
  *   PATCH /api/families/:id            kind of union {kind}
+ *   DELETE /api/families/:id           deletes an empty union (persons/empty-unions.ts);
+ *         refused (union_not_empty) as soon as it holds anything.
  *   POST  /api/families/:id/unlink     takes a person out of the couple, as
  *         partner or as child {personId}; a couple left with nobody is deleted.
  *
@@ -25,6 +27,7 @@ import type { Preferences } from "@stemma84/core";
 import type { Store } from "../db/store.ts";
 import { deleteRow, exists, insertRow, updateRow } from "../tree/write.ts";
 import { fuseFamilies, sameCouple } from "../persons/merge.ts";
+import { isEmptyUnion, nothingAttached } from "../persons/empty-unions.ts";
 import { addVitalEvent } from "../persons/vital-events.ts";
 import { deleteEvent, edit, has, Invalid, names, text, type Body } from "./edit.ts";
 
@@ -221,15 +224,13 @@ export function unlink(db: DatabaseSync, familyId: string, personId: string): bo
   else return false;
 
   // A family left with nobody is deleted. One left with a single person is
-  // deleted too, unless it still holds events or notes (a marriage whose
-  // spouse was unlinked keeps its date and place).
+  // deleted too, unless something is still attached to it: events, notes, sources,
+  // research… (a marriage whose spouse was unlinked keeps its date and place).
   const after = family(db, familyId)!;
   const count = (sql: string) => Number(db.prepare(sql).get(familyId)?.n ?? 0);
   const people =
     [after.partner1_id, after.partner2_id].filter(Boolean).length + count("SELECT COUNT(*) AS n FROM family_children WHERE family_id = ? AND deleted_at IS NULL");
-  const content =
-    count("SELECT COUNT(*) AS n FROM events WHERE family_id = ? AND deleted_at IS NULL") + count("SELECT COUNT(*) AS n FROM notes WHERE family_id = ? AND deleted_at IS NULL");
-  if (people === 0 || (people === 1 && content === 0)) {
+  if (people === 0 || (people === 1 && nothingAttached(db, familyId))) {
     for (const e of db.prepare("SELECT id FROM events WHERE family_id = ? AND deleted_at IS NULL").all(familyId)) deleteEvent(db, String(e.id));
     for (const n of db.prepare("SELECT id FROM notes WHERE family_id = ? AND deleted_at IS NULL").all(familyId)) deleteRow(db, "notes", String(n.id));
     for (const c of db.prepare("SELECT id FROM family_children WHERE family_id = ? AND deleted_at IS NULL").all(familyId)) deleteRow(db, "family_children", String(c.id));
@@ -253,6 +254,14 @@ export const familyRoutes =
       edit(store, request, reply, (db, body) => {
         if (!KINDS.includes(body.kind as string)) throw new Invalid();
         return updateRow(db, "families", request.params.id, { kind: body.kind as string }) && { ok: true };
+      }),
+    );
+    app.delete<WithId>("/:id", async (request, reply) =>
+      edit(store, request, reply, (db) => {
+        const id = request.params.id;
+        if (!family(db, id)) return false;
+        if (!isEmptyUnion(db, id)) throw new Invalid("union_not_empty");
+        return deleteRow(db, "families", id) && { ok: true };
       }),
     );
     app.post<WithId>("/:id/merge", async (request, reply) =>

@@ -8,6 +8,14 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.63.1
+
+- **Unions** : le signe « × » devant le conjoint, qu'on prenait pour un bouton Supprimer, devient **∞**.
+- **Supprimer une union vide** : en mode Modifier, **Supprimer cette union** apparaît sous une union sans conjoint, sans enfant et sans rien de rattaché. L'historique permet d'annuler.
+- **Supprimer une fiche en double** retire aussi l'union qu'elle laissait vide chez l'autre conjoint. Une union qui contient encore quelque chose est gardée.
+- **Contrôle des données** signale les unions vides déjà présentes. Rien n'est supprimé sans votre accord.
+- **Retirer un conjoint** ne supprime plus l'union si une source, une recherche ou une correction y est rattachée.
+
 ## 0.63.0
 
 - **L'IA peut proposer une conclusion** sur un cas difficile, ou compléter celle qui existe : « Propose une conclusion : qui est le père de… ? ». Rien n'est enregistré sans votre accord, et aucun lien de l'arbre ne change. Voir [l'IA](ia-mcp.md#proposer-une-conclusion).

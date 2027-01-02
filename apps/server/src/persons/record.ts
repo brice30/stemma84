@@ -26,6 +26,7 @@ import {
 } from "@stemma84/core";
 
 import { pendingByPerson } from "./pending.ts";
+import { isEmptyUnion } from "./empty-unions.ts";
 import { mentionsOfPerson } from "./mentions.ts";
 import { deedsOfPerson } from "../deeds/deeds.ts";
 import { conclusionsOf, type Conclusion } from "./conclusions.ts";
@@ -152,7 +153,7 @@ export interface PersonRecord {
   /** Sources cited for the person as a whole, not for one event. */
   citations: RecordCitation[];
   parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[]; /** Place de la personne parmi les enfants du couple (0 : l'aîné). */ rank: number }[];
-  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: RecordNote[]; citations: RecordCitation[] }[];
+  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: RecordNote[]; citations: RecordCitation[]; /** Rien dedans : elle peut être supprimée. */ empty: boolean }[];
   notes: RecordNote[];
   /** Actes d'autres personnes où celle-ci est nommée (témoin, parrain, déclarant…). */
   mentions: ReturnType<typeof mentionsOfPerson>;
@@ -441,6 +442,7 @@ export function personRecord(db: DatabaseSync, id: string, criteria: Preferences
       children: childrenOf(String(f.id)),
       notes: notesOf("family_id", String(f.id)),
       citations: citationsFor("family_id", String(f.id), true),
+      empty: isEmptyUnion(db, String(f.id)),
     }))
     // Unions in time order, by their first dated event; undated ones last.
     .sort((a, b) => {

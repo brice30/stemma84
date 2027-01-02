@@ -85,7 +85,7 @@ Both notes show apart from the other notes, one field per line. A note already t
 2. Under **Unions**: **Add a spouse**, then **Add a child** under the union.
 3. Choose **New person** (created on the spot) or **Person from the tree** (searched by name).
    For a new child, the **date and place of birth** are typed in the same form; for a married spouse, those of the **marriage**. **Add and add another child** chains a family of siblings.
-4. The crossed-out ⛓ icon removes a link without deleting the person. For a child with the wrong parents, see below.
+4. The crossed-out ⛓ icon removes a link without deleting the person. For a child with the wrong parents, see below. **Delete this union** appears under an empty union: no spouse, no child, nothing attached.
 5. **Twins, triplets…**: Stemma84 recognises them when the dates of birth are complete and within one day. **Confirm** or **Dismiss** settles it; when a date is missing, **Multiple birth…** lets you tick the siblings born at the same time.
 
 ## A child has the wrong parents
@@ -621,7 +621,7 @@ The number of pending proposals is shown next to the menu. To connect Claude, se
 
 ## Tabs
 - **Duplicates**: the same person entered twice, duplicate couple or event. For two persons, **Merge** opens the merge: choose detail by detail what to keep, then confirm twice. For a couple entered twice, **Join** makes them one, with the children and events of both. For a record possibly entered twice, open both sources: a page often holds several records.
-- **Family links**: isolated people or branches, same-sex parents, impossible links.
+- **Family links**: isolated people or branches, same-sex parents, impossible links, empty unions (**Delete this union** removes them one by one).
 - **Inconsistent dates**: death before birth, parent too young, child born after the mother's death…
 - **Fields**: record without a name, unknown sex, unreadable date, empty event.
 - **Ignored**: the problems you judged normal.

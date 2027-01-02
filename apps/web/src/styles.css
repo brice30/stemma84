@@ -336,7 +336,7 @@ button.mini-box:hover { border-color: var(--accent); background: var(--accent-so
 .kin-list { list-style: none; margin: 0; padding: 0 0 0 10px; display: flex; flex-direction: column; gap: 2px; }
 .kin-arrow { color: var(--text-muted); margin-right: 6px; }
 .union-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 1rem; }
-.union-mark { color: var(--text-muted); font-weight: 600; }
+.union-mark { display: inline-flex; flex: none; align-self: center; color: var(--text-muted); }
 .union-kind { font-size: 0.8rem; color: var(--text-muted); }
 .union-body { padding-left: 18px; margin-top: 4px; }
 .union-body .event-line { font-size: 0.88rem; padding: 3px 8px; }
@@ -391,6 +391,8 @@ button.mini-box:hover { border-color: var(--accent); background: var(--accent-so
   border: 1px dashed var(--border); border-radius: var(--radius); background: none; color: var(--accent-text); cursor: pointer;
 }
 .add-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.add-button.delete-union { color: var(--danger); }
+.add-button.delete-union:hover { border-color: var(--danger); background: var(--danger-soft); }
 .edit-form {
   display: flex; flex-direction: column; gap: 12px; padding: 14px; margin: 6px 0;
   border: 1px solid var(--accent); border-radius: var(--radius-card); background: var(--surface);

@@ -8,7 +8,7 @@
  * Un problème peut être noté dans les Corrections, ou ignoré s'il est normal.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconFileText, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck, IconGitMerge } from "@tabler/icons-react";
+import { IconAlertOctagon, IconAlertTriangle, IconArrowBackUp, IconCheck, IconFileText, IconEye, IconEyeOff, IconInfoCircle, IconListCheck, IconRefresh, IconShieldCheck, IconGitMerge, IconTrash } from "@tabler/icons-react";
 import { api } from "../api.ts";
 import { errorText, hasText, t, type TextKey, yearText } from "../i18n.ts";
 import { eventLabel } from "../research/ResearchScreen.tsx";
@@ -158,7 +158,8 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenSource, onOpenCorrec
     const who = f.personIds.map(name).join(", ");
     try {
       await api("POST", "/api/corrections", {
-        ...(f.eventId ? { eventId: f.eventId } : f.familyId ? { familyId: f.familyId } : { personId: f.personIds[0] }),
+        // Une union vide : sur la personne, sinon la correction elle-même empêcherait de supprimer l'union.
+        ...(f.eventId ? { eventId: f.eventId } : f.familyId && f.code !== "empty_union" ? { familyId: f.familyId } : { personId: f.personIds[0] }),
         subject: who,
         problem: `${checkTitle(f)}. ${checkWhy(f)}`.trim(),
       });
@@ -175,6 +176,19 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenSource, onOpenCorrec
     try {
       await api("POST", `/api/families/${f.otherFamilyId}/merge`, { familyId: f.familyId });
       setMessage(t("checks.joined"));
+      load();
+    } catch (e) {
+      alert(errorText(e));
+    } finally {
+      settleTimer.current = window.setTimeout(() => setSettling(false), 700);
+    }
+  };
+  const removeUnion = async (f: Finding) => {
+    if (settling || !confirm(t("link.confirmDeleteUnion"))) return;
+    setSettling(true);
+    try {
+      await api("DELETE", `/api/families/${f.familyId}`);
+      setMessage(t("checks.unionDeleted"));
       load();
     } catch (e) {
       alert(errorText(e));
@@ -311,6 +325,11 @@ export function ChecksScreen({ canEdit, onOpenPerson, onOpenSource, onOpenCorrec
                   {f.code === "duplicate_couple" && f.familyId && f.otherFamilyId && (
                     <button className="secondary" onClick={() => void joinCouples(f)} disabled={settling} title={t("checks.joinHint")}>
                       <IconGitMerge size={15} /> {t("checks.join")}
+                    </button>
+                  )}
+                  {f.code === "empty_union" && f.familyId && (
+                    <button className="secondary" onClick={() => void removeUnion(f)} disabled={settling} title={t("link.deleteUnionHint")}>
+                      <IconTrash size={15} /> {t("link.deleteUnion")}
                     </button>
                   )}
                   <button className="secondary" onClick={() => void ignore(f)} disabled={settling} title={t("checks.ignoreHint")}>

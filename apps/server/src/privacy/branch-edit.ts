@@ -23,6 +23,7 @@ export const BRANCH_WRITES = new Set([
   "PUT /api/persons/:id/portrait",
   "DELETE /api/persons/:id/portrait",
   "PATCH /api/families/:id",
+  "DELETE /api/families/:id",
   "POST /api/families/:id/unlink",
   "POST /api/events",
   "PATCH /api/events/:id",

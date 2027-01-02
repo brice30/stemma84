@@ -6,6 +6,14 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.63.1
+
+- **Unions**: the "×" sign before the spouse, often taken for a Delete button, becomes **∞**.
+- **Deleting an empty union**: in Edit mode, **Delete this union** appears under a union with no spouse, no child and nothing attached. It can be undone from the history.
+- **Deleting a duplicate record** also removes the union it left empty for the other spouse. A union that still holds something is kept.
+- **Data check** reports the empty unions already there. Nothing is deleted without your agreement.
+- **Removing a spouse** no longer deletes the union if a source, a research or a correction is attached to it.
+
 ## 0.63.0
 
 - **The AI can propose a conclusion** on a hard case, or complete the existing one: "Propose a conclusion: who is the father of…?". Nothing is saved without your agreement, and no link in the tree changes. See [the AI](ai-mcp.md#proposing-a-conclusion).

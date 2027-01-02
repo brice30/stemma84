@@ -11,6 +11,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { checkFamily, checkPerson, parseGedcomDate, sourceTitleParts, type CheckedPerson, type ConsistencyThresholds } from "@stemma84/core";
 import { surnameVariants, type Variants } from "../persons/surnames.ts";
+import { emptyUnions } from "../persons/empty-unions.ts";
 import { multipleBirths } from "../persons/births.ts";
 import { citationSubjects } from "../sources/titles.ts";
 import { duplicateSources } from "../sources/duplicates.ts";
@@ -193,7 +194,9 @@ export function analyse(db: DatabaseSync, thresholds: ConsistencyThresholds, mai
   // --- Couples -------------------------------------------------------------
   const couples = new Map<string, string>();
   const parentFamilies = new Map<string, string[]>();
+  const empty = emptyUnions(db);
   for (const f of families) {
+    if (empty.has(f.id)) add({ code: "empty_union", category: "links", severity: "warning", personIds: f.partners, familyId: f.id, values: {} });
     if (f.partners.length === 2) {
       const pair = [...f.partners].sort().join("|");
       const other = couples.get(pair);

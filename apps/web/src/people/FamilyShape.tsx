@@ -4,12 +4,14 @@
  * fois, sous ses parents, à côté de ses frères et sœurs, avec son conjoint et leurs
  * enfants en dessous. Les cases sont fournies par l'appelant.
  */
+import { IconInfinity } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { t } from "../i18n.ts";
 
+/** Le signe d'une union, entre deux conjoints. Un simple décor : « × » passait pour un bouton Supprimer. */
 export const UnionMark = () => (
   <span className="union-mark" aria-hidden="true">
-    ×
+    <IconInfinity size={18} />
   </span>
 );
 

@@ -7,7 +7,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { t, type TextKey } from "../i18n.ts";
-import { FamilyShape } from "../people/FamilyShape.tsx";
+import { FamilyShape, UnionMark } from "../people/FamilyShape.tsx";
 import { householdTree, lifeText, recordKin, type BoxState, type CloseKin, type TreeBox } from "./householdTree.ts";
 import type { MemberForm } from "./household.ts";
 
@@ -73,11 +73,7 @@ export function HouseholdTree({ members, used, kin, year, closed = false }: { me
   };
   const couple = (list: TreeBox[]) =>
     list.flatMap((b, i) => [
-      i > 0 && (
-        <span key={`x${i}`} className="union-mark" aria-hidden="true">
-          ×
-        </span>
-      ),
+      i > 0 && <UnionMark key={`x${i}`} />,
       box(b),
     ]);
 
@@ -192,11 +188,7 @@ export function CandidateKin({ id, kin, inList, open = false }: { id: string; ki
   };
   const couple = (list: string[]) =>
     list.flatMap((p, i) => [
-      i > 0 && (
-        <span key={`x${i}`} className="union-mark" aria-hidden="true">
-          ×
-        </span>
-      ),
+      i > 0 && <UnionMark key={`x${i}`} />,
       box(p),
     ]);
   const siblings = [...new Set(family.parents.flatMap((f) => f.children))].filter((p) => p !== id);

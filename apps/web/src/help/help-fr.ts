@@ -90,7 +90,7 @@ Les deux notes s'affichent à part des autres notes, une rubrique par ligne. Une
 2. Dans **Unions** : **Ajouter un conjoint**, puis sous l'union **Ajouter un enfant**.
 3. Choisissez **Nouvelle personne** (on la crée) ou **Personne de l'arbre** (on la cherche par son nom).
    Pour un nouvel enfant, sa **date et son lieu de naissance** se saisissent dans le même formulaire ; pour un conjoint marié, ceux du **mariage**. **Ajouter et ajouter un autre enfant** enchaîne une fratrie.
-4. L'icône ⛓ barrée retire un lien sans supprimer la personne. Pour un enfant qui n'a pas les bons parents, voir ci-dessous.
+4. L'icône ⛓ barrée retire un lien sans supprimer la personne. Pour un enfant qui n'a pas les bons parents, voir ci-dessous. **Supprimer cette union** apparaît sous une union vide : ni conjoint, ni enfant, ni rien de rattaché.
 5. **Jumeaux, triplés…** : Stemma84 les reconnaît quand les dates de naissance sont complètes et à un jour près. **Confirmer** ou **Écarter** le dit pour de bon ; si une date manque, **Naissance multiple…** permet de cocher les frères et sœurs nés en même temps.
 
 ## Un enfant n'a pas les bons parents
@@ -635,7 +635,7 @@ Le nombre de propositions en attente s'affiche à côté du menu. Pour brancher 
 
 ## Les onglets
 - **Doublons** : même personne saisie deux fois, couple ou événement en double. Pour deux personnes, **Fusionner** ouvre la fusion : on choisit détail par détail ce qu'on garde, puis on confirme deux fois. Pour un couple saisi deux fois, **Réunir** n'en fait plus qu'un, avec les enfants et les événements des deux. Pour un acte peut-être en double, ouvrez les deux sources : une page porte souvent plusieurs actes.
-- **Liens de famille** : personnes ou branches isolées, parents de même sexe, liens impossibles.
+- **Liens de famille** : personnes ou branches isolées, parents de même sexe, liens impossibles, unions vides (**Supprimer cette union** les retire une par une).
 - **Dates incohérentes** : décès avant la naissance, parent trop jeune, enfant né après la mort de sa mère…
 - **Rubriques** : fiche sans nom, sexe inconnu, date illisible, événement vide.
 - **Ignorés** : les problèmes que vous avez jugés normaux.

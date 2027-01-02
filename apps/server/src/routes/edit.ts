@@ -5,7 +5,7 @@
  *   POST   /api/persons             new person {given, surname, sex}, with an empty birth -> {id}
  *   PATCH  /api/persons/:id         identity: names, sex, occupation, labels...
  *   DELETE /api/persons/:id         deletes the person, their events and notes,
- *                                   and their links to families
+ *                                   and their links to families; a union left empty goes too
  *   POST   /api/events              new event of a person or a couple -> {id}; a birth or a
  *                                   death fills the empty one the person already has
  *   PATCH  /api/events/:id          changes an event
@@ -42,6 +42,7 @@ import { branchMembers } from "../privacy/branch.ts";
 import { changesOutside, namesOutside } from "../privacy/branch-edit.ts";
 import { readPreferences } from "./preferences.ts";
 import { splitOccupationEvent } from "../persons/occupations.ts";
+import { isEmptyUnion } from "../persons/empty-unions.ts";
 import { addVitalEvent, emptyVitalEvent } from "../persons/vital-events.ts";
 import { beginRevision, deleteRow, endRevision, exists, insertRow, transaction, updateRow, type RevisionInfo, type Values } from "../tree/write.ts";
 import { lastChangeSeq, refreshSourceTitles, sourcesTouchedSince } from "../sources/titles.ts";
@@ -260,6 +261,8 @@ function deletePerson(db: DatabaseSync, id: string): boolean {
       deleteRow(db, "families", familyId);
     } else {
       updateRow(db, "families", familyId, f.partner1_id === id ? { partner1_id: null } : { partner2_id: null });
+      // The other spouse would keep a union holding nothing at all (a duplicate spouse just deleted).
+      if (isEmptyUnion(db, familyId)) deleteRow(db, "families", familyId);
     }
   }
   return deleteRow(db, "persons", id);

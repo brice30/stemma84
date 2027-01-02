@@ -209,7 +209,9 @@ For a new person, the form also asks for the **date and place of birth**, then *
 
 The type of union is changed directly in the list at the top of each union.
 
-The crossed-out ⛓ icon next to a parent, a spouse, a child or a sibling **removes the link** (after confirmation); the person's record is not deleted. A union with nobody left disappears; a union with a single person left is kept if it still has events or notes (a marriage whose spouse was removed keeps its date and place).
+The crossed-out ⛓ icon next to a parent, a spouse, a child or a sibling **removes the link** (after confirmation); the person's record is not deleted. A union with nobody left disappears; a union with a single person left is kept if something is still attached to it: event, note, source, research or correction (a marriage whose spouse was removed keeps its date and place).
+
+**Deleting an empty union.** In Edit mode, **Delete this union** appears under a union with a single spouse, no child and nothing attached. No person is deleted, and it can be undone from the history. Deleting a duplicate record also removes the union it would leave empty. Those left from before are in **Tools → Data check**, Family links tab.
 
 ### A child attached to the wrong parents
 

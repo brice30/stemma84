@@ -45,6 +45,7 @@ import { ageText, computedAge, dateForInput, dateText, errorText, hasText, t, ye
 import { Gauge, type GaugeState } from "./Gauge.tsx";
 import { PendingBadge, type Pending } from "./PendingBadge.tsx";
 import { FamilyMini } from "./FamilyMini.tsx";
+import { UnionMark } from "./FamilyShape.tsx";
 import { detachWarning, parentWarning, shownParents } from "./parents.ts";
 import { Portrait } from "./Portrait.tsx";
 import {
@@ -258,7 +259,7 @@ export interface PersonRecordData {
     sources: { id: string; title: string }[];
   }[];
   parents: { familyId: string; relation: string; father: PersonRef | null; mother: PersonRef | null; siblings: PersonRef[]; rank?: number }[];
-  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: Note[]; citations: Citation[] }[];
+  unions: { familyId: string; kind: string; partner: PersonRef | null; events: RecordEvent[]; children: PersonRef[]; notes: Note[]; citations: Citation[]; /** Rien dedans : elle peut être supprimée. */ empty: boolean }[];
   notes: Note[];
   pending: Pending;
   /** Média de la photo, ou null. */
@@ -678,6 +679,13 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
     api("PATCH", `/api/families/${familyId}`, { kind })
       .then(saved)
       .catch((e) => alert(errorText(e)));
+  /** Supprime une union vide, après confirmation ; le serveur revérifie qu'elle l'est. */
+  const removeUnion = (familyId: string) => {
+    if (!confirm(t("link.confirmDeleteUnion"))) return;
+    api("DELETE", `/api/families/${familyId}`)
+      .then(saved)
+      .catch((e) => alert(errorText(e)));
+  };
   const otherNames = record.names.slice(1);
   const initials = `${main.given.charAt(0)}${main.surname.charAt(0)}`.toUpperCase() || "?";
   const chips: string[] = [
@@ -1021,9 +1029,7 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
               {record.unions.map((u) => (
                 <div key={u.familyId} className="kin-family">
                   <div className="union-line">
-                    <span className="union-mark" aria-hidden="true">
-                      ×
-                    </span>
+                    <UnionMark />
                     {u.partner ? (
                       relative(u.partner, u.familyId)
                     ) : changing ? (
@@ -1063,6 +1069,13 @@ export function PersonRecord({ id, onOpen, canEdit, onChanged, onDeleted, onOpen
                     )}
                     {notesOf(u.notes, { familyId: u.familyId })}
                     {addButton(t("edit.addNote"), () => open({ kind: "note", id: "new", owner: { familyId: u.familyId } }, `note-new-${u.familyId}`), `note-new-${u.familyId}`)}
+                    {changing && !editing && u.empty && (
+                      <div>
+                        <button type="button" className="add-button small delete-union" title={t("link.deleteUnionHint")} onClick={() => removeUnion(u.familyId)}>
+                          <IconTrash size={14} /> {t("link.deleteUnion")}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
