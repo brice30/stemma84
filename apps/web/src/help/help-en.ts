@@ -116,7 +116,7 @@ In edit mode, **Merge…** merges another record (the same person entered twice)
 Everything else of person 2 moves to person 1: other events, notes, sources, media, research, unions and parents. Two unions with the same partner become one, with all the children. The name left out stays as another name, and the notes of an event set aside are added to those of the event kept. Two confirmations are asked before applying; the merge can then be undone from **Follow-up → Change history**. A person is not merged with their partner, parent or child.
 
 ## Conclusions (hard cases)
-In **Edit** mode, **Write a conclusion** records the question, the evidence for and against with their records, your conclusion and its degree: **certain**, **probable**, **possible** or **unresolved**. It changes no link. The family story takes it up and says what is only probable. An assistant connected to Stemma84 can read it, unless it is private, but cannot write it.`,
+In **Edit** mode, **Write a conclusion** records the question, the evidence for and against with their records, your conclusion and its degree: **certain**, **probable**, **possible** or **unresolved**. It changes no link. The family story takes it up and says what is only probable. An assistant connected to Stemma84 can read it, unless it is private, and propose one: nothing is saved without your agreement.`,
 
   "help.tree.title": "The tree",
   "help.tree.body": `The tree shows the family around the person in the centre. The view bar at the top changes how it is drawn; the choice is remembered.
@@ -856,6 +856,8 @@ Type **hello stemma84** to Claude, or open **Getting the most from the AI** at t
 Ask “Suggest research and corrections”. Claude starts from the leads Stemma84 spots, checks them in the records, then suggests:
 - **research**: a missing record, or a parent or child named in a record but missing from the tree;
 - **corrections**: a source without an image of the record, a missing link, a typing error.
+
+For a hard case, ask "Propose a conclusion: who is the father of …?". The proposal shows the question, the evidence for and against with its records, the conclusion and its degree. Each one is accepted separately, never in a selection.
 
 Your notes, research notes included, stay notes: Claude uses them as leads without turning them into anything else.
 

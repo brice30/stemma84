@@ -1099,6 +1099,12 @@ td.row-actions > * { margin: 2px 8px 2px 0; }
 .proposal-list { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 12px; }
 .proposal-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
 .proposal-reason { margin: 6px 0; white-space: pre-wrap; }
+.proposal-conclusion { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; }
+.proposal-conclusion.compared { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px 20px; }
+.proposal-conclusion article { min-width: 0; overflow-wrap: anywhere; }
+.proposal-conclusion h4 { margin: 0 0 4px; font-size: 0.85em; color: var(--text-muted); }
+.proposal-conclusion p { margin: 4px 0; }
+.proposal-conclusion ul { margin: 2px 0; padding-left: 20px; }
 .proposal-status { font-size: 0.8rem; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); white-space: nowrap; }
 .proposal-status.status-failed { background: var(--warn-soft); }
 .proposal-status.status-rejected { color: var(--text-muted); }

@@ -92,6 +92,20 @@ export const OPERATIONS = {
   update_event: { method: "PATCH", path: (id: string) => `/api/events/${id}`, target: true, fields: "date, time (heure de l'événement écrite dans l'acte, sur 24 heures : « 04:30 » ; \"\" la retire), placeName ou placeId, placeDepartment ou placeCountry, placeDetail, age, husbandAge, wifeAge, details, notes, label, researchState" },
   create_note: { method: "POST", path: () => "/api/notes", target: false, fields: "personId ou familyId, title, text" },
   update_note: { method: "PATCH", path: (id: string) => `/api/notes/${id}`, target: true, fields: "title, text" },
+  create_conclusion: {
+    method: "POST",
+    path: () => "/api/conclusions",
+    target: false,
+    fields:
+      "une conclusion sur un cas difficile (get_guide research d'abord) : personId, question (obligatoire : « Qui est le père de Jean DUPONT ? »), topic (father, mother ou other : ce sur quoi elle porte), evidence (obligatoire, 50 au plus : [{side (for = preuve pour, against = preuve contre), text (ce que montre la preuve, en une phrase), sourceId (l'acte, déjà dans l'arbre, quand il y en a un)}]), conclusion (le raisonnement et la réponse), certainty (obligatoire : certain, probable, possible, open = non tranché). Elle ne crée ni ne change aucun lien",
+  },
+  update_conclusion: {
+    method: "PATCH",
+    path: (id: string) => `/api/conclusions/${id}`,
+    target: true,
+    fields:
+      "question, topic, evidence, conclusion, certainty, comme create_conclusion ; seuls les champs donnés changent, mais evidence remplace toute la liste : redonnez les preuves à garder. targetId = la conclusion (conclusions[].id de get_person)",
+  },
   create_source: {
     method: "POST",
     path: () => "/api/sources",
@@ -292,6 +306,8 @@ export const OPERATION_FIELDS: Record<Operation, readonly string[]> = {
   update_event: EVENT_FIELDS,
   create_note: ["personId", "familyId", "title", "text", "isPrivate"],
   update_note: ["title", "text", "isPrivate"],
+  create_conclusion: ["personId", "question", "topic", "evidence", "conclusion", "certainty"],
+  update_conclusion: ["question", "topic", "evidence", "conclusion", "certainty"],
   create_source: SOURCE_FIELDS,
   update_source: SOURCE_FIELDS,
   cite_source: ["eventId", "personId", "familyId", "sourceId", "newSource", "quality", "evidence", "note"],
@@ -428,7 +444,7 @@ export function createStemmaMcpServer(api: ApiCaller, options: ServerOptions): M
     "get_person",
     {
       title: "Fiche d'une personne",
-      description: "Fiche complète : noms, sexe, métier, événements (dates, lieux, sources citées), parents, frères et sœurs, unions et enfants, notes, recherches en cours, conclusions écrites par l'utilisateur sur les cas difficiles (question, preuves pour et contre, degré : certain, probable, possible, open = non tranché ; respectez ce degré et ne présentez pas comme établi ce qui n'est que probable), et les actes d'autres personnes où elle est nommée (mentions : témoin, parrain, déclarant…).",
+      description: "Fiche complète : noms, sexe, métier, événements (dates, lieux, sources citées), parents, frères et sœurs, unions et enfants, notes, recherches en cours, conclusions de l'utilisateur sur les cas difficiles (question, preuves pour et contre, degré : certain, probable, possible, open = non tranché ; respectez ce degré et ne présentez pas comme établi ce qui n'est que probable), et les actes d'autres personnes où elle est nommée (mentions : témoin, parrain, déclarant…).",
       inputSchema: { id: z.string().describe("Identifiant de la personne (search_persons)") },
       annotations: readOnly,
     },

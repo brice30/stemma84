@@ -11,8 +11,18 @@ export interface Conclusion {
   evidence: { side: "for" | "against"; text: string; sourceId: string | null; sourceTitle: string | null }[];
 }
 
-export function conclusionsOf(db: DatabaseSync, personId: string): Conclusion[] {
+type Evidence = { side: "for" | "against"; text: string; sourceId: string | null };
+
+/** Chaque preuve avec le titre de son acte. Une source supprimée depuis : la preuve reste, sans son acte. */
+export function withTitles(db: DatabaseSync, evidence: Evidence[]): Conclusion["evidence"] {
   const title = db.prepare("SELECT title FROM sources WHERE id = ? AND deleted_at IS NULL");
+  return evidence.map((e) => {
+    const found = e.sourceId ? (title.get(e.sourceId) as { title: string } | undefined) : undefined;
+    return { side: e.side, text: e.text, sourceId: found ? e.sourceId : null, sourceTitle: found?.title ?? null };
+  });
+}
+
+export function conclusionsOf(db: DatabaseSync, personId: string): Conclusion[] {
   const rows = db.prepare("SELECT * FROM conclusions WHERE person_id = ? AND deleted_at IS NULL ORDER BY created_at, rowid").all(personId) as Record<string, unknown>[];
   return rows.map((r) => ({
     id: String(r.id),
@@ -21,10 +31,6 @@ export function conclusionsOf(db: DatabaseSync, personId: string): Conclusion[] 
     conclusion: r.conclusion === null ? null : String(r.conclusion),
     certainty: r.certainty as Conclusion["certainty"],
     isPrivate: Boolean(r.is_private),
-    evidence: (JSON.parse(String(r.evidence)) as { side: "for" | "against"; text: string; sourceId: string | null }[]).map((e) => {
-      // Une source supprimée depuis : la preuve reste, sans son acte.
-      const found = e.sourceId ? (title.get(e.sourceId) as { title: string } | undefined) : undefined;
-      return { side: e.side, text: e.text, sourceId: found ? e.sourceId : null, sourceTitle: found?.title ?? null };
-    }),
+    evidence: withTitles(db, JSON.parse(String(r.evidence)) as Evidence[]),
   }));
 }

@@ -20,7 +20,9 @@
  * Un foyer de recensement (enter_census) ne s'accepte pas ici : « Ouvrir et vérifier »
  * ouvre la page de saisie préremplie, et c'est son enregistrement qui l'accepte.
  * Supprimer un foyer recensé (delete_household) ouvre de même ce qui partirait, à confirmer.
- * Un lot laisse ces quatre sortes de propositions de côté.
+ * Une conclusion (create_conclusion, update_conclusion) se lit en entier sur la carte
+ * (ProposedConclusion) et s'accepte une par une : c'est un jugement à relire.
+ * Un lot laisse ces cinq sortes de propositions de côté.
  *
  * Des pastilles filtrent par genre (recensements, images…, proposalKinds.ts) ; « Tout
  * cocher » ne prend que ce qui est affiché.
@@ -40,6 +42,7 @@ import { useCallback, useEffect, useState } from "react";
 import { IconCheck, IconClock, IconEye, IconEyeOff, IconListCheck, IconPhoto, IconRobot, IconTrash, IconUser, IconX } from "@tabler/icons-react";
 import { ProposalPreview } from "./ProposalPreview.tsx";
 import { ProposalAct, proposedLink, type ProposalActInfo } from "./ProposalAct.tsx";
+import { ProposedConclusion, type ProposedConclusionInfo } from "./ProposedConclusion.tsx";
 import { DuplicateCompare } from "./DuplicateCompare.tsx";
 import { HouseholdRemoval } from "../acts/DeleteHousehold.tsx";
 import { existingSourceText, type ExistingSource } from "../sources/existing.ts";
@@ -68,6 +71,8 @@ interface Proposal {
   doubt: string | null;
   /** L'acte d'où vient la proposition, quand on le connaît. */
   act: ProposalActInfo | null;
+  /** La conclusion proposée, en entier, et celle qu'elle remplacerait ; null pour une autre opération. */
+  conclusion: ProposedConclusionInfo | null;
   /** Sources qui sont peut-être déjà l'acte que la proposition créerait. */
   existing: ExistingSource[];
   /** Propositions à décider avant celle-ci ; « rejected » : refusée, ce qu'elle devait créer n'existera pas. */
@@ -83,11 +88,13 @@ interface Proposal {
 function personOf(p: Proposal): string | null {
   const target = /^\/api\/persons\/([^/]+)/.exec(p.path)?.[1];
   if (target) return decodeURIComponent(target);
-  return typeof p.body.personId === "string" ? p.body.personId : null;
+  return typeof p.body.personId === "string" ? p.body.personId : (p.conclusion?.personId ?? null);
 }
 
 /** Suppressions qui se confirment à part, après avoir vu ce qui partirait. */
 const CONFIRMED = ["delete_source", "delete_household"];
+/** Jugements à relire un par un, jamais dans un lot. */
+const CONCLUSIONS = ["create_conclusion", "update_conclusion"];
 /** Le foyer visé par delete_household. */
 const householdOf = (p: Proposal) => decodeURIComponent(/^\/api\/census\/([^/]+)/.exec(p.path)?.[1] ?? "");
 
@@ -139,7 +146,7 @@ function ImportPreview({ file }: { file: string }) {
   );
 }
 
-export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided }: { canEdit: boolean; onOpenCensus: (proposalId: string, sourceId?: string, otherHousehold?: boolean) => void; onOpenPerson: (id: string) => void; onDecided?: () => void }) {
+export function ProposalsScreen({ canEdit, onOpenPerson, onOpenSource, onOpenCensus, onDecided }: { canEdit: boolean; onOpenSource: (id: string) => void; onOpenCensus: (proposalId: string, sourceId?: string, otherHousehold?: boolean) => void; onOpenPerson: (id: string) => void; onDecided?: () => void }) {
   const [list, setList] = useState<Proposal[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   const [purging, setPurging] = useState(false);
@@ -217,7 +224,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
   const decideSelected = async (action: "accept" | "reject") => {
     const picked = (list ?? []).filter((p) => selected.has(p.id) && (p.status === "pending" || p.status === "failed"));
     // Supprimer un acte, ou en créer un qui existe peut-être déjà, se décide un par un : ces propositions restent cochées et en attente.
-    const aside = action === "accept" ? picked.filter((p) => CONFIRMED.includes(p.operation) || p.operation === "enter_census" || p.existing.length > 0) : [];
+    const aside = action === "accept" ? picked.filter((p) => CONFIRMED.includes(p.operation) || CONCLUSIONS.includes(p.operation) || p.operation === "enter_census" || p.existing.length > 0) : [];
     const ids = picked.filter((p) => !aside.includes(p)).map((p) => p.id);
     setLeftAside(aside.length);
     clearProposalBatch();
@@ -275,6 +282,7 @@ export function ProposalsScreen({ canEdit, onOpenPerson, onOpenCensus, onDecided
             ))}
           </div>
         )}
+        {p.conclusion && <ProposedConclusion info={p.conclusion} onOpenSource={onOpenSource} />}
         <p className="proposal-reason">{p.reason}</p>
         <ProposalAct act={p.act} link={p.operation === "fetch_media" ? null : proposedLink(p.body)} doubt={p.doubt} open={p.status === "pending" || failed} />
         <p className="hint">

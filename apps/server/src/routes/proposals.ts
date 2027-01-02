@@ -32,7 +32,7 @@
  *
  * Une proposition est un appel de l'API mis en attente. Seules les opérations
  * de saisie courantes sont permises (OPERATIONS de @stemma84/mcp : créer ou
- * modifier une personne, un événement, une note, une source, une citation, une
+ * modifier une personne, un événement, une note, une conclusion, une source, une citation, une
  * recherche, une correction, un dépôt, un lieu, rattacher une image du dossier d'import ou
  * d'un site d'archives ; six suppressions seulement : une citation erronée, des recherches,
  * l'image d'un acte, le lien d'une personne nommée dans un acte, un acte vide en double,
@@ -60,6 +60,7 @@ import { duplicateRefusal, sourceSummary } from "../sources/duplicates.ts";
 import { checkReferences, openProposals, orderProposals, resolveReferences } from "./proposal-order.ts";
 import { describe, describeChanges } from "./proposal-preview.ts";
 import { proposedHousehold } from "./census.ts";
+import { conclusionCard, proposedConclusion } from "./conclusions.ts";
 import { hasDeed, readDeed } from "../deeds/deeds.ts";
 import { Invalid } from "./edit.ts";
 import { readPreferences } from "./preferences.ts";
@@ -74,6 +75,8 @@ const duplicateId = (path: string) => decodeURIComponent(/^\/api\/sources\/([^/]
 const householdId = (path: string) => decodeURIComponent(/^\/api\/census\/([^/]+)/.exec(path)?.[1] ?? "");
 /** Suppressions à confirmer à part, après avoir vu ce qui partirait : jamais d'un seul geste, ni dans un lot. */
 const CONFIRMED = new Set(["delete_source", "delete_household"]);
+/** Conclusions sur un cas difficile : montrées en entier sur la carte. */
+const CONCLUSIONS = new Set(["create_conclusion", "update_conclusion"]);
 /** Morceau de chemin : un identifiant (UUID, ou ce qu'un import a pu créer). */
 const ID = "[A-Za-z0-9_-]{1,100}";
 
@@ -151,7 +154,7 @@ function existingFor(db: DatabaseSync, operation: string, body: Record<string, u
   return (operation === "attach_media" || operation === "fetch_media") && !body.sourceId ? possibleSources(db, body, find) : [];
 }
 
-function row(r: Record<string, unknown>, db?: DatabaseSync, find?: ReturnType<typeof existingSourceFinder>) {
+function row(r: Record<string, unknown>, db?: DatabaseSync, find?: ReturnType<typeof existingSourceFinder>, forAi = false) {
   const body = JSON.parse(String(r.body)) as Record<string, unknown>;
   return {
     id: String(r.id),
@@ -164,6 +167,8 @@ function row(r: Record<string, unknown>, db?: DatabaseSync, find?: ReturnType<ty
     reason: String(r.reason),
     doubt: (r.doubt as string | null) || null,
     act: db ? actOf(db, r, body) : null,
+    // Une fois décidée, la comparaison avec « avant » n'a plus de sens : seul le détail des champs reste.
+    conclusion: db && CONCLUSIONS.has(String(r.operation)) && (r.status === "pending" || r.status === "failed") ? conclusionCard(db, String(r.operation), String(r.path), body, forAi) : null,
     existing: db && (r.status === "pending" || r.status === "failed") ? existingFor(db, String(r.operation), body, find) : [],
     status: String(r.status),
     createdAt: String(r.created_at),
@@ -226,6 +231,15 @@ export const proposalRoutes =
       if (operation === "enter_census") {
         try {
           proposedHousehold(tree, body as Record<string, unknown>, readPreferences(store));
+        } catch (error) {
+          if (error instanceof Invalid) return reply.code(400).send({ error: error.code });
+          throw error;
+        }
+      }
+      // Une conclusion : des preuves, un degré, des actes de l'arbre ; jamais une conclusion privée.
+      if (CONCLUSIONS.has(operation)) {
+        try {
+          proposedConclusion(tree, operation, path, body as Record<string, unknown>);
         } catch (error) {
           if (error instanceof Invalid) return reply.code(400).send({ error: error.code });
           throw error;
@@ -313,7 +327,7 @@ export const proposalRoutes =
       // Les décidées n'ont pas de rang : elles restent après, dans leur ordre (tri stable).
       const place = (r: Record<string, unknown>) => rank.get(String(r.id)) ?? rank.size;
       rows.sort((a, b) => place(a) - place(b));
-      return rows.map((r) => ({ ...row(r, tree, finder), waitsFor: waitsFor.get(String(r.id)) ?? [], author: r.user_id && r.user_id !== request.user!.id ? ((r.author as string | null) ?? null) : null }));
+      return rows.map((r) => ({ ...row(r, tree, finder, request.tokenScope !== undefined), waitsFor: waitsFor.get(String(r.id)) ?? [], author: r.user_id && r.user_id !== request.user!.id ? ((r.author as string | null) ?? null) : null }));
     });
 
     app.post<{ Params: { id: string } }>("/:id/accept", async (request, reply) => {

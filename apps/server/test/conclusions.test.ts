@@ -119,6 +119,44 @@ describe("conclusions", () => {
     expect(told.body).not.toContain("faute d'autre candidat");
   });
 
+  it("se propose par l'IA : relue à l'arrivée, montrée en entier, puis acceptée", async () => {
+    const { jean, act, id } = await disputed();
+    const token = (await post("/api/tokens", { name: "Essai", scope: "propose" })).token as string;
+    const ai = (method: "GET" | "POST", url: string, payload?: object) => t.app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, payload });
+    const propose = async (body: object, target?: string) => {
+      const r = await ai("POST", "/api/proposals", { operation: target ? "update_conclusion" : "create_conclusion", method: target ? "PATCH" : "POST", path: target ? `/api/conclusions/${target}` : "/api/conclusions", body, summary: "Essai", reason: "Essai" });
+      return r.json() as { id?: string; error?: string };
+    };
+    const full = { personId: jean, question: "Qui est la mère de Jean ?", topic: "mother", certainty: "possible", conclusion: "Marie.", evidence: [{ side: "for", text: "Citée", sourceId: act }, { side: "against", text: "Âge" }] };
+    expect((await propose({ ...full, evidence: [] })).error).toBe("evidence_required");
+    expect((await propose({ ...full, certainty: undefined })).error).toBe("certainty_required");
+    expect((await propose({ ...full, question: " " })).error).toBe("question_required");
+    expect((await propose({ ...full, evidence: [{ side: "for", text: "x", sourceId: "inconnu" }] })).error).toBe("source_not_found");
+    expect((await propose({ ...full, isPrivate: true })).error).toBe("unknown_fields");
+    expect((await propose({ certainty: "certain" }, "inconnue")).error).toBe("conclusion_not_found");
+    expect((await ai("POST", "/api/proposals", { operation: "delete_conclusion", method: "DELETE", path: `/api/conclusions/${id}`, body: {}, summary: "x", reason: "x" })).statusCode).toBe(400);
+
+    const created = (await propose(full)).id!;
+    const updated = (await propose({ certainty: "certain" }, id)).id!;
+    const cards = async () => new Map(((await b.request("GET", "/api/proposals")).json as { id: string; conclusion: any }[]).map((p) => [p.id, p.conclusion]));
+    let shown = await cards();
+    expect(shown.get(created)).toMatchObject({ personId: jean, current: null, proposed: { question: full.question, certainty: "possible", evidence: [{ side: "for", sourceId: act, sourceTitle: expect.any(String) }, { side: "against", sourceId: null }] } });
+    expect(shown.get(updated)).toMatchObject({ personId: jean, current: { certainty: "probable" }, proposed: { question: "Qui est le père de Jean ?", certainty: "certain" } });
+    expect((await record(jean)).conclusions).toHaveLength(1);
+
+    // Devenue privée : l'IA ne la lit plus, ni ne peut la viser ; la personne la voit toujours.
+    await b.request("PATCH", `/api/conclusions/${id}`, { isPrivate: true });
+    expect((await ai("GET", "/api/proposals")).body).not.toContain("faute d'autre candidat");
+    expect((await propose({ certainty: "open" }, id)).error).toBe("conclusion_not_found");
+    shown = await cards();
+    expect(shown.get(updated).current.isPrivate).toBe(true);
+
+    for (const p of [created, updated]) expect((await b.request("POST", `/api/proposals/${p}/accept`, {})).status).toBe(200);
+    const after = (await record(jean)).conclusions;
+    expect(after.map((c: { certainty: string; isPrivate: boolean }) => [c.certainty, c.isPrivate])).toEqual([["certain", true], ["possible", false]]);
+    expect((await record(jean)).parents).toHaveLength(1);
+  });
+
   it("garde l'acte qui sert de preuve hors du ménage", async () => {
     const { jean } = await disputed();
     const extra = (await post("/api/citations", { personId: jean, newSource: { title: "Table fictive" } }));

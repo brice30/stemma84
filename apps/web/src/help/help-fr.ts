@@ -121,7 +121,7 @@ En mode Modifier, **Fusionner…** réunit une autre fiche (la même personne sa
 Tout le reste de la personne 2 passe à la personne 1 : autres événements, notes, sources, médias, recherches, unions et parents. Deux unions avec le même conjoint n'en font plus qu'une, avec tous les enfants. Le nom écarté reste comme autre nom, et les notes d'un événement écarté sont ajoutées à celles de l'événement gardé. Deux confirmations sont demandées avant d'appliquer ; la fusion s'annule ensuite depuis **Suivi → Historique des modifications**. On ne fusionne pas une personne avec son conjoint, son parent ou son enfant.
 
 ## Conclusions (cas difficiles)
-En mode **Modifier**, **Écrire une conclusion** note la question, les preuves pour et contre avec leurs actes, votre conclusion et son degré : **certain**, **probable**, **possible** ou **non tranché**. Elle ne change aucun lien. Le récit de famille la reprend et dit ce qui n'est que probable. Un assistant branché sur Stemma84 peut la lire, sauf si elle est privée, mais pas l'écrire.`,
+En mode **Modifier**, **Écrire une conclusion** note la question, les preuves pour et contre avec leurs actes, votre conclusion et son degré : **certain**, **probable**, **possible** ou **non tranché**. Elle ne change aucun lien. Le récit de famille la reprend et dit ce qui n'est que probable. Un assistant branché sur Stemma84 peut la lire, sauf si elle est privée, et en proposer : rien n'est enregistré sans votre accord.`,
 
   // ---------------------------------------------------------------------------
   "help.tree.title": "L'arbre",
@@ -876,6 +876,8 @@ Puis :
 Demandez « Propose-moi des recherches et des corrections ». Claude part des pistes que Stemma84 repère, les vérifie dans les actes, puis propose :
 - des **recherches** : un acte manquant, ou un parent ou un enfant nommé dans un acte mais absent de l'arbre ;
 - des **corrections** : une source sans image de l'acte, un lien manquant, une faute de saisie.
+
+Pour un cas difficile, demandez « Propose une conclusion : qui est le père de … ? ». La proposition montre la question, les preuves pour et contre avec leurs actes, la conclusion et son degré. Chacune s'accepte à part, jamais dans une sélection.
 
 Vos notes, notes de recherche comprises, restent des notes : Claude s'en sert comme pistes sans les transformer.
 

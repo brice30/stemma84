@@ -600,6 +600,7 @@ Sur la fiche, en mode **Modifier**, le bloc **Conclusions** sert aux filiations 
 ![Une conclusion sur la fiche](images/fr/conclusion.webp)
 
 - Une conclusion **ne change aucun lien** : on les modifie comme d'habitude.
+- L'IA peut en **proposer** une, que vous acceptez ou refusez. Voir [l'IA](ia-mcp.md#proposer-une-conclusion).
 - Dans le **récit de famille**, un père ou une mère dont la filiation est discutée est suivi de « filiation probable », « seulement possible » ou « non établie ». La discussion est racontée avec ses actes ; un cas non tranché va avec les questions ouvertes quand elles sont demandées.
 - Une conclusion **privée**, ou d'une personne vivante, est masquée comme le reste. Un acte utilisé comme preuve n'est pas proposé au ménage.
 - En **GEDCOM**, elle devient une note de la personne ; au réimport, elle reste une note.

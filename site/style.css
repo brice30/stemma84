@@ -50,6 +50,22 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
 .button.quiet:hover { border-color: var(--link); }
 .shot { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
 .shot img { width: 100%; }
+.shot { cursor: zoom-in; }
+
+/* Capture agrandie, par-dessus la page (images.js). */
+html:has(#viewer[open]) { overflow: hidden; }
+html:has(#viewer[open]) body { padding-right: var(--scrollbar, 0); }
+#viewer { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(10 16 20 / 92%); }
+#viewer[open] { display: flex; flex-direction: column; }
+#viewer::backdrop { background: transparent; }
+#viewer .tools { display: flex; justify-content: flex-end; gap: 12px; padding: 12px 16px; }
+#viewer button { min-height: 48px; padding: 8px 20px; border: 2px solid #ffffff; border-radius: 8px; background: #1f2933; color: #ffffff; font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+#viewer button:hover { background: #0f766e; }
+#viewer button:focus-visible { outline: 3px solid #5fd0c2; outline-offset: 2px; }
+#viewer .area { flex: 1; min-height: 0; display: flex; overflow: auto; padding: 0 16px 16px; }
+#viewer img { margin: auto; max-height: 100%; cursor: zoom-in; }
+#viewer.large img { flex: none; max-width: none; max-height: none; cursor: zoom-out; }
+
 .note { margin-top: 18px; font-size: 0.93rem; color: var(--muted); max-width: 75ch; }
 
 .part { padding-top: clamp(80px, 12vw, 144px); }

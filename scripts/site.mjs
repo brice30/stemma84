@@ -2,8 +2,8 @@
  * Fabrique le site de présentation (GitHub Pages) : node scripts/site.mjs <dossier>
  *
  * Une page en français, une en anglais (en/), à partir des textes ci-dessous, de
- * site/style.css et des captures de docs/images. Aucun script, aucune police ni
- * image venue d'ailleurs : la page ne suit personne. Une capture absente arrête tout.
+ * site/ (style, agrandissement des images) et des captures de docs/images. Aucun
+ * script, aucune police ni image venue d'ailleurs : la page ne suit personne. Une capture absente arrête tout.
  * Mis en ligne par .github/workflows/site.yml.
  */
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -24,6 +24,7 @@ const TEXTS = {
     download: "Télécharger pour Windows",
     server: "Installer sur un NAS ou un serveur",
     heroAlt: "L'arbre d'une famille fictive dans Stemma84",
+    viewer: { enlarge: "Agrandir", reduce: "Réduire", close: "Fermer" },
     fiction: "Toutes les images montrent une famille inventée.",
     sections: [
       {
@@ -93,6 +94,7 @@ const TEXTS = {
     download: "Download for Windows",
     server: "Install on a NAS or a server",
     heroAlt: "The tree of a fictional family in Stemma84",
+    viewer: { enlarge: "Enlarge", reduce: "Reduce", close: "Close" },
     fiction: "Every image shows an invented family, whose data are in French.",
     sections: [
       {
@@ -182,6 +184,7 @@ function page(lang) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}images/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}style.css">
+<script type="module" src="${up}images.js"></script>
 </head>
 <body>
 <header class="bar">
@@ -220,6 +223,10 @@ ${s.more.length ? `<div class="pair">${s.more.map(([name, title, text]) => `<div
 <nav>${t.footer.map(([a, b]) => `<a href="${b}">${html(a)}</a>`).join("")}</nav>
 <p>${html(t.made)}</p>
 </footer>
+<dialog id="viewer">
+<div class="tools"><button type="button" class="size" data-enlarge="${html(t.viewer.enlarge)}" data-reduce="${html(t.viewer.reduce)}">${html(t.viewer.enlarge)}</button><button type="button" class="close"><span aria-hidden="true">✕</span> ${html(t.viewer.close)}</button></div>
+<div class="area"><img alt=""></div>
+</dialog>
 </body>
 </html>
 `;
@@ -240,5 +247,5 @@ for (const file of ["logo.svg", "partage.png", ...used]) {
   mkdirSync(path.dirname(path.join(out, "images", file)), { recursive: true });
   copyFileSync(path.join(ROOT, "docs/images", file), path.join(out, "images", file));
 }
-copyFileSync(path.join(ROOT, "site/style.css"), path.join(out, "style.css"));
+for (const file of ["style.css", "images.js"]) copyFileSync(path.join(ROOT, "site", file), path.join(out, file));
 console.log(`Site dans ${out} : 2 pages, ${used.size} captures`);

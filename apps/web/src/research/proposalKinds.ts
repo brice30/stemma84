@@ -5,7 +5,7 @@
  * retraits (REMOVALS) suivent toujours leur opération, même pour un recensement :
  * ils ne se mêlent pas aux foyers à vérifier.
  */
-export const PROPOSAL_KINDS = ["census", "persons", "events", "images", "sources", "research", "notes", "places", "other"] as const;
+export const PROPOSAL_KINDS = ["census", "persons", "events", "images", "sources", "research", "conclusions", "notes", "places", "other"] as const;
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
 
 const KIND_OF: Record<string, ProposalKind> = {
@@ -39,16 +39,20 @@ const KIND_OF: Record<string, ProposalKind> = {
   create_search_log: "research",
   update_search_log: "research",
   create_correction: "research",
+  create_conclusion: "conclusions",
+  update_conclusion: "conclusions",
   create_note: "notes",
   update_note: "notes",
   create_place: "places",
   update_place: "places",
 };
 
+/** Une conclusion reste une conclusion, même tirée d'un recensement. */
+const CONCLUSIONS = new Set(["create_conclusion", "update_conclusion"]);
 const REMOVALS = new Set(["delete_citation", "remove_image", "delete_source", "delete_household"]);
 
 export function proposalKind(p: { operation: string; body: Record<string, unknown>; act: { kind?: string } | null }): ProposalKind {
-  if (!REMOVALS.has(p.operation) && (p.act?.kind === "census" || p.body.type === "CENS" || (p.operation === "create_source" && p.body.kind === "census"))) return "census";
+  if (!REMOVALS.has(p.operation) && !CONCLUSIONS.has(p.operation) && (p.act?.kind === "census" || p.body.type === "CENS" || (p.operation === "create_source" && p.body.kind === "census"))) return "census";
   return KIND_OF[p.operation] ?? "other";
 }
 

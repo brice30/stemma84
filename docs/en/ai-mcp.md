@@ -157,7 +157,7 @@ A notice often appears a few days after the event: without another date, Claude 
 
 ### Research and corrections proposed by Claude
 
-- **Conclusions and associates**: Claude reads your conclusions with the person's record and keeps to their degree of certainty; private conclusions are hidden from it. `get_entourage` gives it the recurring witnesses and neighbours, as leads, never as proof of kinship. It can neither write nor propose a conclusion.
+- **Conclusions and associates**: Claude reads your conclusions with the person's record and keeps to their degree of certainty; private conclusions are hidden from it. `get_entourage` gives it the recurring witnesses and neighbours, as leads, never as proof of kinship. It can propose a conclusion, see [below](#proposing-a-conclusion).
 - **Searching the records**: ask "which records mention a miller?": `list_sources` with `text` searches transcriptions and notes and returns short extracts, without opening each record. Confirmed surname variants count too.
 - **The archive log**: Claude reads it (`list_search_log`) so as not to send you back to a register already gone through. Tell it "I went through the Saint-Fictif marriages from 1793 to 1802, nothing found": it proposes the entry (`create_search_log`) or completes an existing one (`update_search_log`), which you accept like the rest.
 - **The log of its own searches**: Claude logs every search it makes (`log_ai_search`) and reads this log (`list_ai_searches`) before starting another. It does not repeat one, unless the tree has learned something new since about the person or close relatives; it then says what has changed. The log is written without your approval, because it is outside the tree: you see it in **Follow-up → Archive log → By the AI**, where you can remove a line. It needs a "read and propose" token. The log is not copied to the Windows app connected to a server.
@@ -269,7 +269,7 @@ The instructions Stemma84 gives Claude are short; the details (images, research,
 
 The owner and the editors can accept or reject. An editor limited to a branch sees and decides only the proposals of their own AI. That AI cannot use the import folder or download an image, create a person or a source alone (without linking it to the branch), enter a census or a notarial deed, write in the archive log, or change a place or a repository.
 
-Only everyday entry operations are possible: create or change a person, an event, a note, a source, a place, a repository, research or an archive log entry; create a correction; cite a source; add a parent, a spouse or a child; link a person named in a record; enter a census or a notarial deed; file the images of records.
+Only everyday entry operations are possible: create or change a person, an event, a note, a conclusion, a source, a place, a repository, research or an archive log entry; create a correction; cite a source; add a parent, a spouse or a child; link a person named in a record; enter a census or a notarial deed; file the images of records.
 
 Proposals delete almost nothing. Only six deletions are possible:
 
@@ -279,6 +279,16 @@ Proposals delete almost nothing. Only six deletions are possible:
 - **research** (`delete_research`): a single item (`targetId`) or a list (`ids`, 500 at most) in one proposal; the event, the source and the citations stay, and the deletion can be undone from the history. Claude is instructed not to propose those marked "Not found", unless you ask;
 - a **census household entered twice** (`delete_household`), see below;
 - an **empty duplicate record** (`delete_source`), see below.
+
+### Proposing a conclusion
+
+For uncertain parentage or records that contradict each other, ask for example "Propose a conclusion: who is the father of Jean DUPONT?". Claude rereads the person's record and the source records, then proposes a conclusion (`create_conclusion`) or completes the existing one (`update_conclusion`).
+
+- **The card shows it in full**: the question, the degree of certainty, the evidence for and against with its records, the text. Clicking a record opens it. For a change, today's conclusion is beside the proposed one.
+- **Each is decided separately**: **Accept selection** leaves conclusions aside.
+- Claude must give at least one piece of evidence and a degree, and is instructed to quote what contradicts its answer too. It never deduces kinship from the surname alone.
+- A conclusion **changes no link** in the tree. Claude can neither delete one, nor read or change a private conclusion.
+- Once accepted, it is not private: the family story takes it up, and those who see the person's record read it. You can correct it or make it private from the record.
 
 ### Deleting a duplicate record
 

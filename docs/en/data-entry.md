@@ -600,6 +600,7 @@ On the record, in **Edit** mode, the **Conclusions** block is for uncertain pare
 ![A conclusion on the record](../images/en/conclusion.webp)
 
 - A conclusion **changes no link**: links are edited as usual.
+- The AI can **propose** one, which you accept or reject. See [the AI](ai-mcp.md#proposing-a-conclusion).
 - In the **family story**, a father or mother whose parentage is discussed is followed by "probable parentage", "only possible" or "not established". The discussion is told with its records; an unresolved case goes with the open questions when they are requested.
 - A **private** conclusion, or one about a living person, is hidden like the rest. A record used as evidence is not offered for clean-up.
 - In **GEDCOM**, it becomes a note on the person; on re-import it stays a note.

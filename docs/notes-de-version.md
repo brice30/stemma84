@@ -8,6 +8,13 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.63.0
+
+- **L'IA peut proposer une conclusion** sur un cas difficile, ou compléter celle qui existe : « Propose une conclusion : qui est le père de… ? ». Rien n'est enregistré sans votre accord, et aucun lien de l'arbre ne change. Voir [l'IA](ia-mcp.md#proposer-une-conclusion).
+- **À lire avant d'accepter** : la proposition montre la question, le degré de certitude, les preuves pour et contre avec leurs actes, et le texte. Pour une modification, l'ancienne version est à côté.
+- Les conclusions s'acceptent une par une, jamais dans une sélection. Les conclusions privées restent cachées à l'IA.
+- **Site de présentation** : les images cliquées s'ouvrent en grand par-dessus la page, avec **Agrandir** et **Fermer**. Plus besoin de revenir en arrière.
+
 ## 0.62.1
 
 - **Modifier un foyer** : on peut de nouveau relier à une fiche existante un nom gardé sans fiche. Le crayon propose **Choisir une fiche**, qui ouvre la recherche dans l'arbre. Le bouton ne faisait rien quand le lien avec le chef était vide, ou pour un domestique.

@@ -24,6 +24,13 @@ export const RULES = {
   · laissez-la ouverte si une proposition liée est en attente (list_proposals, status pending), s'il reste une partie à faire ou s'il y a un doute, et dites-le à l'utilisateur ;
   · la note dit ce que vous avez vérifié, avec la cote ou la fiche. Clore ne corrige rien : un changement dans l'arbre passe par propose_change ;
   · close par erreur : reopen_corrections, avec la raison. Si l'outil manque (jeton en lecture seule), dites-le une fois à l'utilisateur.
+- Écrire une conclusion sur un cas difficile (create_conclusion ; update_conclusion pour en compléter une) :
+  · seulement pour une question qui se discute (filiation incertaine, actes qui se contredisent, homonymes) ; un fait établi par un acte n'en demande pas ;
+  · d'abord get_person (conclusions) et list_proposals : si la question y est déjà, complétez-la avec update_conclusion, sans affaiblir ni retirer ce que l'utilisateur a écrit sans le dire dans la raison. Les conclusions privées vous sont cachées : si l'utilisateur en évoque une que vous ne voyez pas, dites-le ;
+  · appuyez chaque preuve sur un acte lu (get_source) et donnez son sourceId ; cherchez aussi ce qui contredit votre réponse et mettez-le en preuve contre ;
+  · un nom de famille commun, un témoin qui revient ou un voisin sont des indices, jamais une preuve de parenté à eux seuls ;
+  · certain : un acte le dit et rien ne le contredit ; probable : plusieurs indices indépendants concordent ; possible : un indice, rien de plus ; open : les preuves ne suffisent pas ou s'opposent. Dans le doute, le degré le plus bas ;
+  · la conclusion dit le raisonnement en quelques phrases, et l'acte qui permettrait de trancher. Elle ne change aucun lien : un lien à corriger se propose à part.
 - Votre journal de recherches, pour ne pas refaire les mêmes :
   · avant : list_ai_searches avec personId (get_person en donne déjà un aperçu, aiSearches). Même acte, même endroit, mêmes mots et news.total à 0 : ne recommencez pas ; dites à l'utilisateur quand vous l'aviez fait et ce que cela avait donné ;
   · du nouveau (news) : recommencez seulement si cela change la recherche (une date resserrée, une autre commune, une orthographe, un conjoint ou un parent connu), en commençant par ce qui a changé, et dites pourquoi dans whyAgain ;

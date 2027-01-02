@@ -24,6 +24,42 @@ export interface Conclusion {
   evidence: { side: (typeof SIDES)[number]; text: string; sourceId: string | null; sourceTitle: string | null }[];
 }
 
+/** Les preuves pour, les preuves contre, puis la conclusion ; sert aussi aux Propositions de l'IA. */
+export function ConclusionBody({ c, onOpenSource }: { c: Pick<Conclusion, "evidence" | "conclusion">; onOpenSource?: (id: string) => void }) {
+  return (
+    <>
+      {SIDES.map((side) => {
+        const items = c.evidence.filter((e) => e.side === side);
+        return items.length === 0 ? null : (
+          <div key={side}>
+            <p className="hint">{t(`conclusion.side.${side}` as "conclusion.side.for")}</p>
+            <ul>
+              {items.map((e, i) => (
+                <li key={i}>
+                  {e.text}
+                  {e.sourceId && (
+                    <>
+                      {e.text && " — "}
+                      {onOpenSource ? (
+                        <button type="button" className="link" onClick={() => onOpenSource(e.sourceId!)}>
+                          {e.sourceTitle}
+                        </button>
+                      ) : (
+                        e.sourceTitle
+                      )}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      {c.conclusion && <NoteText text={c.conclusion} />}
+    </>
+  );
+}
+
 export function Conclusions({ personId, list, canEdit, onChanged, onOpenSource }: { personId: string; list: Conclusion[]; canEdit: boolean; onChanged: () => void; onOpenSource?: (id: string) => void }) {
   const [editing, setEditing] = useState<Conclusion | "new" | null>(null);
   const [error, setError] = useState("");
@@ -63,34 +99,7 @@ export function Conclusions({ personId, list, canEdit, onChanged, onOpenSource }
               </span>
             )}
           </p>
-          {SIDES.map((side) => {
-            const items = c.evidence.filter((e) => e.side === side);
-            return items.length === 0 ? null : (
-              <div key={side}>
-                <p className="hint">{t(`conclusion.side.${side}` as "conclusion.side.for")}</p>
-                <ul>
-                  {items.map((e, i) => (
-                    <li key={i}>
-                      {e.text}
-                      {e.sourceId && (
-                        <>
-                          {e.text && " — "}
-                          {onOpenSource ? (
-                            <button type="button" className="link" onClick={() => onOpenSource(e.sourceId!)}>
-                              {e.sourceTitle}
-                            </button>
-                          ) : (
-                            e.sourceTitle
-                          )}
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          {c.conclusion && <NoteText text={c.conclusion} />}
+          <ConclusionBody c={c} onOpenSource={onOpenSource} />
         </article>
       ))}
       {editing ? (

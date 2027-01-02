@@ -6,6 +6,13 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.63.0
+
+- **The AI can propose a conclusion** on a hard case, or complete the existing one: "Propose a conclusion: who is the father of…?". Nothing is saved without your agreement, and no link in the tree changes. See [the AI](ai-mcp.md#proposing-a-conclusion).
+- **To read before accepting**: the proposal shows the question, the degree of certainty, the evidence for and against with its records, and the text. For a change, the previous version is beside it.
+- Conclusions are accepted one by one, never in a selection. Private conclusions stay hidden from the AI.
+- **Presentation website**: clicked images open large over the page, with **Enlarge** and **Close**. No need to go back any more.
+
 ## 0.62.1
 
 - **Editing a household**: a name kept without a record can be linked to an existing record again. The pencil offers **Choose a record**, which opens the search in the tree. The button did nothing when the relation to the head was empty, or for a servant.

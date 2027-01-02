@@ -157,7 +157,7 @@ Un avis paraît souvent quelques jours après l'événement : sans autre date, C
 
 ### Les recherches et corrections que Claude propose
 
-- **Les conclusions et l'entourage** : Claude lit vos conclusions avec la fiche et s'en tient à leur degré de certitude ; les conclusions privées lui sont cachées. `get_entourage` lui donne les témoins et voisins qui reviennent, comme pistes, jamais comme preuve de parenté. Il ne peut ni écrire ni proposer de conclusion.
+- **Les conclusions et l'entourage** : Claude lit vos conclusions avec la fiche et s'en tient à leur degré de certitude ; les conclusions privées lui sont cachées. `get_entourage` lui donne les témoins et voisins qui reviennent, comme pistes, jamais comme preuve de parenté. Il peut proposer une conclusion, voir [plus bas](#proposer-une-conclusion).
 - **Chercher dans les actes** : demandez « dans quels actes parle-t-on d'un meunier ? » : `list_sources` avec `text` cherche dans les transcriptions et les notes et renvoie de courts extraits, sans ouvrir chaque acte. Les variantes confirmées des noms de famille comptent aussi.
 - **Le journal des dépouillements** : Claude le lit (`list_search_log`) pour ne pas vous renvoyer vers un registre déjà parcouru. Dites-lui « j'ai parcouru les mariages de Saint-Fictif de 1793 à 1802, rien trouvé » : il propose la ligne (`create_search_log`) ou complète une ligne existante (`update_search_log`), que vous acceptez comme le reste.
 - **Le journal de ses recherches** : Claude note chaque recherche qu'il fait (`log_ai_search`) et relit ce journal (`list_ai_searches`) avant d'en commencer une autre. Il ne refait pas la même, sauf si l'arbre a appris du nouveau depuis sur la personne ou ses proches ; il dit alors ce qui a changé. Ce journal s'écrit sans votre accord, car il est hors de l'arbre : vous le voyez dans **Suivi → Dépouillements → Par l'IA**, où vous pouvez effacer une ligne. Il faut un jeton « lecture et propositions ». Le journal n'est pas recopié dans l'application Windows reliée à un serveur.
@@ -269,7 +269,7 @@ Les consignes que Stemma84 donne à Claude sont courtes ; le détail (images, re
 
 Le propriétaire et les éditeurs peuvent accepter ou refuser. Un éditeur limité à une branche ne voit et ne décide que les propositions de sa propre IA. Celle-ci ne peut ni se servir du dossier d'import ou télécharger une image, ni créer une personne ou une source seule (sans la relier à sa branche), ni saisir un recensement ou un acte notarié, ni écrire dans le journal des dépouillements, ni modifier un lieu ou un dépôt.
 
-Seules les opérations de saisie courantes sont possibles : créer ou modifier une personne, un événement, une note, une source, un lieu, un dépôt d'archives, une recherche ou une ligne du journal des dépouillements ; créer une correction ; citer une source ; ajouter un parent, un conjoint ou un enfant ; relier une personne nommée dans un acte ; saisir un recensement ou un acte notarié ; ranger les images des actes.
+Seules les opérations de saisie courantes sont possibles : créer ou modifier une personne, un événement, une note, une conclusion, une source, un lieu, un dépôt d'archives, une recherche ou une ligne du journal des dépouillements ; créer une correction ; citer une source ; ajouter un parent, un conjoint ou un enfant ; relier une personne nommée dans un acte ; saisir un recensement ou un acte notarié ; ranger les images des actes.
 
 Les propositions ne suppriment presque rien. Six suppressions seulement sont possibles :
 
@@ -279,6 +279,16 @@ Les propositions ne suppriment presque rien. Six suppressions seulement sont pos
 - des **recherches** (`delete_research`) : une seule (`targetId`) ou une liste (`ids`, 500 au plus) en une seule proposition ; l'événement, la source et les citations restent, et la suppression s'annule depuis l'historique. Claude a pour consigne de ne pas proposer les « Introuvable », sauf à votre demande ;
 - un **foyer de recensement saisi en double** (`delete_household`), voir ci-dessous ;
 - un **acte en double resté vide** (`delete_source`), voir ci-dessous.
+
+### Proposer une conclusion
+
+Pour une filiation incertaine ou des actes qui se contredisent, demandez par exemple « Propose une conclusion : qui est le père de Jean DUPONT ? ». Claude relit la fiche et les actes, puis propose une conclusion (`create_conclusion`) ou complète celle qui existe (`update_conclusion`).
+
+- **La carte la montre en entier** : la question, le degré de certitude, les preuves pour et contre avec leurs actes, le texte. Un clic sur un acte l'ouvre. Pour une modification, la conclusion d'aujourd'hui est à côté de celle proposée.
+- **Chacune se décide à part** : **Accepter la sélection** laisse les conclusions de côté.
+- Claude doit donner au moins une preuve et un degré, et a pour consigne de citer aussi ce qui contredit sa réponse. Il ne déduit jamais une parenté du seul nom de famille.
+- Une conclusion **ne change aucun lien** de l'arbre. Claude ne peut ni en supprimer, ni lire ou modifier une conclusion privée.
+- Une fois acceptée, elle n'est pas privée : le récit de famille la reprend, et ceux qui voient la fiche la lisent. Vous pouvez la corriger ou la rendre privée depuis la fiche.
 
 ### Supprimer un acte en double
 

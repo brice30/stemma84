@@ -284,7 +284,7 @@ function MainWindow({ user, signOut }: { user: User; signOut: () => void }) {
           </Suspense>
         );
       case "nav.proposals":
-        return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenCensus={openCensusProposal} onDecided={() => setProposalsDecided((n) => n + 1)} />;
+        return <ProposalsScreen canEdit={canEdit} onOpenPerson={openPerson} onOpenSource={openSource} onOpenCensus={openCensusProposal} onDecided={() => setProposalsDecided((n) => n + 1)} />;
       case "nav.contributions":
         return user.role === "owner" ? <ContributionsScreen onOpenPerson={(id) => openPerson(id)} onOpenAccounts={() => openSettings("accounts")} onDecided={() => setMessagesDecided((n) => n + 1)} /> : null;
       case "nav.revisions":
