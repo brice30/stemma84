@@ -9,7 +9,7 @@
  *   - Chaque fiche reçoit un événement CENS (date, adresse, âge) et ses métiers, qui
  *     citent le recensement. Celui qu'elle a déjà cette année-là est complété.
  *   - Une naissance inconnue est estimée, sauf refus ; une naissance connue ne change pas.
- *   - Un lien de parenté n'est créé que si l'utilisateur l'a coché (`links`).
+ *   - Un lien de parenté n'est créé que si l'utilisateur l'a coché ou choisi (`links`).
  *   - `householdId` : un foyer déjà enregistré que l'on corrige (acts/household-edit.ts).
  */
 import type { DatabaseSync } from "node:sqlite";
@@ -23,10 +23,12 @@ import {
   householdKind,
   longDate,
   parseAgeInput,
+  parentsNotHead,
   parseDateInput,
   placeShortLabel,
   relationSex,
   splitOccupations,
+  spouseOfAnother,
   suggestSourceTitle,
   type HouseholdKind,
   type Preferences,
@@ -54,6 +56,10 @@ export interface HouseholdMember {
   occupation: string | null;
   relation: string | null;
   kind: HouseholdKind;
+  /** « femme Lesbros » : la ligne de son conjoint, quand ce n'est pas le chef. */
+  spouseOf: string | null;
+  /** « leur fils » après un autre couple : les lignes de ses parents, quand ce n'est pas le chef. */
+  parents: string[];
   /** Sans fiche choisie : en créer une, ou garder le nom seul. */
   record: boolean;
 }
@@ -71,7 +77,10 @@ export interface HouseholdEntry {
   previous: string | null;
   members: HouseholdMember[];
   births: Record<string, boolean>;
-  /** Liens de parenté cochés : identifiant du lien → true. */
+  /**
+   * Liens de parenté cochés : identifiant du lien → true. « b.spouse », « c.head » : ceux que
+   * la liste écrit. « c.child.a » (c est l'enfant de a), « b.spouse.a » : entre deux lignes choisies.
+   */
   links: Record<string, boolean>;
 }
 
@@ -105,8 +114,22 @@ export function readMember(raw: unknown, index: number): HouseholdMember {
     occupation: text(m.occupation, 200),
     relation,
     kind,
+    spouseOf: null,
+    parents: [],
     record: typeof m.record === "boolean" ? m.record : kind !== "other",
   };
+}
+
+/** Les lignes ensemble : la femme ou l'enfant d'un autre que le chef ne sont pas les siens. */
+export function settleKin(members: HouseholdMember[]): void {
+  const others = members.map((_, i) => spouseOfAnother(members, i));
+  const parents = members.map((_, i) => parentsNotHead(members, i));
+  others.forEach((at, i) => {
+    if (at !== null) Object.assign(members[i]!, { kind: "family", spouseOf: members[at]?.key ?? null });
+  });
+  parents.forEach((p, i) => {
+    if (p) Object.assign(members[i]!, { kind: "family", parents: [p.father, p.mother].flatMap((at) => (at === null ? [] : [members[at]!.key])) });
+  });
 }
 
 export function readHousehold(body: Body, prefs: Preferences): HouseholdEntry {
@@ -116,6 +139,7 @@ export function readHousehold(body: Body, prefs: Preferences): HouseholdEntry {
   if (!date || !dateSortKey(date)) throw new Invalid("census_date_required");
   if (!Array.isArray(body.members) || body.members.length > 100) throw new Invalid();
   const members = body.members.map(readMember);
+  settleKin(members);
   if (new Set(members.map((m) => m.key)).size !== members.length) throw new Invalid();
   if (members.length === 0) throw new Invalid("census_members_required");
   if (members.some((m) => !m.personId && !m.surname && !m.given)) throw new Invalid("act_name_missing");
@@ -164,7 +188,7 @@ export interface HouseholdBirth {
   accepted: boolean;
 }
 export interface HouseholdWarning {
-  code: "age" | "birth_year" | "census_dead" | "census_sex" | "census_kept" | "census_elsewhere" | "census_other_parent" | "census_left" | "census_event_left" | "siblings";
+  code: "age" | "birth_year" | "census_dead" | "census_sex" | "census_kept" | "census_elsewhere" | "census_other_parent" | "census_left" | "census_event_left" | "kin_known" | "kin_other_parent" | "kin_loop" | "siblings";
   name: string;
   age?: string;
   birth?: string;
@@ -384,30 +408,62 @@ export function applyHousehold(db: DatabaseSync, entry: HouseholdEntry, prefs: P
     links.push({ ...link, accepted });
     return accepted;
   };
+  /** Les liens choisis à la main entre deux lignes qui ont une fiche. */
+  const picked = Object.entries(entry.links).flatMap(([id, on]) => {
+    const [a, kind, b, more] = id.split(".");
+    const [x, y] = [ids.get(a!), ids.get(b ?? "")];
+    return on && more === undefined && x && y && x !== y && (kind === "child" || kind === "spouse") ? [{ id, kind, a: x, b: y }] : [];
+  });
+  const marry = (a: string, b: string) => (sexOf(a) === "F" && sexOf(b) !== "F" ? newFamily(db, b, a, "married") : newFamily(db, a, b, "married"));
   const head = ids.get(entry.members[0]!.key);
   // Une seule ligne « épouse » : les suivantes peuvent être les femmes des fils.
   const spouseLine = entry.members.find((m) => m.kind === "spouse");
   const spouse = spouseLine && ids.get(spouseLine.key);
   if (head && spouse && !couple(head, spouse) && offer({ id: `${spouseLine.key}.spouse`, kind: "spouse", weak: false, name: nameOf(spouse), of: nameOf(head) })) newFamily(db, head, spouse, "married");
+  for (const m of entry.members) {
+    const [wife, husband] = [ids.get(m.key), ids.get(m.spouseOf ?? "")];
+    if (wife && husband && !couple(wife, husband) && offer({ id: `${m.key}.spouse.${m.spouseOf}`, kind: "spouse", weak: false, name: nameOf(wife), of: nameOf(husband) })) marry(wife, husband);
+  }
+  for (const p of picked) {
+    if (p.kind !== "spouse" || links.some((l) => l.id === p.id)) continue;
+    if (couple(p.a, p.b)) warnings.push({ code: "kin_known", name: nameOf(p.a), names: [nameOf(p.b)] });
+    else marry(p.a, p.b);
+  }
 
   for (const m of entry.members) {
     const child = ids.get(m.key);
-    if (m.kind !== "child" || !child) continue;
+    if (!child) continue;
+    const parents: string[] = [];
+    /** Celui qui tient déjà cette place parmi les parents choisis ici. */
+    const rival = (parent: string) => parents.find((p) => parents.length > 1 || (sexOf(p) !== "U" && sexOf(p) === sexOf(parent)));
     /** Le parent est-il à proposer ? Pas s'il l'est déjà, ni si l'enfant en a un autre à cette place. */
-    const wanted = (parent: string | undefined, id: string, weak: boolean): string | null => {
-      if (!parent || ancestors(db, parent).has(child)) return null;
+    const wanted = (parent: string | undefined, id: string, weak: boolean, chosen = false): void => {
+      if (!parent || (!chosen && (parents.includes(parent) || rival(parent)))) return;
+      if (ancestors(db, parent).has(child)) {
+        if (chosen) warnings.push({ code: "kin_loop", name: nameOf(child), names: [nameOf(parent)] });
+        return;
+      }
       const families = parentFamilies(db, child);
-      if (families.some((f) => f.partner1_id === parent || f.partner2_id === parent)) return null;
+      if (families.some((f) => f.partner1_id === parent || f.partner2_id === parent)) {
+        if (chosen) warnings.push({ code: "kin_known", name: nameOf(child), names: [nameOf(parent)] });
+        return;
+      }
       const f = families[0];
       const side = sexOf(parent) === "F" ? "mother" : "father";
-      const other = f && (roles(db, f)[side] ?? (f.partner1_id && f.partner2_id ? f.partner1_id : null));
+      const other = rival(parent) ?? (f && (roles(db, f)[side] ?? (f.partner1_id && f.partner2_id ? f.partner1_id : null)));
       if (other) {
-        if (!weak) warnings.push({ code: "census_other_parent", name: nameOf(child), names: [nameOf(other)] });
-        return null;
+        if (!weak) warnings.push({ code: chosen ? "kin_other_parent" : "census_other_parent", name: nameOf(child), names: [nameOf(other)] });
+        return;
       }
-      return offer({ id, kind: "child", weak, name: nameOf(child), of: nameOf(parent) }) ? parent : null;
+      if (chosen || offer({ id, kind: "child", weak, name: nameOf(child), of: nameOf(parent) })) parents.push(parent);
     };
-    const parents = [wanted(head, `${m.key}.head`, false), wanted(spouse, `${m.key}.spouse`, true)].filter((p): p is string => p !== null);
+    const written = m.parents.map((key) => ({ id: `${m.key}.child.${key}`, parent: ids.get(key) }));
+    for (const p of picked) if (p.kind === "child" && p.a === child && !written.some((w) => w.id === p.id)) wanted(p.b, p.id, false, true);
+    written.forEach((w, i) => wanted(w.parent, w.id, i > 0));
+    if (m.kind === "child") {
+      wanted(head, `${m.key}.head`, false);
+      wanted(spouse, `${m.key}.spouse`, true);
+    }
     if (!parents.length) continue;
     const family = parentFamilies(db, child)[0];
     if (!family) {

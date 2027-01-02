@@ -8,7 +8,7 @@
  * pas reste dans « autres », avec le lien tel qu'il est écrit : rien n'est déduit.
  */
 import type { Candidate } from "./PersonCard.tsx";
-import { filledMembers, isNamed, kindOf, sexOfMember, type MemberForm } from "./household.ts";
+import { filledMembers, isNamed, kindIn, sexOfMember, type MemberForm } from "./household.ts";
 
 export interface KinPerson {
   surname: string;
@@ -125,7 +125,7 @@ export function householdTree(list: MemberForm[], used: Map<string, { id: string
   const headId = idOf(first);
   const head = line(first, true);
   const partners = unions(headId).flatMap((f) => f.partners).filter((id) => id !== headId);
-  const spouseLine = members.find((m, i) => i > 0 && (kindOf(m, i) === "spouse" || partners.includes(idOf(m) ?? "")));
+  const spouseLine = members.find((m, i) => i > 0 && (kindIn(members, i) === "spouse" || partners.includes(idOf(m) ?? "")));
   const spouses = spouseLine ? [line(spouseLine, partners.includes(idOf(spouseLine) ?? ""))] : boxes(partners);
   const spouseId = idOf(spouseLine);
 
@@ -135,7 +135,7 @@ export function householdTree(list: MemberForm[], used: Map<string, { id: string
   members.forEach((m, i) => {
     if (placed.has(m.key)) return;
     const known = kids.includes(idOf(m) ?? "");
-    if (known || kindOf(m, i) === "child") children.push(line(m, known));
+    if (known || kindIn(members, i) === "child") children.push(line(m, known));
   });
   children.push(...boxes(kids.filter((id) => memberOf.has(id) || alive(id))));
   const headParents = boxes(parentsOf(headId));

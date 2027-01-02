@@ -12,7 +12,8 @@ import { CandidateLine, type Candidate } from "./PersonCard.tsx";
 import { CandidateKin, lineId } from "./HouseholdTree.tsx";
 import { lifeText, usedRecords, type CloseKin } from "./householdTree.ts";
 import { isNamed, kindOf, makesRecord, sexOfMember, type MemberForm } from "./household.ts";
-import { bornAbout, isAnswered, isReopened, writtenLinks } from "./householdCheck.ts";
+import { bornAbout, chosenLinks, isAnswered, isChosen, isReopened, writtenLinks } from "./householdCheck.ts";
+import { KinChoice, kinSummary } from "./KinChoice.tsx";
 
 /** Ce que la réponse « créer sa fiche » accepte avec elle. */
 export interface Accepted {
@@ -32,6 +33,7 @@ export function HouseholdCheck({
   ready,
   onChange,
   onAccept,
+  onLinks,
   onAdd,
   onRemove,
   onHead,
@@ -45,6 +47,8 @@ export function HouseholdCheck({
   ready: boolean;
   onChange: (key: string, patch: Partial<MemberForm>) => void;
   onAccept: (key: string, accepted: Accepted) => void;
+  /** Liens de parenté choisis ou retirés entre deux lignes. */
+  onLinks: (patch: Record<string, boolean>) => void;
   onAdd: () => void;
   onRemove: (key: string) => void;
   /** Cette ligne est celle du chef de ménage. */
@@ -84,11 +88,12 @@ export function HouseholdCheck({
   const row = (m: MemberForm, i: number): ReactNode => {
     const written = [i === 0 ? t("census.check.head") : m.relation.trim(), m.age.trim(), m.occupation.trim()].filter(Boolean).join(" · ");
     const person = m.personId ? kin.people[m.personId] : undefined;
-    const links = writtenLinks(members, m).filter((l) => accepted.links[l.id]);
+    const links = writtenLinks(members, m).filter((l) => accepted.links[l.id] && !isChosen(l.id));
+    const chosen = kinSummary(chosenLinks(members, m, accepted.links));
     const about = m.personId
       ? t("census.check.record", { name: [person ? `${person.given} ${person.surname.toUpperCase()}`.trim() : m.personName, person && lifeText(person) && `(${lifeText(person)})`].filter(Boolean).join(" ") })
       : makesRecord(m, i)
-        ? [t("census.check.willCreate"), accepted.births[m.key] && t("census.check.bornAbout", { year: bornAbout(m, date) ?? "" }), links.length > 0 && kinText(m, i, links.map((l) => l.of))].filter(Boolean).join(", ")
+        ? [t("census.check.willCreate"), accepted.births[m.key] && t("census.check.bornAbout", { year: bornAbout(m, date) ?? "" }), links.length > 0 && kinText(members, i, links.map((l) => l.of))].filter(Boolean).join(", ")
         : t("census.check.nameOnly");
     return (
       <div className="check-line">
@@ -98,7 +103,7 @@ export function HouseholdCheck({
             <strong>{writtenName(m)}</strong>
             {written && ` · ${written}`}
           </span>
-          <span className="hint">{about}</span>
+          <span className="hint">{[about, chosen].filter(Boolean).join(" · ")}</span>
         </span>
         <button type="button" className="icon-button" aria-expanded={editing === m.key} onClick={() => setEditing(editing === m.key ? null : m.key)} title={t("census.check.edit")} aria-label={`${t("census.check.edit")} : ${writtenName(m)}`}>
           <IconPencil size={16} />
@@ -134,6 +139,7 @@ export function HouseholdCheck({
               <div className="check-edit">
                 <LineFields member={m} index={i} onChange={(patch) => onChange(m.key, patch)} />
                 {m.personId && <CandidateKin id={m.personId} kin={kin} inList={inList(m.key)} />}
+                <KinChoice member={m} members={members} links={accepted.links} kin={kin} onLinks={onLinks} />
                 <p className="act-match-state">
                   {answered(m, i) && (
                     <button type="button" className="link" onClick={() => reset(m)}>
@@ -164,7 +170,7 @@ export function HouseholdCheck({
 }
 
 /** « enfant de Joseph et Rose », « époux ou épouse de Joseph ». */
-const kinText = (m: MemberForm, i: number, of: MemberForm[]) => t(kindOf(m, i) === "spouse" ? "census.check.spouseOf" : "census.check.childOf", { names: of.map((x) => x.given.trim() || x.personName).join(t("common.and")) });
+const kinText = (members: MemberForm[], i: number, of: MemberForm[]) => t(kindOf(members[i]!, i) === "child" ? "census.check.childOf" : "census.check.spouseOf", { names: of.map((x) => x.given.trim() || x.personName).join(t("common.and")) });
 
 function Question({ member: m, index: i, members, candidates, kin, inList, date, editing, onEdit, onChange, onAccept }: { member: MemberForm; index: number; members: MemberForm[]; candidates: Candidate[]; kin: CloseKin; inList: ReadonlySet<string>; date: string; editing: boolean; onEdit: () => void; onChange: (patch: Partial<MemberForm>) => void; onAccept: (accepted: Accepted) => void }) {
   const [all, setAll] = useState(false);
@@ -176,11 +182,11 @@ function Question({ member: m, index: i, members, candidates, kin, inList, date,
   const shown = all ? candidates : candidates.slice(0, 1);
   const pick = (c: { id: string; given: string; surname: string; sex: string }) => onChange({ personId: c.id, personName: fullName(c), checked: true, auto: false, ...(sexOfMember(m) === "U" ? { sex: c.sex } : {}) });
   const create = (withLinks: boolean) => {
-    onAccept({ links: withLinks ? Object.fromEntries(links.map((l) => [l.id, true])) : {}, births: born ? { [m.key]: true } : {} });
+    onAccept({ links: Object.fromEntries(links.map((l) => [l.id, withLinks])), births: born ? { [m.key]: true } : {} });
     onChange({ record: true, checked: true });
   };
   const nameOnly = () => onChange({ record: false, checked: true });
-  const facts = (withLinks: boolean) => [born && t("census.check.bornAbout", { year: born }), withLinks && links.length > 0 && kinText(m, i, links.map((l) => l.of))].filter(Boolean).join(", ");
+  const facts = (withLinks: boolean) => [born && t("census.check.bornAbout", { year: born }), withLinks && links.length > 0 && kinText(members, i, links.map((l) => l.of))].filter(Boolean).join(", ");
   const createLabel = (withLinks: boolean) => [t("census.check.create"), facts(withLinks)].filter(Boolean).join(" : ");
   return (
     <div className="check-question open">

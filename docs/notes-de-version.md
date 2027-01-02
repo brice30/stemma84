@@ -8,6 +8,12 @@ Chaque section `## x.y.z` est reprise telle quelle sur la page de la version, da
 
 Pour installer ou mettre à jour : [Windows](installation-windows.md), [NAS Synology](installation-synology.md), [serveur Linux avec Portainer](installation-linux-portainer.md).
 
+## 0.64.0
+
+- **Recensements : ajouter un lien de parenté** entre deux personnes du foyer, même si la liste n'écrit rien. Sous le crayon d'une ligne, choisissez « enfant de », « époux ou épouse de » ou « père ou mère de », puis la personne. Pour un enfant, l'autre parent est proposé s'il est dans le foyer. Voir [la saisie](saisie.md#modifier-un-foyer-enregistré).
+- **« Femme Martin » n'est plus proposée comme épouse du chef** quand il porte un autre nom : Stemma84 propose le Martin du foyer. Même chose pour « femme du fils », et pour « sa femme » écrite juste après le gendre.
+- **« Leur fils » n'est plus toujours l'enfant du chef** : s'il porte le nom d'un autre homme du foyer, assez âgé, c'est cet homme et sa femme qui sont proposés comme parents.
+
 ## 0.63.1
 
 - **Unions** : le signe « × » devant le conjoint, qu'on prenait pour un bouton Supprimer, devient **∞**.

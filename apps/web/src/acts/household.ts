@@ -3,7 +3,7 @@
  * (/api/census). Il vit à côté des personnes de l'acte dans la page de saisie :
  * passer d'un type d'acte au recensement, et retour, ne perd rien.
  */
-import { householdKind, relationSex, type HouseholdKind } from "@stemma84/core";
+import { householdKind, parentsNotHead, parseAgeInput, relationSex, spouseOfAnother, type HouseholdKind, type HouseholdLine } from "@stemma84/core";
 
 export interface MemberForm {
   key: string;
@@ -34,6 +34,20 @@ export const isMemberFilled = (m: MemberForm): boolean => Boolean(m.personId || 
 export const isNamed = (m: MemberForm): boolean => Boolean(m.personId || m.given.trim() || m.surname.trim());
 /** La première ligne est le chef de ménage, quoi qu'on y écrive. */
 export const kindOf = (m: MemberForm, index: number): HouseholdKind => (index === 0 ? "head" : householdKind(m.relation));
+/** Dans son foyer : « femme Lesbros » n'est pas l'épouse du chef Garcin. */
+export const kindIn = (members: MemberForm[], index: number): HouseholdKind => (husbandIn(members, index) === null && parentsIn(members, index) === null ? kindOf(members[index]!, index) : "family");
+const asLines = (members: MemberForm[]): HouseholdLine[] =>
+  members.map((m) => {
+    const { age, birthYear } = ageOrYear(m.age);
+    return { surname: m.surname, given: m.given, sex: sexOfMember(m), relation: m.relation, age: parseAgeInput(age) || null, birthYear };
+  });
+/** Les parents de « leur fils » quand ce n'est pas le chef : leurs rangs, le père d'abord. */
+export const parentsIn = (members: MemberForm[], index: number): number[] | null => {
+  const p = parentsNotHead(asLines(members), index);
+  return p && [p.father, p.mother].filter((i): i is number => i !== null);
+};
+/** Le rang du conjoint que la ligne nomme, -1 s'il n'est pas dans le foyer ; null : aucun autre que le chef. */
+export const husbandIn = (members: MemberForm[], index: number): number | null => spouseOfAnother(asLines(members), index);
 export const sexOfMember = (m: MemberForm): string => (m.sex !== "U" ? m.sex : (relationSex(m.relation) ?? "U"));
 /** Par défaut : une fiche pour le chef et sa famille, le nom seul pour les autres. */
 export const makesRecord = (m: MemberForm, index: number): boolean => m.record ?? kindOf(m, index) !== "other";

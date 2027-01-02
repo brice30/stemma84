@@ -70,6 +70,22 @@ npm run dev:web      lance l'interface sur http://127.0.0.1:5173
 
 Node.js 24 ou plus récent est nécessaire. Il exécute directement les fichiers TypeScript du serveur, sans étape de compilation.
 
+## Numéros de version
+
+Un numéro s'écrit **MAJEUR.MINEUR.CORRECTIF** (par exemple 0.49.4). Le projet est encore en 0.x.
+
+| Ce qui change | Numéro | Exemple |
+|---|---|---|
+| Un défaut corrigé, ou une petite amélioration d'un écran qui existe déjà | CORRECTIF | 0.49.3 → 0.49.4 |
+| Une fonction vraiment nouvelle | MINEUR, et le correctif revient à 0 | 0.49.4 → 0.50.0 |
+| Un très grand ensemble de nouveautés, décidé par le propriétaire du dépôt | MAJEUR | 0.x → 1.0.0 |
+
+Dans le doute entre correctif et mineur : si l'on complète ce qui existe, c'est un correctif.
+
+**Seul le propriétaire du dépôt change le numéro, au moment de publier.** Une pull request n'y touche pas, et n'ajoute pas de section aux notes de version : elle décrit dans son texte ce qui change pour l'utilisateur. Deux propositions en cours ne se disputent ainsi jamais le même numéro.
+
+Pour le changer, le même numéro va dans les six `package.json` : la racine, `packages/core`, `apps/server`, `apps/web`, `apps/mcp` et `desktop`. Puis `npm install --package-lock-only --ignore-scripts`, à la racine et dans `desktop/`, met à jour les deux `package-lock.json`. Un numéro déjà publié ne ressert jamais.
+
 ## Publier une version
 
 À chaque envoi sur `main`, l'onglet **Actions** de GitHub vérifie le code, puis publie l'image Docker et l'installateur Windows quand tout est vert (15 à 30 minutes). Chaque version a sa section `## x.y.z` dans `docs/notes-de-version.md` et `docs/en/release-notes.md`.
@@ -87,3 +103,5 @@ Fabriquer l'installateur Windows à la main : voir [docs/application-windows.md]
 2. Une fonction nouvelle a ses tests.
 3. Un choix technique important est noté dans `docs/decisions/`.
 4. Une migration de base de données publiée n'est jamais modifiée : on en ajoute une nouvelle.
+5. Le numéro de version ne change pas (voir [Numéros de version](#numéros-de-version)).
+6. La pull request ne traite qu'un sujet. Si elle règle une issue, sa description contient `Fixes #` suivi du numéro : l'issue se ferme à la fusion.

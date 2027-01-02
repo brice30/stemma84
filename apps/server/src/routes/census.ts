@@ -28,12 +28,12 @@
  */
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import type { DatabaseSync } from "node:sqlite";
-import { householdKind, parseDateInput, type Preferences } from "@stemma84/core";
+import { parseDateInput, type Preferences } from "@stemma84/core";
 import { audit } from "../auth/audit.ts";
 import { requireRole } from "../auth/guard.ts";
 import type { Store } from "../db/store.ts";
 import type { ImageJobs } from "../media/image-jobs.ts";
-import { applyHousehold, householdSummary, readHousehold, readMember, type HouseholdEntry } from "../acts/household.ts";
+import { applyHousehold, householdSummary, readHousehold, readMember, settleKin, type HouseholdEntry } from "../acts/household.ts";
 import { householdToEdit, sourceHasHousehold } from "../acts/household-edit.ts";
 import { RepeatedEntries } from "../acts/repeated.ts";
 import { closeKin } from "../acts/close-kin.ts";
@@ -216,16 +216,19 @@ export const censusRoutes =
         const members: Member[] = [];
         /** Lignes que l'IA dit mal lire. */
         const doubtful = new Set<string>();
-        (body.members as Body[]).forEach((raw, i) => {
+        const typed = (body.members as Body[]).map((raw, i) => {
           // On tape encore : un âge ou une année pas finis ne comptent simplement pas.
           const year = Number(raw.birthYear);
-          let m;
           try {
-            m = readMember({ ...raw, birthYear: Number.isInteger(year) && year >= 1000 && year <= 2200 ? year : null }, i);
+            return readMember({ ...raw, birthYear: Number.isInteger(year) && year >= 1000 && year <= 2200 ? year : null }, i);
           } catch {
-            m = readMember({ ...raw, birthYear: null, age: null }, i);
+            return readMember({ ...raw, birthYear: null, age: null }, i);
           }
-          named.push({ key: m.key, role: i === 0 ? "head" : householdKind(m.relation), personId: m.personId, surname: m.surname, given: m.given, sex: m.sex, age: m.age, birthDate: m.birthYear ? String(m.birthYear) : null, hintId: text(raw.hintId, 100) });
+        });
+        settleKin(typed);
+        typed.forEach((m, i) => {
+          const raw = (body.members as Body[])[i]!;
+          named.push({ key: m.key, role: m.kind, personId: m.personId, surname: m.surname, given: m.given, sex: m.sex, age: m.age, birthDate: m.birthYear ? String(m.birthYear) : null, hintId: text(raw.hintId, 100) });
           members.push({ ...m, eventId: null });
           if (raw.doubtful === true) doubtful.add(m.key);
         });

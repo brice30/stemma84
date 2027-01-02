@@ -6,6 +6,12 @@ What changes from one version to the next, from the user's point of view. The mo
 
 To install or update: [Windows](installation-windows.md), [Synology NAS](installation-synology.md), [Linux server with Portainer](installation-linux-portainer.md).
 
+## 0.64.0
+
+- **Censuses: add a family link** between two people of the household, even if the list writes nothing. Under a line's pencil, choose "child of", "husband or wife of" or "father or mother of", then the person. For a child, the other parent is suggested if they are in the household. See [data entry](data-entry.md#editing-a-saved-household).
+- **"Femme Martin" (wife Martin) is no longer offered as the head's wife** when the head has another name: Stemma84 offers the Martin in the household. The same goes for "femme du fils" (son's wife), and for "sa femme" (his wife) written right after the son-in-law.
+- **"Leur fils" (their son) is no longer always the head's child**: if he has the name of another man in the household who is old enough, that man and his wife are offered as parents.
+
 ## 0.63.1
 
 - **Unions**: the "×" sign before the spouse, often taken for a Delete button, becomes **∞**.

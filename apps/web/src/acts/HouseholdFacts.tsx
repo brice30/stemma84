@@ -12,7 +12,7 @@ import type { MemberForm } from "./household.ts";
 import { summarize } from "./summary.ts";
 
 /** « L'arbre garde son adresse » : bon à savoir, sans qu'il y ait à répondre. */
-const asks = (w: Preview["warnings"][number]) => w.code !== "census_kept";
+const asks = (w: Preview["warnings"][number]) => w.code !== "census_kept" && w.code !== "kin_known";
 /** Les avertissements à regarder avant d'enregistrer, en un texte ; vide s'il n'y en a pas. */
 export const warningsToSee = (p: Preview): string => (p.warnings.some(asks) ? JSON.stringify(p.warnings.filter(asks)) : "");
 

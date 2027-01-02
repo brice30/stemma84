@@ -1,7 +1,7 @@
 // Vérifier un foyer lu par l'IA : questions, réponses, foyer suivant. Noms fictifs.
 import { describe, expect, it } from "vitest";
 import { nextCensus, type QueuedCensus } from "../src/acts/censusQueue.ts";
-import { bornAbout, isAnswered, withSure, writtenLinks } from "../src/acts/householdCheck.ts";
+import { bornAbout, chosenId, chosenLinks, isAnswered, partnerInList, withoutLine, withSure, writtenLinks } from "../src/acts/householdCheck.ts";
 import { emptyMember, type MemberForm } from "../src/acts/household.ts";
 import type { Candidate } from "../src/acts/PersonCard.tsx";
 
@@ -38,6 +38,30 @@ describe("les questions d'un foyer", () => {
     list[1] = { ...list[1]!, checked: true, record: true };
     expect(writtenLinks(list, list[2]!).map((l) => l.id)).toEqual(["c.head", "c.spouse"]);
     expect(writtenLinks(list, list[3]!)).toEqual([]);
+  });
+
+  it("donne à « femme Dupont » le Dupont du foyer, pas le chef", () => {
+    const list = [line("a", "Jo", "chef", { personId: "jo", sex: "M" }), line("b", "Paul", "", { surname: "Dupont", personId: "paul", sex: "M" }), line("c", "Rose", "femme Dupont", { sex: "F" })];
+    expect(writtenLinks(list, list[2]!).map((l) => [l.id, l.of.key])).toEqual([["c.spouse.b", "b"]]);
+  });
+
+  it("donne à « leur fils » Dupont le couple Dupont, pas le chef", () => {
+    const list = [line("a", "Jo", "chef", { personId: "jo", sex: "M", age: "64 ans" }), line("b", "Paul", "gendre", { surname: "Dupont", personId: "paul", sex: "M", age: "48 ans" }), line("c", "Rose", "femme Dupont", { sex: "F", personId: "rose", age: "36 ans" }), line("d", "Luc", "leur fils", { surname: "Dupont" })];
+    expect(writtenLinks(list, list[3]!).map((l) => l.id)).toEqual(["d.child.b", "d.child.c"]);
+    list[1] = { ...list[1]!, age: "20 ans" };
+    expect(writtenLinks(list, list[3]!).map((l) => l.id)).toEqual(["d.head"]);
+  });
+
+  it("montre un lien choisi des deux côtés, sauf si une ligne reste sans fiche", () => {
+    const list = [line("a", "Jo", "chef", { personId: "jo" }), line("b", "Rose", "", { personId: "rose" }), line("c", "Paul", "", { personId: "paul" })];
+    const links = { [chosenId("c", "child", "a")]: true, [chosenId("b", "parent", "c")]: true, "c.head": true };
+    expect(chosenLinks(list, list[2]!, links).map((l) => [l.id, l.kind])).toEqual([["c.child.a", "child"], ["c.child.b", "child"]]);
+    expect(chosenLinks(list, list[0]!, links).map((l) => [l.kind, l.of.key])).toEqual([["parent", "c"]]);
+    expect(chosenLinks([list[0]!, { ...list[1]!, personId: null }, list[2]!], list[2]!, links)).toHaveLength(1);
+    expect(withoutLine(links, "a")).toEqual({ "c.child.b": true, "c.head": true });
+    const kin = { people: {}, families: [{ id: "f", partners: ["jo", "rose"], children: [] }] };
+    expect(partnerInList(list, list[0]!, {}, kin)?.key).toBe("b");
+    expect(partnerInList(list, list[2]!, {}, kin)).toBeNull();
   });
 
   it("dit l'année de naissance que donne la ligne", () => {

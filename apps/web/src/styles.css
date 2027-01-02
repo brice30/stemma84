@@ -2163,6 +2163,14 @@ button.app-version { border: 0; font-family: inherit; cursor: pointer; }
 .check-answers button { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
 .check-edit { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 12px; }
 .check-add { align-self: flex-start; }
+.kin-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.kin-choice li { display: flex; align-items: center; gap: 6px; }
+.kin-choice fieldset { width: 100%; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
+.kin-choice .check-answers { margin-bottom: 0; }
+@container (max-width: 430px) {
+  .kin-choice .household-fields { grid-template-columns: minmax(0, 1fr); }
+}
+.kin-choice legend { padding: 0 6px; font-weight: 500; }
 .check-more > summary { padding: 6px 0; cursor: pointer; color: var(--text-muted); }
 .check-more[open] { display: flex; flex-direction: column; gap: 10px; }
 .check-more > * + * { margin-top: 10px; }

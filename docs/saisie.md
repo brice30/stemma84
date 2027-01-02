@@ -579,6 +579,8 @@ Dépliez le foyer dans **Recensements** (ou l'événement Recensement d'une fich
 
 - Le **crayon** corrige une ligne. **Choisir une autre fiche** repose la question, avec les fiches ressemblantes, le petit arbre et celle que l'IA avait désignée. Pour un nom gardé sans fiche, **Choisir une fiche** fait de même et ouvre la recherche dans l'arbre. **C'est le chef de ménage** met la ligne en premier.
 - La date, la commune, l'adresse et le foyer précédent sont repliés en bas.
+- **Ajouter un lien de parenté**, sous le crayon, relie la ligne à n'importe quelle autre du foyer : « enfant de » (un ou deux parents), « époux ou épouse de », « père ou mère de ». Utile quand la liste n'écrit aucun lien, ou quand le foyer réunit deux familles. Les deux personnes doivent avoir une fiche, choisie ou à créer. Le lien s'affiche sur les deux lignes, et la croix le retire. Ce bouton existe aussi en vérifiant les foyers lus par l'IA.
+- Stemma84 ne propose un lien de lui-même que si la liste écrit « femme », « fils » ou « fille », et s'il manque dans l'arbre. « Femme Martin », quand le chef porte un autre nom, désigne la femme du Martin du foyer, pas celle du chef. De même, « leur fils » Martin, inscrit après le gendre Martin et sa femme, est proposé comme leur enfant : même nom, et au moins 16 ans d'écart.
 - **Enregistrer les modifications** corrige aussi le recensement et le métier sur les fiches, sans doublon. Ce que vous y avez changé à la main reste. **Annuler la modification** remet tout comme avant.
 - Une personne retirée du foyer perd ce qu'il lui avait donné : son recensement, son métier et sa naissance estimée, s'ils ne viennent que de lui. Sa fiche et ses liens de parenté restent ; Stemma84 le signale quand ils datent de cette saisie.
 

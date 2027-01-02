@@ -579,6 +579,8 @@ Open the household in **Censuses** (or the Census event of a person's record in 
 
 - The **pencil** corrects a line. **Choose another record** asks the question again, with the similar records, the small tree and the one the AI had pointed to. For a name kept without a record, **Choose a record** does the same and opens the search in the tree. **This is the head of household** puts the line first.
 - The date, town, address and previous household are folded at the bottom.
+- **Add a family link**, under the pencil, links the line to any other in the household: "child of" (one or two parents), "husband or wife of", "father or mother of". Useful when the list writes no relation, or when the household holds two families. Both people need a record, chosen or to be created. The link shows on both lines, and the cross removes it. This button is also there when checking the households read by the AI.
+- Stemma84 only offers a link by itself when the list writes "wife", "son" or "daughter", and when it is missing from the tree. "Femme Martin" (wife Martin), when the head has another name, means the wife of the Martin in the household, not of the head. Likewise, "leur fils" (their son) Martin, written after the son-in-law Martin and his wife, is offered as their child: same name, and at least 16 years apart.
 - **Save the changes** also corrects the census and the occupation on the people's records, without duplicates. What you changed there by hand stays. **Undo the change** puts everything back as before.
 - Someone removed from the household loses what it had given them: their census, occupation and estimated birth, if they come only from it. Their record and family links stay; Stemma84 says so when they date from this entry.
 

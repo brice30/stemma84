@@ -7,7 +7,8 @@
  */
 import { birthFromAge } from "@stemma84/core";
 import type { Candidate } from "./PersonCard.tsx";
-import { ageOrYear, isNamed, kindOf, makesRecord, type MemberForm } from "./household.ts";
+import type { CloseKin } from "./householdTree.ts";
+import { ageOrYear, husbandIn, isNamed, kindIn, kindOf, makesRecord, parentsIn, type MemberForm } from "./household.ts";
 
 /** Même seuil que le serveur (acts/matching.ts) : au-dessus, la fiche est probablement la bonne. */
 const LIKELY = 70;
@@ -43,13 +44,58 @@ export function bornAbout(m: MemberForm, censusDate: string): string | null {
   return (year && /\d{4}/.exec(birthFromAge(age, year) ?? "")?.[0]) || null;
 }
 
+/** La ligne aura une fiche : choisie, ou à créer. */
+export const hasRecord = (m: MemberForm, index: number): boolean => Boolean(m.personId || (m.checked && makesRecord(m, index)));
+
+export type KinKind = "child" | "spouse" | "parent";
+const linkId = (a: string, kind: "child" | "spouse", b: string) => `${a}.${kind}.${b}`;
+/** L'identifiant d'un lien choisi : « a est l'enfant, l'époux ou le parent de b » (acts/household.ts du serveur). */
+export const chosenId = (a: string, kind: KinKind, b: string): string => (kind === "parent" ? linkId(b, "child", a) : linkId(a, kind, b));
+
+/** Les liens choisis entre deux lignes, vus de celle-ci. Ceux d'une ligne sans fiche ne comptent pas. */
+export function chosenLinks(members: MemberForm[], m: MemberForm, links: Record<string, boolean>): { id: string; kind: KinKind; of: MemberForm }[] {
+  return Object.keys(links).flatMap((id) => {
+    const [a, kind, b] = id.split(".");
+    if (!links[id] || !b || (a !== m.key && b !== m.key)) return [];
+    const at = members.findIndex((x) => x.key === (a === m.key ? b : a));
+    const of = members[at];
+    if (!of || !hasRecord(of, at) || !hasRecord(m, members.indexOf(m))) return [];
+    return [{ id, kind: kind === "spouse" ? "spouse" : a === m.key ? "child" : "parent", of }];
+  });
+}
+
+/** L'autre parent probable : le conjoint de `parent` dans l'arbre ou choisi ici, s'il est dans le foyer. À confirmer. */
+export function partnerInList(members: MemberForm[], parent: MemberForm, links: Record<string, boolean>, kin: CloseKin): MemberForm | null {
+  const picked = chosenLinks(members, parent, links).find((l) => l.kind === "spouse");
+  if (picked) return picked.of;
+  const partners = new Set(kin.families.filter((f) => parent.personId && f.partners.includes(parent.personId)).flatMap((f) => f.partners));
+  const found = members.filter((x) => x !== parent && x.personId && partners.has(x.personId));
+  return found.length === 1 ? found[0]! : null;
+}
+
+/** Sans les liens de cette ligne, retirée du foyer : sa clé peut resservir. */
+export const withoutLine = (links: Record<string, boolean>, key: string): Record<string, boolean> => Object.fromEntries(Object.entries(links).filter(([id]) => ![id.split(".")[0], id.split(".")[2]].includes(key)));
+/** Un lien entre deux lignes choisies, et non « enfant du chef ». */
+export const isChosen = (id: string): boolean => id.split(".").length === 3;
+
 /** Les liens que la liste écrit pour cette ligne : leur identifiant pour le serveur (acts/household.ts), et avec qui. */
 export function writtenLinks(members: MemberForm[], m: MemberForm): { id: string; of: MemberForm }[] {
   const index = members.indexOf(m);
-  const kind = kindOf(m, index);
+  const kind = kindIn(members, index);
   const withRecord = (x: MemberForm | undefined, i: number) => (x && x !== m && (x.personId || (x.checked && makesRecord(x, i))) ? x : null);
   const head = withRecord(members[0], 0);
-  const at = members.findIndex((x, i) => kindOf(x, i) === "spouse");
+  const other = husbandIn(members, index);
+  if (other !== null) {
+    const of = withRecord(members[other], other);
+    return of ? [{ id: linkId(m.key, "spouse", of.key), of }] : [];
+  }
+  const parents = parentsIn(members, index);
+  if (parents)
+    return parents.flatMap((i) => {
+      const of = withRecord(members[i], i);
+      return of ? [{ id: linkId(m.key, "child", of.key), of }] : [];
+    });
+  const at = members.findIndex((_, i) => kindIn(members, i) === "spouse");
   if (kind === "spouse") return head && members[at] === m ? [{ id: `${m.key}.spouse`, of: head }] : [];
   if (kind !== "child") return [];
   const spouse = withRecord(members[at], at);

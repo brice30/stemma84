@@ -28,7 +28,7 @@ import { REPOSITORY_KINDS, useRepositories } from "../sources/forms.tsx";
 import { CheckPage, type Preview } from "./CheckPage.tsx";
 import { HouseholdCheck } from "./HouseholdCheck.tsx";
 import { HouseholdFacts, warningsToSee } from "./HouseholdFacts.tsx";
-import { isAnswered, withSure } from "./householdCheck.ts";
+import { isAnswered, isChosen, withoutLine, withSure } from "./householdCheck.ts";
 import { keepLastSaved, lastSaved, later, nextCensus, readQueue, type QueuedCensus } from "./censusQueue.ts";
 import { ACT_TYPES, emptyForm, emptyPerson, isFilled, isStarted, keepDraft, nextKey, OTHERS, PRINCIPALS, readDraft, toEntry, toHousehold, toHouseholdQuestion, withType, type ActForm, type ActType, type PersonForm, type SourceRef } from "./form.ts";
 import { ImagePane, type PaneImage } from "./ImagePane.tsx";
@@ -1040,12 +1040,23 @@ export function ActEntryScreen({
                 onChange={setMember}
                 onAccept={(key, a) => {
                   touched.current = true;
-                  setLinks((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([id]) => id.split(".")[0] !== key)), ...a.links }));
+                  setLinks((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([id]) => id.split(".")[0] !== key || isChosen(id))), ...a.links }));
                   setBirths((all) => ({ ...all, [key]: a.births[key] === true }));
                 }}
                 onAdd={() => update((f) => ({ ...f, household: [...f.household, emptyMember(nextMemberKey(f.household))] }))}
-                onRemove={(key) => update((f) => ({ ...f, household: f.household.filter((m) => m.key !== key) }))}
-                onHead={(key) => update((f) => ({ ...f, household: asHead(f.household, key) }))}
+                onLinks={(patch) => {
+                  touched.current = true;
+                  setLinks((all) => ({ ...all, ...patch }));
+                }}
+                onRemove={(key) => {
+                  setLinks((all) => withoutLine(all, key));
+                  update((f) => ({ ...f, household: f.household.filter((m) => m.key !== key) }));
+                }}
+                onHead={(key) => {
+                  // « Enfant du chef » ne vaut plus quand le chef change.
+                  setLinks((all) => Object.fromEntries(Object.entries(all).filter(([id]) => isChosen(id))));
+                  update((f) => ({ ...f, household: asHead(f.household, key) }));
+                }}
               />
               {changed && <p className="notice warn">{t("error.act_changed")}</p>}
               {answeredAll && preview && upToDate && (
